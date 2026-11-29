@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T03:12:13.656Z",
+ "generated": "2026-11-29T03:13:43.709Z",
  "windows": 162,
  "ticks": 133963,
  "train": {
@@ -37714,6 +37714,370 @@
    "winRate": 1,
    "avgAsk": 89,
    "perTrade": 1.03
+  }
+ },
+ "brtiGapClaim": {
+  "rule": "bet the side priced 10-40c when our own win chance exceeds its ask by >= G cents, bets >= 60 s apart (several per window allowed), fill next tick at the ask, fees included",
+  "results": {
+   "hold": {
+    "gap>=2c": {
+     "firstHalf": {
+      "bets": 300,
+      "wins": 92,
+      "winRate": 0.307,
+      "avgAsk": 31.2,
+      "closedInProfit": 92,
+      "earlyExits": 0,
+      "netCentsPerContract": -1.97,
+      "totalNetDollars": -59.25,
+      "tStat": -0.76,
+      "avgOwnFairMinusKalshiGross": 6.3
+     },
+     "secondHalf": {
+      "bets": 304,
+      "wins": 79,
+      "winRate": 0.26,
+      "avgAsk": 30.9,
+      "closedInProfit": 79,
+      "earlyExits": 0,
+      "netCentsPerContract": -6.39,
+      "totalNetDollars": -194.2,
+      "tStat": -2.59,
+      "avgOwnFairMinusKalshiGross": 7.2
+     }
+    },
+    "gap>=4c": {
+     "firstHalf": {
+      "bets": 201,
+      "wins": 60,
+      "winRate": 0.299,
+      "avgAsk": 31.6,
+      "closedInProfit": 60,
+      "earlyExits": 0,
+      "netCentsPerContract": -3.3,
+      "totalNetDollars": -66.28,
+      "tStat": -1.03,
+      "avgOwnFairMinusKalshiGross": 8.9
+     },
+     "secondHalf": {
+      "bets": 216,
+      "wins": 51,
+      "winRate": 0.236,
+      "avgAsk": 30.7,
+      "closedInProfit": 51,
+      "earlyExits": 0,
+      "netCentsPerContract": -8.53,
+      "totalNetDollars": -184.25,
+      "tStat": -2.99,
+      "avgOwnFairMinusKalshiGross": 9.5
+     }
+    },
+    "gap>=6c": {
+     "firstHalf": {
+      "bets": 131,
+      "wins": 35,
+      "winRate": 0.267,
+      "avgAsk": 31.9,
+      "closedInProfit": 35,
+      "earlyExits": 0,
+      "netCentsPerContract": -6.7,
+      "totalNetDollars": -87.71,
+      "tStat": -1.73,
+      "avgOwnFairMinusKalshiGross": 11.6
+     },
+     "secondHalf": {
+      "bets": 156,
+      "wins": 38,
+      "winRate": 0.244,
+      "avgAsk": 30.5,
+      "closedInProfit": 38,
+      "earlyExits": 0,
+      "netCentsPerContract": -7.66,
+      "totalNetDollars": -119.5,
+      "tStat": -2.27,
+      "avgOwnFairMinusKalshiGross": 12.1
+     }
+    },
+    "gap>=8c": {
+     "firstHalf": {
+      "bets": 95,
+      "wins": 27,
+      "winRate": 0.284,
+      "avgAsk": 31.9,
+      "closedInProfit": 27,
+      "earlyExits": 0,
+      "netCentsPerContract": -4.97,
+      "totalNetDollars": -47.21,
+      "tStat": -1.06,
+      "avgOwnFairMinusKalshiGross": 13.8
+     },
+     "secondHalf": {
+      "bets": 101,
+      "wins": 24,
+      "winRate": 0.238,
+      "avgAsk": 30.4,
+      "closedInProfit": 24,
+      "earlyExits": 0,
+      "netCentsPerContract": -8.14,
+      "totalNetDollars": -82.2,
+      "tStat": -1.92,
+      "avgOwnFairMinusKalshiGross": 14.6
+     }
+    }
+   },
+   "catchup": {
+    "gap>=2c": {
+     "firstHalf": {
+      "bets": 300,
+      "wins": 92,
+      "winRate": 0.307,
+      "avgAsk": 31.2,
+      "closedInProfit": 76,
+      "earlyExits": 297,
+      "netCentsPerContract": -2.6,
+      "totalNetDollars": -78.04,
+      "tStat": -4.43,
+      "avgOwnFairMinusKalshiGross": 6.3
+     },
+     "secondHalf": {
+      "bets": 304,
+      "wins": 79,
+      "winRate": 0.26,
+      "avgAsk": 30.9,
+      "closedInProfit": 66,
+      "earlyExits": 299,
+      "netCentsPerContract": -3.67,
+      "totalNetDollars": -111.71,
+      "tStat": -7.18,
+      "avgOwnFairMinusKalshiGross": 7.2
+     }
+    },
+    "gap>=4c": {
+     "firstHalf": {
+      "bets": 201,
+      "wins": 60,
+      "winRate": 0.299,
+      "avgAsk": 31.6,
+      "closedInProfit": 61,
+      "earlyExits": 199,
+      "netCentsPerContract": -2.02,
+      "totalNetDollars": -40.59,
+      "tStat": -2.44,
+      "avgOwnFairMinusKalshiGross": 8.9
+     },
+     "secondHalf": {
+      "bets": 216,
+      "wins": 51,
+      "winRate": 0.236,
+      "avgAsk": 30.7,
+      "closedInProfit": 54,
+      "earlyExits": 212,
+      "netCentsPerContract": -3.6,
+      "totalNetDollars": -77.85,
+      "tStat": -5.43,
+      "avgOwnFairMinusKalshiGross": 9.5
+     }
+    },
+    "gap>=6c": {
+     "firstHalf": {
+      "bets": 131,
+      "wins": 35,
+      "winRate": 0.267,
+      "avgAsk": 31.9,
+      "closedInProfit": 36,
+      "earlyExits": 130,
+      "netCentsPerContract": -1.99,
+      "totalNetDollars": -26.08,
+      "tStat": -1.64,
+      "avgOwnFairMinusKalshiGross": 11.6
+     },
+     "secondHalf": {
+      "bets": 156,
+      "wins": 38,
+      "winRate": 0.244,
+      "avgAsk": 30.5,
+      "closedInProfit": 36,
+      "earlyExits": 151,
+      "netCentsPerContract": -3.38,
+      "totalNetDollars": -52.67,
+      "tStat": -4.2,
+      "avgOwnFairMinusKalshiGross": 12.1
+     }
+    },
+    "gap>=8c": {
+     "firstHalf": {
+      "bets": 95,
+      "wins": 27,
+      "winRate": 0.284,
+      "avgAsk": 31.9,
+      "closedInProfit": 29,
+      "earlyExits": 94,
+      "netCentsPerContract": -2.07,
+      "totalNetDollars": -19.7,
+      "tStat": -1.38,
+      "avgOwnFairMinusKalshiGross": 13.8
+     },
+     "secondHalf": {
+      "bets": 101,
+      "wins": 24,
+      "winRate": 0.238,
+      "avgAsk": 30.4,
+      "closedInProfit": 24,
+      "earlyExits": 99,
+      "netCentsPerContract": -3.32,
+      "totalNetDollars": -33.49,
+      "tStat": -3.37,
+      "avgOwnFairMinusKalshiGross": 14.6
+     }
+    }
+   },
+   "+4c": {
+    "gap>=2c": {
+     "firstHalf": {
+      "bets": 300,
+      "wins": 92,
+      "winRate": 0.307,
+      "avgAsk": 31.2,
+      "closedInProfit": 201,
+      "earlyExits": 245,
+      "netCentsPerContract": -2.63,
+      "totalNetDollars": -78.98,
+      "tStat": -3.34,
+      "avgOwnFairMinusKalshiGross": 6.3
+     },
+     "secondHalf": {
+      "bets": 304,
+      "wins": 79,
+      "winRate": 0.26,
+      "avgAsk": 30.9,
+      "closedInProfit": 181,
+      "earlyExits": 220,
+      "netCentsPerContract": -5.97,
+      "totalNetDollars": -181.37,
+      "tStat": -6.32,
+      "avgOwnFairMinusKalshiGross": 7.2
+     }
+    },
+    "gap>=4c": {
+     "firstHalf": {
+      "bets": 201,
+      "wins": 60,
+      "winRate": 0.299,
+      "avgAsk": 31.6,
+      "closedInProfit": 125,
+      "earlyExits": 161,
+      "netCentsPerContract": -3.13,
+      "totalNetDollars": -62.87,
+      "tStat": -2.93,
+      "avgOwnFairMinusKalshiGross": 8.9
+     },
+     "secondHalf": {
+      "bets": 216,
+      "wins": 51,
+      "winRate": 0.236,
+      "avgAsk": 30.7,
+      "closedInProfit": 130,
+      "earlyExits": 160,
+      "netCentsPerContract": -4.5,
+      "totalNetDollars": -97.29,
+      "tStat": -4.19,
+      "avgOwnFairMinusKalshiGross": 9.5
+     }
+    },
+    "gap>=6c": {
+     "firstHalf": {
+      "bets": 131,
+      "wins": 35,
+      "winRate": 0.267,
+      "avgAsk": 31.9,
+      "closedInProfit": 84,
+      "earlyExits": 103,
+      "netCentsPerContract": -2.85,
+      "totalNetDollars": -37.38,
+      "tStat": -2.02,
+      "avgOwnFairMinusKalshiGross": 11.6
+     },
+     "secondHalf": {
+      "bets": 156,
+      "wins": 38,
+      "winRate": 0.244,
+      "avgAsk": 30.5,
+      "closedInProfit": 96,
+      "earlyExits": 116,
+      "netCentsPerContract": -3.59,
+      "totalNetDollars": -56.03,
+      "tStat": -2.92,
+      "avgOwnFairMinusKalshiGross": 12.1
+     }
+    },
+    "gap>=8c": {
+     "firstHalf": {
+      "bets": 95,
+      "wins": 27,
+      "winRate": 0.284,
+      "avgAsk": 31.9,
+      "closedInProfit": 60,
+      "earlyExits": 74,
+      "netCentsPerContract": -3.56,
+      "totalNetDollars": -33.82,
+      "tStat": -2.1,
+      "avgOwnFairMinusKalshiGross": 13.8
+     },
+     "secondHalf": {
+      "bets": 101,
+      "wins": 24,
+      "winRate": 0.238,
+      "avgAsk": 30.4,
+      "closedInProfit": 64,
+      "earlyExits": 76,
+      "netCentsPerContract": -2.76,
+      "totalNetDollars": -27.87,
+      "tStat": -1.69,
+      "avgOwnFairMinusKalshiGross": 14.6
+     }
+    }
+   }
+  }
+ },
+ "ownEstimateVsKalshi": {
+  "600s left": {
+   "windows": 162,
+   "brierKalshiMid": 0.1982,
+   "brierOurEstimate": 0.2088,
+   "firstHalf": {
+    "kalshi": 0.1961,
+    "ours": 0.2057
+   },
+   "secondHalf": {
+    "kalshi": 0.2004,
+    "ours": 0.2118
+   }
+  },
+  "300s left": {
+   "windows": 162,
+   "brierKalshiMid": 0.1475,
+   "brierOurEstimate": 0.1527,
+   "firstHalf": {
+    "kalshi": 0.1553,
+    "ours": 0.1591
+   },
+   "secondHalf": {
+    "kalshi": 0.1396,
+    "ours": 0.1463
+   }
+  },
+  "120s left": {
+   "windows": 161,
+   "brierKalshiMid": 0.0943,
+   "brierOurEstimate": 0.0958,
+   "firstHalf": {
+    "kalshi": 0.0962,
+    "ours": 0.1032
+   },
+   "secondHalf": {
+    "kalshi": 0.0923,
+    "ours": 0.0883
+   }
   }
  },
  "selection": {

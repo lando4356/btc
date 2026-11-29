@@ -256,6 +256,35 @@ const band = {}; { const rule = { arm: "none", holdN: 0, clearX: 0, clearZ: 0, n
   for (const w of windows) { const e = findEntry(w, rule); if (!e) continue; const tr = simulate(w, rule, "hold", e); if (!tr) continue; const b = tr.ask < 40 ? "10-39c" : tr.ask < 50 ? "40-49c" : tr.ask < 60 ? "50-59c" : tr.ask < 75 ? "60-74c" : "75-90c"; (band[b] ||= []).push(tr); }
   for (const b of Object.keys(band)) { const t = band[b]; band[b] = { trades: t.length, winRate: +(t.filter((x) => x.won).length / t.length).toFixed(3), avgAsk: +mean(t.map((x) => x.ask)).toFixed(1), perTrade: +mean(t.map((x) => x.pnl)).toFixed(3) }; } }
 out.naiveCrossByPriceBand = band;
+
+// ---------- claim check: "BRTI gap" rule (bet when Kalshi lags our own estimate by G cents on a side priced 10-40c, bets >= 1 min apart) ----------
+// our estimate = the model's win chance for each side (settleFlip, Coinbase + measured BRTI gap; the tick files have no multi-exchange BRTI).
+// gap = our chance in cents - the ask we would pay (before fees). exits: hold | catch-up (sell when the bid after fee reaches our own fair value - 1c, same as the edge exit) | +4c (sell when bid >= entry+4c)
+function brtiGap(ws, G, exit, band = [10, 40], spacingMs = 60000) {
+  const trs = [];
+  for (const w of ws) { let lastBet = -1e12;
+    for (let k = 1; k < w.ts.length - 1; k++) { const q = w.rd[k], t = w.ts[k]; if (q.fair == null || q.left < MINLEFT) continue; if (t.t - lastBet < spacingMs) continue;
+      for (const side of ["up", "down"]) { const pSide = (q.d > 0) === (side === "up") ? q.fair : 1 - q.fair, f = w.ts[k + 1], ask = askOf(f, side);
+        if (!(ask >= band[0] && ask <= band[1])) continue; if (pSide * 100 - askOf(t, side) < G) continue; // decided on this tick's ask, filled on the next tick's ask
+        lastBet = t.t; const won = (w.up ? "up" : "down") === side, cost = ask * CONTRACTS / 100 + feeD(ask, CONTRACTS); let pnl = (won ? CONTRACTS : 0) - cost, exited = false;
+        if (exit !== "hold") for (let m = k + 2; m < w.ts.length - 1; m++) { const r2 = w.rd[m], b = bidOf(w.ts[m], side); if (r2.left < 20 || !(b > 0) || r2.fair == null) continue;
+          const pS2 = (r2.d > 0) === (side === "up") ? r2.fair : 1 - r2.fair;
+          const go = exit === "catchup" ? b - feeD(b, 1) * 100 >= pS2 * 100 - 1 : b >= ask + 4;
+          if (go) { const sb = bidOf(w.ts[m + 1], side); if (!(sb > 0)) continue; pnl = sb * CONTRACTS / 100 - feeD(sb, CONTRACTS) - cost; exited = true; break; } }
+        trs.push({ tk: w.tk, side, ask, won, pnl, exited, mid: 0, fair: pSide }); break; } } }
+  return trs;
+}
+const gapRes = {};
+for (const exit of ["hold", "catchup", "+4c"]) { gapRes[exit] = {}; for (const G of [2, 4, 6, 8]) { gapRes[exit]["gap>=" + G + "c"] = {}; for (const [nm, ws] of [["firstHalf", trainWin], ["secondHalf", testWin]]) {
+  const tr = brtiGap(ws, G, exit), n = tr.length, perC = n ? tr.map((x) => x.pnl / CONTRACTS * 100) : [];
+  gapRes[exit]["gap>=" + G + "c"][nm] = n ? { bets: n, wins: tr.filter((x) => x.won).length, winRate: +(tr.filter((x) => x.won).length / n).toFixed(3), avgAsk: +mean(tr.map((x) => x.ask)).toFixed(1), closedInProfit: tr.filter((x) => x.pnl > 0).length, earlyExits: tr.filter((x) => x.exited).length, netCentsPerContract: +mean(perC).toFixed(2), totalNetDollars: +tr.reduce((a, x) => a + x.pnl, 0).toFixed(2), tStat: n > 1 && sdOf(perC) > 0 ? +(mean(perC) / (sdOf(perC) / Math.sqrt(n))).toFixed(2) : null, avgOwnFairMinusKalshiGross: +mean(tr.map((x) => x.fair * 100 - x.ask)).toFixed(1) } : { bets: 0 }; } } }
+out.brtiGapClaim = { rule: "bet the side priced 10-40c when our own win chance exceeds its ask by >= G cents, bets >= 60 s apart (several per window allowed), fill next tick at the ask, fees included", results: gapRes };
+
+// how good is our own estimate vs Kalshi's price itself? (one reading per window at each time-left, all 162 windows)
+out.ownEstimateVsKalshi = {}; for (const L of [600, 300, 120]) { let bk = 0, bf = 0, n = 0, bkh = [0, 0, 0, 0], nh = [0, 0];
+  for (const [wi, w] of windows.entries()) { const k = w.rd.findIndex((r) => r.left <= L); if (k < 0 || w.rd[k].fair == null) continue; const t = w.ts[k], mid = (t.yesBid + t.yesAsk) / 200, pu = w.rd[k].d > 0 ? w.rd[k].fair : 1 - w.rd[k].fair;
+    bk += (mid - w.up) ** 2; bf += (pu - w.up) ** 2; n++; const h = wi < half ? 0 : 1; bkh[h * 2] += (mid - w.up) ** 2; bkh[h * 2 + 1] += (pu - w.up) ** 2; nh[h]++; }
+  out.ownEstimateVsKalshi[L + "s left"] = { windows: n, brierKalshiMid: +(bk / n).toFixed(4), brierOurEstimate: +(bf / n).toFixed(4), firstHalf: { kalshi: +(bkh[0] / nh[0]).toFixed(4), ours: +(bkh[1] / nh[0]).toFixed(4) }, secondHalf: { kalshi: +(bkh[2] / nh[1]).toFixed(4), ours: +(bkh[3] / nh[1]).toFixed(4) } }; }
 out.selection = sel;
 fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(out, null, 1));
 
@@ -270,3 +299,6 @@ for (const m of ["maker-cons", "maker-opt"]) { console.log(`\n${m} top on first 
 
 console.log("\nINGREDIENT EFFECT (avg over rules, second half, hold):"); for (const [k, v] of Object.entries(out.ingredientEffect)) console.log(" ", k, JSON.stringify(v));
 console.log("NAIVE CROSS BY PRICE BAND:", JSON.stringify(out.naiveCrossByPriceBand));
+
+console.log("\nBRTI-GAP CLAIM CHECK:"); for (const [ex, g] of Object.entries(out.brtiGapClaim.results)) for (const [k, v] of Object.entries(g)) console.log(" ", ex.padEnd(8), k.padEnd(8), "first:", JSON.stringify(v.firstHalf), "\n" + " ".repeat(20), "SECOND:", JSON.stringify(v.secondHalf));
+console.log("\nOWN ESTIMATE vs KALSHI (Brier, lower is better):", JSON.stringify(out.ownEstimateVsKalshi));
