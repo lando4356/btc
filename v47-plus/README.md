@@ -4,12 +4,29 @@ Your v47.5 radar page and Mac bot, with ONLY the entry/exit decisions upgraded. 
 (flip watch), flip learner, scorecard and Kalshi relay are exactly as they were.
 
 ## Run it (Mac)
+Double-click **START.command** (first time: right-click → Open, if macOS blocks it). That checks GitHub for newer
+code, then starts the bot and opens **http://localhost:8787**. Use that URL, not a saved file. Needs Node 18+.
+
 ```
 cd kalshi-bot-v47-plus
-node kalshi-bot.mjs            # or double-click START.command
+./START.command
 ```
-Then open **http://localhost:8787** (use that, not a saved file). Needs Node 18+. `node kalshi-bot.mjs check` logs in and
-shows your balance and the current market without placing anything.
+
+`node kalshi-bot.mjs check` logs in and shows your balance and the current market without placing anything.
+`node update.mjs` only checks/installs code (it never starts the bot, and never touches keys or config).
+`node update.mjs --check` only reports whether an update is available.
+
+## Auto-update (you do not have to unzip again)
+START.command and the page's **check for updates** / **install update** links download the latest `v47-plus` branch
+from the public GitHub repo `lando4356/btc` (zip/tarball URL, no git and no token). Only code files are replaced
+(`kalshi-bot.mjs`, `index.html`, `update.mjs`, `START.command`, `tools/`, docs, `config.example.json`, `version.json`).
+
+**Never overwritten:** `config.json` (so paper/real mode cannot flip), `kalshi-key.pem`, `notify.txt`, or the `data/`
+folder (live ticks and recordings stay). A copy of the previous code is saved as `code-backup-YYYYMMDD-HHMMSS/`. If the
+new files fail `node --check`, the previous files are restored (or never installed). If you are offline, or if the repo
+is later made private (GitHub returns 404), the updater prints a short message and starts the current copy. The
+dashboard status line shows the installed code version (short commit). After an install from the page, the bot restarts
+by itself if you launched it with START.command.
 
 ## It starts in PAPER mode
 `config.json` has `"mode": "paper"`. In paper mode the page trades a fake $20 "practice bot" (same rules as the Mac bot: $5 max,

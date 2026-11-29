@@ -1,3 +1,9 @@
+AUTO-UPDATE
+Double-click START.command each time. It pulls the latest code from GitHub (lando4356/btc, v47-plus branch) before
+starting the bot. Your config.json, kalshi-key.pem, notify.txt, and data/ folder are never overwritten, so paper/real
+mode cannot flip. A backup of the previous code is kept as code-backup-*. If the new code fails a syntax check, it rolls
+back. Offline or a later private repo: it starts the copy you already have. The page also has "check for updates".
+
 HIGH-CONFIDENCE FLOORS
 Paper strike-box bets now need the strike chart 90%+ sure; flip-learner bets need 85%+ sure, and the ask must
 leave positive EV after fees at that confidence (90% at 95¢ is skipped). Flip stays blocked for real money.

@@ -13,6 +13,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readVersion, checkForUpdate, updateIfNeeded } from "./update.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CFG = JSON.parse(fs.readFileSync(path.join(DIR, "config.json"), "utf8"));
@@ -35,6 +36,9 @@ const ORIGIN = `http://localhost:${PORT}`;
 const STATE_FILE = path.join(DIR, "bot-state.json");
 const LOG_FILE = path.join(DIR, "trades.log");
 const STOP_FILE = path.join(DIR, "STOP");
+const RESTART_FLAG = path.join(DIR, ".restart-after-update");
+const VER = readVersion(DIR);
+let updateBusy = false;
 
 // ---- signing ----
 const keyPath = path.isAbsolute(CFG.privateKeyPath) ? CFG.privateKeyPath : path.join(DIR, CFG.privateKeyPath);
@@ -407,14 +411,14 @@ function startServer() {
         strikeMinConf: CFG.strikeMinConf ?? 0.90,
         flipMinConf: CFG.flipMinConf ?? 0.85,
       };
-      const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";</script>";
+      const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";window.__PLUSVER__=" + JSON.stringify({ short: VER.short, commit: VER.commit, branch: VER.branch, updatedAt: VER.updatedAt }) + ";</script>";
       return send(res, 200, fs.readFileSync(PAGE, "utf8").replace("<head>", boot), "text/html;charset=utf-8");
     }
     if (req.method === "GET" && u.pathname === "/k") return relayK(res);
     if (req.method === "GET" && u.pathname === "/pm") return relayPM(res);
     if (req.method === "GET" && u.pathname === "/kr") return relayResult(res, u.searchParams.get("ticker"));
     if (req.method === "GET" && u.pathname === "/bot/status")
-      return send(res, 200, { on: true, paper: !REAL, kill: fs.existsSync(STOP_FILE), stopped: state.stopped, balance: status.balance, last: status.last, lastSell: status.lastSell, open: state.open, lastErr: status.lastErr, limits: LIMITS, rules: RULES });
+      return send(res, 200, { on: true, paper: !REAL, kill: fs.existsSync(STOP_FILE), stopped: state.stopped, balance: status.balance, last: status.last, lastSell: status.lastSell, open: state.open, lastErr: status.lastErr, limits: LIMITS, rules: RULES, pageVer: VER.short, version: VER });
     if (req.method === "POST" && u.pathname === "/bot/test") {
       if (req.headers.origin !== ORIGIN || !(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 403, { ok: false, why: "forbidden" });
       for await (const _ of req) {}
@@ -453,9 +457,35 @@ function startServer() {
       }
       return send(res, 200, { ok: true });
     }
+    if (req.method === "GET" && u.pathname === "/bot/version") {
+      const check = u.searchParams.get("check") === "1";
+      if (!check) return send(res, 200, { ok: true, ...VER, paper: !REAL });
+      const r = await checkForUpdate(DIR);
+      return send(res, 200, { ok: !!r.ok, ...VER, paper: !REAL, updateAvailable: !!r.updateAvailable, remote: r.remote || null, message: r.message, privateOrMissing: !!r.privateOrMissing, offline: !!r.offline });
+    }
+    if (req.method === "POST" && u.pathname === "/bot/update") {
+      if (req.headers.origin !== ORIGIN || !(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 403, { ok: false, why: "forbidden" });
+      let raw = ""; for await (const c of req) { raw += c; if (raw.length > 2000) return send(res, 413, { ok: false }); }
+      let b = {}; try { if (raw) b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
+      if (b.check) {
+        const r = await checkForUpdate(DIR);
+        return send(res, 200, { ok: !!r.ok, updated: false, ...VER, updateAvailable: !!r.updateAvailable, remote: r.remote || null, message: r.message, privateOrMissing: !!r.privateOrMissing, offline: !!r.offline });
+      }
+      if (updateBusy) return send(res, 200, { ok: false, message: "An update is already running." });
+      updateBusy = true;
+      try {
+        const r = await updateIfNeeded(DIR);
+        if (r.ok && r.updated) {
+          try { fs.writeFileSync(RESTART_FLAG, "1\n"); } catch {}
+          setTimeout(() => process.exit(0), 800);
+          return send(res, 200, { ok: true, updated: true, restarting: true, commit: r.commit, short: r.short, message: (r.message || "Updated.") + " Restarting the bot…" });
+        }
+        return send(res, 200, { ok: !!r.ok, updated: false, ...VER, updateAvailable: !!r.updateAvailable, remote: r.remote || null, message: r.message, privateOrMissing: !!r.privateOrMissing, offline: !!r.offline });
+      } finally { updateBusy = false; }
+    }
     send(res, 404, { error: "not found" });
   });
-  srv.listen(PORT, "127.0.0.1", () => console.log(`\nBot running. Open ${ORIGIN} in Chrome on this Mac and keep it open.\nKill switch: Ctrl+C here, or create a file named STOP in ${DIR}\n`));
+  srv.listen(PORT, "127.0.0.1", () => console.log(`\nBot running (${VER.short || "local"}). Open ${ORIGIN} in Chrome on this Mac and keep it open.\nKill switch: Ctrl+C here, or create a file named STOP in ${DIR}\n`));
 }
 
 // ---- start ----
@@ -469,6 +499,7 @@ try {
   console.log(`Limits: max ${LIMITS.maxFrac * 100}% of balance per bet, stops under $${LIMITS.floorDollars}, max ${MAX_BUYS_PER_WINDOW} buys per window, one position open at a time.`);
   console.log(REAL ? "!! REAL MONEY MODE: orders will be placed on Kalshi !!" : "PAPER MODE: the bot places NO real orders. The page trades its own fake paper account.");
   console.log("Recording live ticks to "+path.join(DIR, "data")+" (chart + Kalshi book). Replay later with those files, not Coinbase-only history.");
+  console.log("Code version: "+(VER.short || "local")+(VER.commit ? " ("+VER.commit.slice(0,12)+")" : "")+". Auto-update: double-click START.command or use Check for updates on the page. Never overwrites config, keys, notify, or data/.");
   console.log(`v47-PLUS: box/flip paper bets need the live chart to agree, strike-chart confidence ${(CFG.strikeMinConf ?? 0.90)*100}%+, flip-learner ${(CFG.flipMinConf ?? 0.85)*100}%+, and positive EV after fees. Flip stays blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
   console.log(`Paper copies chart-lag and chart-confirmed box/flip reads. Real money still only allows chart-lag (and takeoffs). Hold bets: 20-50c, 8c+ edge, 2+ min left.`);
   if (state.open) console.log(`NOTE: holding ${state.open.count} ${state.open.side} on ${state.open.ticker} from before.`);

@@ -1226,14 +1226,26 @@ function pReset(){if(confirm('Reset the practice bot to $'+PCFG.start+' and clea
 function pUnstop(){PB.stopped=null;PB.streak=0;pSave();pDraw()}
 if(PRACTICE){const _f=window.fetch.bind(window);
  window.fetch=(u,o)=>{if(typeof u==='string'&&u.startsWith('/bot/')){const path=u.split('?')[0];
-  if(path==='/bot/gate'||path==='/bot/why'||path==='/bot/snap'||path==='/bot/tick'||path==='/bot/flow')return _f(u,o); // log-only: let the Mac bot write trades.log / tick files
+  if(path==='/bot/gate'||path==='/bot/why'||path==='/bot/snap'||path==='/bot/tick'||path==='/bot/flow'||path==='/bot/version'||path==='/bot/update')return _f(u,o); // log/update: let the Mac bot handle these
   let b={};try{b=o&&o.body?JSON.parse(o.body):{}}catch(e){}
   const res=path==='/bot/bet'?pBet(b):path==='/bot/sell'?pSell(b.why):path==='/bot/status'?pStatus():{ok:true,practice:true};
   return Promise.resolve(new Response(JSON.stringify(res),{headers:{'Content-Type':'application/json'}}))}
   return _f(u,o)}}
 // ===== end practice bot =====
 
-async function botPoll(){if(!true)return;try{const r=await fetch('/bot/status',{cache:'no-store'});BOT.st=await r.json();BOT.on=!!BOT.st.on;if(BOT.st.pageVer){if(BOT.pv&&BOT.st.pageVer!==BOT.pv)setTimeout(()=>location.reload(),1500);BOT.pv=BOT.st.pageVer}}catch(e){BOT.on=false}}
+let VER=window.__PLUSVER__||{};
+async function botPoll(){if(!true)return;try{const r=await fetch('/bot/status',{cache:'no-store'});BOT.st=await r.json();BOT.on=!!BOT.st.on;if(BOT.st.pageVer){if(BOT.pv&&BOT.st.pageVer!==BOT.pv)setTimeout(()=>location.reload(),1500);BOT.pv=BOT.st.pageVer}}catch(e){BOT.on=false}
+ try{const v=await fetch('/bot/version',{cache:'no-store'});if(v.ok){VER=await v.json();if(VER.short&&BOT.pv&&VER.short!==BOT.pv)setTimeout(()=>location.reload(),1500);if(VER.short)BOT.pv=VER.short}}catch(e){}}
+async function botCheckUpdate(apply){
+ if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){alert('Updates only run on the Mac bot (http://localhost:8787).');return}
+ const el=document.getElementById('upst');if(el)el.textContent=apply?'Updating… this can take a few seconds.':'Checking GitHub…';
+ try{
+  const r=await fetch('/bot/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({check:!apply})});
+  const j=await r.json();
+  if(el)el.textContent=j.message||(j.ok?'OK':'Could not check.');
+  if(j.restarting){if(el)el.textContent=(j.message||'Updated.')+' The page will reload when the bot comes back.';setTimeout(()=>location.reload(),2500)}
+  else if(apply&&j.updateAvailable&&!j.updated){if(el)el.textContent=j.message||'Update was not applied.'}
+ }catch(e){if(el)el.textContent='Could not reach the bot: '+e}}
 setInterval(botPoll,5000);botPoll();
 async function botBet(side,ask,edge){const w=curWin();if(BOT.sent[w])return;BOT.sent[w]=1;
  try{const r=await fetch('/bot/bet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({side,ask,edge})});BOT.res=Object.assign(await r.json(),{t:Date.now(),side,ask});setTimeout(()=>{delete BOT.sent[w]},20000)} // Nov 26: no one-per-window cap; bot sells green and can buy again
@@ -1465,7 +1477,9 @@ function botLine(){
  const sl=BOT.sell&&Date.now()-BOT.sell.t<20*60000?BOT.sell:null;
  const sold=sl?(sl.ok?` · sold ${sl.sold} @ ${sl.price}¢${sl.remaining?` (${sl.remaining} left, retrying)`:''}`:` · sell: ${sl.why}`):'';
  const open=st.open?` · holding ${st.open.count} ${st.open.side==='yes'?'Up':'Down'} @ ${st.open.entry}¢`:'';
- return head+b+last+sold+open+` · <a href="#" onclick="botTest();return false" style="color:var(--mu)">test real trade</a><br>`;
+ const ver=VER&&VER.short?` · code ${VER.short}`:'';
+ const upd=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?` · <a href="#" onclick="botCheckUpdate(false);return false" style="color:var(--mu)">check for updates</a> · <a href="#" onclick="if(confirm('Download the latest bot code from GitHub? Your keys, config, and data stay as they are. The bot will restart if something new is installed.'))botCheckUpdate(true);return false" style="color:var(--mu)">install update</a>`:'';
+ return head+b+last+sold+open+ver+upd+` · <a href="#" onclick="botTest();return false" style="color:var(--mu)">test real trade</a><div id="upst" style="opacity:.85;margin-top:4px"></div><br>`;
 }
 function paAdd(kind,side,cnt,entry,pnlC,how){PA.bank=Math.max(0,PA.bank+cnt*pnlC/100);PA.n++;if(pnlC>0)PA.w++;PA.log.push({k:kind,s:side,c:cnt,e:entry,p:Math.round(cnt*pnlC)/100,h:how,t:Date.now()});PA.log=PA.log.slice(-60);paSave()}
 function paTick(now,left,Kf,useS,avg,pm){
