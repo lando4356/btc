@@ -1,6 +1,6 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Sun, 29 Nov 2026 06:56:49 GMT_
+_Updated Sun, 29 Nov 2026 12:42:08 GMT_
 
 ## 🔍 Evidence checks: NOT PROVEN yet
 
@@ -16,43 +16,44 @@ _Updated Sun, 29 Nov 2026 06:56:49 GMT_
   - look at: bot/v32.mjs entries: buying moves that are already gone; add a delay or a resting order
 - ⚠️ **Believable win rate**
   - expected: under 80% (real edges here are small)
-  - saw: 11 trades so far
+  - saw: 12 trades so far
 - ⚠️ **Both halves profitable**
   - expected: profit in both the first and second half of trades
-  - saw: needs 30+ trades (11 so far)
+  - saw: needs 30+ trades (12 so far)
   - look at: trades by rule in RESULTS.md: which rule loses in which half
 - ⚠️ **Enough trades**
   - expected: 100+ trades
-  - saw: 11 of 100
+  - saw: 12 of 100
 
 
-## NOT PROVEN — 11/100 paper trades
+## NOT PROVEN — 12/100 paper trades
 
-**Paper balance:** $16.62 (started $30) · **P&L:** $-13.38 · **1/11 won (9.1%)** · break-even 37.4%
+**Paper balance:** $15.32 (started $30) · **P&L:** $-14.68 · **1/12 won (8.3%)** · break-even 35.8%
 
 | Rule | Trades | Won | P&L |
 |---|---|---|---|
 | Dip buys | 3 | 1 | $-1.61 |
-| Bounce rule | 8 | 0 | $-11.77 |
+| Bounce rule | 9 | 0 | $-13.07 |
 
 **Wins by hour (Chicago time)**: which hours the rules actually work in (needs lots of trades to mean anything)
 
 | Hour | Trades | Won | P&L |
 |---|---|---|---|
 | 12 am | 3 | 0 | $-4.58 |
-| 1 am | 2 | 0 | $-3.05 |
+| 1 am | 3 | 0 | $-4.35 |
 | 2 am | 1 | 0 | $-1.75 |
 | 3 pm | 1 | 1 | $0.27 |
 | 4 pm | 1 | 0 | $-1.78 |
 | 5 pm | 1 | 0 | $-0.31 |
 | 6 pm | 2 | 0 | $-2.18 |
 
-**Brakes:** stop for the day after losing 10%; sit out 30 min after 3 losses in a row.
+**Brakes:** stop for the day after losing 10%; sit out 30 min after 3 losses in a row. **Now:** daily stop: down 10% today, done until tomorrow
 
 **Last 15 trades**
 
 | Closed (UTC) | Rule | Side | Buy → Sell | Why | P&L |
 |---|---|---|---|---|---|
+| 11-29 07:43 | Bounce rule | Up | 19¢ → 3¢ | loser exit | $-1.3 |
 | 11-29 06:13 | Bounce rule | Up | 30¢ → 1¢ | loser exit | $-1.75 |
 | 11-28 08:13 | Bounce rule | Up | 30¢ → 1¢ | loser exit | $-1.75 |
 | 11-28 07:28 | Bounce rule | Down | 30¢ → 17¢ | loser exit | $-0.84 |
