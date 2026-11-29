@@ -7,3 +7,7 @@ bot/test/fake/
 *.key
 config.json
 kalshi-key*
+
+# live recordings written by the Mac v47-plus bot (do not commit)
+v47-plus/data/ticks-*.csv
+v47-plus/data/flow-*.csv

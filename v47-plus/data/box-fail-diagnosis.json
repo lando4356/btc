@@ -1,0 +1,2411 @@
+{
+  "generated": "2026-11-29T04:39:40.750Z",
+  "windows": {
+    "original": 162,
+    "holdout": 46,
+    "train": 81,
+    "test": 81,
+    "ticks": 172461
+  },
+  "time": {
+    "originalFrom": "2026-11-26T21:24:15.453Z",
+    "originalTo": "2026-11-28T13:44:59.526Z",
+    "holdoutFrom": "2026-11-28T13:45:01.695Z",
+    "holdoutTo": "2026-11-29T01:11:30.494Z"
+  },
+  "settings": {
+    "gapAddedToCoinbase": 4.7,
+    "contracts": 10,
+    "trainVolMedianAbs": 4.2331,
+    "note": "Holdout settlements were fetched from Kalshi's public market API after the earlier 162-window work; they were not used to pick rules. Tick files are Coinbase-only ~1/1.3s. Maker fill = ask traded at or through the resting bid within the wait; no fill = no trade. Post-cross rules were already inspected on the 162 in a large grid; only the 46-window holdout is a true replication."
+  },
+  "realMoneyScorecardNote": "A separate real-money log (Nov 26 12:05 PM – Nov 28 2:28 AM America/Chicago, 113 bets, -$46.05 after fees) had almost no explicit flip/box-read type: Chart vs Kalshi +$0.79 on 18, futures -$12.26 on 40, dips -$26.37 on 37, big-move -$5.60 on 9, hold -$3.02 on 6. Losses were concentrated in riding losers to the end (-$84.37 on 23) and in 20-27c and 61c+ prices.",
+  "calibrationAllFires": {
+    "original": {
+      "label": "original 162, every box-fire tick",
+      "n": 24761,
+      "touchRate": 0.53,
+      "settleWinRate": 0.419,
+      "avgModel": 0.363,
+      "avgMid": 0.394,
+      "avgAsk": 39.9,
+      "avgFeeCents": 2,
+      "brierModel": 0.2458,
+      "brierMid": 0.2367,
+      "brierAsk": 0.2365,
+      "modelMinusMidMean": -3.06,
+      "residualPredictsOutcomeMinusMid": {
+        "n": 24761,
+        "intercept": -0.0029,
+        "slope": -0.0094,
+        "r": -0.092,
+        "tStat": -14.55
+      },
+      "residualPredictsWin": {
+        "n": 24761,
+        "intercept": 0.3807,
+        "slope": -0.0126,
+        "r": -0.122,
+        "tStat": -19.36
+      },
+      "evCentsIfTakeEveryFire": {
+        "atAskAfterFee": 0.08,
+        "atMidAfterFee": 0.58,
+        "atAskNoFee": 2.08
+      },
+      "byModelBin": {
+        "20-30c model": {
+          "n": 6935,
+          "realized": 0.36,
+          "avgMid": 0.305,
+          "avgModel": 0.251,
+          "avgAsk": 31
+        },
+        "30-40c model": {
+          "n": 8107,
+          "realized": 0.417,
+          "avgMid": 0.385,
+          "avgModel": 0.352,
+          "avgAsk": 39
+        },
+        "40-50c model": {
+          "n": 9718,
+          "realized": 0.463,
+          "avgMid": 0.464,
+          "avgModel": 0.452,
+          "avgAsk": 46.9
+        },
+        "50-60c model": {
+          "n": 1,
+          "realized": 1,
+          "avgMid": 0.385,
+          "avgModel": 0.51,
+          "avgAsk": 39
+        }
+      },
+      "byResidualBin": {
+        "-3 to +3c": {
+          "n": 10832,
+          "realized": 0.381,
+          "avgMid": 0.398,
+          "avgModel": 0.393,
+          "avgAsk": 40.3
+        },
+        "-8 to -3c": {
+          "n": 8820,
+          "realized": 0.455,
+          "avgMid": 0.394,
+          "avgModel": 0.342,
+          "avgAsk": 39.9
+        },
+        "+3 to +8c": {
+          "n": 1588,
+          "realized": 0.329,
+          "avgMid": 0.353,
+          "avgModel": 0.398,
+          "avgAsk": 35.8
+        },
+        "model-mid < -8c": {
+          "n": 3215,
+          "realized": 0.513,
+          "avgMid": 0.411,
+          "avgModel": 0.3,
+          "avgAsk": 41.6
+        },
+        "model-mid >= +8c": {
+          "n": 306,
+          "realized": 0.252,
+          "avgMid": 0.284,
+          "avgModel": 0.393,
+          "avgAsk": 28.9
+        }
+      },
+      "byLeft": {
+        "3-6m": {
+          "n": 3295,
+          "realized": 0.456,
+          "avgMid": 0.366,
+          "avgModel": 0.343,
+          "avgAsk": 37.1
+        },
+        "6-10m": {
+          "n": 6525,
+          "realized": 0.383,
+          "avgMid": 0.38,
+          "avgModel": 0.35,
+          "avgAsk": 38.5
+        },
+        "10-15m left": {
+          "n": 13236,
+          "realized": 0.428,
+          "avgMid": 0.409,
+          "avgModel": 0.375,
+          "avgAsk": 41.4
+        },
+        "45s-3m": {
+          "n": 1705,
+          "realized": 0.423,
+          "avgMid": 0.38,
+          "avgModel": 0.359,
+          "avgAsk": 38.5
+        }
+      },
+      "byDist": {
+        "$0-10 from strike": {
+          "n": 6781,
+          "realized": 0.47,
+          "avgMid": 0.464,
+          "avgModel": 0.455,
+          "avgAsk": 46.9
+        },
+        "$10-25": {
+          "n": 7643,
+          "realized": 0.453,
+          "avgMid": 0.407,
+          "avgModel": 0.374,
+          "avgAsk": 41.2
+        },
+        "$25-50": {
+          "n": 6855,
+          "realized": 0.41,
+          "avgMid": 0.354,
+          "avgModel": 0.306,
+          "avgAsk": 35.9
+        },
+        "$50+": {
+          "n": 3482,
+          "realized": 0.265,
+          "avgMid": 0.305,
+          "avgModel": 0.273,
+          "avgAsk": 31
+        }
+      },
+      "byChop": {
+        "0 crosses / 3min": {
+          "n": 8458,
+          "realized": 0.427,
+          "avgMid": 0.374,
+          "avgModel": 0.334,
+          "avgAsk": 37.9
+        },
+        "1 crosses / 3min": {
+          "n": 4550,
+          "realized": 0.387,
+          "avgMid": 0.395,
+          "avgModel": 0.363,
+          "avgAsk": 40
+        },
+        "2 crosses / 3min": {
+          "n": 3081,
+          "realized": 0.499,
+          "avgMid": 0.396,
+          "avgModel": 0.366,
+          "avgAsk": 40.1
+        },
+        "3+ crosses / 3min": {
+          "n": 8672,
+          "realized": 0.401,
+          "avgMid": 0.411,
+          "avgModel": 0.39,
+          "avgAsk": 41.6
+        }
+      }
+    },
+    "firstHalf": {
+      "label": "first 81, every fire",
+      "n": 13296,
+      "touchRate": 0.547,
+      "settleWinRate": 0.411,
+      "avgModel": 0.364,
+      "avgMid": 0.391,
+      "avgAsk": 39.6,
+      "avgFeeCents": 2,
+      "brierModel": 0.2437,
+      "brierMid": 0.2361,
+      "brierAsk": 0.2359,
+      "modelMinusMidMean": -2.65,
+      "residualPredictsOutcomeMinusMid": {
+        "n": 13296,
+        "intercept": -0.0073,
+        "slope": -0.0102,
+        "r": -0.093,
+        "tStat": -10.71
+      },
+      "residualPredictsWin": {
+        "n": 13296,
+        "intercept": 0.3751,
+        "slope": -0.0134,
+        "r": -0.12,
+        "tStat": -13.9
+      },
+      "evCentsIfTakeEveryFire": {
+        "atAskAfterFee": -0.52,
+        "atMidAfterFee": -0.01,
+        "atAskNoFee": 1.48
+      },
+      "byModelBin": {
+        "20-30c model": {
+          "n": 3515,
+          "realized": 0.343,
+          "avgMid": 0.298,
+          "avgModel": 0.251,
+          "avgAsk": 30.3
+        },
+        "30-40c model": {
+          "n": 4539,
+          "realized": 0.424,
+          "avgMid": 0.382,
+          "avgModel": 0.352,
+          "avgAsk": 38.7
+        },
+        "40-50c model": {
+          "n": 5241,
+          "realized": 0.445,
+          "avgMid": 0.461,
+          "avgModel": 0.451,
+          "avgAsk": 46.6
+        },
+        "50-60c model": {
+          "n": 1,
+          "realized": 1,
+          "avgMid": 0.385,
+          "avgModel": 0.51,
+          "avgAsk": 39
+        }
+      },
+      "byResidualBin": {
+        "-3 to +3c": {
+          "n": 6185,
+          "realized": 0.369,
+          "avgMid": 0.396,
+          "avgModel": 0.391,
+          "avgAsk": 40.1
+        },
+        "-8 to -3c": {
+          "n": 4863,
+          "realized": 0.442,
+          "avgMid": 0.389,
+          "avgModel": 0.338,
+          "avgAsk": 39.4
+        },
+        "+3 to +8c": {
+          "n": 870,
+          "realized": 0.368,
+          "avgMid": 0.352,
+          "avgModel": 0.398,
+          "avgAsk": 35.8
+        },
+        "model-mid < -8c": {
+          "n": 1218,
+          "realized": 0.543,
+          "avgMid": 0.411,
+          "avgModel": 0.303,
+          "avgAsk": 41.6
+        },
+        "model-mid >= +8c": {
+          "n": 160,
+          "realized": 0.287,
+          "avgMid": 0.299,
+          "avgModel": 0.41,
+          "avgAsk": 30.4
+        }
+      },
+      "byLeft": {
+        "3-6m": {
+          "n": 1865,
+          "realized": 0.406,
+          "avgMid": 0.373,
+          "avgModel": 0.356,
+          "avgAsk": 37.8
+        },
+        "6-10m": {
+          "n": 3512,
+          "realized": 0.396,
+          "avgMid": 0.382,
+          "avgModel": 0.357,
+          "avgAsk": 38.7
+        },
+        "10-15m left": {
+          "n": 6889,
+          "realized": 0.42,
+          "avgMid": 0.403,
+          "avgModel": 0.372,
+          "avgAsk": 40.8
+        },
+        "45s-3m": {
+          "n": 1030,
+          "realized": 0.407,
+          "avgMid": 0.374,
+          "avgModel": 0.357,
+          "avgAsk": 37.9
+        }
+      },
+      "byDist": {
+        "$0-10 from strike": {
+          "n": 3068,
+          "realized": 0.467,
+          "avgMid": 0.466,
+          "avgModel": 0.46,
+          "avgAsk": 47.1
+        },
+        "$10-25": {
+          "n": 3721,
+          "realized": 0.436,
+          "avgMid": 0.415,
+          "avgModel": 0.392,
+          "avgAsk": 42
+        },
+        "$25-50": {
+          "n": 3970,
+          "realized": 0.412,
+          "avgMid": 0.362,
+          "avgModel": 0.321,
+          "avgAsk": 36.7
+        },
+        "$50+": {
+          "n": 2537,
+          "realized": 0.302,
+          "avgMid": 0.311,
+          "avgModel": 0.276,
+          "avgAsk": 31.6
+        }
+      },
+      "byChop": {
+        "0 crosses / 3min": {
+          "n": 4430,
+          "realized": 0.384,
+          "avgMid": 0.37,
+          "avgModel": 0.335,
+          "avgAsk": 37.5
+        },
+        "1 crosses / 3min": {
+          "n": 1801,
+          "realized": 0.412,
+          "avgMid": 0.395,
+          "avgModel": 0.365,
+          "avgAsk": 40
+        },
+        "2 crosses / 3min": {
+          "n": 1415,
+          "realized": 0.534,
+          "avgMid": 0.395,
+          "avgModel": 0.371,
+          "avgAsk": 40
+        },
+        "3+ crosses / 3min": {
+          "n": 5650,
+          "realized": 0.4,
+          "avgMid": 0.405,
+          "avgModel": 0.386,
+          "avgAsk": 41
+        }
+      }
+    },
+    "secondHalf": {
+      "label": "second 81, every fire",
+      "n": 11465,
+      "touchRate": 0.511,
+      "settleWinRate": 0.429,
+      "avgModel": 0.361,
+      "avgMid": 0.397,
+      "avgAsk": 40.2,
+      "avgFeeCents": 2,
+      "brierModel": 0.2482,
+      "brierMid": 0.2375,
+      "brierAsk": 0.2372,
+      "modelMinusMidMean": -3.53,
+      "residualPredictsOutcomeMinusMid": {
+        "n": 11465,
+        "intercept": 0.0024,
+        "slope": -0.0086,
+        "r": -0.091,
+        "tStat": -9.74
+      },
+      "residualPredictsWin": {
+        "n": 11465,
+        "intercept": 0.3876,
+        "slope": -0.0118,
+        "r": -0.123,
+        "tStat": -13.25
+      },
+      "evCentsIfTakeEveryFire": {
+        "atAskAfterFee": 0.77,
+        "atMidAfterFee": 1.27,
+        "atAskNoFee": 2.77
+      },
+      "byModelBin": {
+        "20-30c model": {
+          "n": 3420,
+          "realized": 0.378,
+          "avgMid": 0.312,
+          "avgModel": 0.251,
+          "avgAsk": 31.7
+        },
+        "30-40c model": {
+          "n": 3568,
+          "realized": 0.408,
+          "avgMid": 0.39,
+          "avgModel": 0.352,
+          "avgAsk": 39.5
+        },
+        "40-50c model": {
+          "n": 4477,
+          "realized": 0.485,
+          "avgMid": 0.467,
+          "avgModel": 0.453,
+          "avgAsk": 47.2
+        }
+      },
+      "byResidualBin": {
+        "-3 to +3c": {
+          "n": 4647,
+          "realized": 0.396,
+          "avgMid": 0.4,
+          "avgModel": 0.395,
+          "avgAsk": 40.5
+        },
+        "-8 to -3c": {
+          "n": 3957,
+          "realized": 0.47,
+          "avgMid": 0.399,
+          "avgModel": 0.347,
+          "avgAsk": 40.4
+        },
+        "+3 to +8c": {
+          "n": 718,
+          "realized": 0.283,
+          "avgMid": 0.353,
+          "avgModel": 0.399,
+          "avgAsk": 35.8
+        },
+        "model-mid < -8c": {
+          "n": 1997,
+          "realized": 0.495,
+          "avgMid": 0.411,
+          "avgModel": 0.297,
+          "avgAsk": 41.6
+        },
+        "model-mid >= +8c": {
+          "n": 146,
+          "realized": 0.212,
+          "avgMid": 0.267,
+          "avgModel": 0.375,
+          "avgAsk": 27.2
+        }
+      },
+      "byLeft": {
+        "3-6m": {
+          "n": 1430,
+          "realized": 0.521,
+          "avgMid": 0.357,
+          "avgModel": 0.328,
+          "avgAsk": 36.2
+        },
+        "6-10m": {
+          "n": 3013,
+          "realized": 0.368,
+          "avgMid": 0.377,
+          "avgModel": 0.341,
+          "avgAsk": 38.2
+        },
+        "10-15m left": {
+          "n": 6347,
+          "realized": 0.436,
+          "avgMid": 0.416,
+          "avgModel": 0.379,
+          "avgAsk": 42.1
+        },
+        "45s-3m": {
+          "n": 675,
+          "realized": 0.447,
+          "avgMid": 0.389,
+          "avgModel": 0.363,
+          "avgAsk": 39.4
+        }
+      },
+      "byDist": {
+        "$0-10 from strike": {
+          "n": 3713,
+          "realized": 0.472,
+          "avgMid": 0.463,
+          "avgModel": 0.451,
+          "avgAsk": 46.8
+        },
+        "$10-25": {
+          "n": 3922,
+          "realized": 0.47,
+          "avgMid": 0.399,
+          "avgModel": 0.356,
+          "avgAsk": 40.4
+        },
+        "$25-50": {
+          "n": 2885,
+          "realized": 0.406,
+          "avgMid": 0.343,
+          "avgModel": 0.285,
+          "avgAsk": 34.8
+        },
+        "$50+": {
+          "n": 945,
+          "realized": 0.164,
+          "avgMid": 0.288,
+          "avgModel": 0.264,
+          "avgAsk": 29.3
+        }
+      },
+      "byChop": {
+        "0 crosses / 3min": {
+          "n": 4028,
+          "realized": 0.474,
+          "avgMid": 0.378,
+          "avgModel": 0.333,
+          "avgAsk": 38.3
+        },
+        "1 crosses / 3min": {
+          "n": 2749,
+          "realized": 0.37,
+          "avgMid": 0.396,
+          "avgModel": 0.362,
+          "avgAsk": 40.1
+        },
+        "2 crosses / 3min": {
+          "n": 1666,
+          "realized": 0.469,
+          "avgMid": 0.396,
+          "avgModel": 0.363,
+          "avgAsk": 40.1
+        },
+        "3+ crosses / 3min": {
+          "n": 3022,
+          "realized": 0.402,
+          "avgMid": 0.423,
+          "avgModel": 0.398,
+          "avgAsk": 42.8
+        }
+      }
+    },
+    "holdout": {
+      "label": "holdout 46, every fire",
+      "n": 7793,
+      "touchRate": 0.486,
+      "settleWinRate": 0.342,
+      "avgModel": 0.364,
+      "avgMid": 0.4,
+      "avgAsk": 40.5,
+      "avgFeeCents": 1.99,
+      "brierModel": 0.2163,
+      "brierMid": 0.2216,
+      "brierAsk": 0.2222,
+      "modelMinusMidMean": -3.64,
+      "residualPredictsOutcomeMinusMid": {
+        "n": 7793,
+        "intercept": -0.0232,
+        "slope": 0.0094,
+        "r": 0.107,
+        "tStat": 9.5
+      },
+      "residualPredictsWin": {
+        "n": 7793,
+        "intercept": 0.361,
+        "slope": 0.0051,
+        "r": 0.057,
+        "tStat": 5.02
+      },
+      "evCentsIfTakeEveryFire": {
+        "atAskAfterFee": -8.25,
+        "atMidAfterFee": -7.75,
+        "atAskNoFee": -6.26
+      },
+      "byModelBin": {
+        "20-30c model": {
+          "n": 2107,
+          "realized": 0.201,
+          "avgMid": 0.313,
+          "avgModel": 0.254,
+          "avgAsk": 31.8
+        },
+        "30-40c model": {
+          "n": 2656,
+          "realized": 0.344,
+          "avgMid": 0.393,
+          "avgModel": 0.351,
+          "avgAsk": 39.8
+        },
+        "40-50c model": {
+          "n": 3029,
+          "realized": 0.439,
+          "avgMid": 0.467,
+          "avgModel": 0.451,
+          "avgAsk": 47.2
+        },
+        "50-60c model": {
+          "n": 1,
+          "realized": 1,
+          "avgMid": 0.355,
+          "avgModel": 0.501,
+          "avgAsk": 36
+        }
+      },
+      "byResidualBin": {
+        "-3 to +3c": {
+          "n": 2958,
+          "realized": 0.371,
+          "avgMid": 0.392,
+          "avgModel": 0.388,
+          "avgAsk": 39.7
+        },
+        "-8 to -3c": {
+          "n": 2734,
+          "realized": 0.32,
+          "avgMid": 0.405,
+          "avgModel": 0.352,
+          "avgAsk": 41
+        },
+        "+3 to +8c": {
+          "n": 488,
+          "realized": 0.428,
+          "avgMid": 0.389,
+          "avgModel": 0.434,
+          "avgAsk": 39.4
+        },
+        "model-mid < -8c": {
+          "n": 1488,
+          "realized": 0.302,
+          "avgMid": 0.424,
+          "avgModel": 0.313,
+          "avgAsk": 42.9
+        },
+        "model-mid >= +8c": {
+          "n": 125,
+          "realized": 0.304,
+          "avgMid": 0.246,
+          "avgModel": 0.375,
+          "avgAsk": 25.1
+        }
+      },
+      "byLeft": {
+        "3-6m": {
+          "n": 1480,
+          "realized": 0.259,
+          "avgMid": 0.391,
+          "avgModel": 0.36,
+          "avgAsk": 39.6
+        },
+        "6-10m": {
+          "n": 2087,
+          "realized": 0.326,
+          "avgMid": 0.402,
+          "avgModel": 0.364,
+          "avgAsk": 40.7
+        },
+        "10-15m left": {
+          "n": 3688,
+          "realized": 0.395,
+          "avgMid": 0.408,
+          "avgModel": 0.368,
+          "avgAsk": 41.3
+        },
+        "45s-3m": {
+          "n": 538,
+          "realized": 0.275,
+          "avgMid": 0.36,
+          "avgModel": 0.342,
+          "avgAsk": 36.5
+        }
+      },
+      "byDist": {
+        "$0-10 from strike": {
+          "n": 2798,
+          "realized": 0.422,
+          "avgMid": 0.459,
+          "avgModel": 0.445,
+          "avgAsk": 46.4
+        },
+        "$10-25": {
+          "n": 3421,
+          "realized": 0.297,
+          "avgMid": 0.386,
+          "avgModel": 0.342,
+          "avgAsk": 39.1
+        },
+        "$25-50": {
+          "n": 1376,
+          "realized": 0.309,
+          "avgMid": 0.329,
+          "avgModel": 0.272,
+          "avgAsk": 33.4
+        },
+        "$50+": {
+          "n": 198,
+          "realized": 0.227,
+          "avgMid": 0.288,
+          "avgModel": 0.232,
+          "avgAsk": 29.3
+        }
+      },
+      "byChop": {
+        "0 crosses / 3min": {
+          "n": 2735,
+          "realized": 0.158,
+          "avgMid": 0.366,
+          "avgModel": 0.327,
+          "avgAsk": 37.1
+        },
+        "1 crosses / 3min": {
+          "n": 1415,
+          "realized": 0.499,
+          "avgMid": 0.418,
+          "avgModel": 0.374,
+          "avgAsk": 42.3
+        },
+        "2 crosses / 3min": {
+          "n": 1243,
+          "realized": 0.387,
+          "avgMid": 0.418,
+          "avgModel": 0.384,
+          "avgAsk": 42.3
+        },
+        "3+ crosses / 3min": {
+          "n": 2400,
+          "realized": 0.438,
+          "avgMid": 0.42,
+          "avgModel": 0.389,
+          "avgAsk": 42.5
+        }
+      }
+    }
+  },
+  "onePerWindowRawTaker": {
+    "original": {
+      "trades": 160,
+      "wins": 71,
+      "winRate": 0.444,
+      "avgAsk": 45,
+      "avgMid": 44.6,
+      "avgFee": 0.176,
+      "pnl": -38.27,
+      "perTrade": -0.239,
+      "tStat": -0.61,
+      "pnlIfFilledAtMidAfterFee": -31.17,
+      "pnlIfNoFee": -10.1,
+      "feeDrag": 0.176,
+      "byLeft": {
+        "10-15m": {
+          "trades": 159,
+          "wins": 71,
+          "winRate": 0.447,
+          "avgAsk": 45.1,
+          "avgMid": 44.6,
+          "avgFee": 0.176,
+          "pnl": -34.61,
+          "perTrade": -0.218,
+          "tStat": -0.55
+        },
+        "6-10m": {
+          "trades": 1,
+          "wins": 0,
+          "winRate": 0,
+          "avgAsk": 35,
+          "avgMid": 32.5,
+          "avgFee": 0.16,
+          "pnl": -3.66,
+          "perTrade": -3.66,
+          "tStat": null
+        }
+      },
+      "byDist": {
+        "$10-25": {
+          "trades": 50,
+          "wins": 25,
+          "winRate": 0.5,
+          "avgAsk": 44.9,
+          "avgMid": 44.7,
+          "avgFee": 0.177,
+          "pnl": 16.43,
+          "perTrade": 0.329,
+          "tStat": 0.46
+        },
+        "$0-10": {
+          "trades": 67,
+          "wins": 31,
+          "winRate": 0.463,
+          "avgAsk": 48.9,
+          "avgMid": 48.5,
+          "avgFee": 0.18,
+          "pnl": -29.85,
+          "perTrade": -0.446,
+          "tStat": -0.72
+        },
+        "$25-50": {
+          "trades": 30,
+          "wins": 12,
+          "winRate": 0.4,
+          "avgAsk": 40.9,
+          "avgMid": 40.4,
+          "avgFee": 0.172,
+          "pnl": -7.86,
+          "perTrade": -0.262,
+          "tStat": -0.29
+        },
+        "$50+": {
+          "trades": 13,
+          "wins": 3,
+          "winRate": 0.231,
+          "avgAsk": 34.5,
+          "avgMid": 33.3,
+          "avgFee": 0.161,
+          "pnl": -16.99,
+          "perTrade": -1.307,
+          "tStat": -1.07
+        }
+      },
+      "byChop": {
+        "0": {
+          "trades": 139,
+          "wins": 65,
+          "winRate": 0.468,
+          "avgAsk": 45.2,
+          "avgMid": 44.9,
+          "avgFee": 0.176,
+          "pnl": -3.4,
+          "perTrade": -0.024,
+          "tStat": -0.06
+        },
+        "1": {
+          "trades": 15,
+          "wins": 4,
+          "winRate": 0.267,
+          "avgAsk": 45.2,
+          "avgMid": 44,
+          "avgFee": 0.178,
+          "pnl": -30.47,
+          "perTrade": -2.031,
+          "tStat": -1.73
+        },
+        "2": {
+          "trades": 6,
+          "wins": 2,
+          "winRate": 0.333,
+          "avgAsk": 39,
+          "avgMid": 39.2,
+          "avgFee": 0.167,
+          "pnl": -4.4,
+          "perTrade": -0.733,
+          "tStat": -0.38
+        }
+      },
+      "byVol": {
+        "low/med vol": {
+          "trades": 109,
+          "wins": 50,
+          "winRate": 0.459,
+          "avgAsk": 45.8,
+          "avgMid": 45.4,
+          "avgFee": 0.177,
+          "pnl": -18.36,
+          "perTrade": -0.168,
+          "tStat": -0.35
+        },
+        "high vol": {
+          "trades": 51,
+          "wins": 21,
+          "winRate": 0.412,
+          "avgAsk": 43.3,
+          "avgMid": 42.7,
+          "avgFee": 0.175,
+          "pnl": -19.91,
+          "perTrade": -0.39,
+          "tStat": -0.58
+        }
+      }
+    },
+    "firstHalf": {
+      "trades": 79,
+      "wins": 35,
+      "winRate": 0.443,
+      "avgAsk": 44.4,
+      "avgMid": 44.1,
+      "avgFee": 0.175,
+      "pnl": -14.33,
+      "perTrade": -0.181,
+      "tStat": -0.32,
+      "pnlIfFilledAtMidAfterFee": -11.88,
+      "pnlIfNoFee": -0.5,
+      "feeDrag": 0.175,
+      "byLeft": {
+        "10-15m": {
+          "trades": 78,
+          "wins": 35,
+          "winRate": 0.449,
+          "avgAsk": 44.5,
+          "avgMid": 44.2,
+          "avgFee": 0.175,
+          "pnl": -10.67,
+          "perTrade": -0.137,
+          "tStat": -0.24
+        },
+        "6-10m": {
+          "trades": 1,
+          "wins": 0,
+          "winRate": 0,
+          "avgAsk": 35,
+          "avgMid": 32.5,
+          "avgFee": 0.16,
+          "pnl": -3.66,
+          "perTrade": -3.66,
+          "tStat": null
+        }
+      },
+      "byDist": {
+        "$10-25": {
+          "trades": 29,
+          "wins": 13,
+          "winRate": 0.448,
+          "avgAsk": 45.8,
+          "avgMid": 45.6,
+          "avgFee": 0.177,
+          "pnl": -8.04,
+          "perTrade": -0.277,
+          "tStat": -0.3
+        },
+        "$0-10": {
+          "trades": 22,
+          "wins": 11,
+          "winRate": 0.5,
+          "avgAsk": 49,
+          "avgMid": 48.9,
+          "avgFee": 0.18,
+          "pnl": -1.86,
+          "perTrade": -0.085,
+          "tStat": -0.08
+        },
+        "$25-50": {
+          "trades": 18,
+          "wins": 8,
+          "winRate": 0.444,
+          "avgAsk": 41.8,
+          "avgMid": 41.6,
+          "avgFee": 0.174,
+          "pnl": 1.57,
+          "perTrade": 0.087,
+          "tStat": 0.07
+        },
+        "$50+": {
+          "trades": 10,
+          "wins": 3,
+          "winRate": 0.3,
+          "avgAsk": 34.4,
+          "avgMid": 33.4,
+          "avgFee": 0.16,
+          "pnl": -6,
+          "perTrade": -0.6,
+          "tStat": -0.39
+        }
+      },
+      "byChop": {
+        "0": {
+          "trades": 71,
+          "wins": 34,
+          "winRate": 0.479,
+          "avgAsk": 44.3,
+          "avgMid": 44,
+          "avgFee": 0.175,
+          "pnl": 12.97,
+          "perTrade": 0.183,
+          "tStat": 0.31
+        },
+        "1": {
+          "trades": 5,
+          "wins": 1,
+          "winRate": 0.2,
+          "avgAsk": 48.6,
+          "avgMid": 47.7,
+          "avgFee": 0.18,
+          "pnl": -15.2,
+          "perTrade": -3.04,
+          "tStat": -1.56
+        },
+        "2": {
+          "trades": 3,
+          "wins": 0,
+          "winRate": 0,
+          "avgAsk": 38.7,
+          "avgMid": 39.5,
+          "avgFee": 0.167,
+          "pnl": -12.1,
+          "perTrade": -4.033,
+          "tStat": -10.04
+        }
+      },
+      "byVol": {
+        "low/med vol": {
+          "trades": 38,
+          "wins": 17,
+          "winRate": 0.447,
+          "avgAsk": 45.1,
+          "avgMid": 45.2,
+          "avgFee": 0.175,
+          "pnl": -8.05,
+          "perTrade": -0.212,
+          "tStat": -0.26
+        },
+        "high vol": {
+          "trades": 41,
+          "wins": 18,
+          "winRate": 0.439,
+          "avgAsk": 43.7,
+          "avgMid": 43,
+          "avgFee": 0.175,
+          "pnl": -6.28,
+          "perTrade": -0.153,
+          "tStat": -0.2
+        }
+      }
+    },
+    "secondHalf": {
+      "trades": 81,
+      "wins": 36,
+      "winRate": 0.444,
+      "avgAsk": 45.6,
+      "avgMid": 45.1,
+      "avgFee": 0.177,
+      "pnl": -23.94,
+      "perTrade": -0.296,
+      "tStat": -0.53,
+      "pnlIfFilledAtMidAfterFee": -19.29,
+      "pnlIfNoFee": -9.6,
+      "feeDrag": 0.177,
+      "byLeft": {
+        "10-15m": {
+          "trades": 81,
+          "wins": 36,
+          "winRate": 0.444,
+          "avgAsk": 45.6,
+          "avgMid": 45.1,
+          "avgFee": 0.177,
+          "pnl": -23.94,
+          "perTrade": -0.296,
+          "tStat": -0.53
+        }
+      },
+      "byDist": {
+        "$25-50": {
+          "trades": 12,
+          "wins": 4,
+          "winRate": 0.333,
+          "avgAsk": 39.5,
+          "avgMid": 38.6,
+          "avgFee": 0.169,
+          "pnl": -9.43,
+          "perTrade": -0.786,
+          "tStat": -0.57
+        },
+        "$50+": {
+          "trades": 3,
+          "wins": 0,
+          "winRate": 0,
+          "avgAsk": 35,
+          "avgMid": 33.2,
+          "avgFee": 0.163,
+          "pnl": -10.99,
+          "perTrade": -3.663,
+          "tStat": -10.24
+        },
+        "$0-10": {
+          "trades": 45,
+          "wins": 20,
+          "winRate": 0.444,
+          "avgAsk": 48.9,
+          "avgMid": 48.4,
+          "avgFee": 0.18,
+          "pnl": -27.99,
+          "perTrade": -0.622,
+          "tStat": -0.82
+        },
+        "$10-25": {
+          "trades": 21,
+          "wins": 12,
+          "winRate": 0.571,
+          "avgAsk": 43.7,
+          "avgMid": 43.4,
+          "avgFee": 0.178,
+          "pnl": 24.47,
+          "perTrade": 1.165,
+          "tStat": 1.08
+        }
+      },
+      "byChop": {
+        "0": {
+          "trades": 68,
+          "wins": 31,
+          "winRate": 0.456,
+          "avgAsk": 46.2,
+          "avgMid": 45.8,
+          "avgFee": 0.177,
+          "pnl": -16.37,
+          "perTrade": -0.241,
+          "tStat": -0.4
+        },
+        "1": {
+          "trades": 10,
+          "wins": 3,
+          "winRate": 0.3,
+          "avgAsk": 43.5,
+          "avgMid": 42.1,
+          "avgFee": 0.177,
+          "pnl": -15.27,
+          "perTrade": -1.527,
+          "tStat": -1.01
+        },
+        "2": {
+          "trades": 3,
+          "wins": 2,
+          "winRate": 0.667,
+          "avgAsk": 39.3,
+          "avgMid": 38.8,
+          "avgFee": 0.167,
+          "pnl": 7.7,
+          "perTrade": 2.567,
+          "tStat": 0.93
+        }
+      },
+      "byVol": {
+        "high vol": {
+          "trades": 10,
+          "wins": 3,
+          "winRate": 0.3,
+          "avgAsk": 41.9,
+          "avgMid": 41.2,
+          "avgFee": 0.173,
+          "pnl": -13.63,
+          "perTrade": -1.363,
+          "tStat": -0.97
+        },
+        "low/med vol": {
+          "trades": 71,
+          "wins": 33,
+          "winRate": 0.465,
+          "avgAsk": 46.2,
+          "avgMid": 45.6,
+          "avgFee": 0.178,
+          "pnl": -10.31,
+          "perTrade": -0.145,
+          "tStat": -0.24
+        }
+      }
+    },
+    "holdout": {
+      "trades": 46,
+      "wins": 15,
+      "winRate": 0.326,
+      "avgAsk": 45,
+      "avgMid": 44.7,
+      "avgFee": 0.177,
+      "pnl": -64.92,
+      "perTrade": -1.411,
+      "tStat": -2.03,
+      "pnlIfFilledAtMidAfterFee": -63.62,
+      "pnlIfNoFee": -56.8,
+      "feeDrag": 0.177,
+      "byLeft": {
+        "10-15m": {
+          "trades": 45,
+          "wins": 14,
+          "winRate": 0.311,
+          "avgAsk": 45,
+          "avgMid": 44.7,
+          "avgFee": 0.177,
+          "pnl": -70.65,
+          "perTrade": -1.57,
+          "tStat": -2.27
+        },
+        "6-10m": {
+          "trades": 1,
+          "wins": 1,
+          "winRate": 1,
+          "avgAsk": 41,
+          "avgMid": 41.5,
+          "avgFee": 0.17,
+          "pnl": 5.73,
+          "perTrade": 5.73,
+          "tStat": null
+        }
+      },
+      "byDist": {
+        "$10-25": {
+          "trades": 14,
+          "wins": 3,
+          "winRate": 0.214,
+          "avgAsk": 41.6,
+          "avgMid": 40.9,
+          "avgFee": 0.174,
+          "pnl": -30.74,
+          "perTrade": -2.196,
+          "tStat": -1.93
+        },
+        "$0-10": {
+          "trades": 29,
+          "wins": 11,
+          "winRate": 0.379,
+          "avgAsk": 47.6,
+          "avgMid": 47.4,
+          "avgFee": 0.179,
+          "pnl": -33.19,
+          "perTrade": -1.144,
+          "tStat": -1.25
+        },
+        "$25-50": {
+          "trades": 3,
+          "wins": 1,
+          "winRate": 0.333,
+          "avgAsk": 35,
+          "avgMid": 35.8,
+          "avgFee": 0.163,
+          "pnl": -0.99,
+          "perTrade": -0.33,
+          "tStat": -0.1
+        }
+      },
+      "byChop": {
+        "0": {
+          "trades": 36,
+          "wins": 11,
+          "winRate": 0.306,
+          "avgAsk": 45.5,
+          "avgMid": 45.3,
+          "avgFee": 0.177,
+          "pnl": -60.28,
+          "perTrade": -1.674,
+          "tStat": -2.2
+        },
+        "1": {
+          "trades": 8,
+          "wins": 3,
+          "winRate": 0.375,
+          "avgAsk": 42.9,
+          "avgMid": 42.3,
+          "avgFee": 0.172,
+          "pnl": -5.68,
+          "perTrade": -0.71,
+          "tStat": -0.37
+        },
+        "2": {
+          "trades": 2,
+          "wins": 1,
+          "winRate": 0.5,
+          "avgAsk": 43,
+          "avgMid": 43,
+          "avgFee": 0.18,
+          "pnl": 1.04,
+          "perTrade": 0.52,
+          "tStat": 0.1
+        }
+      },
+      "byVol": {
+        "high vol": {
+          "trades": 1,
+          "wins": 1,
+          "winRate": 1,
+          "avgAsk": 42,
+          "avgMid": 42.5,
+          "avgFee": 0.18,
+          "pnl": 5.62,
+          "perTrade": 5.62,
+          "tStat": null
+        },
+        "low/med vol": {
+          "trades": 45,
+          "wins": 14,
+          "winRate": 0.311,
+          "avgAsk": 45,
+          "avgMid": 44.7,
+          "avgFee": 0.176,
+          "pnl": -70.54,
+          "perTrade": -1.568,
+          "tStat": -2.26
+        }
+      }
+    }
+  },
+  "preRegisteredRules": {
+    "firstHalf": {
+      "cheap taker, chop+5s only": {
+        "trades": 79,
+        "wins": 35,
+        "winRate": 0.443,
+        "avgAsk": 44.4,
+        "avgMid": 44.1,
+        "avgFee": 0.175,
+        "pnl": -14.33,
+        "perTrade": -0.181,
+        "tStat": -0.32
+      },
+      "cheap taker, edge>=4c": {
+        "trades": 28,
+        "wins": 9,
+        "winRate": 0.321,
+        "avgAsk": 26.9,
+        "avgMid": 29.5,
+        "avgFee": 0.135,
+        "pnl": 10.91,
+        "perTrade": 0.39,
+        "tStat": 0.45
+      },
+      "cheap taker, edge>=6c": {
+        "trades": 14,
+        "wins": 3,
+        "winRate": 0.214,
+        "avgAsk": 23.6,
+        "avgMid": 26.4,
+        "avgFee": 0.126,
+        "pnl": -4.86,
+        "perTrade": -0.347,
+        "tStat": -0.29
+      },
+      "cheap taker, edge>=8c": {
+        "trades": 10,
+        "wins": 2,
+        "winRate": 0.2,
+        "avgAsk": 23.9,
+        "avgMid": 29.1,
+        "avgFee": 0.127,
+        "pnl": -5.17,
+        "perTrade": -0.517,
+        "tStat": -0.4
+      },
+      "cheap taker, only <=3m left": {
+        "trades": 24,
+        "wins": 8,
+        "winRate": 0.333,
+        "avgAsk": 32.1,
+        "avgMid": 31.9,
+        "avgFee": 0.151,
+        "pnl": -0.62,
+        "perTrade": -0.026,
+        "tStat": -0.03
+      },
+      "cheap taker, edge>=6c and <=5m left": {
+        "trades": 13,
+        "wins": 3,
+        "winRate": 0.231,
+        "avgAsk": 23.9,
+        "avgMid": 26.4,
+        "avgFee": 0.126,
+        "pnl": -2.74,
+        "perTrade": -0.211,
+        "tStat": -0.18
+      },
+      "cheap taker, only >=5m left": {
+        "trades": 79,
+        "wins": 35,
+        "winRate": 0.443,
+        "avgAsk": 44.4,
+        "avgMid": 44.1,
+        "avgFee": 0.175,
+        "pnl": -14.33,
+        "perTrade": -0.181,
+        "tStat": -0.32
+      },
+      "cheap taker, low/med vol (train median)": {
+        "trades": 44,
+        "wins": 20,
+        "winRate": 0.455,
+        "avgAsk": 44.5,
+        "avgMid": 44.6,
+        "avgFee": 0.175,
+        "pnl": -3.29,
+        "perTrade": -0.075,
+        "tStat": -0.1
+      },
+      "cheap taker, high vol": {
+        "trades": 53,
+        "wins": 22,
+        "winRate": 0.415,
+        "avgAsk": 41.9,
+        "avgMid": 41.4,
+        "avgFee": 0.172,
+        "pnl": -11.21,
+        "perTrade": -0.212,
+        "tStat": -0.31
+      },
+      "cheap maker 15s at bid (no fee, ask must hit bid)": {
+        "trades": 61,
+        "wins": 24,
+        "winRate": 0.393,
+        "avgAsk": 43.2,
+        "avgMid": 43.7,
+        "avgFee": 0,
+        "pnl": -23.6,
+        "perTrade": -0.387,
+        "tStat": -0.62
+      },
+      "cheap maker 30s at bid": {
+        "trades": 67,
+        "wins": 26,
+        "winRate": 0.388,
+        "avgAsk": 43.3,
+        "avgMid": 43.8,
+        "avgFee": 0,
+        "pnl": -30.4,
+        "perTrade": -0.454,
+        "tStat": -0.76
+      },
+      "cheap taker, 0 crosses in last 3min": {
+        "trades": 76,
+        "wins": 37,
+        "winRate": 0.487,
+        "avgAsk": 43.5,
+        "avgMid": 43.1,
+        "avgFee": 0.173,
+        "pnl": 26.22,
+        "perTrade": 0.345,
+        "tStat": 0.6
+      },
+      "cheap taker, |dist|>=$15": {
+        "trades": 77,
+        "wins": 28,
+        "winRate": 0.364,
+        "avgAsk": 39.8,
+        "avgMid": 39.5,
+        "avgFee": 0.17,
+        "pnl": -39.82,
+        "perTrade": -0.517,
+        "tStat": -0.95
+      },
+      "post-cross taker, learnerOk, hold 5s, clear $5": {
+        "trades": 20,
+        "wins": 14,
+        "winRate": 0.7,
+        "avgAsk": 53.6,
+        "avgMid": 53.8,
+        "avgFee": 0.179,
+        "pnl": 29.22,
+        "perTrade": 1.461,
+        "tStat": 1.4
+      },
+      "post-cross maker-cons 30s, learnerOk, hold 5s, clear $5": {
+        "trades": 13,
+        "wins": 11,
+        "winRate": 0.846,
+        "avgAsk": 53.2,
+        "avgMid": 53.7,
+        "avgFee": 0,
+        "pnl": 40.8,
+        "perTrade": 3.138,
+        "tStat": 3.14
+      },
+      "post-cross taker, learnerOk, hold 3s, clear $5": {
+        "trades": 20,
+        "wins": 14,
+        "winRate": 0.7,
+        "avgAsk": 54.1,
+        "avgMid": 54.2,
+        "avgFee": 0.179,
+        "pnl": 28.12,
+        "perTrade": 1.406,
+        "tStat": 1.34
+      }
+    },
+    "secondHalf": {
+      "cheap taker, chop+5s only": {
+        "trades": 81,
+        "wins": 36,
+        "winRate": 0.444,
+        "avgAsk": 45.6,
+        "avgMid": 45.1,
+        "avgFee": 0.177,
+        "pnl": -23.94,
+        "perTrade": -0.296,
+        "tStat": -0.53
+      },
+      "cheap taker, edge>=4c": {
+        "trades": 47,
+        "wins": 11,
+        "winRate": 0.234,
+        "avgAsk": 31.3,
+        "avgMid": 35.7,
+        "avgFee": 0.149,
+        "pnl": -44.09,
+        "perTrade": -0.938,
+        "tStat": -1.48
+      },
+      "cheap taker, edge>=6c": {
+        "trades": 30,
+        "wins": 9,
+        "winRate": 0.3,
+        "avgAsk": 28.2,
+        "avgMid": 32.9,
+        "avgFee": 0.141,
+        "pnl": 1.18,
+        "perTrade": 0.039,
+        "tStat": 0.05
+      },
+      "cheap taker, edge>=8c": {
+        "trades": 22,
+        "wins": 7,
+        "winRate": 0.318,
+        "avgAsk": 27,
+        "avgMid": 31.7,
+        "avgFee": 0.138,
+        "pnl": 7.67,
+        "perTrade": 0.349,
+        "tStat": 0.34
+      },
+      "cheap taker, only <=3m left": {
+        "trades": 24,
+        "wins": 11,
+        "winRate": 0.458,
+        "avgAsk": 35.8,
+        "avgMid": 35.1,
+        "avgFee": 0.152,
+        "pnl": 20.56,
+        "perTrade": 0.857,
+        "tStat": 0.86
+      },
+      "cheap taker, edge>=6c and <=5m left": {
+        "trades": 23,
+        "wins": 6,
+        "winRate": 0.261,
+        "avgAsk": 24.8,
+        "avgMid": 29.7,
+        "avgFee": 0.13,
+        "pnl": -0.08,
+        "perTrade": -0.003,
+        "tStat": 0
+      },
+      "cheap taker, only >=5m left": {
+        "trades": 81,
+        "wins": 36,
+        "winRate": 0.444,
+        "avgAsk": 45.6,
+        "avgMid": 45.1,
+        "avgFee": 0.177,
+        "pnl": -23.94,
+        "perTrade": -0.296,
+        "tStat": -0.53
+      },
+      "cheap taker, low/med vol (train median)": {
+        "trades": 73,
+        "wins": 34,
+        "winRate": 0.466,
+        "avgAsk": 45.9,
+        "avgMid": 45.3,
+        "avgFee": 0.177,
+        "pnl": -7.73,
+        "perTrade": -0.106,
+        "tStat": -0.18
+      },
+      "cheap taker, high vol": {
+        "trades": 15,
+        "wins": 6,
+        "winRate": 0.4,
+        "avgAsk": 40,
+        "avgMid": 39.4,
+        "avgFee": 0.169,
+        "pnl": -2.53,
+        "perTrade": -0.169,
+        "tStat": -0.14
+      },
+      "cheap maker 15s at bid (no fee, ask must hit bid)": {
+        "trades": 59,
+        "wins": 27,
+        "winRate": 0.458,
+        "avgAsk": 44.8,
+        "avgMid": 45.3,
+        "avgFee": 0,
+        "pnl": 5.5,
+        "perTrade": 0.093,
+        "tStat": 0.14
+      },
+      "cheap maker 30s at bid": {
+        "trades": 67,
+        "wins": 31,
+        "winRate": 0.463,
+        "avgAsk": 44.8,
+        "avgMid": 45.3,
+        "avgFee": 0,
+        "pnl": 10.1,
+        "perTrade": 0.151,
+        "tStat": 0.25
+      },
+      "cheap taker, 0 crosses in last 3min": {
+        "trades": 76,
+        "wins": 34,
+        "winRate": 0.447,
+        "avgAsk": 45.2,
+        "avgMid": 44.7,
+        "avgFee": 0.176,
+        "pnl": -16.88,
+        "perTrade": -0.222,
+        "tStat": -0.39
+      },
+      "cheap taker, |dist|>=$15": {
+        "trades": 80,
+        "wins": 30,
+        "winRate": 0.375,
+        "avgAsk": 38.9,
+        "avgMid": 38.5,
+        "avgFee": 0.169,
+        "pnl": -24.35,
+        "perTrade": -0.304,
+        "tStat": -0.57
+      },
+      "post-cross taker, learnerOk, hold 5s, clear $5": {
+        "trades": 13,
+        "wins": 10,
+        "winRate": 0.769,
+        "avgAsk": 55.5,
+        "avgMid": 57.3,
+        "avgFee": 0.178,
+        "pnl": 25.49,
+        "perTrade": 1.961,
+        "tStat": 1.64
+      },
+      "post-cross maker-cons 30s, learnerOk, hold 5s, clear $5": {
+        "trades": 8,
+        "wins": 7,
+        "winRate": 0.875,
+        "avgAsk": 56.5,
+        "avgMid": 57,
+        "avgFee": 0,
+        "pnl": 24.8,
+        "perTrade": 3.1,
+        "tStat": 2.45
+      },
+      "post-cross taker, learnerOk, hold 3s, clear $5": {
+        "trades": 13,
+        "wins": 10,
+        "winRate": 0.769,
+        "avgAsk": 55.2,
+        "avgMid": 56.9,
+        "avgFee": 0.178,
+        "pnl": 25.99,
+        "perTrade": 1.999,
+        "tStat": 1.69
+      }
+    },
+    "holdout": {
+      "cheap taker, chop+5s only": {
+        "trades": 46,
+        "wins": 15,
+        "winRate": 0.326,
+        "avgAsk": 45,
+        "avgMid": 44.7,
+        "avgFee": 0.177,
+        "pnl": -64.92,
+        "perTrade": -1.411,
+        "tStat": -2.03
+      },
+      "cheap taker, edge>=4c": {
+        "trades": 21,
+        "wins": 7,
+        "winRate": 0.333,
+        "avgAsk": 34.5,
+        "avgMid": 38.7,
+        "avgFee": 0.16,
+        "pnl": -5.85,
+        "perTrade": -0.279,
+        "tStat": -0.28
+      },
+      "cheap taker, edge>=6c": {
+        "trades": 16,
+        "wins": 5,
+        "winRate": 0.313,
+        "avgAsk": 31.1,
+        "avgMid": 35.4,
+        "avgFee": 0.149,
+        "pnl": -2.18,
+        "perTrade": -0.136,
+        "tStat": -0.11
+      },
+      "cheap taker, edge>=8c": {
+        "trades": 11,
+        "wins": 4,
+        "winRate": 0.364,
+        "avgAsk": 30,
+        "avgMid": 36.1,
+        "avgFee": 0.148,
+        "pnl": 5.37,
+        "perTrade": 0.488,
+        "tStat": 0.31
+      },
+      "cheap taker, only <=3m left": {
+        "trades": 15,
+        "wins": 4,
+        "winRate": 0.267,
+        "avgAsk": 33.5,
+        "avgMid": 32.9,
+        "avgFee": 0.151,
+        "pnl": -12.56,
+        "perTrade": -0.837,
+        "tStat": -0.84
+      },
+      "cheap taker, edge>=6c and <=5m left": {
+        "trades": 10,
+        "wins": 4,
+        "winRate": 0.4,
+        "avgAsk": 27.8,
+        "avgMid": 30.2,
+        "avgFee": 0.138,
+        "pnl": 10.82,
+        "perTrade": 1.082,
+        "tStat": 0.7
+      },
+      "cheap taker, only >=5m left": {
+        "trades": 46,
+        "wins": 15,
+        "winRate": 0.326,
+        "avgAsk": 45,
+        "avgMid": 44.7,
+        "avgFee": 0.177,
+        "pnl": -64.92,
+        "perTrade": -1.411,
+        "tStat": -2.03
+      },
+      "cheap taker, low/med vol (train median)": {
+        "trades": 45,
+        "wins": 14,
+        "winRate": 0.311,
+        "avgAsk": 45,
+        "avgMid": 44.7,
+        "avgFee": 0.176,
+        "pnl": -70.54,
+        "perTrade": -1.568,
+        "tStat": -2.26
+      },
+      "cheap taker, high vol": {
+        "trades": 5,
+        "wins": 1,
+        "winRate": 0.2,
+        "avgAsk": 40.2,
+        "avgMid": 39.9,
+        "avgFee": 0.17,
+        "pnl": -10.95,
+        "perTrade": -2.19,
+        "tStat": -1.1
+      },
+      "cheap maker 15s at bid (no fee, ask must hit bid)": {
+        "trades": 43,
+        "wins": 14,
+        "winRate": 0.326,
+        "avgAsk": 44.7,
+        "avgMid": 45.2,
+        "avgFee": 0,
+        "pnl": -52.3,
+        "perTrade": -1.216,
+        "tStat": -1.7
+      },
+      "cheap maker 30s at bid": {
+        "trades": 45,
+        "wins": 14,
+        "winRate": 0.311,
+        "avgAsk": 44.3,
+        "avgMid": 44.8,
+        "avgFee": 0,
+        "pnl": -59.3,
+        "perTrade": -1.318,
+        "tStat": -1.92
+      },
+      "cheap taker, 0 crosses in last 3min": {
+        "trades": 42,
+        "wins": 12,
+        "winRate": 0.286,
+        "avgAsk": 44.8,
+        "avgMid": 44.5,
+        "avgFee": 0.176,
+        "pnl": -75.7,
+        "perTrade": -1.802,
+        "tStat": -2.6
+      },
+      "cheap taker, |dist|>=$15": {
+        "trades": 46,
+        "wins": 15,
+        "winRate": 0.326,
+        "avgAsk": 39.9,
+        "avgMid": 39.6,
+        "avgFee": 0.171,
+        "pnl": -41.58,
+        "perTrade": -0.904,
+        "tStat": -1.28
+      },
+      "post-cross taker, learnerOk, hold 5s, clear $5": {
+        "trades": 8,
+        "wins": 3,
+        "winRate": 0.375,
+        "avgAsk": 54.5,
+        "avgMid": 55.3,
+        "avgFee": 0.177,
+        "pnl": -15.02,
+        "perTrade": -1.877,
+        "tStat": -0.99
+      },
+      "post-cross maker-cons 30s, learnerOk, hold 5s, clear $5": {
+        "trades": 6,
+        "wins": 3,
+        "winRate": 0.5,
+        "avgAsk": 54.5,
+        "avgMid": 55,
+        "avgFee": 0,
+        "pnl": -2.7,
+        "perTrade": -0.45,
+        "tStat": -0.19
+      },
+      "post-cross taker, learnerOk, hold 3s, clear $5": {
+        "trades": 8,
+        "wins": 4,
+        "winRate": 0.5,
+        "avgAsk": 53.6,
+        "avgMid": 54.4,
+        "avgFee": 0.179,
+        "pnl": -4.33,
+        "perTrade": -0.541,
+        "tStat": -0.28
+      }
+    },
+    "folds": [
+      {
+        "name": "fold1: train 1-54, test 55-81",
+        "test": {
+          "cheap taker, chop+5s only": {
+            "trades": 26,
+            "wins": 12,
+            "winRate": 0.462,
+            "avgAsk": 44.6,
+            "avgMid": 43.8,
+            "avgFee": 0.176,
+            "pnl": -0.58,
+            "perTrade": -0.022,
+            "tStat": -0.02
+          },
+          "cheap taker, edge>=4c": {
+            "trades": 10,
+            "wins": 2,
+            "winRate": 0.2,
+            "avgAsk": 25,
+            "avgMid": 28.3,
+            "avgFee": 0.129,
+            "pnl": -6.29,
+            "perTrade": -0.629,
+            "tStat": -0.54
+          },
+          "cheap taker, edge>=6c": {
+            "trades": 5,
+            "wins": 1,
+            "winRate": 0.2,
+            "avgAsk": 24.6,
+            "avgMid": 30.3,
+            "avgFee": 0.132,
+            "pnl": -2.96,
+            "perTrade": -0.592,
+            "tStat": -0.28
+          },
+          "cheap taker, edge>=8c": {
+            "trades": 5,
+            "wins": 1,
+            "winRate": 0.2,
+            "avgAsk": 21.6,
+            "avgMid": 29.9,
+            "avgFee": 0.12,
+            "pnl": -1.4,
+            "perTrade": -0.28,
+            "tStat": -0.14
+          },
+          "cheap taker, only <=3m left": {
+            "trades": 7,
+            "wins": 1,
+            "winRate": 0.143,
+            "avgAsk": 31.3,
+            "avgMid": 30.6,
+            "avgFee": 0.149,
+            "pnl": -12.94,
+            "perTrade": -1.849,
+            "tStat": -1.44
+          },
+          "cheap taker, edge>=6c and <=5m left": {
+            "trades": 5,
+            "wins": 1,
+            "winRate": 0.2,
+            "avgAsk": 27.6,
+            "avgMid": 31.9,
+            "avgFee": 0.14,
+            "pnl": -4.5,
+            "perTrade": -0.9,
+            "tStat": -0.5
+          },
+          "cheap taker, only >=5m left": {
+            "trades": 26,
+            "wins": 12,
+            "winRate": 0.462,
+            "avgAsk": 44.6,
+            "avgMid": 43.8,
+            "avgFee": 0.176,
+            "pnl": -0.58,
+            "perTrade": -0.022,
+            "tStat": -0.02
+          },
+          "cheap taker, low/med vol (train median)": {
+            "trades": 9,
+            "wins": 5,
+            "winRate": 0.556,
+            "avgAsk": 46.4,
+            "avgMid": 45.6,
+            "avgFee": 0.179,
+            "pnl": 6.59,
+            "perTrade": 0.732,
+            "tStat": 0.41
+          },
+          "cheap taker, high vol": {
+            "trades": 22,
+            "wins": 9,
+            "winRate": 0.409,
+            "avgAsk": 42.2,
+            "avgMid": 41.7,
+            "avgFee": 0.172,
+            "pnl": -6.69,
+            "perTrade": -0.304,
+            "tStat": -0.29
+          },
+          "cheap maker 15s at bid (no fee, ask must hit bid)": {
+            "trades": 18,
+            "wins": 8,
+            "winRate": 0.444,
+            "avgAsk": 41.9,
+            "avgMid": 42.4,
+            "avgFee": 0,
+            "pnl": 4.6,
+            "perTrade": 0.256,
+            "tStat": 0.22
+          },
+          "cheap maker 30s at bid": {
+            "trades": 23,
+            "wins": 10,
+            "winRate": 0.435,
+            "avgAsk": 42.5,
+            "avgMid": 43,
+            "avgFee": 0,
+            "pnl": 2.2,
+            "perTrade": 0.096,
+            "tStat": 0.09
+          },
+          "cheap taker, 0 crosses in last 3min": {
+            "trades": 24,
+            "wins": 12,
+            "winRate": 0.5,
+            "avgAsk": 44.9,
+            "avgMid": 43.9,
+            "avgFee": 0.177,
+            "pnl": 8.05,
+            "perTrade": 0.335,
+            "tStat": 0.33
+          },
+          "cheap taker, |dist|>=$15": {
+            "trades": 25,
+            "wins": 7,
+            "winRate": 0.28,
+            "avgAsk": 41.9,
+            "avgMid": 41.1,
+            "avgFee": 0.175,
+            "pnl": -39.17,
+            "perTrade": -1.567,
+            "tStat": -1.76
+          },
+          "post-cross taker, learnerOk, hold 5s, clear $5": {
+            "trades": 8,
+            "wins": 7,
+            "winRate": 0.875,
+            "avgAsk": 55.3,
+            "avgMid": 56.4,
+            "avgFee": 0.179,
+            "pnl": 24.37,
+            "perTrade": 3.046,
+            "tStat": 2.44
+          },
+          "post-cross maker-cons 30s, learnerOk, hold 5s, clear $5": {
+            "trades": 6,
+            "wins": 6,
+            "winRate": 1,
+            "avgAsk": 54.8,
+            "avgMid": 55.3,
+            "avgFee": 0,
+            "pnl": 27.1,
+            "perTrade": 4.517,
+            "tStat": 36.15
+          },
+          "post-cross taker, learnerOk, hold 3s, clear $5": {
+            "trades": 8,
+            "wins": 7,
+            "winRate": 0.875,
+            "avgAsk": 55.3,
+            "avgMid": 55.1,
+            "avgFee": 0.179,
+            "pnl": 24.37,
+            "perTrade": 3.046,
+            "tStat": 2.49
+          }
+        }
+      },
+      {
+        "name": "fold2: train 1-81, test 82-108",
+        "test": {
+          "cheap taker, chop+5s only": {
+            "trades": 27,
+            "wins": 12,
+            "winRate": 0.444,
+            "avgAsk": 46.9,
+            "avgMid": 46.5,
+            "avgFee": 0.178,
+            "pnl": -11.41,
+            "perTrade": -0.423,
+            "tStat": -0.45
+          },
+          "cheap taker, edge>=4c": {
+            "trades": 14,
+            "wins": 4,
+            "winRate": 0.286,
+            "avgAsk": 32,
+            "avgMid": 34.8,
+            "avgFee": 0.151,
+            "pnl": -6.92,
+            "perTrade": -0.494,
+            "tStat": -0.4
+          },
+          "cheap taker, edge>=6c": {
+            "trades": 8,
+            "wins": 4,
+            "winRate": 0.5,
+            "avgAsk": 29.6,
+            "avgMid": 33.1,
+            "avgFee": 0.145,
+            "pnl": 15.14,
+            "perTrade": 1.892,
+            "tStat": 1.02
+          },
+          "cheap taker, edge>=8c": {
+            "trades": 7,
+            "wins": 2,
+            "winRate": 0.286,
+            "avgAsk": 26.3,
+            "avgMid": 30.6,
+            "avgFee": 0.136,
+            "pnl": 0.65,
+            "perTrade": 0.093,
+            "tStat": 0.05
+          },
+          "cheap taker, only <=3m left": {
+            "trades": 8,
+            "wins": 3,
+            "winRate": 0.375,
+            "avgAsk": 42,
+            "avgMid": 40.1,
+            "avgFee": 0.164,
+            "pnl": -4.91,
+            "perTrade": -0.614,
+            "tStat": -0.35
+          },
+          "cheap taker, edge>=6c and <=5m left": {
+            "trades": 5,
+            "wins": 3,
+            "winRate": 0.6,
+            "avgAsk": 25.8,
+            "avgMid": 27.6,
+            "avgFee": 0.134,
+            "pnl": 16.43,
+            "perTrade": 3.286,
+            "tStat": 1.41
+          },
+          "cheap taker, only >=5m left": {
+            "trades": 27,
+            "wins": 12,
+            "winRate": 0.444,
+            "avgAsk": 46.9,
+            "avgMid": 46.5,
+            "avgFee": 0.178,
+            "pnl": -11.41,
+            "perTrade": -0.423,
+            "tStat": -0.45
+          },
+          "cheap taker, low/med vol (train median)": {
+            "trades": 23,
+            "wins": 10,
+            "winRate": 0.435,
+            "avgAsk": 47.1,
+            "avgMid": 46.8,
+            "avgFee": 0.178,
+            "pnl": -12.49,
+            "perTrade": -0.543,
+            "tStat": -0.52
+          },
+          "cheap taker, high vol": {
+            "trades": 6,
+            "wins": 3,
+            "winRate": 0.5,
+            "avgAsk": 42.2,
+            "avgMid": 41.3,
+            "avgFee": 0.173,
+            "pnl": 3.66,
+            "perTrade": 0.61,
+            "tStat": 0.31
+          },
+          "cheap maker 15s at bid (no fee, ask must hit bid)": {
+            "trades": 22,
+            "wins": 9,
+            "winRate": 0.409,
+            "avgAsk": 46.3,
+            "avgMid": 46.8,
+            "avgFee": 0,
+            "pnl": -11.8,
+            "perTrade": -0.536,
+            "tStat": -0.52
+          },
+          "cheap maker 30s at bid": {
+            "trades": 24,
+            "wins": 11,
+            "winRate": 0.458,
+            "avgAsk": 46.3,
+            "avgMid": 46.8,
+            "avgFee": 0,
+            "pnl": -1,
+            "perTrade": -0.042,
+            "tStat": -0.04
+          },
+          "cheap taker, 0 crosses in last 3min": {
+            "trades": 24,
+            "wins": 10,
+            "winRate": 0.417,
+            "avgAsk": 46.9,
+            "avgMid": 46.5,
+            "avgFee": 0.178,
+            "pnl": -16.88,
+            "perTrade": -0.703,
+            "tStat": -0.71
+          },
+          "cheap taker, |dist|>=$15": {
+            "trades": 26,
+            "wins": 7,
+            "winRate": 0.269,
+            "avgAsk": 41.3,
+            "avgMid": 40.8,
+            "avgFee": 0.173,
+            "pnl": -41.9,
+            "perTrade": -1.612,
+            "tStat": -1.9
+          },
+          "post-cross taker, learnerOk, hold 5s, clear $5": {
+            "trades": 2,
+            "wins": 1,
+            "winRate": 0.5,
+            "avgAsk": 52.5,
+            "avgMid": 52,
+            "avgFee": 0.18,
+            "pnl": -0.86,
+            "perTrade": -0.43,
+            "tStat": -0.09
+          },
+          "post-cross maker-cons 30s, learnerOk, hold 5s, clear $5": {
+            "trades": 1,
+            "wins": 1,
+            "winRate": 1,
+            "avgAsk": 52,
+            "avgMid": 52.5,
+            "avgFee": 0,
+            "pnl": 4.8,
+            "perTrade": 4.8,
+            "tStat": null
+          },
+          "post-cross taker, learnerOk, hold 3s, clear $5": {
+            "trades": 2,
+            "wins": 1,
+            "winRate": 0.5,
+            "avgAsk": 53.5,
+            "avgMid": 54.5,
+            "avgFee": 0.18,
+            "pnl": -1.06,
+            "perTrade": -0.53,
+            "tStat": -0.1
+          }
+        }
+      },
+      {
+        "name": "fold3: train 1-108, test 109-162",
+        "test": {
+          "cheap taker, chop+5s only": {
+            "trades": 54,
+            "wins": 24,
+            "winRate": 0.444,
+            "avgAsk": 45,
+            "avgMid": 44.4,
+            "avgFee": 0.176,
+            "pnl": -12.53,
+            "perTrade": -0.232,
+            "tStat": -0.34
+          },
+          "cheap taker, edge>=4c": {
+            "trades": 33,
+            "wins": 7,
+            "winRate": 0.212,
+            "avgAsk": 31,
+            "avgMid": 36,
+            "avgFee": 0.148,
+            "pnl": -37.17,
+            "perTrade": -1.126,
+            "tStat": -1.52
+          },
+          "cheap taker, edge>=6c": {
+            "trades": 22,
+            "wins": 5,
+            "winRate": 0.227,
+            "avgAsk": 27.7,
+            "avgMid": 32.9,
+            "avgFee": 0.139,
+            "pnl": -13.96,
+            "perTrade": -0.635,
+            "tStat": -0.7
+          },
+          "cheap taker, edge>=8c": {
+            "trades": 15,
+            "wins": 5,
+            "winRate": 0.333,
+            "avgAsk": 27.3,
+            "avgMid": 32.2,
+            "avgFee": 0.139,
+            "pnl": 7.02,
+            "perTrade": 0.468,
+            "tStat": 0.38
+          },
+          "cheap taker, only <=3m left": {
+            "trades": 16,
+            "wins": 8,
+            "winRate": 0.5,
+            "avgAsk": 32.6,
+            "avgMid": 32.6,
+            "avgFee": 0.146,
+            "pnl": 25.47,
+            "perTrade": 1.592,
+            "tStat": 1.31
+          },
+          "cheap taker, edge>=6c and <=5m left": {
+            "trades": 18,
+            "wins": 3,
+            "winRate": 0.167,
+            "avgAsk": 24.6,
+            "avgMid": 30.3,
+            "avgFee": 0.128,
+            "pnl": -16.51,
+            "perTrade": -0.917,
+            "tStat": -1.03
+          },
+          "cheap taker, only >=5m left": {
+            "trades": 54,
+            "wins": 24,
+            "winRate": 0.444,
+            "avgAsk": 45,
+            "avgMid": 44.4,
+            "avgFee": 0.176,
+            "pnl": -12.53,
+            "perTrade": -0.232,
+            "tStat": -0.34
+          },
+          "cheap taker, low/med vol (train median)": {
+            "trades": 50,
+            "wins": 24,
+            "winRate": 0.48,
+            "avgAsk": 45.3,
+            "avgMid": 44.6,
+            "avgFee": 0.177,
+            "pnl": 4.76,
+            "perTrade": 0.095,
+            "tStat": 0.13
+          },
+          "cheap taker, high vol": {
+            "trades": 9,
+            "wins": 3,
+            "winRate": 0.333,
+            "avgAsk": 38.6,
+            "avgMid": 38.1,
+            "avgFee": 0.166,
+            "pnl": -6.19,
+            "perTrade": -0.688,
+            "tStat": -0.43
+          },
+          "cheap maker 15s at bid (no fee, ask must hit bid)": {
+            "trades": 37,
+            "wins": 18,
+            "winRate": 0.486,
+            "avgAsk": 44,
+            "avgMid": 44.5,
+            "avgFee": 0,
+            "pnl": 17.3,
+            "perTrade": 0.468,
+            "tStat": 0.55
+          },
+          "cheap maker 30s at bid": {
+            "trades": 43,
+            "wins": 20,
+            "winRate": 0.465,
+            "avgAsk": 43.9,
+            "avgMid": 44.4,
+            "avgFee": 0,
+            "pnl": 11.1,
+            "perTrade": 0.258,
+            "tStat": 0.33
+          },
+          "cheap taker, 0 crosses in last 3min": {
+            "trades": 52,
+            "wins": 24,
+            "winRate": 0.462,
+            "avgAsk": 44.4,
+            "avgMid": 43.9,
+            "avgFee": 0.175,
+            "pnl": 0,
+            "perTrade": 0,
+            "tStat": 0
+          },
+          "cheap taker, |dist|>=$15": {
+            "trades": 54,
+            "wins": 23,
+            "winRate": 0.426,
+            "avgAsk": 37.7,
+            "avgMid": 37.3,
+            "avgFee": 0.168,
+            "pnl": 17.55,
+            "perTrade": 0.325,
+            "tStat": 0.49
+          },
+          "post-cross taker, learnerOk, hold 5s, clear $5": {
+            "trades": 11,
+            "wins": 9,
+            "winRate": 0.818,
+            "avgAsk": 56.1,
+            "avgMid": 58.2,
+            "avgFee": 0.177,
+            "pnl": 26.35,
+            "perTrade": 2.395,
+            "tStat": 1.98
+          },
+          "post-cross maker-cons 30s, learnerOk, hold 5s, clear $5": {
+            "trades": 7,
+            "wins": 6,
+            "winRate": 0.857,
+            "avgAsk": 57.1,
+            "avgMid": 57.6,
+            "avgFee": 0,
+            "pnl": 20,
+            "perTrade": 2.857,
+            "tStat": 2
+          },
+          "post-cross taker, learnerOk, hold 3s, clear $5": {
+            "trades": 11,
+            "wins": 9,
+            "winRate": 0.818,
+            "avgAsk": 55.5,
+            "avgMid": 57.3,
+            "avgFee": 0.177,
+            "pnl": 27.05,
+            "perTrade": 2.459,
+            "tStat": 2.08
+          }
+        }
+      }
+    ]
+  }
+}

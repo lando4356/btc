@@ -1,3 +1,10 @@
+DIAGNOSIS (box/flip cheap-side bets)
+A locked walk-forward on 162 windows plus 46 later official settlements did not find a box/flip rule that is credibly
+profitable out of sample, so no new betting rule was turned on. The box is often right that price will tag the strike,
+but that is not the same as the cheap side winning at settlement, and Kalshi's price already contains (or beats) the
+model. The bot now records the live multi-exchange chart and Kalshi book to data/ticks-YYYY-MM-DD.csv for future tests.
+It still starts in PAPER mode. Flip stays blocked for real money.
+
 WHAT CHANGED IN v47-PLUS (chart-confirmation gate)
 A strike-box / flip-learner bet now only fires when the live chart agrees at that moment: price momentum over the last 4s
 points the bet's way, that direction has held 2.5s, fewer than 3 strike crosses in the last 3 minutes, and no chart

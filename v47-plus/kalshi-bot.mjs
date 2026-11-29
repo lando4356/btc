@@ -372,6 +372,21 @@ async function relayPM(res) {
     send(res, 200, { slug, up: iu >= 0 && prs[iu] != null ? Number(prs[iu]) : null, outcomes: outs, prices: prs, bestBid: m.bestBid, bestAsk: m.bestAsk });
   } catch (e) { send(res, 502, { error: String(e) }); }
 }
+// ---- live tick / flow recorder (paper and real: write-only, never places orders) ----
+const TICK_DIR = path.join(DIR, "data");
+const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","yesBid","yesAsk","noBid","noAsk","imb5","imb60"];
+const FLOW_FIELDS = ["t","tk","left","btc","perp","idx","buyUsd","sellUsd","n","ya","yb","na","nb","lagSec","lagMatch","fast","strike"];
+function utcStamp(ms = Date.now()) { return new Date(ms).toISOString().slice(0, 10); }
+function appendCsv(kind, fields, row) {
+  try {
+    if (!fs.existsSync(TICK_DIR)) fs.mkdirSync(TICK_DIR, { recursive: true });
+    const file = path.join(TICK_DIR, `${kind}-${utcStamp(row.t || Date.now())}.csv`);
+    if (!fs.existsSync(file)) fs.writeFileSync(file, fields.join(",") + "\n");
+    const line = fields.map((k) => { const v = row[k]; return v == null || v === "" ? "" : String(v).replace(/[,\n\r]/g, ""); }).join(",") + "\n";
+    fs.appendFileSync(file, line);
+  } catch (e) { /* never let recording crash the bot */ }
+}
+
 function startServer() {
   const srv = http.createServer(async (req, res) => {
     const u = new URL(req.url, ORIGIN);
@@ -415,6 +430,14 @@ function startServer() {
       let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
       const r = await placeBet(b); if (r.ok) calls++; else noteSkip(r.why); return send(res, 200, r);
     }
+    if (req.method === "POST" && (u.pathname === "/bot/tick" || u.pathname === "/bot/flow")) {
+      if (req.headers.origin !== ORIGIN || !(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 403, { ok: false, why: "forbidden" });
+      let raw = ""; for await (const c of req) { raw += c; if (raw.length > 8000) return send(res, 413, { ok: false }); }
+      let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
+      if (u.pathname === "/bot/tick") appendCsv("ticks", TICK_FIELDS, b);
+      else appendCsv("flow", FLOW_FIELDS, b);
+      return send(res, 200, { ok: true });
+    }
     if (req.method === "POST" && (u.pathname === "/bot/gate" || u.pathname === "/bot/why")) {
       if (req.headers.origin !== ORIGIN || !(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 403, { ok: false, why: "forbidden" });
       let raw = ""; for await (const c of req) { raw += c; if (raw.length > 8000) return send(res, 413, { ok: false }); }
@@ -443,6 +466,7 @@ try {
   if (m) { const q = quote(m); console.log(`Current market: ${q.ticker} · Up ${q.yesAsk}c / Down ${q.noAsk}c · closes ${new Date(q.close).toLocaleTimeString()}`); }
   console.log(`Limits: max ${LIMITS.maxFrac * 100}% of balance per bet, stops under $${LIMITS.floorDollars}, max ${MAX_BUYS_PER_WINDOW} buys per window, one position open at a time.`);
   console.log(REAL ? "!! REAL MONEY MODE: orders will be placed on Kalshi !!" : "PAPER MODE: the bot places NO real orders. The page trades its own fake paper account.");
+  console.log("Recording live ticks to "+path.join(DIR, "data")+" (chart + Kalshi book). Replay later with those files, not Coinbase-only history.");
   console.log(`v47-PLUS: box/flip-learner bets in PAPER need the live chart to agree (momentum, ${CFG.chartHoldSec ?? 2.5}s hold, no reversal in ${CFG.chartRevSec ?? 5}s). Flip stays blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
   console.log(`Paper copies chart-lag and chart-confirmed box/flip reads. Real money still only allows chart-lag (and takeoffs). Hold bets: 20-50c, 8c+ edge, 2+ min left.`);
   if (state.open) console.log(`NOTE: holding ${state.open.count} ${state.open.side} on ${state.open.ticker} from before.`);

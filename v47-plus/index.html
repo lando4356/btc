@@ -1205,7 +1205,7 @@ function pReset(){if(confirm('Reset the practice bot to $'+PCFG.start+' and clea
 function pUnstop(){PB.stopped=null;PB.streak=0;pSave();pDraw()}
 if(PRACTICE){const _f=window.fetch.bind(window);
  window.fetch=(u,o)=>{if(typeof u==='string'&&u.startsWith('/bot/')){const path=u.split('?')[0];
-  if(path==='/bot/gate'||path==='/bot/why'||path==='/bot/snap')return _f(u,o); // log-only: let the Mac bot write trades.log
+  if(path==='/bot/gate'||path==='/bot/why'||path==='/bot/snap'||path==='/bot/tick'||path==='/bot/flow')return _f(u,o); // log-only: let the Mac bot write trades.log / tick files
   let b={};try{b=o&&o.body?JSON.parse(o.body):{}}catch(e){}
   const res=path==='/bot/bet'?pBet(b):path==='/bot/sell'?pSell(b.why):path==='/bot/status'?pStatus():{ok:true,practice:true};
   return Promise.resolve(new Response(JSON.stringify(res),{headers:{'Content-Type':'application/json'}}))}
@@ -1281,6 +1281,22 @@ setInterval(()=>{if(!true||!K||!K.tk||!hist.length)return;
  try{const now=Date.now(),btc=hist[hist.length-1].p,w=trades.filter(x=>x.t>now-2000);let b=0,sl=0;const by={};w.forEach(x=>{if(x.buy)b+=x.sz;else sl+=x.sz;by[x.ex]=(by[x.ex]||0)+Math.round(x.sz*btc)*(x.buy?1:-1)});
   fetch('/bot/flow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:now,tk:K.tk,left:Math.round((K.close-now)/1000),btc,
    perp:perp.length?perp[perp.length-1].p:null,idx:idxPrice(),buyUsd:Math.round(b*btc),sellUsd:Math.round(sl*btc),n:w.length,net:by,lagSec:lagNow?lagNow.lag:null,lagMatch:lagNow?+lagNow.r.toFixed(2):null,live:Object.keys(flowLive).filter(k=>now-flowLive[k]<30000),qLive:Object.keys(qEx).filter(k=>qEx[k].n>=50&&now-qEx[k].t<3000),fast:quoteIdx(),strike:K.strike||strike,ya:K.ya,yb:K.yb,na:K.na,nb:K.nb})}).catch(()=>{})}catch(e){}},2000);
+// v47-PLUS: LIVE TICK RECORDER. Every 200ms, when the page is open on the Mac bot, save the fast chart
+// (composite + 4 trade feeds + quote-index + per-exchange quotes) and Kalshi's live bid/ask, so later
+// replays are not stuck with Coinbase-only ~1.3s ticks. Recording only; no orders.
+let tickLastSig='';
+setInterval(()=>{if(!K||!K.tk||!hist.length)return;
+ try{const now=Date.now(),btc=hist[hist.length-1].p,ix=idxPrice(),fast=quoteIdx();
+  const px=n=>{const e=ex[n];return (e&&now-e.t<30000)?+e.p.toFixed(2):null};
+  const qx=n=>{const e=typeof qEx!=='undefined'&&qEx[n];return (e&&e.n>=50&&now-e.t<3000)?+e.m.toFixed(2):null};
+  let imb5=null,imb60=null;try{imb5=+imbW(now,5000).toFixed(3);imb60=+imbW(now,60000).toFixed(3)}catch(e){}
+  const body={t:now,ticker:K.tk,closeTs:K.close,strike:K.strike||strike,btc:+btc.toFixed(2),idx:ix!=null?+ix.toFixed(2):null,fast:fast!=null?+fast.toFixed(2):null,
+   coinbase:px('Coinbase'),kraken:px('Kraken'),bitstamp:px('Bitstamp'),gemini:px('Gemini'),
+   binanceus:qx('Binance.US'),okx:qx('OKX'),bybit:qx('Bybit'),
+   yesBid:K.yb,yesAsk:K.ya,noBid:K.nb,noAsk:K.na,imb5,imb60};
+  const sig=[body.btc,body.idx,body.yesBid,body.yesAsk,body.noBid,body.noAsk].join('|');
+  if(sig===tickLastSig)return;tickLastSig=sig;
+  fetch('/bot/tick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{})}catch(e){}},200);
 // Nov 27 (Landan): LIVE OVERLAY CHART. BTC from the exchange feeds (orange, left scale) on top of Kalshi's Up price
 // (blue, right scale 0-100c) for the current 15-minute window, with the target price dashed. Redraws every second.
 const ovK=[];

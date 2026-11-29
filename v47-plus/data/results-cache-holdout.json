@@ -1,0 +1,324 @@
+{
+  "KXBTC15M-26NOV280900-00": {
+    "result": "yes",
+    "expirationValue": 59042.55,
+    "strike": 58984.68,
+    "closeMs": 1795874400000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV280915-15": {
+    "result": "yes",
+    "expirationValue": 59090.16,
+    "strike": 59042.55,
+    "closeMs": 1795875300000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV280930-30": {
+    "result": "yes",
+    "expirationValue": 59238.11,
+    "strike": 59090.16,
+    "closeMs": 1795876200000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV280945-45": {
+    "result": "yes",
+    "expirationValue": 59270.82,
+    "strike": 59238.11,
+    "closeMs": 1795877100000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281000-00": {
+    "result": "no",
+    "expirationValue": 59264.75,
+    "strike": 59270.82,
+    "closeMs": 1795878000000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281015-15": {
+    "result": "yes",
+    "expirationValue": 59322.49,
+    "strike": 59264.75,
+    "closeMs": 1795878900000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281030-30": {
+    "result": "no",
+    "expirationValue": 59249.59,
+    "strike": 59322.49,
+    "closeMs": 1795879800000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281045-45": {
+    "result": "yes",
+    "expirationValue": 59254.49,
+    "strike": 59249.59,
+    "closeMs": 1795880700000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281100-00": {
+    "result": "yes",
+    "expirationValue": 59447.45,
+    "strike": 59254.49,
+    "closeMs": 1795881600000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281115-15": {
+    "result": "yes",
+    "expirationValue": 59452.5,
+    "strike": 59447.45,
+    "closeMs": 1795882500000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281130-30": {
+    "result": "no",
+    "expirationValue": 59408.03,
+    "strike": 59452.5,
+    "closeMs": 1795883400000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281145-45": {
+    "result": "no",
+    "expirationValue": 59403.91,
+    "strike": 59408.03,
+    "closeMs": 1795884300000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281200-00": {
+    "result": "yes",
+    "expirationValue": 59545.72,
+    "strike": 59403.91,
+    "closeMs": 1795885200000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281215-15": {
+    "result": "yes",
+    "expirationValue": 59581.06,
+    "strike": 59545.72,
+    "closeMs": 1795886100000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281230-30": {
+    "result": "no",
+    "expirationValue": 59447.21,
+    "strike": 59581.06,
+    "closeMs": 1795887000000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281245-45": {
+    "result": "no",
+    "expirationValue": 59411.73,
+    "strike": 59447.21,
+    "closeMs": 1795887900000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281300-00": {
+    "result": "no",
+    "expirationValue": 59359.67,
+    "strike": 59411.73,
+    "closeMs": 1795888800000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281315-15": {
+    "result": "yes",
+    "expirationValue": 59375.35,
+    "strike": 59359.67,
+    "closeMs": 1795889700000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281330-30": {
+    "result": "no",
+    "expirationValue": 59361.13,
+    "strike": 59375.35,
+    "closeMs": 1795890600000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281345-45": {
+    "result": "yes",
+    "expirationValue": 59426.6,
+    "strike": 59361.13,
+    "closeMs": 1795891500000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281400-00": {
+    "result": "yes",
+    "expirationValue": 59430.79,
+    "strike": 59426.6,
+    "closeMs": 1795892400000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281415-15": {
+    "result": "no",
+    "expirationValue": 59256.56,
+    "strike": 59430.79,
+    "closeMs": 1795893300000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281430-30": {
+    "result": "yes",
+    "expirationValue": 59269.55,
+    "strike": 59256.56,
+    "closeMs": 1795894200000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281445-45": {
+    "result": "yes",
+    "expirationValue": 59275.3,
+    "strike": 59269.55,
+    "closeMs": 1795895100000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281500-00": {
+    "result": "yes",
+    "expirationValue": 59288.85,
+    "strike": 59275.3,
+    "closeMs": 1795896000000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281515-15": {
+    "result": "no",
+    "expirationValue": 59279.0,
+    "strike": 59288.85,
+    "closeMs": 1795896900000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281530-30": {
+    "result": "no",
+    "expirationValue": 59270.04,
+    "strike": 59279.0,
+    "closeMs": 1795897800000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281545-45": {
+    "result": "no",
+    "expirationValue": 59194.82,
+    "strike": 59270.04,
+    "closeMs": 1795898700000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281600-00": {
+    "result": "yes",
+    "expirationValue": 59255.09,
+    "strike": 59194.82,
+    "closeMs": 1795899600000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281615-15": {
+    "result": "yes",
+    "expirationValue": 59270.4,
+    "strike": 59255.09,
+    "closeMs": 1795900500000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281630-30": {
+    "result": "no",
+    "expirationValue": 59253.32,
+    "strike": 59270.4,
+    "closeMs": 1795901400000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281645-45": {
+    "result": "no",
+    "expirationValue": 59130.11,
+    "strike": 59253.32,
+    "closeMs": 1795902300000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281700-00": {
+    "result": "yes",
+    "expirationValue": 59232.32,
+    "strike": 59130.11,
+    "closeMs": 1795903200000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281715-15": {
+    "result": "yes",
+    "expirationValue": 59257.76,
+    "strike": 59232.32,
+    "closeMs": 1795904100000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281730-30": {
+    "result": "yes",
+    "expirationValue": 59298.32,
+    "strike": 59257.76,
+    "closeMs": 1795905000000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281745-45": {
+    "result": "yes",
+    "expirationValue": 59316.44,
+    "strike": 59298.32,
+    "closeMs": 1795905900000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281800-00": {
+    "result": "yes",
+    "expirationValue": 59367.96,
+    "strike": 59316.44,
+    "closeMs": 1795906800000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281815-15": {
+    "result": "yes",
+    "expirationValue": 59382.48,
+    "strike": 59367.96,
+    "closeMs": 1795907700000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281830-30": {
+    "result": "no",
+    "expirationValue": 59337.02,
+    "strike": 59382.48,
+    "closeMs": 1795908600000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281845-45": {
+    "result": "no",
+    "expirationValue": 59329.95,
+    "strike": 59337.02,
+    "closeMs": 1795909500000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281900-00": {
+    "result": "no",
+    "expirationValue": 59320.04,
+    "strike": 59329.95,
+    "closeMs": 1795910400000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281915-15": {
+    "result": "no",
+    "expirationValue": 59250.21,
+    "strike": 59320.04,
+    "closeMs": 1795911300000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281930-30": {
+    "result": "no",
+    "expirationValue": 59142.07,
+    "strike": 59250.21,
+    "closeMs": 1795912200000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV281945-45": {
+    "result": "no",
+    "expirationValue": 59138.54,
+    "strike": 59142.07,
+    "closeMs": 1795913100000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV282000-00": {
+    "result": "yes",
+    "expirationValue": 59184.19,
+    "strike": 59138.54,
+    "closeMs": 1795914000000,
+    "status": "finalized"
+  },
+  "KXBTC15M-26NOV282015-15": {
+    "result": "no",
+    "expirationValue": 59168.55,
+    "strike": 59184.19,
+    "closeMs": 1795914900000,
+    "status": "finalized"
+  }
+}

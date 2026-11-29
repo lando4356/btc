@@ -35,9 +35,46 @@ until the paper results are good: the replay (below) did not find a rule that is
    The page's own paper-account trades hold to settlement (no stops / stale-outs / cash-out-for-cents) unless the bid is 95c+.
 Every rule can be switched off on the page's "v47-PLUS" card (one checkbox = exactly v47.5 behaviour).
 
-## What the replay says
-`tools/chart-confirm-replay.mjs` (results in `data/chart-confirm-replay-results.json`) compares strike-box / flip-learner entries
-with and without the chart-confirmation gate on the same 162 settled windows. The older grid is still in
-`tools/strike-box-confirm.mjs`. Short version of the older run: nothing replicated as a reliable money maker; the tick files are
-Coinbase only at ~1 tick per 1.3 s (the live page uses a 4-exchange chart at ~5 Hz).
-Re-run the chart-gate comparison with `node tools/chart-confirm-replay.mjs` (needs the repo's `bot/live` ticks).
+## Why box/flip bets fail, and what we tried
+`tools/box-fail-diagnosis.mjs` (results in `data/box-fail-diagnosis.json`) looks at the cheap-side box/flip entry on 162 earlier
+windows plus a locked 46-window holdout (official Kalshi settlements from Nov 28, 7:45 AM – 7:11 PM America/Chicago, fetched after
+the earlier work so they could not be used to pick rules). 16 rules were pre-registered. None were credibly profitable out of
+sample, so **no new betting rule was turned on**. Paper mode stays the default; flip stays blocked for real money.
+
+The three main reasons the box/flip cheap-side bets lose:
+
+1. **The box predicts a touch, not a settlement win.** On 24,761 box-fire ticks in the 162 windows, price tagged the strike 53% of
+   the time, but the cheap side only won settlement 41.9% of the time, while the ask averaged 39.9¢ (you need about 42% after the
+   ~2¢ fee to break even). Hitting the line and then flipping back is a loss if you hold to the close.
+2. **Whatever the box knows is already in Kalshi's price — or the model is pointed the wrong way.** Kalshi's mid was a better
+   forecast than our model (Brier 0.2367 vs 0.2458). When the model was 8¢+ more bullish than the mid, that side won 25%, not the
+   39% the model claimed (the mid was 28%). The slope of (model − mid) vs (outcome − mid) was slightly *negative* on the 162
+   (t=−14.5) and slightly positive on the holdout (t=+9.5) — not a stable tradable edge. One trade per window, raw box: 44.4% wins
+   and −$0.24/trade on the 162 (t=−0.61), then 32.6% wins and −$1.41/trade on the holdout (t=−2.03).
+3. **Fees and betting early make a maybe-flat idea worse, and the next hours were much worse.** Almost every one-per-window entry
+   was in the first 5 minutes. Fees were about $1.76 per 10-contract trade; taking fees out of the 162-window loss still leaves it
+   negative (−$10.10 vs −$38.27). On the holdout, even with no fees the every-fire edge was −6.3¢ per contract.
+
+A real-money scorecard from the older live bot (Nov 26 12:05 PM – Nov 28 2:28 AM America/Chicago, 113 bets, −$46.05 after fees)
+tells the same story at the account level: only "Chart vs Kalshi" was about flat (+$0.79 on 18). Dips, futures jumps, and riding
+losers to the end did the damage. There were almost no labeled flip/box-read trades in that log.
+
+Rules tried (walk-forward on the first 81 vs last 81, three rolling folds, then the 46-window holdout): extra edge filters (4/6/8¢),
+late-only and early-only, vol-regime splits, cleaner-chop, distance filters, conservative maker rests at the bid for 15s/30s, and
+the post-cross "wait 3–5s and $5 past the strike" family that had looked good in an earlier large grid. Two cheap-side filters
+were slightly positive on the holdout (edge ≥ 8¢: +$5.37, t=0.31, 11 trades; edge ≥ 6¢ and ≤5 minutes left: +$10.82, t=0.70, 10
+trades) — both well inside noise, and not consistent across folds. The post-cross family made money on the 162 and **lost on the
+true holdout**. With 16 tests, that is not a green light.
+
+## Live tick recorder (what we need next)
+While the Mac page is open, the bot now writes `data/ticks-YYYY-MM-DD.csv` (UTC date in the name) about 5 times a second whenever
+the chart or Kalshi book moves: composite and per-exchange prices (Coinbase, Kraken, Bitstamp, Gemini, plus Binance.US / OKX /
+Bybit quotes), the fast quote index, Kalshi yes/no bid and ask, and 5s/60s imbalance. `data/flow-YYYY-MM-DD.csv` also saves the
+page's 2-second money-flow snapshots. Future replays should use those files, not the old Coinbase-only ~1.3 s ticks. The $4.7
+Coinbase-vs-BRTI gap used in the replay would have flipped the cheap side on about 8% of near-strike ticks; a recorded multi-exchange
+index is the right fix for that.
+
+## Older replays
+`tools/chart-confirm-replay.mjs` compares the chart-confirmation gate on the original 162 windows.
+`tools/strike-box-confirm.mjs` is the older large grid (rules picked on the first half did not reliably win on the second half).
+Re-run the diagnosis with `node tools/box-fail-diagnosis.mjs`.
