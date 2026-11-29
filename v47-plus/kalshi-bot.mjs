@@ -404,6 +404,8 @@ function startServer() {
         avoidNeedEdge: CFG.avoidNeedEdge ?? 8,
         warmSec: CFG.warmSec ?? 120,
         maxVel: CFG.maxVel ?? 50,
+        strikeMinConf: CFG.strikeMinConf ?? 0.90,
+        flipMinConf: CFG.flipMinConf ?? 0.85,
       };
       const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";</script>";
       return send(res, 200, fs.readFileSync(PAGE, "utf8").replace("<head>", boot), "text/html;charset=utf-8");
@@ -467,7 +469,7 @@ try {
   console.log(`Limits: max ${LIMITS.maxFrac * 100}% of balance per bet, stops under $${LIMITS.floorDollars}, max ${MAX_BUYS_PER_WINDOW} buys per window, one position open at a time.`);
   console.log(REAL ? "!! REAL MONEY MODE: orders will be placed on Kalshi !!" : "PAPER MODE: the bot places NO real orders. The page trades its own fake paper account.");
   console.log("Recording live ticks to "+path.join(DIR, "data")+" (chart + Kalshi book). Replay later with those files, not Coinbase-only history.");
-  console.log(`v47-PLUS: box/flip-learner bets in PAPER need the live chart to agree (momentum, ${CFG.chartHoldSec ?? 2.5}s hold, no reversal in ${CFG.chartRevSec ?? 5}s). Flip stays blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
+  console.log(`v47-PLUS: box/flip paper bets need the live chart to agree, strike-chart confidence ${(CFG.strikeMinConf ?? 0.90)*100}%+, flip-learner ${(CFG.flipMinConf ?? 0.85)*100}%+, and positive EV after fees. Flip stays blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
   console.log(`Paper copies chart-lag and chart-confirmed box/flip reads. Real money still only allows chart-lag (and takeoffs). Hold bets: 20-50c, 8c+ edge, 2+ min left.`);
   if (state.open) console.log(`NOTE: holding ${state.open.count} ${state.open.side} on ${state.open.ticker} from before.`);
   if (state.stopped) console.log(`NOTE: bot is stopped (${state.stopped}). Delete bot-state.json to reset after you add funds.`);

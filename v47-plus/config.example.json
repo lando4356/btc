@@ -20,5 +20,7 @@
   "minEdgeCents": 3,
   "avoidNeedEdge": 8,
   "warmSec": 120,
-  "maxVel": 50
+  "maxVel": 50,
+  "strikeMinConf": 0.9,
+  "flipMinConf": 0.85
 }

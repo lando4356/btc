@@ -1,0 +1,870 @@
+{
+  "generated": "2026-11-29T04:53:14.567Z",
+  "windows": {
+    "original": 162,
+    "holdout": 46,
+    "firstHalf": 81,
+    "secondHalf": 81,
+    "ticks": 172461
+  },
+  "time": {
+    "originalFrom": "2026-11-26T21:24:15.453Z",
+    "originalTo": "2026-11-28T13:44:59.526Z",
+    "holdoutFrom": "2026-11-28T13:45:01.695Z",
+    "holdoutTo": "2026-11-29T01:11:30.494Z"
+  },
+  "settings": {
+    "strikeMinConf": 0.9,
+    "flipMinConf": 0.85,
+    "contracts": 10,
+    "gapAddedToCoinbase": 4.7,
+    "fills": "next tick ask, taker fee rounded up, hold to settlement",
+    "otherGuards": "5s after a strike cross, <3 crosses in 3 min; optional chart hold/momentum gate",
+    "evRule": "confidence*100 - fill ask - fee > 0",
+    "note": "Strike-chart confidence is the flip-watch touch chance (fwTp). Flip-learner confidence is the proven learner reading (pl), only when its ok-flag is on. Coinbase-only ticks ~1/1.3s; live page is a faster multi-exchange chart."
+  },
+  "calibration": {
+    "firstHalf": {
+      "strikeChart": {
+        "ticks": 6846,
+        "windows": 72,
+        "windowShare": 0.889,
+        "winRate": 0.477,
+        "touchRate": 0.852,
+        "avgConf": 94.8,
+        "avgAsk": 48.3,
+        "avgMid": 47.8,
+        "evCentsAskFee": -2.64
+      },
+      "flipLearner": {
+        "ticks": 727,
+        "windows": 25,
+        "windowShare": 0.309,
+        "winRate": 0.492,
+        "touchRate": 0.872,
+        "avgConf": 91.9,
+        "avgAsk": 48.4,
+        "avgMid": 47.9,
+        "evCentsAskFee": -1.12
+      }
+    },
+    "secondHalf": {
+      "strikeChart": {
+        "ticks": 6858,
+        "windows": 77,
+        "windowShare": 0.951,
+        "winRate": 0.48,
+        "touchRate": 0.781,
+        "avgConf": 94.8,
+        "avgAsk": 48.5,
+        "avgMid": 48,
+        "evCentsAskFee": -2.53
+      },
+      "flipLearner": {
+        "ticks": 305,
+        "windows": 18,
+        "windowShare": 0.222,
+        "winRate": 0.554,
+        "touchRate": 0.787,
+        "avgConf": 92.1,
+        "avgAsk": 49.5,
+        "avgMid": 49,
+        "evCentsAskFee": 3.92
+      }
+    },
+    "original162": {
+      "strikeChart": {
+        "ticks": 13704,
+        "windows": 149,
+        "windowShare": 0.92,
+        "winRate": 0.478,
+        "touchRate": 0.816,
+        "avgConf": 94.8,
+        "avgAsk": 48.4,
+        "avgMid": 47.9,
+        "evCentsAskFee": -2.59
+      },
+      "flipLearner": {
+        "ticks": 1032,
+        "windows": 43,
+        "windowShare": 0.265,
+        "winRate": 0.511,
+        "touchRate": 0.847,
+        "avgConf": 92,
+        "avgAsk": 48.7,
+        "avgMid": 48.2,
+        "evCentsAskFee": 0.37
+      }
+    },
+    "holdout46": {
+      "strikeChart": {
+        "ticks": 4217,
+        "windows": 43,
+        "windowShare": 0.935,
+        "winRate": 0.513,
+        "touchRate": 0.807,
+        "avgConf": 95,
+        "avgAsk": 48.8,
+        "avgMid": 48.3,
+        "evCentsAskFee": 0.43
+      },
+      "flipLearner": {
+        "ticks": 277,
+        "windows": 10,
+        "windowShare": 0.217,
+        "winRate": 0.35,
+        "touchRate": 0.827,
+        "avgConf": 92.4,
+        "avgAsk": 48.6,
+        "avgMid": 48.1,
+        "evCentsAskFee": -15.62
+      }
+    }
+  },
+  "trades": {
+    "firstHalf": {
+      "either_guardsNoChart": {
+        "trades": 73,
+        "wins": 35,
+        "winRate": 0.479,
+        "avgAsk": 48.6,
+        "avgMid": 48.6,
+        "avgFee": 0.18,
+        "pnl": -17.71,
+        "perTrade": -0.243,
+        "tStat": -0.42,
+        "bySrc": {
+          "learner": {
+            "trades": 7,
+            "wins": 4,
+            "winRate": 0.571,
+            "avgAsk": 49.4,
+            "avgMid": 49.8,
+            "avgFee": 0.18,
+            "pnl": 4.14,
+            "perTrade": 0.591,
+            "tStat": 0.3
+          },
+          "watch": {
+            "trades": 66,
+            "wins": 31,
+            "winRate": 0.47,
+            "avgAsk": 48.5,
+            "avgMid": 48.5,
+            "avgFee": 0.18,
+            "pnl": -21.85,
+            "perTrade": -0.331,
+            "tStat": -0.54
+          }
+        },
+        "avgConf": 92.8,
+        "windowsTried": 81,
+        "fireShare": 0.901
+      },
+      "either_guardsPlusChart": {
+        "trades": 58,
+        "wins": 28,
+        "winRate": 0.483,
+        "avgAsk": 48.6,
+        "avgMid": 48.4,
+        "avgFee": 0.179,
+        "pnl": -12.18,
+        "perTrade": -0.21,
+        "tStat": -0.32,
+        "bySrc": {
+          "learner": {
+            "trades": 6,
+            "wins": 3,
+            "winRate": 0.5,
+            "avgAsk": 48.3,
+            "avgMid": 47.8,
+            "avgFee": 0.18,
+            "pnl": -0.08,
+            "perTrade": -0.013,
+            "tStat": -0.01
+          },
+          "watch": {
+            "trades": 52,
+            "wins": 25,
+            "winRate": 0.481,
+            "avgAsk": 48.6,
+            "avgMid": 48.4,
+            "avgFee": 0.179,
+            "pnl": -12.1,
+            "perTrade": -0.233,
+            "tStat": -0.33
+          }
+        },
+        "avgConf": 93,
+        "windowsTried": 81,
+        "fireShare": 0.716
+      },
+      "strikeOnly_guardsNoChart": {
+        "trades": 72,
+        "wins": 35,
+        "winRate": 0.486,
+        "avgAsk": 48.6,
+        "avgMid": 48.6,
+        "avgFee": 0.18,
+        "pnl": -13.13,
+        "perTrade": -0.182,
+        "tStat": -0.31,
+        "bySrc": {
+          "watch": {
+            "trades": 72,
+            "wins": 35,
+            "winRate": 0.486,
+            "avgAsk": 48.6,
+            "avgMid": 48.6,
+            "avgFee": 0.18,
+            "pnl": -13.13,
+            "perTrade": -0.182,
+            "tStat": -0.31
+          }
+        },
+        "avgConf": 93.4,
+        "windowsTried": 81,
+        "fireShare": 0.889
+      },
+      "learnerOnly_guardsNoChart": {
+        "trades": 16,
+        "wins": 8,
+        "winRate": 0.5,
+        "avgAsk": 47.6,
+        "avgMid": 48.1,
+        "avgFee": 0.178,
+        "pnl": 0.95,
+        "perTrade": 0.059,
+        "tStat": 0.05,
+        "bySrc": {
+          "learner": {
+            "trades": 16,
+            "wins": 8,
+            "winRate": 0.5,
+            "avgAsk": 47.6,
+            "avgMid": 48.1,
+            "avgFee": 0.178,
+            "pnl": 0.95,
+            "perTrade": 0.059,
+            "tStat": 0.05
+          }
+        },
+        "avgConf": 89.9,
+        "windowsTried": 81,
+        "fireShare": 0.198
+      },
+      "strikeOnly_guardsPlusChart": {
+        "trades": 57,
+        "wins": 28,
+        "winRate": 0.491,
+        "avgAsk": 48.7,
+        "avgMid": 48.4,
+        "avgFee": 0.179,
+        "pnl": -7.6,
+        "perTrade": -0.133,
+        "tStat": -0.2,
+        "bySrc": {
+          "watch": {
+            "trades": 57,
+            "wins": 28,
+            "winRate": 0.491,
+            "avgAsk": 48.7,
+            "avgMid": 48.4,
+            "avgFee": 0.179,
+            "pnl": -7.6,
+            "perTrade": -0.133,
+            "tStat": -0.2
+          }
+        },
+        "avgConf": 93.5,
+        "windowsTried": 81,
+        "fireShare": 0.704
+      },
+      "learnerOnly_guardsPlusChart": {
+        "trades": 10,
+        "wins": 6,
+        "winRate": 0.6,
+        "avgAsk": 48,
+        "avgMid": 48,
+        "avgFee": 0.179,
+        "pnl": 10.21,
+        "perTrade": 1.021,
+        "tStat": 0.65,
+        "bySrc": {
+          "learner": {
+            "trades": 10,
+            "wins": 6,
+            "winRate": 0.6,
+            "avgAsk": 48,
+            "avgMid": 48,
+            "avgFee": 0.179,
+            "pnl": 10.21,
+            "perTrade": 1.021,
+            "tStat": 0.65
+          }
+        },
+        "avgConf": 89.3,
+        "windowsTried": 81,
+        "fireShare": 0.123
+      }
+    },
+    "secondHalf": {
+      "either_guardsNoChart": {
+        "trades": 76,
+        "wins": 40,
+        "winRate": 0.526,
+        "avgAsk": 49.4,
+        "avgMid": 49,
+        "avgFee": 0.18,
+        "pnl": 10.55,
+        "perTrade": 0.139,
+        "tStat": 0.24,
+        "bySrc": {
+          "learner": {
+            "trades": 2,
+            "wins": 2,
+            "winRate": 1,
+            "avgAsk": 48.5,
+            "avgMid": 45.5,
+            "avgFee": 0.18,
+            "pnl": 9.94,
+            "perTrade": 4.97,
+            "tStat": 99.4
+          },
+          "watch": {
+            "trades": 74,
+            "wins": 38,
+            "winRate": 0.514,
+            "avgAsk": 49.5,
+            "avgMid": 49.1,
+            "avgFee": 0.18,
+            "pnl": 0.61,
+            "perTrade": 0.008,
+            "tStat": 0.01
+          }
+        },
+        "avgConf": 94.5,
+        "windowsTried": 81,
+        "fireShare": 0.938
+      },
+      "either_guardsPlusChart": {
+        "trades": 67,
+        "wins": 36,
+        "winRate": 0.537,
+        "avgAsk": 49.9,
+        "avgMid": 49.5,
+        "avgFee": 0.179,
+        "pnl": 13.69,
+        "perTrade": 0.204,
+        "tStat": 0.34,
+        "bySrc": {
+          "learner": {
+            "trades": 3,
+            "wins": 1,
+            "winRate": 0.333,
+            "avgAsk": 54.3,
+            "avgMid": 48.5,
+            "avgFee": 0.173,
+            "pnl": -6.82,
+            "perTrade": -2.273,
+            "tStat": -0.74
+          },
+          "watch": {
+            "trades": 64,
+            "wins": 35,
+            "winRate": 0.547,
+            "avgAsk": 49.7,
+            "avgMid": 49.5,
+            "avgFee": 0.18,
+            "pnl": 20.51,
+            "perTrade": 0.32,
+            "tStat": 0.51
+          }
+        },
+        "avgConf": 93,
+        "windowsTried": 81,
+        "fireShare": 0.827
+      },
+      "strikeOnly_guardsNoChart": {
+        "trades": 76,
+        "wins": 40,
+        "winRate": 0.526,
+        "avgAsk": 49.4,
+        "avgMid": 49,
+        "avgFee": 0.18,
+        "pnl": 10.55,
+        "perTrade": 0.139,
+        "tStat": 0.24,
+        "bySrc": {
+          "watch": {
+            "trades": 76,
+            "wins": 40,
+            "winRate": 0.526,
+            "avgAsk": 49.4,
+            "avgMid": 49,
+            "avgFee": 0.18,
+            "pnl": 10.55,
+            "perTrade": 0.139,
+            "tStat": 0.24
+          }
+        },
+        "avgConf": 94.6,
+        "windowsTried": 81,
+        "fireShare": 0.938
+      },
+      "learnerOnly_guardsNoChart": {
+        "trades": 15,
+        "wins": 9,
+        "winRate": 0.6,
+        "avgAsk": 48.3,
+        "avgMid": 47.8,
+        "avgFee": 0.179,
+        "pnl": 14.92,
+        "perTrade": 0.995,
+        "tStat": 0.79,
+        "bySrc": {
+          "learner": {
+            "trades": 15,
+            "wins": 9,
+            "winRate": 0.6,
+            "avgAsk": 48.3,
+            "avgMid": 47.8,
+            "avgFee": 0.179,
+            "pnl": 14.92,
+            "perTrade": 0.995,
+            "tStat": 0.79
+          }
+        },
+        "avgConf": 91,
+        "windowsTried": 81,
+        "fireShare": 0.185
+      },
+      "strikeOnly_guardsPlusChart": {
+        "trades": 67,
+        "wins": 37,
+        "winRate": 0.552,
+        "avgAsk": 49.9,
+        "avgMid": 49.4,
+        "avgFee": 0.179,
+        "pnl": 23.79,
+        "perTrade": 0.355,
+        "tStat": 0.58,
+        "bySrc": {
+          "watch": {
+            "trades": 67,
+            "wins": 37,
+            "winRate": 0.552,
+            "avgAsk": 49.9,
+            "avgMid": 49.4,
+            "avgFee": 0.179,
+            "pnl": 23.79,
+            "perTrade": 0.355,
+            "tStat": 0.58
+          }
+        },
+        "avgConf": 93.3,
+        "windowsTried": 81,
+        "fireShare": 0.827
+      },
+      "learnerOnly_guardsPlusChart": {
+        "trades": 9,
+        "wins": 4,
+        "winRate": 0.444,
+        "avgAsk": 51.2,
+        "avgMid": 48.5,
+        "avgFee": 0.176,
+        "pnl": -7.68,
+        "perTrade": -0.853,
+        "tStat": -0.52,
+        "bySrc": {
+          "learner": {
+            "trades": 9,
+            "wins": 4,
+            "winRate": 0.444,
+            "avgAsk": 51.2,
+            "avgMid": 48.5,
+            "avgFee": 0.176,
+            "pnl": -7.68,
+            "perTrade": -0.853,
+            "tStat": -0.52
+          }
+        },
+        "avgConf": 91.4,
+        "windowsTried": 81,
+        "fireShare": 0.111
+      }
+    },
+    "original162": {
+      "either_guardsNoChart": {
+        "trades": 149,
+        "wins": 75,
+        "winRate": 0.503,
+        "avgAsk": 49,
+        "avgMid": 48.8,
+        "avgFee": 0.18,
+        "pnl": -7.16,
+        "perTrade": -0.048,
+        "tStat": -0.12,
+        "bySrc": {
+          "learner": {
+            "trades": 9,
+            "wins": 6,
+            "winRate": 0.667,
+            "avgAsk": 49.2,
+            "avgMid": 48.8,
+            "avgFee": 0.18,
+            "pnl": 14.08,
+            "perTrade": 1.564,
+            "tStat": 0.96
+          },
+          "watch": {
+            "trades": 140,
+            "wins": 69,
+            "winRate": 0.493,
+            "avgAsk": 49,
+            "avgMid": 48.8,
+            "avgFee": 0.18,
+            "pnl": -21.24,
+            "perTrade": -0.152,
+            "tStat": -0.36
+          }
+        },
+        "avgConf": 93.7,
+        "windowsTried": 162,
+        "fireShare": 0.92
+      },
+      "either_guardsPlusChart": {
+        "trades": 125,
+        "wins": 64,
+        "winRate": 0.512,
+        "avgAsk": 49.3,
+        "avgMid": 49,
+        "avgFee": 0.179,
+        "pnl": 1.51,
+        "perTrade": 0.012,
+        "tStat": 0.03,
+        "bySrc": {
+          "learner": {
+            "trades": 9,
+            "wins": 4,
+            "winRate": 0.444,
+            "avgAsk": 50.3,
+            "avgMid": 48.1,
+            "avgFee": 0.178,
+            "pnl": -6.9,
+            "perTrade": -0.767,
+            "tStat": -0.45
+          },
+          "watch": {
+            "trades": 116,
+            "wins": 60,
+            "winRate": 0.517,
+            "avgAsk": 49.2,
+            "avgMid": 49,
+            "avgFee": 0.179,
+            "pnl": 8.41,
+            "perTrade": 0.073,
+            "tStat": 0.16
+          }
+        },
+        "avgConf": 93,
+        "windowsTried": 162,
+        "fireShare": 0.772
+      },
+      "strikeOnly_guardsNoChart": {
+        "trades": 148,
+        "wins": 75,
+        "winRate": 0.507,
+        "avgAsk": 49.1,
+        "avgMid": 48.8,
+        "avgFee": 0.18,
+        "pnl": -2.58,
+        "perTrade": -0.017,
+        "tStat": -0.04,
+        "bySrc": {
+          "watch": {
+            "trades": 148,
+            "wins": 75,
+            "winRate": 0.507,
+            "avgAsk": 49.1,
+            "avgMid": 48.8,
+            "avgFee": 0.18,
+            "pnl": -2.58,
+            "perTrade": -0.017,
+            "tStat": -0.04
+          }
+        },
+        "avgConf": 94,
+        "windowsTried": 162,
+        "fireShare": 0.914
+      },
+      "learnerOnly_guardsNoChart": {
+        "trades": 31,
+        "wins": 17,
+        "winRate": 0.548,
+        "avgAsk": 47.9,
+        "avgMid": 48,
+        "avgFee": 0.178,
+        "pnl": 15.87,
+        "perTrade": 0.512,
+        "tStat": 0.59,
+        "bySrc": {
+          "learner": {
+            "trades": 31,
+            "wins": 17,
+            "winRate": 0.548,
+            "avgAsk": 47.9,
+            "avgMid": 48,
+            "avgFee": 0.178,
+            "pnl": 15.87,
+            "perTrade": 0.512,
+            "tStat": 0.59
+          }
+        },
+        "avgConf": 90.4,
+        "windowsTried": 162,
+        "fireShare": 0.191
+      },
+      "strikeOnly_guardsPlusChart": {
+        "trades": 124,
+        "wins": 65,
+        "winRate": 0.524,
+        "avgAsk": 49.3,
+        "avgMid": 49,
+        "avgFee": 0.179,
+        "pnl": 16.19,
+        "perTrade": 0.131,
+        "tStat": 0.29,
+        "bySrc": {
+          "watch": {
+            "trades": 124,
+            "wins": 65,
+            "winRate": 0.524,
+            "avgAsk": 49.3,
+            "avgMid": 49,
+            "avgFee": 0.179,
+            "pnl": 16.19,
+            "perTrade": 0.131,
+            "tStat": 0.29
+          }
+        },
+        "avgConf": 93.4,
+        "windowsTried": 162,
+        "fireShare": 0.765
+      },
+      "learnerOnly_guardsPlusChart": {
+        "trades": 19,
+        "wins": 10,
+        "winRate": 0.526,
+        "avgAsk": 49.5,
+        "avgMid": 48.2,
+        "avgFee": 0.177,
+        "pnl": 2.53,
+        "perTrade": 0.133,
+        "tStat": 0.12,
+        "bySrc": {
+          "learner": {
+            "trades": 19,
+            "wins": 10,
+            "winRate": 0.526,
+            "avgAsk": 49.5,
+            "avgMid": 48.2,
+            "avgFee": 0.177,
+            "pnl": 2.53,
+            "perTrade": 0.133,
+            "tStat": 0.12
+          }
+        },
+        "avgConf": 90.3,
+        "windowsTried": 162,
+        "fireShare": 0.117
+      }
+    },
+    "holdout46": {
+      "either_guardsNoChart": {
+        "trades": 42,
+        "wins": 16,
+        "winRate": 0.381,
+        "avgAsk": 48.7,
+        "avgMid": 48.4,
+        "avgFee": 0.179,
+        "pnl": -52.23,
+        "perTrade": -1.244,
+        "tStat": -1.67,
+        "bySrc": {
+          "learner": {
+            "trades": 2,
+            "wins": 0,
+            "winRate": 0,
+            "avgAsk": 46.5,
+            "avgMid": 46,
+            "avgFee": 0.18,
+            "pnl": -9.66,
+            "perTrade": -4.83,
+            "tStat": -32.2
+          },
+          "watch": {
+            "trades": 40,
+            "wins": 16,
+            "winRate": 0.4,
+            "avgAsk": 48.9,
+            "avgMid": 48.5,
+            "avgFee": 0.179,
+            "pnl": -42.57,
+            "perTrade": -1.064,
+            "tStat": -1.38
+          }
+        },
+        "avgConf": 93.5,
+        "windowsTried": 46,
+        "fireShare": 0.913
+      },
+      "either_guardsPlusChart": {
+        "trades": 34,
+        "wins": 12,
+        "winRate": 0.353,
+        "avgAsk": 49.6,
+        "avgMid": 49.1,
+        "avgFee": 0.18,
+        "pnl": -54.71,
+        "perTrade": -1.609,
+        "tStat": -1.94,
+        "bySrc": {
+          "learner": {
+            "trades": 4,
+            "wins": 0,
+            "winRate": 0,
+            "avgAsk": 47.5,
+            "avgMid": 46.3,
+            "avgFee": 0.18,
+            "pnl": -19.72,
+            "perTrade": -4.93,
+            "tStat": -41.42
+          },
+          "watch": {
+            "trades": 30,
+            "wins": 12,
+            "winRate": 0.4,
+            "avgAsk": 49.9,
+            "avgMid": 49.4,
+            "avgFee": 0.18,
+            "pnl": -34.99,
+            "perTrade": -1.166,
+            "tStat": -1.28
+          }
+        },
+        "avgConf": 93.4,
+        "windowsTried": 46,
+        "fireShare": 0.739
+      },
+      "strikeOnly_guardsNoChart": {
+        "trades": 41,
+        "wins": 16,
+        "winRate": 0.39,
+        "avgAsk": 48.8,
+        "avgMid": 48.5,
+        "avgFee": 0.179,
+        "pnl": -47.55,
+        "perTrade": -1.16,
+        "tStat": -1.53,
+        "bySrc": {
+          "watch": {
+            "trades": 41,
+            "wins": 16,
+            "winRate": 0.39,
+            "avgAsk": 48.8,
+            "avgMid": 48.5,
+            "avgFee": 0.179,
+            "pnl": -47.55,
+            "perTrade": -1.16,
+            "tStat": -1.53
+          }
+        },
+        "avgConf": 93.9,
+        "windowsTried": 46,
+        "fireShare": 0.891
+      },
+      "learnerOnly_guardsNoChart": {
+        "trades": 7,
+        "wins": 1,
+        "winRate": 0.143,
+        "avgAsk": 48,
+        "avgMid": 47.8,
+        "avgFee": 0.18,
+        "pnl": -24.86,
+        "perTrade": -3.551,
+        "tStat": -2.7,
+        "bySrc": {
+          "learner": {
+            "trades": 7,
+            "wins": 1,
+            "winRate": 0.143,
+            "avgAsk": 48,
+            "avgMid": 47.8,
+            "avgFee": 0.18,
+            "pnl": -24.86,
+            "perTrade": -3.551,
+            "tStat": -2.7
+          }
+        },
+        "avgConf": 90.6,
+        "windowsTried": 46,
+        "fireShare": 0.152
+      },
+      "strikeOnly_guardsPlusChart": {
+        "trades": 33,
+        "wins": 12,
+        "winRate": 0.364,
+        "avgAsk": 49.8,
+        "avgMid": 49.2,
+        "avgFee": 0.18,
+        "pnl": -50.13,
+        "perTrade": -1.519,
+        "tStat": -1.78,
+        "bySrc": {
+          "watch": {
+            "trades": 33,
+            "wins": 12,
+            "winRate": 0.364,
+            "avgAsk": 49.8,
+            "avgMid": 49.2,
+            "avgFee": 0.18,
+            "pnl": -50.13,
+            "perTrade": -1.519,
+            "tStat": -1.78
+          }
+        },
+        "avgConf": 94.5,
+        "windowsTried": 46,
+        "fireShare": 0.717
+      },
+      "learnerOnly_guardsPlusChart": {
+        "trades": 5,
+        "wins": 0,
+        "winRate": 0,
+        "avgAsk": 48,
+        "avgMid": 46.9,
+        "avgFee": 0.18,
+        "pnl": -24.9,
+        "perTrade": -4.98,
+        "tStat": -47.48,
+        "bySrc": {
+          "learner": {
+            "trades": 5,
+            "wins": 0,
+            "winRate": 0,
+            "avgAsk": 48,
+            "avgMid": 46.9,
+            "avgFee": 0.18,
+            "pnl": -24.9,
+            "perTrade": -4.98,
+            "tStat": -47.48
+          }
+        },
+        "avgConf": 89,
+        "windowsTried": 46,
+        "fireShare": 0.109
+      }
+    }
+  }
+}

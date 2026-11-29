@@ -35,6 +35,11 @@ until the paper results are good: the replay (below) did not find a rule that is
    The page's own paper-account trades hold to settlement (no stops / stale-outs / cash-out-for-cents) unless the bid is 95c+.
 Every rule can be switched off on the page's "v47-PLUS" card (one checkbox = exactly v47.5 behaviour).
 
+## High-confidence floors (strike 90%, flip learner 85%)
+In paper, a strike-box (strike chart) bet now needs the strike-chart reading at **90%+**, and a flip-learner ("big flip") bet needs **85%+**. The trade is also skipped unless that confidence, treated as a win chance, still beats the ask after Kalshi's fee (a 90% read at a 95¢ ask is skipped). Other guards stay (chart agreement, 5s after a cross, chop cap, warmup). Flip stays blocked for real money. Thresholds: `strikeMinConf` and `flipMinConf` in `config.json`.
+
+These floors were tested on the 162 windows plus the 46-window holdout (`tools/high-conf-replay.mjs`). The 90%/85% reading is a chance of *touching* the strike, not of winning settlement. When the strike chart said 90%+, price did tag the line about 81% of the time, but the cheap side only won settlement about 48% of the time, at an average ask of about 48¢ (you need ~50% after fees to break even). So the "90% but 95¢" skip almost never triggers at typical prices, and the rule still bets in most windows. With the same guards the live bot uses (including the chart gate), the 162 were about flat (125 trades, 51.2% wins, +$1.51, $0.01/trade, t=0.03) and the holdout lost (34 trades, 35.3% wins, −$54.71, −$1.61/trade, t=−1.94). This is not a proven edge. Paper only.
+
 ## Why box/flip bets fail, and what we tried
 `tools/box-fail-diagnosis.mjs` (results in `data/box-fail-diagnosis.json`) looks at the cheap-side box/flip entry on 162 earlier
 windows plus a locked 46-window holdout (official Kalshi settlements from Nov 28, 7:45 AM – 7:11 PM America/Chicago, fetched after

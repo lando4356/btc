@@ -1,3 +1,10 @@
+HIGH-CONFIDENCE FLOORS
+Paper strike-box bets now need the strike chart 90%+ sure; flip-learner bets need 85%+ sure, and the ask must
+leave positive EV after fees at that confidence (90% at 95¢ is skipped). Flip stays blocked for real money.
+A replay of those floors on 162 windows plus a 46-window holdout did not show a reliable profit: the 90%
+reading is about touching the strike (~81% touch), not winning settlement (~48% wins at a ~48¢ ask). The
+162 were about flat; the holdout lost. It still starts in PAPER mode.
+
 DIAGNOSIS (box/flip cheap-side bets)
 A locked walk-forward on 162 windows plus 46 later official settlements did not find a box/flip rule that is credibly
 profitable out of sample, so no new betting rule was turned on. The box is often right that price will tag the strike,

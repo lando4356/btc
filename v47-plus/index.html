@@ -96,7 +96,7 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
  <div class="card full"><div class="card full" id="plusCard"><div class="l">v47-PLUS entry &amp; exit upgrades (model, charts, strike box and flip learner are unchanged)</div>
   <div class="s" id="plusst" style="line-height:1.55;margin-top:4px">—</div>
   <label style="display:block;margin-top:6px;font-size:13px"><input type="checkbox" id="pluson" onchange="PLUS.on=this.checked;plusSave()"> Use the PLUS rules (uncheck = exactly v47.5 behaviour)</label>
-  <div class="s" style="margin-top:6px;opacity:.85">Chart gate: a strike-box / flip-learner bet only fires when the live chart is moving the same way, that move has held 2.5s, and the chart has not reversed in the last 5s. Pass/fail reasons show below and in trades.log.</div></div>
+  <div class="s" style="margin-top:6px;opacity:.85">Chart gate: a strike-box / flip-learner bet only fires when the live chart is moving the same way, that move has held 2.5s, and the chart has not reversed in the last 5s. Strike chart (strike box) needs 90%+ confidence; flip learner ("big flip") needs 85%+. A 90% read at a 95¢ ask is skipped (no edge after fees). Pass/fail reasons show below and in trades.log.</div></div>
  <div class="card full"><canvas id="c" width="720" height="190"></canvas></div>
  <div class="card full"><div class="l">Real-time taker flow, all exchanges (last <span id="fw">5</span>s)</div>
   <div class="fwb"><button id="b5" onclick="setFW(5)">5s</button><button id="b15" onclick="setFW(15)">15s</button><button id="b50" onclick="setFW(50)">50s</button></div>
@@ -398,7 +398,7 @@ function flipWatch(price,useS,left,now,Kf){
  const why=`Price is $${gap} ${side==='up'?'below':'above'} the strike. Chance it touches the strike again before the end: ${tp}%.<br>Momentum turning toward strike: ${a?'<b>yes</b>':'no'} · Flow turning: ${b?'<b>yes</b>':'no'}`;
  if(c&&(a||b)){
   const ask=Kf?(side==='up'?K.ya:K.na):null;
-  fwNow={side,t:now};
+  fwNow={side,t:now,tp};
   if(!fpend&&now-fLast>90000){fpend={t:now,side,strike:useS,win:curWin()};fLast=now}
   return set('FLIP WATCH: '+nm.toUpperCase(),side==='up'?'var(--g)':'var(--r)',why+(ask!=null?`<br>${nm} is the cheap side now, asking ${ask}¢.`:`<br>${nm} should be the cheap side right now.`)+'<br>This is a heads-up, not a guarantee. Price can turn back.');
  }
@@ -1017,6 +1017,11 @@ function paFewer(){PA.mode='hold';PA.frac=0.25;PA.gate=true;PA.minEdge=0.08;paSa
 function flipGate(side,now){
  if(!PA.gate)return true;
  const fw=fwPct&&now-fwPct.t<3000?fwPct:null,fl=flNow&&now-flNow.t<3000?flNow:null;
+ if(PLUS.on){ // v47-PLUS: strike chart 90% or flip learner 85% (not both-at-70%)
+  const strikeOk=fw&&fw.side===side&&fw.tp>=(PLUS.strikeMinConf??0.9)*100;
+  const flipOk=fl&&fl.ok&&(fl.dir>0?'up':'down')===side&&fl.pl>=(PLUS.flipMinConf??0.85);
+  return !!(strikeOk||flipOk);
+ }
  return !!(fw&&fl&&fw.tp>=70&&fl.pl*100>=70&&fw.side===side&&(fl.dir>0?'up':'down')===side);
 }
 // v47.4 brakes: stop new bets for the day after losing 10% (Chicago day), and sit out 30 min after 3 losses in a row.
@@ -1052,8 +1057,9 @@ function paMode(v){PA.mode=v;paSave()}
 //     The bot's chart-lag bets keep the v47 exits (sell at 90c, double-up exit): in the replay they lost less than holding to the end.
 //  7) OFF: futures-jump, big-move, dips, swings, against-chart (they lost real money: 10 wins in 29, -$13.20). Chart-lag stays on.
 //  8) chart confirmation for strike-box / flip-learner entries: momentum over chartMomSec must point the bet's way, that direction must have held chartHoldSec, no reversal in chartRevSec, and the existing chop cap (chopN crosses in chopSec).
+//  9) confidence floors: strike chart (flip watch / touch chance) only at strikeMinConf (90%); flip learner ("big flip") only at flipMinConf (85%). A bet also needs positive EV after fees (confidence in cents minus ask minus fee > 0), so 90% sure at a 95¢ ask is skipped.
 const PLUS0={on:true,confirmSec:5,clearUsd:5,clearZ:0.5,chopN:3,chopSec:180,minEdge:3,avoidLo:46,avoidHi:56,avoidNeedEdge:8,holdExit:true,lockBid:95,sellOverpay:5,warmSec:120,maxVel:50,off:{dip:true},
- chartGate:true,chartMomSec:4,chartHoldSec:2.5,chartRevSec:5,chartMinMove:1};
+ chartGate:true,chartMomSec:4,chartHoldSec:2.5,chartRevSec:5,chartMinMove:1,strikeMinConf:0.90,flipMinConf:0.85};
 // defaults <- config.json (injected as __PLUSCFG__) <- this browser's saved PLUS card
 let PLUS=Object.assign({},PLUS0);
 try{if(window.__PLUSCFG__)PLUS=Object.assign(PLUS,window.__PLUSCFG__)}catch(e){}
@@ -1089,7 +1095,7 @@ function plusPaint(now){
  const held=PX.momDir&&PX.momSince?((now-PX.momSince)/1000).toFixed(1):'0';
  const momTxt=PX.mom==null?'chart: not ready yet':`chart: ${PX.momDir>0?'rising':PX.momDir<0?'falling':'flat'} ${PX.mom>=0?'+':''}$${(+PX.mom).toFixed(1)} over ${PLUS.chartMomSec}s, held ${held}s (needs ${PLUS.chartHoldSec}s)${PX.lastRev?` · last reversal ${((now-PX.lastRev)/1000).toFixed(0)}s ago`:''}`;
  const skips=PX.skips&&PX.skips.length?`<br>Skipped bets: ${PX.skips.slice(0,8).join(' · ')}`:'';
- el.innerHTML=`Last strike cross: ${since==null?'none this window':since+'s ago'} · crosses in last ${PLUS.chopSec/60} min: ${PX.crosses.length}/${PLUS.chopN} (chop limit)<br>${momTxt}<br>Needs: ${PLUS.warmSec}s warm-up · ${PLUS.confirmSec}s since a cross · $${PLUS.clearUsd}+ past the strike · ${PLUS.minEdge}¢+ edge after fees (${PLUS.avoidNeedEdge}¢+ if the price is ${PLUS.avoidLo}-${PLUS.avoidHi}¢) · box/flip also needs the chart moving the same way, held ${PLUS.chartHoldSec}s, no reversal in ${PLUS.chartRevSec}s<br>Entries allowed: ${PX.passed} · blocked: ${Object.entries(PX.blocks).map(([k,n])=>n+'× '+k).join(', ')||'0'}<br>Last decision: ${PX.last}${skips}`;
+ el.innerHTML=`Last strike cross: ${since==null?'none this window':since+'s ago'} · crosses in last ${PLUS.chopSec/60} min: ${PX.crosses.length}/${PLUS.chopN} (chop limit)<br>${momTxt}<br>Needs: ${PLUS.warmSec}s warm-up · ${PLUS.confirmSec}s since a cross · $${PLUS.clearUsd}+ past the strike · ${PLUS.minEdge}¢+ edge after fees (${PLUS.avoidNeedEdge}¢+ if the price is ${PLUS.avoidLo}-${PLUS.avoidHi}¢) · box/flip also needs the chart moving the same way, held ${PLUS.chartHoldSec}s, no reversal in ${PLUS.chartRevSec}s · strike chart ${Math.round((PLUS.strikeMinConf??0.9)*100)}%+ sure · flip learner ${Math.round((PLUS.flipMinConf??0.85)*100)}%+ sure · and positive EV after fees<br>Entries allowed: ${PX.passed} · blocked: ${Object.entries(PX.blocks).map(([k,n])=>n+'× '+k).join(', ')||'0'}<br>Last decision: ${PX.last}${skips}`;
 }
 let lastGateKey='',lastGatePost=0;
 function plusLogGate(ok,kind,side,ask,why){
@@ -1112,10 +1118,24 @@ function plusGate(side,ask,now,left,fairP,kind){
  const on=price>S?'up':'down',d=Math.abs(price-S);
  if(side===on){const sdh=vol()*price*Math.sqrt(Math.max(1,Math.min(left,120))),need=Math.max(PLUS.clearUsd,PLUS.clearZ*sdh);
   if(d<need)return no('too close to strike',`only $${d.toFixed(1)} past the strike (needs $${need.toFixed(1)})`)}
- const fair=fairP!=null?fairP:(oneP==null?null:(side==='up'?oneP:1-oneP));
- if(fair==null)return no('model not ready','no model call yet');
- const edge=fair*100-ask-kfee(ask/100),inBand=ask>=PLUS.avoidLo&&ask<=PLUS.avoidHi,need=inBand?PLUS.avoidNeedEdge:PLUS.minEdge;
- if(edge<need)return no(inBand?'near-50c price':'edge after fees',`edge ${edge.toFixed(1)}¢ after fees, needs ${need}¢${inBand?' (price is near 50¢)':''}`);
+ let fair,edge;
+ if(kind==='flip'){
+  const feeC=Math.ceil(0.07*(ask/100)*(1-ask/100)*100-1e-9); // actual Kalshi taker fee, rounded up to the cent
+  const fl=flNow&&now-flNow.t<3000&&flNow.ok&&(flNow.dir>0?'up':'down')===side?flNow.pl:null;
+  const fw=fwPct&&now-fwPct.t<3000&&fwPct.side===side?fwPct.tp/100:null;
+  const flipNeed=PLUS.flipMinConf??0.85,strikeNeed=PLUS.strikeMinConf??0.90;
+  let conf=null,src=null;
+  if(fl!=null&&fl>=flipNeed){conf=fl;src='learner'}
+  else if(fw!=null&&fw>=strikeNeed){conf=fw;src='watch'}
+  if(conf==null)return no('low confidence',`strike chart ${fw!=null?Math.round(fw*100)+'%':'—'} (needs ${Math.round(strikeNeed*100)}%) · flip learner ${fl!=null?Math.round(fl*100)+'%':'—'} (needs ${Math.round(flipNeed*100)}%)`);
+  fair=conf;edge=conf*100-ask-feeC;
+  if(!(edge>0))return no('no EV after fees',`${src==='learner'?'flip learner':'strike chart'} ${Math.round(conf*100)}% but ask ${ask}¢ + ${feeC}¢ fee leaves ${edge.toFixed(1)}¢ EV`);
+ }else{
+  fair=fairP!=null?fairP:(oneP==null?null:(side==='up'?oneP:1-oneP));
+  if(fair==null)return no('model not ready','no model call yet');
+  edge=fair*100-ask-kfee(ask/100);const inBand=ask>=PLUS.avoidLo&&ask<=PLUS.avoidHi,need=inBand?PLUS.avoidNeedEdge:PLUS.minEdge;
+  if(edge<need)return no(inBand?'near-50c price':'edge after fees',`edge ${edge.toFixed(1)}¢ after fees, needs ${need}¢${inBand?' (price is near 50¢)':''}`);
+ }
  if(boxRead&&PLUS.chartGate!==false){
   if(PX.mom==null)return no('chart not ready',`not enough live chart history for a ${PLUS.chartMomSec}s read`);
   const want=side==='up'?1:-1;
@@ -1159,9 +1179,10 @@ function pBet(req){
  if(kind==='penny'&&PB.pen)return{ok:false,why:'penny bet already riding'};
  const left=(K.close-Date.now())/1000;if(left<R.minLeft)return{ok:false,why:`only ${Math.round(left)}s left`};
  const ask=side==='yes'?K.ya:K.na;if(ask==null)return{ok:false,why:'no sellers right now'};
- if(ask<R.minPrice||ask>R.maxPrice)return{ok:false,why:`price ${ask}c outside ${R.minPrice}-${R.maxPrice}c`};
- if(!SIDE&&ask>PCFG.maxBuy)return{ok:false,why:`price ${ask}c is over the ${PCFG.maxBuy}c limit`};
- if(!SIDE&&ask<PCFG.minBuy)return{ok:false,why:`price ${ask}c is under the ${PCFG.minBuy}c minimum`};
+ const highFlip=req.setup==='flip';
+ if(ask<(highFlip?5:R.minPrice)||ask>(highFlip?94:R.maxPrice))return{ok:false,why:`price ${ask}c outside ${highFlip?'5-94':'10-85'}c`};
+ if(!SIDE&&!highFlip&&ask>PCFG.maxBuy)return{ok:false,why:`price ${ask}c is over the ${PCFG.maxBuy}c limit`};
+ if(!SIDE&&!highFlip&&ask<PCFG.minBuy)return{ok:false,why:`price ${ask}c is under the ${PCFG.minBuy}c minimum`};
  let count=Math.min(PCFG.maxContracts,Math.floor(PB.bank*PCFG.maxFrac/(ask/100)));
  if(kind==='penny')count=Math.max(1,Math.floor(PCFG.penny*100/ask));
  else count=Math.min(count,Math.floor(PCFG.maxRisk*100/ask));
@@ -1714,11 +1735,15 @@ function oneBox(now,left,Kf,price,useS,p,avg){
  const aiOn=ais.ready&&!benched('ai');
  // 🔄 flip: flip watch or the proven flip learner says price is about to cross the strike -> buy the cheap side
  if(!V45_OFF.flip&&Kf&&!AT&&!pos&&left>=45&&useS!=null&&!benched('flip')&&!(lastRes1&&now-lastRes1.t<15000)){
-  const fw=fwNow&&now-fwNow.t<3000?fwNow.side:null;
-  const fl=flNow&&flNow.ok&&now-flNow.t<3000&&flNow.pl>=0.6?(flNow.dir>0?'up':'down'):null;
-  const sd=fl||fw;
-  if(sd){const a1=sd==='up'?K.ya:K.na,b1=sd==='up'?K.yb:K.nb;
-   if(a1!=null&&b1!=null&&a1>=5&&a1<=60&&a1-b1<=3)setup={side:sd,ask:a1,edge:0,kind:'flip',why:fl&&fw?`flip watch + learner ${Math.round(flNow.pl*100)}%`:fl?`flip learner ${Math.round(flNow.pl*100)}%`:'flip watch firing'}}
+  const strikeNeed=PLUS.strikeMinConf??0.90,flipNeed=PLUS.flipMinConf??0.85;
+  const evOk=(conf,ask)=>{if(!(conf>0)||ask==null)return false;const feeC=Math.ceil(0.07*(ask/100)*(1-ask/100)*100-1e-9);return conf*100-ask-feeC>0};
+  const quote=(sd)=>{const a1=sd==='up'?K.ya:K.na,b1=sd==='up'?K.yb:K.nb;return (a1!=null&&b1!=null&&a1>=5&&a1<=94&&a1-b1<=3)?{ask:a1,bid:b1}:null};
+  const flOk=flNow&&flNow.ok&&now-flNow.t<3000&&flNow.pl>=flipNeed,fwOk=fwPct&&now-fwPct.t<3000&&fwPct.tp>=strikeNeed*100;
+  const flSd=flOk?(flNow.dir>0?'up':'down'):null,fwSd=fwOk?fwPct.side:null;
+  let pick=null;
+  if(flSd){const q=quote(flSd);if(q&&evOk(flNow.pl,q.ask))pick={side:flSd,ask:q.ask,conf:flNow.pl,src:'learner',edge:+((flNow.pl*100-q.ask-Math.ceil(0.07*(q.ask/100)*(1-q.ask/100)*100-1e-9))/100).toFixed(4),kind:'flip',why:`flip learner ${Math.round(flNow.pl*100)}%`}}
+  if(!pick&&fwSd){const q=quote(fwSd);if(q&&evOk(fwPct.tp/100,q.ask))pick={side:fwSd,ask:q.ask,conf:fwPct.tp/100,src:'watch',edge:+((fwPct.tp-q.ask-Math.ceil(0.07*(q.ask/100)*(1-q.ask/100)*100-1e-9))/100).toFixed(4),kind:'flip',why:`strike chart ${fwPct.tp}%`}}
+  if(pick){if(flSd&&fwSd&&flSd===fwSd)pick.why=`strike chart ${fwPct.tp}% + learner ${Math.round(flNow.pl*100)}%`;setup=pick}
  }
  if(!V45_OFF.ai&&!setup&&aiOn&&aiNow&&Kf&&!AT&&!pos&&left>=AIH+5&&!(lastRes1&&now-lastRes1.t<15000)){
   for(const sd of ['up','down']){const q=aiNow[sd];if(q&&q.p>=AITH&&q.ask<=80&&(!setup||q.p>setup.p))setup={side:sd,ask:q.ask,p:q.p,edge:0,kind:'ai'}}
