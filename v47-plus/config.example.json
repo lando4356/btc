@@ -8,5 +8,17 @@
   "maxBetFraction": 0.03,
   "stopBelowDollars": 15,
   "maxContractsPerBet": 200,
-  "allowHoldBets": false
+  "allowHoldBets": false,
+  "chartGate": true,
+  "chartMomSec": 4,
+  "chartHoldSec": 2.5,
+  "chartRevSec": 5,
+  "chartMinMove": 1,
+  "confirmSec": 5,
+  "chopN": 3,
+  "chopSec": 180,
+  "minEdgeCents": 3,
+  "avoidNeedEdge": 8,
+  "warmSec": 120,
+  "maxVel": 50
 }

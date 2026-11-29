@@ -218,7 +218,7 @@ const MAX_BUYS_PER_WINDOW = 2;
 //  flip, ai = lost or unproven on paper (flip 4/8 for -63c; the flip learner says 90%+ when it wins ~55%)
 //  hold     = bets purely on "model edge". Off until the page's scorecard shows the model beats Kalshi's price
 //             (100+ windows). To turn hold bets back on, add  "allowHoldBets": true  to config.json.
-const BLOCKED_SETUPS = new Set(["flip", "ai", "dip", "futures", "swing", "against", "bigmove"]); // v47-PLUS: these lost real money. Real orders only for chart-lag (and takeoffs).
+const BLOCKED_SETUPS = new Set(["flip", "ai", "dip", "futures", "swing", "against", "bigmove"]); // real money: flip stays blocked until the paper chart-gate results are good. Chart-lag (and takeoffs) only.
 const ALLOW_HOLD = CFG.allowHoldBets === true;
 async function placeBet(req) {
   if (!REAL) { log({ event: "PAPER_BET_IGNORED", side: req.side, ask: req.ask, setup: req.setup }); return { ok: false, paper: true, why: "PAPER MODE: no real orders (config.json mode is not real)" }; }
@@ -375,7 +375,24 @@ async function relayPM(res) {
 function startServer() {
   const srv = http.createServer(async (req, res) => {
     const u = new URL(req.url, ORIGIN);
-    if (req.method === "GET" && (u.pathname === "/" || u.pathname === "/index.html")) return send(res, 200, fs.readFileSync(PAGE, "utf8").replace("<head>", "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";</script>"), "text/html;charset=utf-8");
+    if (req.method === "GET" && (u.pathname === "/" || u.pathname === "/index.html")) {
+      const plusCfg = {
+        chartGate: CFG.chartGate !== false,
+        chartMomSec: CFG.chartMomSec ?? 4,
+        chartHoldSec: CFG.chartHoldSec ?? 2.5,
+        chartRevSec: CFG.chartRevSec ?? 5,
+        chartMinMove: CFG.chartMinMove ?? 1,
+        confirmSec: CFG.confirmSec ?? 5,
+        chopN: CFG.chopN ?? 3,
+        chopSec: CFG.chopSec ?? 180,
+        minEdge: CFG.minEdgeCents ?? 3,
+        avoidNeedEdge: CFG.avoidNeedEdge ?? 8,
+        warmSec: CFG.warmSec ?? 120,
+        maxVel: CFG.maxVel ?? 50,
+      };
+      const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";</script>";
+      return send(res, 200, fs.readFileSync(PAGE, "utf8").replace("<head>", boot), "text/html;charset=utf-8");
+    }
     if (req.method === "GET" && u.pathname === "/k") return relayK(res);
     if (req.method === "GET" && u.pathname === "/pm") return relayPM(res);
     if (req.method === "GET" && u.pathname === "/kr") return relayResult(res, u.searchParams.get("ticker"));
@@ -398,6 +415,19 @@ function startServer() {
       let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
       const r = await placeBet(b); if (r.ok) calls++; else noteSkip(r.why); return send(res, 200, r);
     }
+    if (req.method === "POST" && (u.pathname === "/bot/gate" || u.pathname === "/bot/why")) {
+      if (req.headers.origin !== ORIGIN || !(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 403, { ok: false, why: "forbidden" });
+      let raw = ""; for await (const c of req) { raw += c; if (raw.length > 8000) return send(res, 413, { ok: false }); }
+      let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
+      if (u.pathname === "/bot/gate") {
+        const ev = b.ok ? "GATE_PASS" : "GATE_BLOCK";
+        log({ event: ev, kind: b.kind, side: b.side, ask: b.ask, why: b.why }); // trades.log + console only; no phone alert
+        if (!b.ok) noteSkip(b.why || "chart gate");
+      } else {
+        log({ event: "PAGE_WHY", why: b.why });
+      }
+      return send(res, 200, { ok: true });
+    }
     send(res, 404, { error: "not found" });
   });
   srv.listen(PORT, "127.0.0.1", () => console.log(`\nBot running. Open ${ORIGIN} in Chrome on this Mac and keep it open.\nKill switch: Ctrl+C here, or create a file named STOP in ${DIR}\n`));
@@ -413,8 +443,8 @@ try {
   if (m) { const q = quote(m); console.log(`Current market: ${q.ticker} · Up ${q.yesAsk}c / Down ${q.noAsk}c · closes ${new Date(q.close).toLocaleTimeString()}`); }
   console.log(`Limits: max ${LIMITS.maxFrac * 100}% of balance per bet, stops under $${LIMITS.floorDollars}, max ${MAX_BUYS_PER_WINDOW} buys per window, one position open at a time.`);
   console.log(REAL ? "!! REAL MONEY MODE: orders will be placed on Kalshi !!" : "PAPER MODE: the bot places NO real orders. The page trades its own fake paper account.");
-  console.log(`v45: real money only for dip buys and takeoffs. Flip and AI trades are blocked${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
-  console.log(`Copies every box trade (dips, takeoffs, AI): 10-85c, 1+ min left, sold when the box says SELL. Hold bets: 20-50c, 8c+ edge, 2+ min left.`);
+  console.log(`v47-PLUS: box/flip-learner bets in PAPER need the live chart to agree (momentum, ${CFG.chartHoldSec ?? 2.5}s hold, no reversal in ${CFG.chartRevSec ?? 5}s). Flip stays blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
+  console.log(`Paper copies chart-lag and chart-confirmed box/flip reads. Real money still only allows chart-lag (and takeoffs). Hold bets: 20-50c, 8c+ edge, 2+ min left.`);
   if (state.open) console.log(`NOTE: holding ${state.open.count} ${state.open.side} on ${state.open.ticker} from before.`);
   if (state.stopped) console.log(`NOTE: bot is stopped (${state.stopped}). Delete bot-state.json to reset after you add funds.`);
 } catch (e) {

@@ -1,3 +1,9 @@
+WHAT CHANGED IN v47-PLUS (chart-confirmation gate)
+A strike-box / flip-learner bet now only fires when the live chart agrees at that moment: price momentum over the last 4s
+points the bet's way, that direction has held 2.5s, fewer than 3 strike crosses in the last 3 minutes, and no chart
+reversal in the last 5s. The PLUS card and trades.log show why a box read was skipped (GATE_BLOCK). It still starts in
+PAPER mode (no real orders). Flip stays blocked for real money. Thresholds are in config.json.
+
 KALSHI REAL-MONEY BOT — setup on your MacBook
 ==============================================
 

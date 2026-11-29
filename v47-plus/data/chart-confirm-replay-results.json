@@ -1,0 +1,5524 @@
+{
+  "generated": "2026-11-29T04:00:11.685Z",
+  "windows": 162,
+  "ticks": 134173,
+  "train": {
+    "windows": 81,
+    "from": "2026-11-26T21:24:15.453Z",
+    "to": "2026-11-27T17:29:59.872Z"
+  },
+  "test": {
+    "windows": 81,
+    "from": "2026-11-27T17:30:02.988Z",
+    "to": "2026-11-28T13:44:59.526Z"
+  },
+  "settings": {
+    "gapAddedToCoinbase": 4.7,
+    "contracts": 10,
+    "minLeftSec": 45,
+    "priceBand": [
+      5,
+      60
+    ],
+    "fills": "next tick ask, taker fee, hold to settlement",
+    "gate": {
+      "confirmSec": 5,
+      "chopN": 3,
+      "chopSec": 180,
+      "minEdge": 3,
+      "avoidLo": 46,
+      "avoidHi": 56,
+      "avoidNeedEdge": 8,
+      "chartMomSec": 4,
+      "chartHoldSec": 2.5,
+      "chartRevSec": 5,
+      "chartMinMove": 1
+    },
+    "note": "Coinbase-only ticks ~1/1.3s; live page is a 4-exchange ~5 Hz chart. 2.5s hold is ~2 ticks here."
+  },
+  "results": {
+    "raw box (cross+chop only)": {
+      "firstHalf": {
+        "trades": 79,
+        "wins": 37,
+        "winRate": 0.468,
+        "avgAsk": 44.7,
+        "pnl": 3.05,
+        "perTrade": 0.039,
+        "tStat": 0.07,
+        "blocks": {
+          "just crossed": 14,
+          "chop": 73
+        },
+        "tradesDetail": [
+          {
+            "tk": "KXBTC15M-26NOV261645-45",
+            "side": "down",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "watch",
+            "left": 884
+          },
+          {
+            "tk": "KXBTC15M-26NOV261700-00",
+            "side": "down",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "watch",
+            "left": 891
+          },
+          {
+            "tk": "KXBTC15M-26NOV261715-15",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV261730-30",
+            "side": "down",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV261745-45",
+            "side": "up",
+            "ask": 37,
+            "won": true,
+            "pnl": 6.13,
+            "src": "watch",
+            "left": 880
+          },
+          {
+            "tk": "KXBTC15M-26NOV261800-00",
+            "side": "down",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV261815-15",
+            "side": "down",
+            "ask": 59,
+            "won": true,
+            "pnl": 3.93,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV261830-30",
+            "side": "up",
+            "ask": 49,
+            "won": false,
+            "pnl": -5.08,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV261845-45",
+            "side": "down",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 882
+          },
+          {
+            "tk": "KXBTC15M-26NOV261900-00",
+            "side": "down",
+            "ask": 45,
+            "won": false,
+            "pnl": -4.68,
+            "src": "both",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV261915-15",
+            "side": "up",
+            "ask": 46,
+            "won": false,
+            "pnl": -4.78,
+            "src": "watch",
+            "left": 881
+          },
+          {
+            "tk": "KXBTC15M-26NOV261930-30",
+            "side": "up",
+            "ask": 51,
+            "won": false,
+            "pnl": -5.28,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV261945-45",
+            "side": "down",
+            "ask": 32,
+            "won": false,
+            "pnl": -3.36,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV262000-00",
+            "side": "down",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV262015-15",
+            "side": "down",
+            "ask": 55,
+            "won": false,
+            "pnl": -5.68,
+            "src": "both",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV262030-30",
+            "side": "down",
+            "ask": 51,
+            "won": false,
+            "pnl": -5.28,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV262045-45",
+            "side": "up",
+            "ask": 40,
+            "won": false,
+            "pnl": -4.17,
+            "src": "learner",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV262100-00",
+            "side": "down",
+            "ask": 46,
+            "won": false,
+            "pnl": -4.78,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV262115-15",
+            "side": "down",
+            "ask": 29,
+            "won": false,
+            "pnl": -3.05,
+            "src": "watch",
+            "left": 870
+          },
+          {
+            "tk": "KXBTC15M-26NOV262130-30",
+            "side": "up",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 878
+          },
+          {
+            "tk": "KXBTC15M-26NOV262145-45",
+            "side": "down",
+            "ask": 46,
+            "won": false,
+            "pnl": -4.78,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV262200-00",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV262215-15",
+            "side": "down",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "both",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV262230-30",
+            "side": "up",
+            "ask": 44,
+            "won": true,
+            "pnl": 5.42,
+            "src": "watch",
+            "left": 889
+          },
+          {
+            "tk": "KXBTC15M-26NOV262245-45",
+            "side": "down",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 885
+          },
+          {
+            "tk": "KXBTC15M-26NOV262300-00",
+            "side": "up",
+            "ask": 48,
+            "won": false,
+            "pnl": -4.98,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV262315-15",
+            "side": "down",
+            "ask": 48,
+            "won": false,
+            "pnl": -4.98,
+            "src": "watch",
+            "left": 886
+          },
+          {
+            "tk": "KXBTC15M-26NOV262330-30",
+            "side": "down",
+            "ask": 45,
+            "won": true,
+            "pnl": 5.32,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV262345-45",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV270000-00",
+            "side": "down",
+            "ask": 48,
+            "won": true,
+            "pnl": 5.02,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV270015-15",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 885
+          },
+          {
+            "tk": "KXBTC15M-26NOV270030-30",
+            "side": "up",
+            "ask": 29,
+            "won": true,
+            "pnl": 6.95,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270045-45",
+            "side": "down",
+            "ask": 36,
+            "won": false,
+            "pnl": -3.77,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270100-00",
+            "side": "down",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "watch",
+            "left": 882
+          },
+          {
+            "tk": "KXBTC15M-26NOV270115-15",
+            "side": "down",
+            "ask": 45,
+            "won": false,
+            "pnl": -4.68,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270130-30",
+            "side": "up",
+            "ask": 31,
+            "won": false,
+            "pnl": -3.25,
+            "src": "watch",
+            "left": 881
+          },
+          {
+            "tk": "KXBTC15M-26NOV270145-45",
+            "side": "up",
+            "ask": 45,
+            "won": false,
+            "pnl": -4.68,
+            "src": "watch",
+            "left": 885
+          },
+          {
+            "tk": "KXBTC15M-26NOV270200-00",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 888
+          },
+          {
+            "tk": "KXBTC15M-26NOV270215-15",
+            "side": "up",
+            "ask": 30,
+            "won": true,
+            "pnl": 6.85,
+            "src": "watch",
+            "left": 864
+          },
+          {
+            "tk": "KXBTC15M-26NOV270230-30",
+            "side": "down",
+            "ask": 52,
+            "won": false,
+            "pnl": -5.38,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270245-45",
+            "side": "down",
+            "ask": 35,
+            "won": true,
+            "pnl": 6.34,
+            "src": "watch",
+            "left": 870
+          },
+          {
+            "tk": "KXBTC15M-26NOV270300-00",
+            "side": "up",
+            "ask": 52,
+            "won": true,
+            "pnl": 4.62,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV270315-15",
+            "side": "up",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "watch",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV270330-30",
+            "side": "down",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV270345-45",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270400-00",
+            "side": "down",
+            "ask": 48,
+            "won": true,
+            "pnl": 5.02,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270415-15",
+            "side": "down",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270430-30",
+            "side": "up",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270445-45",
+            "side": "up",
+            "ask": 52,
+            "won": false,
+            "pnl": -5.38,
+            "src": "watch",
+            "left": 888
+          },
+          {
+            "tk": "KXBTC15M-26NOV270500-00",
+            "side": "down",
+            "ask": 50,
+            "won": true,
+            "pnl": 4.82,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV270515-15",
+            "side": "up",
+            "ask": 43,
+            "won": true,
+            "pnl": 5.52,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV270530-30",
+            "side": "up",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270545-45",
+            "side": "down",
+            "ask": 39,
+            "won": true,
+            "pnl": 5.93,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV270600-00",
+            "side": "up",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270615-15",
+            "side": "up",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "learner",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV270630-30",
+            "side": "down",
+            "ask": 52,
+            "won": false,
+            "pnl": -5.38,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270645-45",
+            "side": "up",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV270715-15",
+            "side": "down",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270730-30",
+            "side": "up",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV270745-45",
+            "side": "up",
+            "ask": 45,
+            "won": false,
+            "pnl": -4.68,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270800-00",
+            "side": "up",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270815-15",
+            "side": "down",
+            "ask": 54,
+            "won": true,
+            "pnl": 4.42,
+            "src": "both",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270830-30",
+            "side": "down",
+            "ask": 52,
+            "won": true,
+            "pnl": 4.62,
+            "src": "both",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270845-45",
+            "side": "down",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 892
+          },
+          {
+            "tk": "KXBTC15M-26NOV270900-00",
+            "side": "up",
+            "ask": 48,
+            "won": true,
+            "pnl": 5.02,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV270915-15",
+            "side": "up",
+            "ask": 42,
+            "won": true,
+            "pnl": 5.62,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV270930-30",
+            "side": "up",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 891
+          },
+          {
+            "tk": "KXBTC15M-26NOV270945-45",
+            "side": "up",
+            "ask": 32,
+            "won": false,
+            "pnl": -3.36,
+            "src": "watch",
+            "left": 892
+          },
+          {
+            "tk": "KXBTC15M-26NOV271000-00",
+            "side": "down",
+            "ask": 38,
+            "won": true,
+            "pnl": 6.03,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV271015-15",
+            "side": "up",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271030-30",
+            "side": "up",
+            "ask": 50,
+            "won": true,
+            "pnl": 4.82,
+            "src": "learner",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271045-45",
+            "side": "up",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271100-00",
+            "side": "up",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV271115-15",
+            "side": "up",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV271130-30",
+            "side": "up",
+            "ask": 42,
+            "won": false,
+            "pnl": -4.38,
+            "src": "watch",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV271145-45",
+            "side": "down",
+            "ask": 31,
+            "won": false,
+            "pnl": -3.25,
+            "src": "watch",
+            "left": 698
+          },
+          {
+            "tk": "KXBTC15M-26NOV271200-00",
+            "side": "down",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "both",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271215-15",
+            "side": "up",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 889
+          },
+          {
+            "tk": "KXBTC15M-26NOV271230-30",
+            "side": "up",
+            "ask": 48,
+            "won": false,
+            "pnl": -4.98,
+            "src": "watch",
+            "left": 892
+          }
+        ]
+      },
+      "secondHalf": {
+        "trades": 81,
+        "wins": 34,
+        "winRate": 0.42,
+        "avgAsk": 45.8,
+        "pnl": -45.44,
+        "perTrade": -0.561,
+        "tStat": -1.02,
+        "blocks": {
+          "just crossed": 16,
+          "chop": 85,
+          "fill band": 1
+        },
+        "tradesDetail": [
+          {
+            "tk": "KXBTC15M-26NOV271245-45",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV271300-00",
+            "side": "up",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271315-15",
+            "side": "down",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271330-30",
+            "side": "down",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV271345-45",
+            "side": "down",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV271400-00",
+            "side": "down",
+            "ask": 28,
+            "won": false,
+            "pnl": -2.95,
+            "src": "watch",
+            "left": 616
+          },
+          {
+            "tk": "KXBTC15M-26NOV271415-15",
+            "side": "down",
+            "ask": 50,
+            "won": true,
+            "pnl": 4.82,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV271430-30",
+            "side": "down",
+            "ask": 40,
+            "won": false,
+            "pnl": -4.17,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271445-45",
+            "side": "down",
+            "ask": 51,
+            "won": false,
+            "pnl": -5.28,
+            "src": "watch",
+            "left": 883
+          },
+          {
+            "tk": "KXBTC15M-26NOV271500-00",
+            "side": "up",
+            "ask": 52,
+            "won": false,
+            "pnl": -5.38,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV271515-15",
+            "side": "up",
+            "ask": 51,
+            "won": false,
+            "pnl": -5.28,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV271530-30",
+            "side": "up",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV271545-45",
+            "side": "down",
+            "ask": 53,
+            "won": false,
+            "pnl": -5.48,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271600-00",
+            "side": "down",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "learner",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV271615-15",
+            "side": "up",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271630-30",
+            "side": "up",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 885
+          },
+          {
+            "tk": "KXBTC15M-26NOV271645-45",
+            "side": "up",
+            "ask": 42,
+            "won": false,
+            "pnl": -4.38,
+            "src": "watch",
+            "left": 873
+          },
+          {
+            "tk": "KXBTC15M-26NOV271700-00",
+            "side": "up",
+            "ask": 54,
+            "won": false,
+            "pnl": -5.58,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271715-15",
+            "side": "up",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV271730-30",
+            "side": "up",
+            "ask": 45,
+            "won": true,
+            "pnl": 5.32,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271745-45",
+            "side": "up",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271800-00",
+            "side": "up",
+            "ask": 47,
+            "won": false,
+            "pnl": -4.88,
+            "src": "watch",
+            "left": 880
+          },
+          {
+            "tk": "KXBTC15M-26NOV271815-15",
+            "side": "up",
+            "ask": 54,
+            "won": true,
+            "pnl": 4.42,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271830-30",
+            "side": "down",
+            "ask": 49,
+            "won": false,
+            "pnl": -5.08,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271845-45",
+            "side": "down",
+            "ask": 48,
+            "won": false,
+            "pnl": -4.98,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV271900-00",
+            "side": "up",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271915-15",
+            "side": "down",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271930-30",
+            "side": "up",
+            "ask": 42,
+            "won": false,
+            "pnl": -4.38,
+            "src": "watch",
+            "left": 881
+          },
+          {
+            "tk": "KXBTC15M-26NOV271945-45",
+            "side": "down",
+            "ask": 42,
+            "won": false,
+            "pnl": -4.38,
+            "src": "watch",
+            "left": 864
+          },
+          {
+            "tk": "KXBTC15M-26NOV272000-00",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "watch",
+            "left": 892
+          },
+          {
+            "tk": "KXBTC15M-26NOV272015-15",
+            "side": "up",
+            "ask": 42,
+            "won": true,
+            "pnl": 5.62,
+            "src": "watch",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV272030-30",
+            "side": "up",
+            "ask": 45,
+            "won": true,
+            "pnl": 5.32,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV272045-45",
+            "side": "up",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV272100-00",
+            "side": "up",
+            "ask": 46,
+            "won": false,
+            "pnl": -4.78,
+            "src": "watch",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV272115-15",
+            "side": "up",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV272130-30",
+            "side": "down",
+            "ask": 45,
+            "won": true,
+            "pnl": 5.32,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV272145-45",
+            "side": "down",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "both",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV272200-00",
+            "side": "up",
+            "ask": 35,
+            "won": false,
+            "pnl": -3.66,
+            "src": "watch",
+            "left": 885
+          },
+          {
+            "tk": "KXBTC15M-26NOV272215-15",
+            "side": "down",
+            "ask": 36,
+            "won": false,
+            "pnl": -3.77,
+            "src": "watch",
+            "left": 824
+          },
+          {
+            "tk": "KXBTC15M-26NOV272230-30",
+            "side": "up",
+            "ask": 53,
+            "won": false,
+            "pnl": -5.48,
+            "src": "watch",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV272245-45",
+            "side": "up",
+            "ask": 40,
+            "won": true,
+            "pnl": 5.83,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV272300-00",
+            "side": "up",
+            "ask": 48,
+            "won": true,
+            "pnl": 5.02,
+            "src": "watch",
+            "left": 861
+          },
+          {
+            "tk": "KXBTC15M-26NOV272315-15",
+            "side": "up",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV272330-30",
+            "side": "up",
+            "ask": 53,
+            "won": false,
+            "pnl": -5.48,
+            "src": "both",
+            "left": 877
+          },
+          {
+            "tk": "KXBTC15M-26NOV272345-45",
+            "side": "down",
+            "ask": 53,
+            "won": false,
+            "pnl": -5.48,
+            "src": "watch",
+            "left": 886
+          },
+          {
+            "tk": "KXBTC15M-26NOV280000-00",
+            "side": "up",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV280015-15",
+            "side": "up",
+            "ask": 45,
+            "won": false,
+            "pnl": -4.68,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV280030-30",
+            "side": "up",
+            "ask": 44,
+            "won": true,
+            "pnl": 5.42,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280045-45",
+            "side": "up",
+            "ask": 31,
+            "won": false,
+            "pnl": -3.25,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV280100-00",
+            "side": "up",
+            "ask": 50,
+            "won": true,
+            "pnl": 4.82,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV280115-15",
+            "side": "down",
+            "ask": 34,
+            "won": false,
+            "pnl": -3.56,
+            "src": "watch",
+            "left": 880
+          },
+          {
+            "tk": "KXBTC15M-26NOV280130-30",
+            "side": "down",
+            "ask": 37,
+            "won": false,
+            "pnl": -3.87,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV280145-45",
+            "side": "up",
+            "ask": 43,
+            "won": true,
+            "pnl": 5.52,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV280200-00",
+            "side": "up",
+            "ask": 48,
+            "won": false,
+            "pnl": -4.98,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV280215-15",
+            "side": "up",
+            "ask": 51,
+            "won": false,
+            "pnl": -5.28,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV280230-30",
+            "side": "down",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV280245-45",
+            "side": "down",
+            "ask": 45,
+            "won": false,
+            "pnl": -4.68,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV280300-00",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 871
+          },
+          {
+            "tk": "KXBTC15M-26NOV280315-15",
+            "side": "up",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV280330-30",
+            "side": "up",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "learner",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280345-45",
+            "side": "up",
+            "ask": 53,
+            "won": false,
+            "pnl": -5.48,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV280400-00",
+            "side": "up",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280415-15",
+            "side": "up",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV280430-30",
+            "side": "up",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV280445-45",
+            "side": "down",
+            "ask": 40,
+            "won": true,
+            "pnl": 5.83,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV280500-00",
+            "side": "up",
+            "ask": 44,
+            "won": true,
+            "pnl": 5.42,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280515-15",
+            "side": "up",
+            "ask": 40,
+            "won": false,
+            "pnl": -4.17,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV280530-30",
+            "side": "up",
+            "ask": 52,
+            "won": false,
+            "pnl": -5.38,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV280545-45",
+            "side": "down",
+            "ask": 32,
+            "won": true,
+            "pnl": 6.64,
+            "src": "watch",
+            "left": 840
+          },
+          {
+            "tk": "KXBTC15M-26NOV280600-00",
+            "side": "down",
+            "ask": 54,
+            "won": false,
+            "pnl": -5.58,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280615-15",
+            "side": "up",
+            "ask": 45,
+            "won": true,
+            "pnl": 5.32,
+            "src": "watch",
+            "left": 892
+          },
+          {
+            "tk": "KXBTC15M-26NOV280630-30",
+            "side": "down",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280645-45",
+            "side": "up",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV280700-00",
+            "side": "down",
+            "ask": 48,
+            "won": false,
+            "pnl": -4.98,
+            "src": "watch",
+            "left": 891
+          },
+          {
+            "tk": "KXBTC15M-26NOV280715-15",
+            "side": "up",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "watch",
+            "left": 891
+          },
+          {
+            "tk": "KXBTC15M-26NOV280730-30",
+            "side": "up",
+            "ask": 47,
+            "won": false,
+            "pnl": -4.88,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV280745-45",
+            "side": "down",
+            "ask": 48,
+            "won": true,
+            "pnl": 5.02,
+            "src": "learner",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280800-00",
+            "side": "down",
+            "ask": 55,
+            "won": false,
+            "pnl": -5.68,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV280815-15",
+            "side": "up",
+            "ask": 43,
+            "won": true,
+            "pnl": 5.52,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280830-30",
+            "side": "up",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV280845-45",
+            "side": "down",
+            "ask": 50,
+            "won": true,
+            "pnl": 4.82,
+            "src": "watch",
+            "left": 894
+          }
+        ]
+      },
+      "all": {
+        "trades": 160,
+        "wins": 71,
+        "winRate": 0.444,
+        "avgAsk": 45.3,
+        "pnl": -42.39,
+        "perTrade": -0.265,
+        "tStat": -0.68,
+        "blocks": {
+          "just crossed": 30,
+          "chop": 158,
+          "fill band": 1
+        },
+        "tradesDetail": [
+          {
+            "tk": "KXBTC15M-26NOV261645-45",
+            "side": "down",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "watch",
+            "left": 884
+          },
+          {
+            "tk": "KXBTC15M-26NOV261700-00",
+            "side": "down",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "watch",
+            "left": 891
+          },
+          {
+            "tk": "KXBTC15M-26NOV261715-15",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV261730-30",
+            "side": "down",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV261745-45",
+            "side": "up",
+            "ask": 37,
+            "won": true,
+            "pnl": 6.13,
+            "src": "watch",
+            "left": 880
+          },
+          {
+            "tk": "KXBTC15M-26NOV261800-00",
+            "side": "down",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV261815-15",
+            "side": "down",
+            "ask": 59,
+            "won": true,
+            "pnl": 3.93,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV261830-30",
+            "side": "up",
+            "ask": 49,
+            "won": false,
+            "pnl": -5.08,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV261845-45",
+            "side": "down",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 882
+          },
+          {
+            "tk": "KXBTC15M-26NOV261900-00",
+            "side": "down",
+            "ask": 45,
+            "won": false,
+            "pnl": -4.68,
+            "src": "both",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV261915-15",
+            "side": "up",
+            "ask": 46,
+            "won": false,
+            "pnl": -4.78,
+            "src": "watch",
+            "left": 881
+          },
+          {
+            "tk": "KXBTC15M-26NOV261930-30",
+            "side": "up",
+            "ask": 51,
+            "won": false,
+            "pnl": -5.28,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV261945-45",
+            "side": "down",
+            "ask": 32,
+            "won": false,
+            "pnl": -3.36,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV262000-00",
+            "side": "down",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV262015-15",
+            "side": "down",
+            "ask": 55,
+            "won": false,
+            "pnl": -5.68,
+            "src": "both",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV262030-30",
+            "side": "down",
+            "ask": 51,
+            "won": false,
+            "pnl": -5.28,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV262045-45",
+            "side": "up",
+            "ask": 40,
+            "won": false,
+            "pnl": -4.17,
+            "src": "learner",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV262100-00",
+            "side": "down",
+            "ask": 46,
+            "won": false,
+            "pnl": -4.78,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV262115-15",
+            "side": "down",
+            "ask": 29,
+            "won": false,
+            "pnl": -3.05,
+            "src": "watch",
+            "left": 870
+          },
+          {
+            "tk": "KXBTC15M-26NOV262130-30",
+            "side": "up",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 878
+          },
+          {
+            "tk": "KXBTC15M-26NOV262145-45",
+            "side": "down",
+            "ask": 46,
+            "won": false,
+            "pnl": -4.78,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV262200-00",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV262215-15",
+            "side": "down",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "both",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV262230-30",
+            "side": "up",
+            "ask": 44,
+            "won": true,
+            "pnl": 5.42,
+            "src": "watch",
+            "left": 889
+          },
+          {
+            "tk": "KXBTC15M-26NOV262245-45",
+            "side": "down",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 885
+          },
+          {
+            "tk": "KXBTC15M-26NOV262300-00",
+            "side": "up",
+            "ask": 48,
+            "won": false,
+            "pnl": -4.98,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV262315-15",
+            "side": "down",
+            "ask": 48,
+            "won": false,
+            "pnl": -4.98,
+            "src": "watch",
+            "left": 886
+          },
+          {
+            "tk": "KXBTC15M-26NOV262330-30",
+            "side": "down",
+            "ask": 45,
+            "won": true,
+            "pnl": 5.32,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV262345-45",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV270000-00",
+            "side": "down",
+            "ask": 48,
+            "won": true,
+            "pnl": 5.02,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV270015-15",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 885
+          },
+          {
+            "tk": "KXBTC15M-26NOV270030-30",
+            "side": "up",
+            "ask": 29,
+            "won": true,
+            "pnl": 6.95,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270045-45",
+            "side": "down",
+            "ask": 36,
+            "won": false,
+            "pnl": -3.77,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270100-00",
+            "side": "down",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "watch",
+            "left": 882
+          },
+          {
+            "tk": "KXBTC15M-26NOV270115-15",
+            "side": "down",
+            "ask": 45,
+            "won": false,
+            "pnl": -4.68,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270130-30",
+            "side": "up",
+            "ask": 31,
+            "won": false,
+            "pnl": -3.25,
+            "src": "watch",
+            "left": 881
+          },
+          {
+            "tk": "KXBTC15M-26NOV270145-45",
+            "side": "up",
+            "ask": 45,
+            "won": false,
+            "pnl": -4.68,
+            "src": "watch",
+            "left": 885
+          },
+          {
+            "tk": "KXBTC15M-26NOV270200-00",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 888
+          },
+          {
+            "tk": "KXBTC15M-26NOV270215-15",
+            "side": "up",
+            "ask": 30,
+            "won": true,
+            "pnl": 6.85,
+            "src": "watch",
+            "left": 864
+          },
+          {
+            "tk": "KXBTC15M-26NOV270230-30",
+            "side": "down",
+            "ask": 52,
+            "won": false,
+            "pnl": -5.38,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270245-45",
+            "side": "down",
+            "ask": 35,
+            "won": true,
+            "pnl": 6.34,
+            "src": "watch",
+            "left": 870
+          },
+          {
+            "tk": "KXBTC15M-26NOV270300-00",
+            "side": "up",
+            "ask": 52,
+            "won": true,
+            "pnl": 4.62,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV270315-15",
+            "side": "up",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "watch",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV270330-30",
+            "side": "down",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV270345-45",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270400-00",
+            "side": "down",
+            "ask": 48,
+            "won": true,
+            "pnl": 5.02,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270415-15",
+            "side": "down",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270430-30",
+            "side": "up",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270445-45",
+            "side": "up",
+            "ask": 52,
+            "won": false,
+            "pnl": -5.38,
+            "src": "watch",
+            "left": 888
+          },
+          {
+            "tk": "KXBTC15M-26NOV270500-00",
+            "side": "down",
+            "ask": 50,
+            "won": true,
+            "pnl": 4.82,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV270515-15",
+            "side": "up",
+            "ask": 43,
+            "won": true,
+            "pnl": 5.52,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV270530-30",
+            "side": "up",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270545-45",
+            "side": "down",
+            "ask": 39,
+            "won": true,
+            "pnl": 5.93,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV270600-00",
+            "side": "up",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270615-15",
+            "side": "up",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "learner",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV270630-30",
+            "side": "down",
+            "ask": 52,
+            "won": false,
+            "pnl": -5.38,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV270645-45",
+            "side": "up",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV270715-15",
+            "side": "down",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270730-30",
+            "side": "up",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV270745-45",
+            "side": "up",
+            "ask": 45,
+            "won": false,
+            "pnl": -4.68,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270800-00",
+            "side": "up",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270815-15",
+            "side": "down",
+            "ask": 54,
+            "won": true,
+            "pnl": 4.42,
+            "src": "both",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270830-30",
+            "side": "down",
+            "ask": 52,
+            "won": true,
+            "pnl": 4.62,
+            "src": "both",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270845-45",
+            "side": "down",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 892
+          },
+          {
+            "tk": "KXBTC15M-26NOV270900-00",
+            "side": "up",
+            "ask": 48,
+            "won": true,
+            "pnl": 5.02,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV270915-15",
+            "side": "up",
+            "ask": 42,
+            "won": true,
+            "pnl": 5.62,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV270930-30",
+            "side": "up",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 891
+          },
+          {
+            "tk": "KXBTC15M-26NOV270945-45",
+            "side": "up",
+            "ask": 32,
+            "won": false,
+            "pnl": -3.36,
+            "src": "watch",
+            "left": 892
+          },
+          {
+            "tk": "KXBTC15M-26NOV271000-00",
+            "side": "down",
+            "ask": 38,
+            "won": true,
+            "pnl": 6.03,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV271015-15",
+            "side": "up",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271030-30",
+            "side": "up",
+            "ask": 50,
+            "won": true,
+            "pnl": 4.82,
+            "src": "learner",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271045-45",
+            "side": "up",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271100-00",
+            "side": "up",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV271115-15",
+            "side": "up",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV271130-30",
+            "side": "up",
+            "ask": 42,
+            "won": false,
+            "pnl": -4.38,
+            "src": "watch",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV271145-45",
+            "side": "down",
+            "ask": 31,
+            "won": false,
+            "pnl": -3.25,
+            "src": "watch",
+            "left": 698
+          },
+          {
+            "tk": "KXBTC15M-26NOV271200-00",
+            "side": "down",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "both",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271215-15",
+            "side": "up",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 889
+          },
+          {
+            "tk": "KXBTC15M-26NOV271230-30",
+            "side": "up",
+            "ask": 48,
+            "won": false,
+            "pnl": -4.98,
+            "src": "watch",
+            "left": 892
+          },
+          {
+            "tk": "KXBTC15M-26NOV271245-45",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV271300-00",
+            "side": "up",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271315-15",
+            "side": "down",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271330-30",
+            "side": "down",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV271345-45",
+            "side": "down",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV271400-00",
+            "side": "down",
+            "ask": 28,
+            "won": false,
+            "pnl": -2.95,
+            "src": "watch",
+            "left": 616
+          },
+          {
+            "tk": "KXBTC15M-26NOV271415-15",
+            "side": "down",
+            "ask": 50,
+            "won": true,
+            "pnl": 4.82,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV271430-30",
+            "side": "down",
+            "ask": 40,
+            "won": false,
+            "pnl": -4.17,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271445-45",
+            "side": "down",
+            "ask": 51,
+            "won": false,
+            "pnl": -5.28,
+            "src": "watch",
+            "left": 883
+          },
+          {
+            "tk": "KXBTC15M-26NOV271500-00",
+            "side": "up",
+            "ask": 52,
+            "won": false,
+            "pnl": -5.38,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV271515-15",
+            "side": "up",
+            "ask": 51,
+            "won": false,
+            "pnl": -5.28,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV271530-30",
+            "side": "up",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV271545-45",
+            "side": "down",
+            "ask": 53,
+            "won": false,
+            "pnl": -5.48,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271600-00",
+            "side": "down",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "learner",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV271615-15",
+            "side": "up",
+            "ask": 49,
+            "won": true,
+            "pnl": 4.92,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271630-30",
+            "side": "up",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 885
+          },
+          {
+            "tk": "KXBTC15M-26NOV271645-45",
+            "side": "up",
+            "ask": 42,
+            "won": false,
+            "pnl": -4.38,
+            "src": "watch",
+            "left": 873
+          },
+          {
+            "tk": "KXBTC15M-26NOV271700-00",
+            "side": "up",
+            "ask": 54,
+            "won": false,
+            "pnl": -5.58,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271715-15",
+            "side": "up",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV271730-30",
+            "side": "up",
+            "ask": 45,
+            "won": true,
+            "pnl": 5.32,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271745-45",
+            "side": "up",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271800-00",
+            "side": "up",
+            "ask": 47,
+            "won": false,
+            "pnl": -4.88,
+            "src": "watch",
+            "left": 880
+          },
+          {
+            "tk": "KXBTC15M-26NOV271815-15",
+            "side": "up",
+            "ask": 54,
+            "won": true,
+            "pnl": 4.42,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271830-30",
+            "side": "down",
+            "ask": 49,
+            "won": false,
+            "pnl": -5.08,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271845-45",
+            "side": "down",
+            "ask": 48,
+            "won": false,
+            "pnl": -4.98,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV271900-00",
+            "side": "up",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV271915-15",
+            "side": "down",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271930-30",
+            "side": "up",
+            "ask": 42,
+            "won": false,
+            "pnl": -4.38,
+            "src": "watch",
+            "left": 881
+          },
+          {
+            "tk": "KXBTC15M-26NOV271945-45",
+            "side": "down",
+            "ask": 42,
+            "won": false,
+            "pnl": -4.38,
+            "src": "watch",
+            "left": 864
+          },
+          {
+            "tk": "KXBTC15M-26NOV272000-00",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "watch",
+            "left": 892
+          },
+          {
+            "tk": "KXBTC15M-26NOV272015-15",
+            "side": "up",
+            "ask": 42,
+            "won": true,
+            "pnl": 5.62,
+            "src": "watch",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV272030-30",
+            "side": "up",
+            "ask": 45,
+            "won": true,
+            "pnl": 5.32,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV272045-45",
+            "side": "up",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV272100-00",
+            "side": "up",
+            "ask": 46,
+            "won": false,
+            "pnl": -4.78,
+            "src": "watch",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV272115-15",
+            "side": "up",
+            "ask": 51,
+            "won": true,
+            "pnl": 4.72,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV272130-30",
+            "side": "down",
+            "ask": 45,
+            "won": true,
+            "pnl": 5.32,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV272145-45",
+            "side": "down",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "both",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV272200-00",
+            "side": "up",
+            "ask": 35,
+            "won": false,
+            "pnl": -3.66,
+            "src": "watch",
+            "left": 885
+          },
+          {
+            "tk": "KXBTC15M-26NOV272215-15",
+            "side": "down",
+            "ask": 36,
+            "won": false,
+            "pnl": -3.77,
+            "src": "watch",
+            "left": 824
+          },
+          {
+            "tk": "KXBTC15M-26NOV272230-30",
+            "side": "up",
+            "ask": 53,
+            "won": false,
+            "pnl": -5.48,
+            "src": "watch",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV272245-45",
+            "side": "up",
+            "ask": 40,
+            "won": true,
+            "pnl": 5.83,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV272300-00",
+            "side": "up",
+            "ask": 48,
+            "won": true,
+            "pnl": 5.02,
+            "src": "watch",
+            "left": 861
+          },
+          {
+            "tk": "KXBTC15M-26NOV272315-15",
+            "side": "up",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV272330-30",
+            "side": "up",
+            "ask": 53,
+            "won": false,
+            "pnl": -5.48,
+            "src": "both",
+            "left": 877
+          },
+          {
+            "tk": "KXBTC15M-26NOV272345-45",
+            "side": "down",
+            "ask": 53,
+            "won": false,
+            "pnl": -5.48,
+            "src": "watch",
+            "left": 886
+          },
+          {
+            "tk": "KXBTC15M-26NOV280000-00",
+            "side": "up",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV280015-15",
+            "side": "up",
+            "ask": 45,
+            "won": false,
+            "pnl": -4.68,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV280030-30",
+            "side": "up",
+            "ask": 44,
+            "won": true,
+            "pnl": 5.42,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280045-45",
+            "side": "up",
+            "ask": 31,
+            "won": false,
+            "pnl": -3.25,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV280100-00",
+            "side": "up",
+            "ask": 50,
+            "won": true,
+            "pnl": 4.82,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV280115-15",
+            "side": "down",
+            "ask": 34,
+            "won": false,
+            "pnl": -3.56,
+            "src": "watch",
+            "left": 880
+          },
+          {
+            "tk": "KXBTC15M-26NOV280130-30",
+            "side": "down",
+            "ask": 37,
+            "won": false,
+            "pnl": -3.87,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV280145-45",
+            "side": "up",
+            "ask": 43,
+            "won": true,
+            "pnl": 5.52,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV280200-00",
+            "side": "up",
+            "ask": 48,
+            "won": false,
+            "pnl": -4.98,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV280215-15",
+            "side": "up",
+            "ask": 51,
+            "won": false,
+            "pnl": -5.28,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV280230-30",
+            "side": "down",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV280245-45",
+            "side": "down",
+            "ask": 45,
+            "won": false,
+            "pnl": -4.68,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV280300-00",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 871
+          },
+          {
+            "tk": "KXBTC15M-26NOV280315-15",
+            "side": "up",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV280330-30",
+            "side": "up",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "learner",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280345-45",
+            "side": "up",
+            "ask": 53,
+            "won": false,
+            "pnl": -5.48,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV280400-00",
+            "side": "up",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280415-15",
+            "side": "up",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV280430-30",
+            "side": "up",
+            "ask": 46,
+            "won": true,
+            "pnl": 5.22,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV280445-45",
+            "side": "down",
+            "ask": 40,
+            "won": true,
+            "pnl": 5.83,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV280500-00",
+            "side": "up",
+            "ask": 44,
+            "won": true,
+            "pnl": 5.42,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280515-15",
+            "side": "up",
+            "ask": 40,
+            "won": false,
+            "pnl": -4.17,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV280530-30",
+            "side": "up",
+            "ask": 52,
+            "won": false,
+            "pnl": -5.38,
+            "src": "watch",
+            "left": 894
+          },
+          {
+            "tk": "KXBTC15M-26NOV280545-45",
+            "side": "down",
+            "ask": 32,
+            "won": true,
+            "pnl": 6.64,
+            "src": "watch",
+            "left": 840
+          },
+          {
+            "tk": "KXBTC15M-26NOV280600-00",
+            "side": "down",
+            "ask": 54,
+            "won": false,
+            "pnl": -5.58,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280615-15",
+            "side": "up",
+            "ask": 45,
+            "won": true,
+            "pnl": 5.32,
+            "src": "watch",
+            "left": 892
+          },
+          {
+            "tk": "KXBTC15M-26NOV280630-30",
+            "side": "down",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280645-45",
+            "side": "up",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 890
+          },
+          {
+            "tk": "KXBTC15M-26NOV280700-00",
+            "side": "down",
+            "ask": 48,
+            "won": false,
+            "pnl": -4.98,
+            "src": "watch",
+            "left": 891
+          },
+          {
+            "tk": "KXBTC15M-26NOV280715-15",
+            "side": "up",
+            "ask": 47,
+            "won": true,
+            "pnl": 5.12,
+            "src": "watch",
+            "left": 891
+          },
+          {
+            "tk": "KXBTC15M-26NOV280730-30",
+            "side": "up",
+            "ask": 47,
+            "won": false,
+            "pnl": -4.88,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV280745-45",
+            "side": "down",
+            "ask": 48,
+            "won": true,
+            "pnl": 5.02,
+            "src": "learner",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280800-00",
+            "side": "down",
+            "ask": 55,
+            "won": false,
+            "pnl": -5.68,
+            "src": "watch",
+            "left": 893
+          },
+          {
+            "tk": "KXBTC15M-26NOV280815-15",
+            "side": "up",
+            "ask": 43,
+            "won": true,
+            "pnl": 5.52,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV280830-30",
+            "side": "up",
+            "ask": 50,
+            "won": false,
+            "pnl": -5.18,
+            "src": "watch",
+            "left": 896
+          },
+          {
+            "tk": "KXBTC15M-26NOV280845-45",
+            "side": "down",
+            "ask": 50,
+            "won": true,
+            "pnl": 4.82,
+            "src": "watch",
+            "left": 894
+          }
+        ]
+      }
+    },
+    "before (PLUS guards, no chart gate)": {
+      "firstHalf": {
+        "trades": 35,
+        "wins": 12,
+        "winRate": 0.343,
+        "avgAsk": 30.5,
+        "pnl": 8.22,
+        "perTrade": 0.235,
+        "tStat": 0.29,
+        "blocks": {
+          "near-50c price": 1283,
+          "edge after fees": 4534,
+          "chop": 4037,
+          "price/spread": 13,
+          "just crossed": 571
+        },
+        "tradesDetail": [
+          {
+            "tk": "KXBTC15M-26NOV261700-00",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 834
+          },
+          {
+            "tk": "KXBTC15M-26NOV261745-45",
+            "side": "up",
+            "ask": 32,
+            "won": true,
+            "pnl": 6.64,
+            "src": "watch",
+            "left": 134
+          },
+          {
+            "tk": "KXBTC15M-26NOV261815-15",
+            "side": "up",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 209
+          },
+          {
+            "tk": "KXBTC15M-26NOV261830-30",
+            "side": "up",
+            "ask": 31,
+            "won": false,
+            "pnl": -3.25,
+            "src": "watch",
+            "left": 187
+          },
+          {
+            "tk": "KXBTC15M-26NOV261900-00",
+            "side": "up",
+            "ask": 31,
+            "won": true,
+            "pnl": 6.75,
+            "src": "both",
+            "left": 821
+          },
+          {
+            "tk": "KXBTC15M-26NOV261930-30",
+            "side": "up",
+            "ask": 35,
+            "won": false,
+            "pnl": -3.66,
+            "src": "watch",
+            "left": 136
+          },
+          {
+            "tk": "KXBTC15M-26NOV262000-00",
+            "side": "up",
+            "ask": 35,
+            "won": false,
+            "pnl": -3.66,
+            "src": "learner",
+            "left": 394
+          },
+          {
+            "tk": "KXBTC15M-26NOV262015-15",
+            "side": "down",
+            "ask": 42,
+            "won": false,
+            "pnl": -4.38,
+            "src": "learner",
+            "left": 879
+          },
+          {
+            "tk": "KXBTC15M-26NOV262100-00",
+            "side": "up",
+            "ask": 27,
+            "won": true,
+            "pnl": 7.16,
+            "src": "watch",
+            "left": 111
+          },
+          {
+            "tk": "KXBTC15M-26NOV262145-45",
+            "side": "up",
+            "ask": 40,
+            "won": true,
+            "pnl": 5.83,
+            "src": "watch",
+            "left": 107
+          },
+          {
+            "tk": "KXBTC15M-26NOV262200-00",
+            "side": "up",
+            "ask": 31,
+            "won": false,
+            "pnl": -3.25,
+            "src": "watch",
+            "left": 875
+          },
+          {
+            "tk": "KXBTC15M-26NOV262215-15",
+            "side": "down",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "both",
+            "left": 880
+          },
+          {
+            "tk": "KXBTC15M-26NOV262230-30",
+            "side": "up",
+            "ask": 35,
+            "won": true,
+            "pnl": 6.34,
+            "src": "watch",
+            "left": 864
+          },
+          {
+            "tk": "KXBTC15M-26NOV262245-45",
+            "side": "up",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 260
+          },
+          {
+            "tk": "KXBTC15M-26NOV270030-30",
+            "side": "up",
+            "ask": 29,
+            "won": true,
+            "pnl": 6.95,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270100-00",
+            "side": "up",
+            "ask": 13,
+            "won": true,
+            "pnl": 8.62,
+            "src": "watch",
+            "left": 98
+          },
+          {
+            "tk": "KXBTC15M-26NOV270200-00",
+            "side": "down",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 121
+          },
+          {
+            "tk": "KXBTC15M-26NOV270330-30",
+            "side": "down",
+            "ask": 16,
+            "won": false,
+            "pnl": -1.7,
+            "src": "watch",
+            "left": 86
+          },
+          {
+            "tk": "KXBTC15M-26NOV270345-45",
+            "side": "up",
+            "ask": 36,
+            "won": false,
+            "pnl": -3.77,
+            "src": "watch",
+            "left": 884
+          },
+          {
+            "tk": "KXBTC15M-26NOV270400-00",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "learner",
+            "left": 583
+          },
+          {
+            "tk": "KXBTC15M-26NOV270415-15",
+            "side": "down",
+            "ask": 35,
+            "won": true,
+            "pnl": 6.34,
+            "src": "watch",
+            "left": 627
+          },
+          {
+            "tk": "KXBTC15M-26NOV270515-15",
+            "side": "down",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 83
+          },
+          {
+            "tk": "KXBTC15M-26NOV270530-30",
+            "side": "up",
+            "ask": 26,
+            "won": true,
+            "pnl": 7.26,
+            "src": "watch",
+            "left": 138
+          },
+          {
+            "tk": "KXBTC15M-26NOV270600-00",
+            "side": "up",
+            "ask": 44,
+            "won": true,
+            "pnl": 5.42,
+            "src": "watch",
+            "left": 884
+          },
+          {
+            "tk": "KXBTC15M-26NOV270730-30",
+            "side": "up",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 248
+          },
+          {
+            "tk": "KXBTC15M-26NOV270745-45",
+            "side": "down",
+            "ask": 38,
+            "won": true,
+            "pnl": 6.03,
+            "src": "watch",
+            "left": 531
+          },
+          {
+            "tk": "KXBTC15M-26NOV270800-00",
+            "side": "up",
+            "ask": 34,
+            "won": true,
+            "pnl": 6.44,
+            "src": "watch",
+            "left": 699
+          },
+          {
+            "tk": "KXBTC15M-26NOV270815-15",
+            "side": "up",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "both",
+            "left": 867
+          },
+          {
+            "tk": "KXBTC15M-26NOV270830-30",
+            "side": "up",
+            "ask": 33,
+            "won": false,
+            "pnl": -3.46,
+            "src": "watch",
+            "left": 239
+          },
+          {
+            "tk": "KXBTC15M-26NOV270845-45",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 571
+          },
+          {
+            "tk": "KXBTC15M-26NOV271015-15",
+            "side": "down",
+            "ask": 24,
+            "won": false,
+            "pnl": -2.53,
+            "src": "watch",
+            "left": 236
+          },
+          {
+            "tk": "KXBTC15M-26NOV271030-30",
+            "side": "down",
+            "ask": 18,
+            "won": false,
+            "pnl": -1.91,
+            "src": "watch",
+            "left": 187
+          },
+          {
+            "tk": "KXBTC15M-26NOV271100-00",
+            "side": "up",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 505
+          },
+          {
+            "tk": "KXBTC15M-26NOV271130-30",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 350
+          },
+          {
+            "tk": "KXBTC15M-26NOV271200-00",
+            "side": "up",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 362
+          }
+        ]
+      },
+      "secondHalf": {
+        "trades": 54,
+        "wins": 13,
+        "winRate": 0.241,
+        "avgAsk": 32.8,
+        "pnl": -55.36,
+        "perTrade": -1.025,
+        "tStat": -1.71,
+        "blocks": {
+          "edge after fees": 3996,
+          "near-50c price": 1410,
+          "just crossed": 259,
+          "chop": 1559,
+          "price/spread": 12
+        },
+        "tradesDetail": [
+          {
+            "tk": "KXBTC15M-26NOV271300-00",
+            "side": "down",
+            "ask": 27,
+            "won": false,
+            "pnl": -2.84,
+            "src": "watch",
+            "left": 523
+          },
+          {
+            "tk": "KXBTC15M-26NOV271315-15",
+            "side": "down",
+            "ask": 21,
+            "won": false,
+            "pnl": -2.22,
+            "src": "watch",
+            "left": 413
+          },
+          {
+            "tk": "KXBTC15M-26NOV271330-30",
+            "side": "up",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 850
+          },
+          {
+            "tk": "KXBTC15M-26NOV271345-45",
+            "side": "down",
+            "ask": 40,
+            "won": true,
+            "pnl": 5.83,
+            "src": "learner",
+            "left": 475
+          },
+          {
+            "tk": "KXBTC15M-26NOV271415-15",
+            "side": "down",
+            "ask": 32,
+            "won": true,
+            "pnl": 6.64,
+            "src": "watch",
+            "left": 557
+          },
+          {
+            "tk": "KXBTC15M-26NOV271430-30",
+            "side": "down",
+            "ask": 40,
+            "won": false,
+            "pnl": -4.17,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271445-45",
+            "side": "down",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 605
+          },
+          {
+            "tk": "KXBTC15M-26NOV271530-30",
+            "side": "down",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 392
+          },
+          {
+            "tk": "KXBTC15M-26NOV271545-45",
+            "side": "down",
+            "ask": 33,
+            "won": false,
+            "pnl": -3.46,
+            "src": "watch",
+            "left": 78
+          },
+          {
+            "tk": "KXBTC15M-26NOV271600-00",
+            "side": "down",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "learner",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV271615-15",
+            "side": "down",
+            "ask": 27,
+            "won": false,
+            "pnl": -2.84,
+            "src": "watch",
+            "left": 398
+          },
+          {
+            "tk": "KXBTC15M-26NOV271645-45",
+            "side": "up",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 141
+          },
+          {
+            "tk": "KXBTC15M-26NOV271700-00",
+            "side": "down",
+            "ask": 28,
+            "won": true,
+            "pnl": 7.05,
+            "src": "watch",
+            "left": 190
+          },
+          {
+            "tk": "KXBTC15M-26NOV271730-30",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 828
+          },
+          {
+            "tk": "KXBTC15M-26NOV271745-45",
+            "side": "down",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 74
+          },
+          {
+            "tk": "KXBTC15M-26NOV271830-30",
+            "side": "down",
+            "ask": 35,
+            "won": false,
+            "pnl": -3.66,
+            "src": "watch",
+            "left": 359
+          },
+          {
+            "tk": "KXBTC15M-26NOV271845-45",
+            "side": "up",
+            "ask": 39,
+            "won": true,
+            "pnl": 5.93,
+            "src": "watch",
+            "left": 285
+          },
+          {
+            "tk": "KXBTC15M-26NOV271930-30",
+            "side": "up",
+            "ask": 40,
+            "won": false,
+            "pnl": -4.17,
+            "src": "watch",
+            "left": 871
+          },
+          {
+            "tk": "KXBTC15M-26NOV271945-45",
+            "side": "up",
+            "ask": 36,
+            "won": true,
+            "pnl": 6.23,
+            "src": "watch",
+            "left": 287
+          },
+          {
+            "tk": "KXBTC15M-26NOV272100-00",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "learner",
+            "left": 718
+          },
+          {
+            "tk": "KXBTC15M-26NOV272115-15",
+            "side": "up",
+            "ask": 34,
+            "won": true,
+            "pnl": 6.44,
+            "src": "watch",
+            "left": 419
+          },
+          {
+            "tk": "KXBTC15M-26NOV272130-30",
+            "side": "up",
+            "ask": 36,
+            "won": false,
+            "pnl": -3.77,
+            "src": "learner",
+            "left": 344
+          },
+          {
+            "tk": "KXBTC15M-26NOV272215-15",
+            "side": "down",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "learner",
+            "left": 775
+          },
+          {
+            "tk": "KXBTC15M-26NOV272245-45",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 837
+          },
+          {
+            "tk": "KXBTC15M-26NOV272300-00",
+            "side": "up",
+            "ask": 37,
+            "won": true,
+            "pnl": 6.13,
+            "src": "watch",
+            "left": 852
+          },
+          {
+            "tk": "KXBTC15M-26NOV272315-15",
+            "side": "down",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "learner",
+            "left": 460
+          },
+          {
+            "tk": "KXBTC15M-26NOV272330-30",
+            "side": "up",
+            "ask": 35,
+            "won": false,
+            "pnl": -3.66,
+            "src": "watch",
+            "left": 349
+          },
+          {
+            "tk": "KXBTC15M-26NOV272345-45",
+            "side": "down",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "learner",
+            "left": 318
+          },
+          {
+            "tk": "KXBTC15M-26NOV280030-30",
+            "side": "down",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 814
+          },
+          {
+            "tk": "KXBTC15M-26NOV280100-00",
+            "side": "down",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 858
+          },
+          {
+            "tk": "KXBTC15M-26NOV280115-15",
+            "side": "down",
+            "ask": 18,
+            "won": false,
+            "pnl": -1.91,
+            "src": "watch",
+            "left": 167
+          },
+          {
+            "tk": "KXBTC15M-26NOV280130-30",
+            "side": "down",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 576
+          },
+          {
+            "tk": "KXBTC15M-26NOV280145-45",
+            "side": "up",
+            "ask": 40,
+            "won": true,
+            "pnl": 5.83,
+            "src": "watch",
+            "left": 552
+          },
+          {
+            "tk": "KXBTC15M-26NOV280200-00",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "watch",
+            "left": 729
+          },
+          {
+            "tk": "KXBTC15M-26NOV280230-30",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 884
+          },
+          {
+            "tk": "KXBTC15M-26NOV280245-45",
+            "side": "down",
+            "ask": 23,
+            "won": false,
+            "pnl": -2.43,
+            "src": "watch",
+            "left": 361
+          },
+          {
+            "tk": "KXBTC15M-26NOV280300-00",
+            "side": "down",
+            "ask": 33,
+            "won": false,
+            "pnl": -3.46,
+            "src": "watch",
+            "left": 723
+          },
+          {
+            "tk": "KXBTC15M-26NOV280315-15",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 822
+          },
+          {
+            "tk": "KXBTC15M-26NOV280330-30",
+            "side": "up",
+            "ask": 23,
+            "won": false,
+            "pnl": -2.43,
+            "src": "watch",
+            "left": 149
+          },
+          {
+            "tk": "KXBTC15M-26NOV280400-00",
+            "side": "up",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 177
+          },
+          {
+            "tk": "KXBTC15M-26NOV280415-15",
+            "side": "down",
+            "ask": 26,
+            "won": false,
+            "pnl": -2.74,
+            "src": "watch",
+            "left": 551
+          },
+          {
+            "tk": "KXBTC15M-26NOV280430-30",
+            "side": "down",
+            "ask": 33,
+            "won": false,
+            "pnl": -3.46,
+            "src": "watch",
+            "left": 738
+          },
+          {
+            "tk": "KXBTC15M-26NOV280515-15",
+            "side": "up",
+            "ask": 40,
+            "won": false,
+            "pnl": -4.17,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV280530-30",
+            "side": "down",
+            "ask": 30,
+            "won": true,
+            "pnl": 6.85,
+            "src": "watch",
+            "left": 808
+          },
+          {
+            "tk": "KXBTC15M-26NOV280545-45",
+            "side": "up",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 267
+          },
+          {
+            "tk": "KXBTC15M-26NOV280600-00",
+            "side": "up",
+            "ask": 20,
+            "won": true,
+            "pnl": 7.88,
+            "src": "watch",
+            "left": 219
+          },
+          {
+            "tk": "KXBTC15M-26NOV280615-15",
+            "side": "down",
+            "ask": 20,
+            "won": false,
+            "pnl": -2.12,
+            "src": "watch",
+            "left": 95
+          },
+          {
+            "tk": "KXBTC15M-26NOV280630-30",
+            "side": "down",
+            "ask": 15,
+            "won": true,
+            "pnl": 8.41,
+            "src": "watch",
+            "left": 81
+          },
+          {
+            "tk": "KXBTC15M-26NOV280645-45",
+            "side": "up",
+            "ask": 20,
+            "won": false,
+            "pnl": -2.12,
+            "src": "watch",
+            "left": 346
+          },
+          {
+            "tk": "KXBTC15M-26NOV280700-00",
+            "side": "down",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 876
+          },
+          {
+            "tk": "KXBTC15M-26NOV280730-30",
+            "side": "up",
+            "ask": 21,
+            "won": false,
+            "pnl": -2.22,
+            "src": "watch",
+            "left": 260
+          },
+          {
+            "tk": "KXBTC15M-26NOV280745-45",
+            "side": "down",
+            "ask": 34,
+            "won": true,
+            "pnl": 6.44,
+            "src": "watch",
+            "left": 725
+          },
+          {
+            "tk": "KXBTC15M-26NOV280815-15",
+            "side": "down",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 205
+          },
+          {
+            "tk": "KXBTC15M-26NOV280845-45",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 500
+          }
+        ]
+      },
+      "all": {
+        "trades": 89,
+        "wins": 25,
+        "winRate": 0.281,
+        "avgAsk": 31.9,
+        "pnl": -47.14,
+        "perTrade": -0.53,
+        "tStat": -1.09,
+        "blocks": {
+          "near-50c price": 2693,
+          "edge after fees": 8530,
+          "chop": 5596,
+          "price/spread": 25,
+          "just crossed": 830
+        },
+        "tradesDetail": [
+          {
+            "tk": "KXBTC15M-26NOV261700-00",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 834
+          },
+          {
+            "tk": "KXBTC15M-26NOV261745-45",
+            "side": "up",
+            "ask": 32,
+            "won": true,
+            "pnl": 6.64,
+            "src": "watch",
+            "left": 134
+          },
+          {
+            "tk": "KXBTC15M-26NOV261815-15",
+            "side": "up",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 209
+          },
+          {
+            "tk": "KXBTC15M-26NOV261830-30",
+            "side": "up",
+            "ask": 31,
+            "won": false,
+            "pnl": -3.25,
+            "src": "watch",
+            "left": 187
+          },
+          {
+            "tk": "KXBTC15M-26NOV261900-00",
+            "side": "up",
+            "ask": 31,
+            "won": true,
+            "pnl": 6.75,
+            "src": "both",
+            "left": 821
+          },
+          {
+            "tk": "KXBTC15M-26NOV261930-30",
+            "side": "up",
+            "ask": 35,
+            "won": false,
+            "pnl": -3.66,
+            "src": "watch",
+            "left": 136
+          },
+          {
+            "tk": "KXBTC15M-26NOV262000-00",
+            "side": "up",
+            "ask": 35,
+            "won": false,
+            "pnl": -3.66,
+            "src": "learner",
+            "left": 394
+          },
+          {
+            "tk": "KXBTC15M-26NOV262015-15",
+            "side": "down",
+            "ask": 42,
+            "won": false,
+            "pnl": -4.38,
+            "src": "learner",
+            "left": 879
+          },
+          {
+            "tk": "KXBTC15M-26NOV262100-00",
+            "side": "up",
+            "ask": 27,
+            "won": true,
+            "pnl": 7.16,
+            "src": "watch",
+            "left": 111
+          },
+          {
+            "tk": "KXBTC15M-26NOV262145-45",
+            "side": "up",
+            "ask": 40,
+            "won": true,
+            "pnl": 5.83,
+            "src": "watch",
+            "left": 107
+          },
+          {
+            "tk": "KXBTC15M-26NOV262200-00",
+            "side": "up",
+            "ask": 31,
+            "won": false,
+            "pnl": -3.25,
+            "src": "watch",
+            "left": 875
+          },
+          {
+            "tk": "KXBTC15M-26NOV262215-15",
+            "side": "down",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "both",
+            "left": 880
+          },
+          {
+            "tk": "KXBTC15M-26NOV262230-30",
+            "side": "up",
+            "ask": 35,
+            "won": true,
+            "pnl": 6.34,
+            "src": "watch",
+            "left": 864
+          },
+          {
+            "tk": "KXBTC15M-26NOV262245-45",
+            "side": "up",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 260
+          },
+          {
+            "tk": "KXBTC15M-26NOV270030-30",
+            "side": "up",
+            "ask": 29,
+            "won": true,
+            "pnl": 6.95,
+            "src": "watch",
+            "left": 897
+          },
+          {
+            "tk": "KXBTC15M-26NOV270100-00",
+            "side": "up",
+            "ask": 13,
+            "won": true,
+            "pnl": 8.62,
+            "src": "watch",
+            "left": 98
+          },
+          {
+            "tk": "KXBTC15M-26NOV270200-00",
+            "side": "down",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 121
+          },
+          {
+            "tk": "KXBTC15M-26NOV270330-30",
+            "side": "down",
+            "ask": 16,
+            "won": false,
+            "pnl": -1.7,
+            "src": "watch",
+            "left": 86
+          },
+          {
+            "tk": "KXBTC15M-26NOV270345-45",
+            "side": "up",
+            "ask": 36,
+            "won": false,
+            "pnl": -3.77,
+            "src": "watch",
+            "left": 884
+          },
+          {
+            "tk": "KXBTC15M-26NOV270400-00",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "learner",
+            "left": 583
+          },
+          {
+            "tk": "KXBTC15M-26NOV270415-15",
+            "side": "down",
+            "ask": 35,
+            "won": true,
+            "pnl": 6.34,
+            "src": "watch",
+            "left": 627
+          },
+          {
+            "tk": "KXBTC15M-26NOV270515-15",
+            "side": "down",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 83
+          },
+          {
+            "tk": "KXBTC15M-26NOV270530-30",
+            "side": "up",
+            "ask": 26,
+            "won": true,
+            "pnl": 7.26,
+            "src": "watch",
+            "left": 138
+          },
+          {
+            "tk": "KXBTC15M-26NOV270600-00",
+            "side": "up",
+            "ask": 44,
+            "won": true,
+            "pnl": 5.42,
+            "src": "watch",
+            "left": 884
+          },
+          {
+            "tk": "KXBTC15M-26NOV270730-30",
+            "side": "up",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 248
+          },
+          {
+            "tk": "KXBTC15M-26NOV270745-45",
+            "side": "down",
+            "ask": 38,
+            "won": true,
+            "pnl": 6.03,
+            "src": "watch",
+            "left": 531
+          },
+          {
+            "tk": "KXBTC15M-26NOV270800-00",
+            "side": "up",
+            "ask": 34,
+            "won": true,
+            "pnl": 6.44,
+            "src": "watch",
+            "left": 699
+          },
+          {
+            "tk": "KXBTC15M-26NOV270815-15",
+            "side": "up",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "both",
+            "left": 867
+          },
+          {
+            "tk": "KXBTC15M-26NOV270830-30",
+            "side": "up",
+            "ask": 33,
+            "won": false,
+            "pnl": -3.46,
+            "src": "watch",
+            "left": 239
+          },
+          {
+            "tk": "KXBTC15M-26NOV270845-45",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 571
+          },
+          {
+            "tk": "KXBTC15M-26NOV271015-15",
+            "side": "down",
+            "ask": 24,
+            "won": false,
+            "pnl": -2.53,
+            "src": "watch",
+            "left": 236
+          },
+          {
+            "tk": "KXBTC15M-26NOV271030-30",
+            "side": "down",
+            "ask": 18,
+            "won": false,
+            "pnl": -1.91,
+            "src": "watch",
+            "left": 187
+          },
+          {
+            "tk": "KXBTC15M-26NOV271100-00",
+            "side": "up",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 505
+          },
+          {
+            "tk": "KXBTC15M-26NOV271130-30",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 350
+          },
+          {
+            "tk": "KXBTC15M-26NOV271200-00",
+            "side": "up",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 362
+          },
+          {
+            "tk": "KXBTC15M-26NOV271300-00",
+            "side": "down",
+            "ask": 27,
+            "won": false,
+            "pnl": -2.84,
+            "src": "watch",
+            "left": 523
+          },
+          {
+            "tk": "KXBTC15M-26NOV271315-15",
+            "side": "down",
+            "ask": 21,
+            "won": false,
+            "pnl": -2.22,
+            "src": "watch",
+            "left": 413
+          },
+          {
+            "tk": "KXBTC15M-26NOV271330-30",
+            "side": "up",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 850
+          },
+          {
+            "tk": "KXBTC15M-26NOV271345-45",
+            "side": "down",
+            "ask": 40,
+            "won": true,
+            "pnl": 5.83,
+            "src": "learner",
+            "left": 475
+          },
+          {
+            "tk": "KXBTC15M-26NOV271415-15",
+            "side": "down",
+            "ask": 32,
+            "won": true,
+            "pnl": 6.64,
+            "src": "watch",
+            "left": 557
+          },
+          {
+            "tk": "KXBTC15M-26NOV271430-30",
+            "side": "down",
+            "ask": 40,
+            "won": false,
+            "pnl": -4.17,
+            "src": "watch",
+            "left": 898
+          },
+          {
+            "tk": "KXBTC15M-26NOV271445-45",
+            "side": "down",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 605
+          },
+          {
+            "tk": "KXBTC15M-26NOV271530-30",
+            "side": "down",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 392
+          },
+          {
+            "tk": "KXBTC15M-26NOV271545-45",
+            "side": "down",
+            "ask": 33,
+            "won": false,
+            "pnl": -3.46,
+            "src": "watch",
+            "left": 78
+          },
+          {
+            "tk": "KXBTC15M-26NOV271600-00",
+            "side": "down",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "learner",
+            "left": 887
+          },
+          {
+            "tk": "KXBTC15M-26NOV271615-15",
+            "side": "down",
+            "ask": 27,
+            "won": false,
+            "pnl": -2.84,
+            "src": "watch",
+            "left": 398
+          },
+          {
+            "tk": "KXBTC15M-26NOV271645-45",
+            "side": "up",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 141
+          },
+          {
+            "tk": "KXBTC15M-26NOV271700-00",
+            "side": "down",
+            "ask": 28,
+            "won": true,
+            "pnl": 7.05,
+            "src": "watch",
+            "left": 190
+          },
+          {
+            "tk": "KXBTC15M-26NOV271730-30",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 828
+          },
+          {
+            "tk": "KXBTC15M-26NOV271745-45",
+            "side": "down",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 74
+          },
+          {
+            "tk": "KXBTC15M-26NOV271830-30",
+            "side": "down",
+            "ask": 35,
+            "won": false,
+            "pnl": -3.66,
+            "src": "watch",
+            "left": 359
+          },
+          {
+            "tk": "KXBTC15M-26NOV271845-45",
+            "side": "up",
+            "ask": 39,
+            "won": true,
+            "pnl": 5.93,
+            "src": "watch",
+            "left": 285
+          },
+          {
+            "tk": "KXBTC15M-26NOV271930-30",
+            "side": "up",
+            "ask": 40,
+            "won": false,
+            "pnl": -4.17,
+            "src": "watch",
+            "left": 871
+          },
+          {
+            "tk": "KXBTC15M-26NOV271945-45",
+            "side": "up",
+            "ask": 36,
+            "won": true,
+            "pnl": 6.23,
+            "src": "watch",
+            "left": 287
+          },
+          {
+            "tk": "KXBTC15M-26NOV272100-00",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "learner",
+            "left": 718
+          },
+          {
+            "tk": "KXBTC15M-26NOV272115-15",
+            "side": "up",
+            "ask": 34,
+            "won": true,
+            "pnl": 6.44,
+            "src": "watch",
+            "left": 419
+          },
+          {
+            "tk": "KXBTC15M-26NOV272130-30",
+            "side": "up",
+            "ask": 36,
+            "won": false,
+            "pnl": -3.77,
+            "src": "learner",
+            "left": 344
+          },
+          {
+            "tk": "KXBTC15M-26NOV272215-15",
+            "side": "down",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "learner",
+            "left": 775
+          },
+          {
+            "tk": "KXBTC15M-26NOV272245-45",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 837
+          },
+          {
+            "tk": "KXBTC15M-26NOV272300-00",
+            "side": "up",
+            "ask": 37,
+            "won": true,
+            "pnl": 6.13,
+            "src": "watch",
+            "left": 852
+          },
+          {
+            "tk": "KXBTC15M-26NOV272315-15",
+            "side": "down",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "learner",
+            "left": 460
+          },
+          {
+            "tk": "KXBTC15M-26NOV272330-30",
+            "side": "up",
+            "ask": 35,
+            "won": false,
+            "pnl": -3.66,
+            "src": "watch",
+            "left": 349
+          },
+          {
+            "tk": "KXBTC15M-26NOV272345-45",
+            "side": "down",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "learner",
+            "left": 318
+          },
+          {
+            "tk": "KXBTC15M-26NOV280030-30",
+            "side": "down",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 814
+          },
+          {
+            "tk": "KXBTC15M-26NOV280100-00",
+            "side": "down",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 858
+          },
+          {
+            "tk": "KXBTC15M-26NOV280115-15",
+            "side": "down",
+            "ask": 18,
+            "won": false,
+            "pnl": -1.91,
+            "src": "watch",
+            "left": 167
+          },
+          {
+            "tk": "KXBTC15M-26NOV280130-30",
+            "side": "down",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 576
+          },
+          {
+            "tk": "KXBTC15M-26NOV280145-45",
+            "side": "up",
+            "ask": 40,
+            "won": true,
+            "pnl": 5.83,
+            "src": "watch",
+            "left": 552
+          },
+          {
+            "tk": "KXBTC15M-26NOV280200-00",
+            "side": "up",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "watch",
+            "left": 729
+          },
+          {
+            "tk": "KXBTC15M-26NOV280230-30",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 884
+          },
+          {
+            "tk": "KXBTC15M-26NOV280245-45",
+            "side": "down",
+            "ask": 23,
+            "won": false,
+            "pnl": -2.43,
+            "src": "watch",
+            "left": 361
+          },
+          {
+            "tk": "KXBTC15M-26NOV280300-00",
+            "side": "down",
+            "ask": 33,
+            "won": false,
+            "pnl": -3.46,
+            "src": "watch",
+            "left": 723
+          },
+          {
+            "tk": "KXBTC15M-26NOV280315-15",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 822
+          },
+          {
+            "tk": "KXBTC15M-26NOV280330-30",
+            "side": "up",
+            "ask": 23,
+            "won": false,
+            "pnl": -2.43,
+            "src": "watch",
+            "left": 149
+          },
+          {
+            "tk": "KXBTC15M-26NOV280400-00",
+            "side": "up",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 177
+          },
+          {
+            "tk": "KXBTC15M-26NOV280415-15",
+            "side": "down",
+            "ask": 26,
+            "won": false,
+            "pnl": -2.74,
+            "src": "watch",
+            "left": 551
+          },
+          {
+            "tk": "KXBTC15M-26NOV280430-30",
+            "side": "down",
+            "ask": 33,
+            "won": false,
+            "pnl": -3.46,
+            "src": "watch",
+            "left": 738
+          },
+          {
+            "tk": "KXBTC15M-26NOV280515-15",
+            "side": "up",
+            "ask": 40,
+            "won": false,
+            "pnl": -4.17,
+            "src": "watch",
+            "left": 895
+          },
+          {
+            "tk": "KXBTC15M-26NOV280530-30",
+            "side": "down",
+            "ask": 30,
+            "won": true,
+            "pnl": 6.85,
+            "src": "watch",
+            "left": 808
+          },
+          {
+            "tk": "KXBTC15M-26NOV280545-45",
+            "side": "up",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 267
+          },
+          {
+            "tk": "KXBTC15M-26NOV280600-00",
+            "side": "up",
+            "ask": 20,
+            "won": true,
+            "pnl": 7.88,
+            "src": "watch",
+            "left": 219
+          },
+          {
+            "tk": "KXBTC15M-26NOV280615-15",
+            "side": "down",
+            "ask": 20,
+            "won": false,
+            "pnl": -2.12,
+            "src": "watch",
+            "left": 95
+          },
+          {
+            "tk": "KXBTC15M-26NOV280630-30",
+            "side": "down",
+            "ask": 15,
+            "won": true,
+            "pnl": 8.41,
+            "src": "watch",
+            "left": 81
+          },
+          {
+            "tk": "KXBTC15M-26NOV280645-45",
+            "side": "up",
+            "ask": 20,
+            "won": false,
+            "pnl": -2.12,
+            "src": "watch",
+            "left": 346
+          },
+          {
+            "tk": "KXBTC15M-26NOV280700-00",
+            "side": "down",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 876
+          },
+          {
+            "tk": "KXBTC15M-26NOV280730-30",
+            "side": "up",
+            "ask": 21,
+            "won": false,
+            "pnl": -2.22,
+            "src": "watch",
+            "left": 260
+          },
+          {
+            "tk": "KXBTC15M-26NOV280745-45",
+            "side": "down",
+            "ask": 34,
+            "won": true,
+            "pnl": 6.44,
+            "src": "watch",
+            "left": 725
+          },
+          {
+            "tk": "KXBTC15M-26NOV280815-15",
+            "side": "down",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 205
+          },
+          {
+            "tk": "KXBTC15M-26NOV280845-45",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 500
+          }
+        ]
+      }
+    },
+    "after (PLUS guards + chart gate)": {
+      "firstHalf": {
+        "trades": 19,
+        "wins": 6,
+        "winRate": 0.316,
+        "avgAsk": 28.3,
+        "pnl": 3.67,
+        "perTrade": 0.193,
+        "tStat": 0.17,
+        "blocks": {
+          "near-50c price": 1393,
+          "edge after fees": 5277,
+          "chop": 4434,
+          "price/spread": 27,
+          "just crossed": 679,
+          "chart disagrees": 33,
+          "hold check": 17,
+          "chart reversed": 5,
+          "chart not ready": 1
+        },
+        "tradesDetail": [
+          {
+            "tk": "KXBTC15M-26NOV261700-00",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 834
+          },
+          {
+            "tk": "KXBTC15M-26NOV261830-30",
+            "side": "up",
+            "ask": 34,
+            "won": false,
+            "pnl": -3.56,
+            "src": "watch",
+            "left": 177
+          },
+          {
+            "tk": "KXBTC15M-26NOV262200-00",
+            "side": "up",
+            "ask": 23,
+            "won": false,
+            "pnl": -2.43,
+            "src": "watch",
+            "left": 564
+          },
+          {
+            "tk": "KXBTC15M-26NOV262230-30",
+            "side": "up",
+            "ask": 36,
+            "won": true,
+            "pnl": 6.23,
+            "src": "watch",
+            "left": 802
+          },
+          {
+            "tk": "KXBTC15M-26NOV262245-45",
+            "side": "up",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 260
+          },
+          {
+            "tk": "KXBTC15M-26NOV270100-00",
+            "side": "up",
+            "ask": 13,
+            "won": true,
+            "pnl": 8.62,
+            "src": "watch",
+            "left": 98
+          },
+          {
+            "tk": "KXBTC15M-26NOV270330-30",
+            "side": "down",
+            "ask": 13,
+            "won": false,
+            "pnl": -1.38,
+            "src": "watch",
+            "left": 74
+          },
+          {
+            "tk": "KXBTC15M-26NOV270415-15",
+            "side": "down",
+            "ask": 32,
+            "won": true,
+            "pnl": 6.64,
+            "src": "watch",
+            "left": 203
+          },
+          {
+            "tk": "KXBTC15M-26NOV270515-15",
+            "side": "down",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 83
+          },
+          {
+            "tk": "KXBTC15M-26NOV270530-30",
+            "side": "up",
+            "ask": 26,
+            "won": true,
+            "pnl": 7.26,
+            "src": "watch",
+            "left": 109
+          },
+          {
+            "tk": "KXBTC15M-26NOV270600-00",
+            "side": "up",
+            "ask": 44,
+            "won": true,
+            "pnl": 5.42,
+            "src": "watch",
+            "left": 884
+          },
+          {
+            "tk": "KXBTC15M-26NOV270745-45",
+            "side": "up",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 176
+          },
+          {
+            "tk": "KXBTC15M-26NOV270800-00",
+            "side": "up",
+            "ask": 22,
+            "won": true,
+            "pnl": 7.67,
+            "src": "watch",
+            "left": 698
+          },
+          {
+            "tk": "KXBTC15M-26NOV270815-15",
+            "side": "up",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "both",
+            "left": 867
+          },
+          {
+            "tk": "KXBTC15M-26NOV270830-30",
+            "side": "up",
+            "ask": 33,
+            "won": false,
+            "pnl": -3.46,
+            "src": "watch",
+            "left": 239
+          },
+          {
+            "tk": "KXBTC15M-26NOV270845-45",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 571
+          },
+          {
+            "tk": "KXBTC15M-26NOV271030-30",
+            "side": "down",
+            "ask": 16,
+            "won": false,
+            "pnl": -1.7,
+            "src": "watch",
+            "left": 174
+          },
+          {
+            "tk": "KXBTC15M-26NOV271100-00",
+            "side": "up",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 505
+          },
+          {
+            "tk": "KXBTC15M-26NOV271130-30",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 350
+          }
+        ]
+      },
+      "secondHalf": {
+        "trades": 27,
+        "wins": 5,
+        "winRate": 0.185,
+        "avgAsk": 33.2,
+        "pnl": -43.87,
+        "perTrade": -1.625,
+        "tStat": -2.14,
+        "blocks": {
+          "edge after fees": 5237,
+          "near-50c price": 1827,
+          "just crossed": 389,
+          "chop": 2219,
+          "chart disagrees": 92,
+          "chart not ready": 5,
+          "chart reversed": 3,
+          "hold check": 25,
+          "price/spread": 25
+        },
+        "tradesDetail": [
+          {
+            "tk": "KXBTC15M-26NOV271300-00",
+            "side": "down",
+            "ask": 27,
+            "won": false,
+            "pnl": -2.84,
+            "src": "watch",
+            "left": 523
+          },
+          {
+            "tk": "KXBTC15M-26NOV271315-15",
+            "side": "down",
+            "ask": 21,
+            "won": false,
+            "pnl": -2.22,
+            "src": "watch",
+            "left": 413
+          },
+          {
+            "tk": "KXBTC15M-26NOV271330-30",
+            "side": "up",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 850
+          },
+          {
+            "tk": "KXBTC15M-26NOV271345-45",
+            "side": "down",
+            "ask": 27,
+            "won": true,
+            "pnl": 7.16,
+            "src": "watch",
+            "left": 251
+          },
+          {
+            "tk": "KXBTC15M-26NOV271430-30",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 863
+          },
+          {
+            "tk": "KXBTC15M-26NOV271530-30",
+            "side": "down",
+            "ask": 37,
+            "won": false,
+            "pnl": -3.87,
+            "src": "watch",
+            "left": 391
+          },
+          {
+            "tk": "KXBTC15M-26NOV271600-00",
+            "side": "up",
+            "ask": 30,
+            "won": false,
+            "pnl": -3.15,
+            "src": "watch",
+            "left": 113
+          },
+          {
+            "tk": "KXBTC15M-26NOV271645-45",
+            "side": "down",
+            "ask": 28,
+            "won": true,
+            "pnl": 7.05,
+            "src": "watch",
+            "left": 74
+          },
+          {
+            "tk": "KXBTC15M-26NOV271745-45",
+            "side": "down",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 70
+          },
+          {
+            "tk": "KXBTC15M-26NOV272115-15",
+            "side": "up",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "watch",
+            "left": 202
+          },
+          {
+            "tk": "KXBTC15M-26NOV272130-30",
+            "side": "up",
+            "ask": 36,
+            "won": false,
+            "pnl": -3.77,
+            "src": "learner",
+            "left": 344
+          },
+          {
+            "tk": "KXBTC15M-26NOV272215-15",
+            "side": "down",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "learner",
+            "left": 775
+          },
+          {
+            "tk": "KXBTC15M-26NOV272245-45",
+            "side": "down",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 797
+          },
+          {
+            "tk": "KXBTC15M-26NOV272300-00",
+            "side": "up",
+            "ask": 40,
+            "won": true,
+            "pnl": 5.83,
+            "src": "both",
+            "left": 198
+          },
+          {
+            "tk": "KXBTC15M-26NOV272315-15",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "both",
+            "left": 118
+          },
+          {
+            "tk": "KXBTC15M-26NOV280030-30",
+            "side": "down",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 814
+          },
+          {
+            "tk": "KXBTC15M-26NOV280130-30",
+            "side": "down",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 576
+          },
+          {
+            "tk": "KXBTC15M-26NOV280145-45",
+            "side": "up",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "watch",
+            "left": 517
+          },
+          {
+            "tk": "KXBTC15M-26NOV280200-00",
+            "side": "up",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 712
+          },
+          {
+            "tk": "KXBTC15M-26NOV280230-30",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 884
+          },
+          {
+            "tk": "KXBTC15M-26NOV280245-45",
+            "side": "down",
+            "ask": 23,
+            "won": false,
+            "pnl": -2.43,
+            "src": "watch",
+            "left": 361
+          },
+          {
+            "tk": "KXBTC15M-26NOV280300-00",
+            "side": "down",
+            "ask": 33,
+            "won": false,
+            "pnl": -3.46,
+            "src": "watch",
+            "left": 723
+          },
+          {
+            "tk": "KXBTC15M-26NOV280315-15",
+            "side": "up",
+            "ask": 29,
+            "won": false,
+            "pnl": -3.05,
+            "src": "watch",
+            "left": 790
+          },
+          {
+            "tk": "KXBTC15M-26NOV280415-15",
+            "side": "down",
+            "ask": 26,
+            "won": false,
+            "pnl": -2.74,
+            "src": "watch",
+            "left": 551
+          },
+          {
+            "tk": "KXBTC15M-26NOV280430-30",
+            "side": "down",
+            "ask": 34,
+            "won": false,
+            "pnl": -3.56,
+            "src": "watch",
+            "left": 108
+          },
+          {
+            "tk": "KXBTC15M-26NOV280545-45",
+            "side": "up",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 267
+          },
+          {
+            "tk": "KXBTC15M-26NOV280615-15",
+            "side": "down",
+            "ask": 20,
+            "won": false,
+            "pnl": -2.12,
+            "src": "watch",
+            "left": 95
+          }
+        ]
+      },
+      "all": {
+        "trades": 46,
+        "wins": 11,
+        "winRate": 0.239,
+        "avgAsk": 31.2,
+        "pnl": -40.2,
+        "perTrade": -0.874,
+        "tStat": -1.35,
+        "blocks": {
+          "near-50c price": 3220,
+          "edge after fees": 10514,
+          "chop": 6653,
+          "price/spread": 52,
+          "just crossed": 1068,
+          "chart disagrees": 125,
+          "hold check": 42,
+          "chart reversed": 8,
+          "chart not ready": 6
+        },
+        "tradesDetail": [
+          {
+            "tk": "KXBTC15M-26NOV261700-00",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 834
+          },
+          {
+            "tk": "KXBTC15M-26NOV261830-30",
+            "side": "up",
+            "ask": 34,
+            "won": false,
+            "pnl": -3.56,
+            "src": "watch",
+            "left": 177
+          },
+          {
+            "tk": "KXBTC15M-26NOV262200-00",
+            "side": "up",
+            "ask": 23,
+            "won": false,
+            "pnl": -2.43,
+            "src": "watch",
+            "left": 564
+          },
+          {
+            "tk": "KXBTC15M-26NOV262230-30",
+            "side": "up",
+            "ask": 36,
+            "won": true,
+            "pnl": 6.23,
+            "src": "watch",
+            "left": 802
+          },
+          {
+            "tk": "KXBTC15M-26NOV262245-45",
+            "side": "up",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 260
+          },
+          {
+            "tk": "KXBTC15M-26NOV270100-00",
+            "side": "up",
+            "ask": 13,
+            "won": true,
+            "pnl": 8.62,
+            "src": "watch",
+            "left": 98
+          },
+          {
+            "tk": "KXBTC15M-26NOV270330-30",
+            "side": "down",
+            "ask": 13,
+            "won": false,
+            "pnl": -1.38,
+            "src": "watch",
+            "left": 74
+          },
+          {
+            "tk": "KXBTC15M-26NOV270415-15",
+            "side": "down",
+            "ask": 32,
+            "won": true,
+            "pnl": 6.64,
+            "src": "watch",
+            "left": 203
+          },
+          {
+            "tk": "KXBTC15M-26NOV270515-15",
+            "side": "down",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 83
+          },
+          {
+            "tk": "KXBTC15M-26NOV270530-30",
+            "side": "up",
+            "ask": 26,
+            "won": true,
+            "pnl": 7.26,
+            "src": "watch",
+            "left": 109
+          },
+          {
+            "tk": "KXBTC15M-26NOV270600-00",
+            "side": "up",
+            "ask": 44,
+            "won": true,
+            "pnl": 5.42,
+            "src": "watch",
+            "left": 884
+          },
+          {
+            "tk": "KXBTC15M-26NOV270745-45",
+            "side": "up",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 176
+          },
+          {
+            "tk": "KXBTC15M-26NOV270800-00",
+            "side": "up",
+            "ask": 22,
+            "won": true,
+            "pnl": 7.67,
+            "src": "watch",
+            "left": 698
+          },
+          {
+            "tk": "KXBTC15M-26NOV270815-15",
+            "side": "up",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "both",
+            "left": 867
+          },
+          {
+            "tk": "KXBTC15M-26NOV270830-30",
+            "side": "up",
+            "ask": 33,
+            "won": false,
+            "pnl": -3.46,
+            "src": "watch",
+            "left": 239
+          },
+          {
+            "tk": "KXBTC15M-26NOV270845-45",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 571
+          },
+          {
+            "tk": "KXBTC15M-26NOV271030-30",
+            "side": "down",
+            "ask": 16,
+            "won": false,
+            "pnl": -1.7,
+            "src": "watch",
+            "left": 174
+          },
+          {
+            "tk": "KXBTC15M-26NOV271100-00",
+            "side": "up",
+            "ask": 15,
+            "won": false,
+            "pnl": -1.59,
+            "src": "watch",
+            "left": 505
+          },
+          {
+            "tk": "KXBTC15M-26NOV271130-30",
+            "side": "up",
+            "ask": 39,
+            "won": false,
+            "pnl": -4.07,
+            "src": "watch",
+            "left": 350
+          },
+          {
+            "tk": "KXBTC15M-26NOV271300-00",
+            "side": "down",
+            "ask": 27,
+            "won": false,
+            "pnl": -2.84,
+            "src": "watch",
+            "left": 523
+          },
+          {
+            "tk": "KXBTC15M-26NOV271315-15",
+            "side": "down",
+            "ask": 21,
+            "won": false,
+            "pnl": -2.22,
+            "src": "watch",
+            "left": 413
+          },
+          {
+            "tk": "KXBTC15M-26NOV271330-30",
+            "side": "up",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 850
+          },
+          {
+            "tk": "KXBTC15M-26NOV271345-45",
+            "side": "down",
+            "ask": 27,
+            "won": true,
+            "pnl": 7.16,
+            "src": "watch",
+            "left": 251
+          },
+          {
+            "tk": "KXBTC15M-26NOV271430-30",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 863
+          },
+          {
+            "tk": "KXBTC15M-26NOV271530-30",
+            "side": "down",
+            "ask": 37,
+            "won": false,
+            "pnl": -3.87,
+            "src": "watch",
+            "left": 391
+          },
+          {
+            "tk": "KXBTC15M-26NOV271600-00",
+            "side": "up",
+            "ask": 30,
+            "won": false,
+            "pnl": -3.15,
+            "src": "watch",
+            "left": 113
+          },
+          {
+            "tk": "KXBTC15M-26NOV271645-45",
+            "side": "down",
+            "ask": 28,
+            "won": true,
+            "pnl": 7.05,
+            "src": "watch",
+            "left": 74
+          },
+          {
+            "tk": "KXBTC15M-26NOV271745-45",
+            "side": "down",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 70
+          },
+          {
+            "tk": "KXBTC15M-26NOV272115-15",
+            "side": "up",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "watch",
+            "left": 202
+          },
+          {
+            "tk": "KXBTC15M-26NOV272130-30",
+            "side": "up",
+            "ask": 36,
+            "won": false,
+            "pnl": -3.77,
+            "src": "learner",
+            "left": 344
+          },
+          {
+            "tk": "KXBTC15M-26NOV272215-15",
+            "side": "down",
+            "ask": 44,
+            "won": false,
+            "pnl": -4.58,
+            "src": "learner",
+            "left": 775
+          },
+          {
+            "tk": "KXBTC15M-26NOV272245-45",
+            "side": "down",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 797
+          },
+          {
+            "tk": "KXBTC15M-26NOV272300-00",
+            "side": "up",
+            "ask": 40,
+            "won": true,
+            "pnl": 5.83,
+            "src": "both",
+            "left": 198
+          },
+          {
+            "tk": "KXBTC15M-26NOV272315-15",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "both",
+            "left": 118
+          },
+          {
+            "tk": "KXBTC15M-26NOV280030-30",
+            "side": "down",
+            "ask": 43,
+            "won": false,
+            "pnl": -4.48,
+            "src": "watch",
+            "left": 814
+          },
+          {
+            "tk": "KXBTC15M-26NOV280130-30",
+            "side": "down",
+            "ask": 38,
+            "won": false,
+            "pnl": -3.97,
+            "src": "watch",
+            "left": 576
+          },
+          {
+            "tk": "KXBTC15M-26NOV280145-45",
+            "side": "up",
+            "ask": 41,
+            "won": true,
+            "pnl": 5.73,
+            "src": "watch",
+            "left": 517
+          },
+          {
+            "tk": "KXBTC15M-26NOV280200-00",
+            "side": "up",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 712
+          },
+          {
+            "tk": "KXBTC15M-26NOV280230-30",
+            "side": "down",
+            "ask": 41,
+            "won": false,
+            "pnl": -4.27,
+            "src": "watch",
+            "left": 884
+          },
+          {
+            "tk": "KXBTC15M-26NOV280245-45",
+            "side": "down",
+            "ask": 23,
+            "won": false,
+            "pnl": -2.43,
+            "src": "watch",
+            "left": 361
+          },
+          {
+            "tk": "KXBTC15M-26NOV280300-00",
+            "side": "down",
+            "ask": 33,
+            "won": false,
+            "pnl": -3.46,
+            "src": "watch",
+            "left": 723
+          },
+          {
+            "tk": "KXBTC15M-26NOV280315-15",
+            "side": "up",
+            "ask": 29,
+            "won": false,
+            "pnl": -3.05,
+            "src": "watch",
+            "left": 790
+          },
+          {
+            "tk": "KXBTC15M-26NOV280415-15",
+            "side": "down",
+            "ask": 26,
+            "won": false,
+            "pnl": -2.74,
+            "src": "watch",
+            "left": 551
+          },
+          {
+            "tk": "KXBTC15M-26NOV280430-30",
+            "side": "down",
+            "ask": 34,
+            "won": false,
+            "pnl": -3.56,
+            "src": "watch",
+            "left": 108
+          },
+          {
+            "tk": "KXBTC15M-26NOV280545-45",
+            "side": "up",
+            "ask": 17,
+            "won": false,
+            "pnl": -1.8,
+            "src": "watch",
+            "left": 267
+          },
+          {
+            "tk": "KXBTC15M-26NOV280615-15",
+            "side": "down",
+            "ask": 20,
+            "won": false,
+            "pnl": -2.12,
+            "src": "watch",
+            "left": 95
+          }
+        ]
+      }
+    }
+  }
+}

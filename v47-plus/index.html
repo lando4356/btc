@@ -95,7 +95,8 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
   <button class="clr" style="margin-top:8px" onclick="clearModel()">Reset learner</button> <button class="clr" style="margin-top:8px" onclick="if(confirm('Wipe the AI brain?'))resetAI()">Reset AI</button></div>
  <div class="card full"><div class="card full" id="plusCard"><div class="l">v47-PLUS entry &amp; exit upgrades (model, charts, strike box and flip learner are unchanged)</div>
   <div class="s" id="plusst" style="line-height:1.55;margin-top:4px">—</div>
-  <label style="display:block;margin-top:6px;font-size:13px"><input type="checkbox" id="pluson" onchange="PLUS.on=this.checked;plusSave()"> Use the PLUS rules (uncheck = exactly v47.5 behaviour)</label></div>
+  <label style="display:block;margin-top:6px;font-size:13px"><input type="checkbox" id="pluson" onchange="PLUS.on=this.checked;plusSave()"> Use the PLUS rules (uncheck = exactly v47.5 behaviour)</label>
+  <div class="s" style="margin-top:6px;opacity:.85">Chart gate: a strike-box / flip-learner bet only fires when the live chart is moving the same way, that move has held 2.5s, and the chart has not reversed in the last 5s. Pass/fail reasons show below and in trades.log.</div></div>
  <div class="card full"><canvas id="c" width="720" height="190"></canvas></div>
  <div class="card full"><div class="l">Real-time taker flow, all exchanges (last <span id="fw">5</span>s)</div>
   <div class="fwb"><button id="b5" onclick="setFW(5)">5s</button><button id="b15" onclick="setFW(15)">15s</button><button id="b50" onclick="setFW(50)">50s</button></div>
@@ -1049,24 +1050,60 @@ function paMode(v){PA.mode=v;paSave()}
 //  5) near-50c prices (avoidLo-avoidHi): only with a bigger edge (avoidNeedEdge cents)
 //  6) exits of the page's own paper-account box trades: hold to settlement (no stops / stale-outs / cash-out-for-cents) unless bid >= lockBid or it pays sellOverpay cents over our fair value after fees.
 //     The bot's chart-lag bets keep the v47 exits (sell at 90c, double-up exit): in the replay they lost less than holding to the end.
-//  7) OFF: futures-jump, big-move, dips, swings, against-chart (they lost real money: 10 wins in 29, -$13.20). Chart-lag is the main entry.
-const PLUS0={on:true,confirmSec:5,clearUsd:5,clearZ:0.5,chopN:3,chopSec:180,minEdge:3,avoidLo:46,avoidHi:56,avoidNeedEdge:8,holdExit:true,lockBid:95,sellOverpay:5,warmSec:120,maxVel:50,off:{dip:true}};
-let PLUS=Object.assign({},PLUS0);try{const q=JSON.parse(localStorage.getItem('btcPlus')||'null');if(q)PLUS=Object.assign(PLUS,q)}catch(e){}
+//  7) OFF: futures-jump, big-move, dips, swings, against-chart (they lost real money: 10 wins in 29, -$13.20). Chart-lag stays on.
+//  8) chart confirmation for strike-box / flip-learner entries: momentum over chartMomSec must point the bet's way, that direction must have held chartHoldSec, no reversal in chartRevSec, and the existing chop cap (chopN crosses in chopSec).
+const PLUS0={on:true,confirmSec:5,clearUsd:5,clearZ:0.5,chopN:3,chopSec:180,minEdge:3,avoidLo:46,avoidHi:56,avoidNeedEdge:8,holdExit:true,lockBid:95,sellOverpay:5,warmSec:120,maxVel:50,off:{dip:true},
+ chartGate:true,chartMomSec:4,chartHoldSec:2.5,chartRevSec:5,chartMinMove:1};
+// defaults <- config.json (injected as __PLUSCFG__) <- this browser's saved PLUS card
+let PLUS=Object.assign({},PLUS0);
+try{if(window.__PLUSCFG__)PLUS=Object.assign(PLUS,window.__PLUSCFG__)}catch(e){}
+try{const q=JSON.parse(localStorage.getItem('btcPlus')||'null');if(q)PLUS=Object.assign(PLUS,q)}catch(e){}
 function plusSave(){try{localStorage.setItem('btcPlus',JSON.stringify(PLUS))}catch(e){}}
-let PX={t0:Date.now(),win:null,sign:0,lastCross:0,crosses:[],price:null,S:null,blocks:{},passed:0,last:'—'};
+let PX={t0:Date.now(),win:null,sign:0,lastCross:0,crosses:[],price:null,S:null,blocks:{},passed:0,last:'—',mom:null,momDir:0,momSince:0,lastRev:0,flatSince:0,skips:[]};
+function chartSrc(){return (typeof idxHist!=='undefined'&&idxHist.length>20)?idxHist:hist}
+function chartMove(now,sec){
+ const src=chartSrc();if(!src||!src.length)return null;
+ const last=src[src.length-1];if(!last||now-last.t>2000)return null;
+ const a=src.find(h=>h.t>=now-sec*1000);if(!a||last.t-a.t<sec*1000*0.6)return null;
+ return last.p-a.p;
+}
 function plusTrack(price,useS,now){
- PX.price=price;PX.S=useS;if(useS==null||!(price>0))return;
- const s=Math.sign(price-useS);if(!s)return;
+ PX.price=price;PX.S=useS;
+ const mom=chartMove(now,PLUS.chartMomSec||4),minM=PLUS.chartMinMove??1;
+ PX.mom=mom;
+ const dir=(mom==null||!Number.isFinite(mom))?0:(mom>minM?1:mom<-minM?-1:0);
+ if(dir&&dir!==PX.momDir){if(PX.momDir)PX.lastRev=now;PX.momDir=dir;PX.momSince=now;PX.flatSince=0}
+ else if(dir&&dir===PX.momDir)PX.flatSince=0;
+ else if(!dir&&PX.momDir){if(!PX.flatSince)PX.flatSince=now;if(now-PX.flatSince>(PLUS.chartHoldSec||2.5)*1000){PX.momDir=0;PX.momSince=0}}
+ if(useS==null||!(price>0)){plusPaint(now);return}
+ const s=Math.sign(price-useS);if(!s){plusPaint(now);return}
  if(PX.win!==curWin()){PX.win=curWin();PX.sign=s;PX.lastCross=0;PX.crosses=[]}
  else if(s!==PX.sign){PX.lastCross=now;PX.crosses.push(now);PX.sign=s}
  PX.crosses=PX.crosses.filter(t=>now-t<PLUS.chopSec*1000);
+ plusPaint(now);
+}
+function plusPaint(now){
  const el=$('plusst');if(!el)return;const c=$('pluson');if(c&&document.activeElement!==c)c.checked=!!PLUS.on;
+ if(!PLUS.on){el.innerHTML='PLUS rules are OFF: the page behaves exactly like v47.5.';return}
  const since=PX.lastCross?Math.round((now-PX.lastCross)/1000):null;
- el.innerHTML=PLUS.on?`Last strike cross: ${since==null?'none this window':since+'s ago'} · crosses in last ${PLUS.chopSec/60} min: ${PX.crosses.length}/${PLUS.chopN} (chop limit)<br>Needs: ${PLUS.warmSec}s warm-up after opening · ${PLUS.confirmSec}s since a cross · $${PLUS.clearUsd}+ past the strike · ${PLUS.minEdge}¢+ edge after fees (${PLUS.avoidNeedEdge}¢+ if the price is ${PLUS.avoidLo}-${PLUS.avoidHi}¢) · hold to the end<br>Entries allowed: ${PX.passed} · blocked: ${Object.entries(PX.blocks).map(([k,n])=>n+'× '+k).join(', ')||'0'}<br>Last decision: ${PX.last}`:'PLUS rules are OFF: the page behaves exactly like v47.5.';
+ const held=PX.momDir&&PX.momSince?((now-PX.momSince)/1000).toFixed(1):'0';
+ const momTxt=PX.mom==null?'chart: not ready yet':`chart: ${PX.momDir>0?'rising':PX.momDir<0?'falling':'flat'} ${PX.mom>=0?'+':''}$${(+PX.mom).toFixed(1)} over ${PLUS.chartMomSec}s, held ${held}s (needs ${PLUS.chartHoldSec}s)${PX.lastRev?` · last reversal ${((now-PX.lastRev)/1000).toFixed(0)}s ago`:''}`;
+ const skips=PX.skips&&PX.skips.length?`<br>Skipped bets: ${PX.skips.slice(0,8).join(' · ')}`:'';
+ el.innerHTML=`Last strike cross: ${since==null?'none this window':since+'s ago'} · crosses in last ${PLUS.chopSec/60} min: ${PX.crosses.length}/${PLUS.chopN} (chop limit)<br>${momTxt}<br>Needs: ${PLUS.warmSec}s warm-up · ${PLUS.confirmSec}s since a cross · $${PLUS.clearUsd}+ past the strike · ${PLUS.minEdge}¢+ edge after fees (${PLUS.avoidNeedEdge}¢+ if the price is ${PLUS.avoidLo}-${PLUS.avoidHi}¢) · box/flip also needs the chart moving the same way, held ${PLUS.chartHoldSec}s, no reversal in ${PLUS.chartRevSec}s<br>Entries allowed: ${PX.passed} · blocked: ${Object.entries(PX.blocks).map(([k,n])=>n+'× '+k).join(', ')||'0'}<br>Last decision: ${PX.last}${skips}`;
+}
+let lastGateKey='',lastGatePost=0;
+function plusLogGate(ok,kind,side,ask,why){
+ const key=(ok?'pass':'fail')+'|'+(kind||'')+'|'+side+'|'+why,t=Date.now();
+ if(!ok&&key===lastGateKey&&t-lastGatePost<2000)return; // same skip, don't flood the log
+ lastGateKey=key;lastGatePost=t;
+ if(!ok){const row=`${new Date(t).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit',second:'2-digit'})} ${kind||''} ${side} @${ask}¢: ${why}`;
+  if(!PX.skips)PX.skips=[];if(PX.skips[0]!==row){PX.skips.unshift(row);if(PX.skips.length>12)PX.skips.length=12}}
+ fetch('/bot/gate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ok:!!ok,kind:kind||'',side,ask,why,t})}).catch(()=>{});
 }
 function plusGate(side,ask,now,left,fairP,kind){
  if(!PLUS.on)return true;
- const no=(k,why)=>{PX.blocks[k]=(PX.blocks[k]||0)+1;PX.last=`blocked ${kind||''} ${side} @${ask}¢: ${why}`;return false};
+ const boxRead=kind==='flip'||kind==='hold'; // strike-box / flip-learner driven (not chart-lag)
+ const no=(k,why)=>{PX.blocks[k]=(PX.blocks[k]||0)+1;PX.last=`blocked ${kind||''} ${side} @${ask}¢: ${why}`;if(boxRead)plusLogGate(false,kind,side,ask,why);return false};
  const price=PX.price,S=PX.S;
  if(now-PX.t0<PLUS.warmSec*1000)return no('warming up',`page opened ${Math.round((now-PX.t0)/1000)}s ago, waiting ${PLUS.warmSec}s so the exchange feeds and volatility settle`);
  if(price==null||S==null)return no('no strike','no price/strike yet');
@@ -1079,7 +1116,16 @@ function plusGate(side,ask,now,left,fairP,kind){
  if(fair==null)return no('model not ready','no model call yet');
  const edge=fair*100-ask-kfee(ask/100),inBand=ask>=PLUS.avoidLo&&ask<=PLUS.avoidHi,need=inBand?PLUS.avoidNeedEdge:PLUS.minEdge;
  if(edge<need)return no(inBand?'near-50c price':'edge after fees',`edge ${edge.toFixed(1)}¢ after fees, needs ${need}¢${inBand?' (price is near 50¢)':''}`);
- PX.passed++;PX.last=`allowed ${kind||''} ${side} @${ask}¢ (edge ${edge.toFixed(1)}¢, $${d.toFixed(0)} from strike)`;return true;
+ if(boxRead&&PLUS.chartGate!==false){
+  if(PX.mom==null)return no('chart not ready',`not enough live chart history for a ${PLUS.chartMomSec}s read`);
+  const want=side==='up'?1:-1;
+  if(PX.momDir!==want)return no('chart disagrees',`chart is ${PX.momDir>0?'rising':PX.momDir<0?'falling':'flat'} ${PX.mom>=0?'+':''}$${(+PX.mom).toFixed(1)} over ${PLUS.chartMomSec}s, not with ${side}`);
+  if(!(PX.momSince&&now-PX.momSince>=PLUS.chartHoldSec*1000))return no('hold check',`chart direction with ${side} has only held ${PX.momSince?((now-PX.momSince)/1000).toFixed(1):'0'}s (needs ${PLUS.chartHoldSec}s)`);
+  if(PX.lastRev&&now-PX.lastRev<PLUS.chartRevSec*1000)return no('chart reversed',`chart flipped direction ${((now-PX.lastRev)/1000).toFixed(1)}s ago (needs ${PLUS.chartRevSec}s clean)`);
+ }
+ PX.passed++;PX.last=`allowed ${kind||''} ${side} @${ask}¢ (edge ${edge.toFixed(1)}¢, $${d.toFixed(0)} from strike${boxRead&&PLUS.chartGate!==false?`, chart ${PX.mom>=0?'+':''}$${(+PX.mom).toFixed(1)} held ${((now-PX.momSince)/1000).toFixed(1)}s`:''})`;
+ if(boxRead)plusLogGate(true,kind,side,ask,PX.last);
+ return true;
 }
 let BOT={on:false,st:null,sent:{},res:null};
 // ===== Nov 27 (Landan): PRACTICE BOT. On the Cloudflare site (not on the Mac), every /bot/* call the page makes is
@@ -1089,7 +1135,7 @@ let BOT={on:false,st:null,sent:{},res:null};
 // to the close, stop after 5 losses in a row. Buys fill at the live ask, sells at the live bid, Kalshi fees included.
 const PRACTICE=!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||window.__PAPER__===true; // v47-PLUS: the Mac bot sets __PAPER__ unless config.json says real money
 const PCFG={start:20,maxFrac:.25,maxContracts:200,maxRisk:5,holdMax:2,minBuy:10,maxBuy:40,sellAt:90,tp:0,dbl:2,give:8,wait:60,stopAfter:5,penny:1,
- block:['flip','ai','dip','futures','swing','against','bigmove']}; // v47-PLUS: futures-jump, big-move, dips, swings, against-chart OFF (they lost real money); chart-lag is the main entry
+ block:['ai','dip','futures','swing','against','bigmove']}; // v47-PLUS: flip box-reads are allowed in PAPER when the chart gate agrees; real money still blocks them in kalshi-bot.mjs. Other losers stay off.
 const PRULES={box:{minEdge:-1,minPrice:10,maxPrice:85,minLeft:60},hold:{minEdge:.08,minPrice:20,maxPrice:50,minLeft:120},
  penny:{minEdge:-1,minPrice:1,maxPrice:3,minLeft:4},lottery:{minEdge:-1,minPrice:3,maxPrice:8,minLeft:300}};
 function pFee(c,px){return Math.ceil(0.07*c*(px/100)*(1-px/100)*100-1e-9)/100}
@@ -1158,7 +1204,9 @@ function pDraw(){if(!PRACTICE)return;let el=document.getElementById('pracBox');
 function pReset(){if(confirm('Reset the practice bot to $'+PCFG.start+' and clear its trades?')){PB=pNew();pSave();pDraw()}}
 function pUnstop(){PB.stopped=null;PB.streak=0;pSave();pDraw()}
 if(PRACTICE){const _f=window.fetch.bind(window);
- window.fetch=(u,o)=>{if(typeof u==='string'&&u.startsWith('/bot/')){const path=u.split('?')[0];let b={};try{b=o&&o.body?JSON.parse(o.body):{}}catch(e){}
+ window.fetch=(u,o)=>{if(typeof u==='string'&&u.startsWith('/bot/')){const path=u.split('?')[0];
+  if(path==='/bot/gate'||path==='/bot/why'||path==='/bot/snap')return _f(u,o); // log-only: let the Mac bot write trades.log
+  let b={};try{b=o&&o.body?JSON.parse(o.body):{}}catch(e){}
   const res=path==='/bot/bet'?pBet(b):path==='/bot/sell'?pSell(b.why):path==='/bot/status'?pStatus():{ok:true,practice:true};
   return Promise.resolve(new Response(JSON.stringify(res),{headers:{'Content-Type':'application/json'}}))}
   return _f(u,o)}}
@@ -1646,7 +1694,7 @@ function oneBox(now,left,Kf,price,useS,p,avg){
  const best=SR.filter(r=>r.n>=10&&r.pnl>0).sort((x,y)=>y.pnl/y.n-x.pnl/x.n)[0];
  const RD=best?best.D:6,RT=best?best.T:6,RS=best?best.S:6;
  let setup=null;const ais=aiStats();
- const V45_OFF={flip:true,ai:true}; // v45: flip trades lost on paper (4/8, -63c) and the flip learner is overconfident; the AI isn't proven. Off.
+ const V45_OFF={flip:!(PLUS.on&&PLUS.chartGate!==false),ai:true}; // v47-PLUS: box/flip reads stay on in paper only when the chart-confirmation gate is on. AI stays off.
  const aiOn=ais.ready&&!benched('ai');
  // 🔄 flip: flip watch or the proven flip learner says price is about to cross the strike -> buy the cheap side
  if(!V45_OFF.flip&&Kf&&!AT&&!pos&&left>=45&&useS!=null&&!benched('flip')&&!(lastRes1&&now-lastRes1.t<15000)){
