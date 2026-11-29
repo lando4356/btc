@@ -1,0 +1,12 @@
+{
+  "_readme": "v47-PLUS settings. PAPER mode by default: the bot places NO real orders. To go real, set mode to real AND confirmRealMoney to: I understand this uses real money",
+  "mode": "paper",
+  "confirmRealMoney": "",
+  "keyId": "PUT-YOUR-KALSHI-KEY-ID-HERE",
+  "privateKeyPath": "kalshi-key.pem",
+  "port": 8787,
+  "maxBetFraction": 0.03,
+  "stopBelowDollars": 15,
+  "maxContractsPerBet": 200,
+  "allowHoldBets": false
+}
