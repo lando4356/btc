@@ -26,7 +26,9 @@ ok(JSON.stringify(T.flip.require) === JSON.stringify(["flipLearner", "momentum"]
 ok(T.flip.flipMinConf === 0.85, "flip learner 85%");
 ok(T.flip.exit && T.flip.exit.learnerBelow === 0.85 && T.flip.exit.learnerFlip, "flip exit: learner drops or flips");
 ok(JSON.stringify(T.chartLag.require) === JSON.stringify(["chartLead"]), "chartLag is chart-lead only");
-ok(T.chartLag.exit && T.chartLag.exit.existing === true, "chartLag uses existing exits");
+ok(T.chartLag.exit && T.chartLag.exit.kalshiCatchUp === true && T.chartLag.exit.bybitReverse === true, "chartLag exits when Kalshi catches up or Bybit reverses");
+ok(cfg.chartSource === "bybit", "paper default chartSource is bybit");
+ok(cfg.chartRevMove === 15, "chartRevMove default $15");
 
 // advisory must not be treated as a missing required box
 function missingOf(type, boxes) {
@@ -69,6 +71,8 @@ function exitWhy(type, st) {
   if (ex.boxBelowFloor && st.boxBelow) return "box below floor";
   if (ex.learnerFlip && st.learnerFlipped) return "learner flipped";
   if (ex.learnerBelow != null && st.learner < ex.learnerBelow) return "learner dropped";
+  if (ex.kalshiCatchUp && st.caughtUp) return "Kalshi caught up";
+  if (ex.bybitReverse && st.bybitRev) return "Bybit reversed";
   return null;
 }
 ok(exitWhy(T.takeoff, { leadAgainst: 22, held: 3.2, momFlipped: false }) === "futures reversed", "takeoff exits on $20 futures reverse held 3s");
@@ -76,7 +80,9 @@ ok(exitWhy(T.takeoff, { leadAgainst: 22, held: 1, momFlipped: true }) === "momen
 ok(exitWhy(T.ride, { shapeAgainst: true }) === "shape broke", "ride exits when shape breaks");
 ok(exitWhy(T.swing, { boxBelow: true }) === "box below floor", "swing exits when box drops under 90%");
 ok(exitWhy(T.flip, { learner: 0.6, learnerFlipped: false }) === "learner dropped", "flip exits when learner is under 85%");
-ok(exitWhy(T.chartLag, { momFlipped: true, shapeAgainst: true }) === null, "chartLag keeps existing exits (no type cash-out)");
+ok(exitWhy(T.chartLag, { momFlipped: true, shapeAgainst: true }) === null, "chartLag does not cash out on shape/momentum alone");
+ok(exitWhy(T.chartLag, { caughtUp: true }) === "Kalshi caught up", "chartLag exits when Kalshi converges to fair");
+ok(exitWhy(T.chartLag, { bybitRev: true }) === "Bybit reversed", "chartLag exits when Bybit reverses");
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }
 console.log("All bet-type default and rule checks passed.");

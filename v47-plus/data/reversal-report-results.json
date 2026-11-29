@@ -1,0 +1,1237 @@
+{
+  "generatedAt": "2026-11-29T22:48:21.454Z",
+  "zone": "America/Chicago",
+  "opts": {
+    "revMove": 15,
+    "priorTrend": 20,
+    "minGap": 20000,
+    "follow": 30000,
+    "trendNet": 25,
+    "trendMinSec": 60,
+    "trendMaxSec": 180,
+    "trendMae": 12,
+    "flowMin": 55,
+    "momMin": 1,
+    "kMidMin": 1
+  },
+  "files": [
+    {
+      "file": "/workspace/btc-repo/bot/archive/run1-stale-quotes/ticks-2026-11-25.csv",
+      "n": 19610,
+      "cols": [
+        "t",
+        "ticker",
+        "closeTs",
+        "strike",
+        "btc",
+        "yesBid",
+        "yesAsk",
+        "noBid",
+        "noAsk",
+        "imb5",
+        "imb60"
+      ]
+    },
+    {
+      "file": "/workspace/btc-repo/bot/archive/run2-orderbook-key/ticks-2026-11-25.csv",
+      "n": 18602,
+      "cols": [
+        "t",
+        "ticker",
+        "closeTs",
+        "strike",
+        "btc",
+        "yesBid",
+        "yesAsk",
+        "noBid",
+        "noAsk",
+        "imb5",
+        "imb60"
+      ]
+    },
+    {
+      "file": "/workspace/btc-repo/bot/archive/run2-orderbook-key/ticks-2026-11-26.csv",
+      "n": 11502,
+      "cols": [
+        "t",
+        "ticker",
+        "closeTs",
+        "strike",
+        "btc",
+        "yesBid",
+        "yesAsk",
+        "noBid",
+        "noAsk",
+        "imb5",
+        "imb60"
+      ]
+    },
+    {
+      "file": "/workspace/btc-repo/bot/live/ticks-2026-11-26.csv",
+      "n": 8491,
+      "cols": [
+        "t",
+        "ticker",
+        "closeTs",
+        "strike",
+        "btc",
+        "yesBid",
+        "yesAsk",
+        "noBid",
+        "noAsk",
+        "imb5",
+        "imb60"
+      ]
+    },
+    {
+      "file": "/workspace/btc-repo/bot/live/ticks-2026-11-27.csv",
+      "n": 80894,
+      "cols": [
+        "t",
+        "ticker",
+        "closeTs",
+        "strike",
+        "btc",
+        "yesBid",
+        "yesAsk",
+        "noBid",
+        "noAsk",
+        "imb5",
+        "imb60"
+      ]
+    },
+    {
+      "file": "/workspace/btc-repo/bot/live/ticks-2026-11-28.csv",
+      "n": 79096,
+      "cols": [
+        "t",
+        "ticker",
+        "closeTs",
+        "strike",
+        "btc",
+        "yesBid",
+        "yesAsk",
+        "noBid",
+        "noAsk",
+        "imb5",
+        "imb60"
+      ]
+    },
+    {
+      "file": "/workspace/btc-repo/bot/live/ticks-2026-11-29.csv",
+      "n": 3980,
+      "cols": [
+        "t",
+        "ticker",
+        "closeTs",
+        "strike",
+        "btc",
+        "yesBid",
+        "yesAsk",
+        "noBid",
+        "noAsk",
+        "imb5",
+        "imb60"
+      ]
+    }
+  ],
+  "hasPlus": false,
+  "hasBybit": false,
+  "reversals": {
+    "n": 1425,
+    "signals": {
+      "mom60": {
+        "n": 1425,
+        "pGreen": 0.9964912280701754,
+        "pFalseAgree": 0.9964912280701754,
+        "pEarly": 0.002807017543859649,
+        "medLagSec": 15.669,
+        "medGreenSec": null,
+        "pNeverFlip": 0.49473684210526314
+      },
+      "mom10": {
+        "n": 1425,
+        "pGreen": 0.08280701754385965,
+        "pFalseAgree": 0.08280701754385965,
+        "pEarly": 0.903859649122807,
+        "medLagSec": 0,
+        "medGreenSec": null,
+        "pNeverFlip": 0.0007017543859649122
+      },
+      "flow5": {
+        "n": 1425,
+        "pGreen": 0.31087719298245614,
+        "pFalseAgree": 0.31087719298245614,
+        "pEarly": 0.5719298245614035,
+        "medLagSec": 0,
+        "medGreenSec": null,
+        "pNeverFlip": 0.004912280701754386
+      },
+      "flow60": {
+        "n": 1425,
+        "pGreen": 0.5494736842105263,
+        "pFalseAgree": 0.5494736842105263,
+        "pEarly": 0.28421052631578947,
+        "medLagSec": 1.024,
+        "medGreenSec": null,
+        "pNeverFlip": 0.4807017543859649
+      },
+      "kalshiMid60": {
+        "n": 1425,
+        "pGreen": 0.7024561403508772,
+        "pFalseAgree": 0.7024561403508772,
+        "pEarly": 0.10736842105263159,
+        "medLagSec": 6.553,
+        "medGreenSec": null,
+        "pNeverFlip": 0.6596491228070176
+      },
+      "kalshiMid10": {
+        "n": 1425,
+        "pGreen": 0.11578947368421053,
+        "pFalseAgree": 0.11578947368421053,
+        "pEarly": 0.3887719298245614,
+        "medLagSec": 16.458,
+        "medGreenSec": null,
+        "pNeverFlip": 0.44842105263157894
+      },
+      "kalshiSide": {
+        "n": 1425,
+        "pGreen": 0.6371929824561403,
+        "pFalseAgree": 0.6371929824561403,
+        "pEarly": 0.32421052631578945,
+        "medLagSec": 0,
+        "medGreenSec": null,
+        "pNeverFlip": 0.6266666666666667
+      },
+      "vsStrike": {
+        "n": 1425,
+        "pGreen": 0.6708771929824562,
+        "pFalseAgree": 0.6708771929824562,
+        "pEarly": 0.32280701754385965,
+        "medLagSec": 0,
+        "medGreenSec": null,
+        "pNeverFlip": 0.5985964912280701
+      },
+      "path3m": {
+        "n": 1425,
+        "pGreen": 0.6919298245614035,
+        "pFalseAgree": 0.6919298245614035,
+        "pEarly": 0.22035087719298246,
+        "medLagSec": 0,
+        "medGreenSec": null,
+        "pNeverFlip": 0.631578947368421
+      }
+    }
+  },
+  "trends": {
+    "n": 2022,
+    "signals": {
+      "mom60": {
+        "n": 2022,
+        "pGreen": 0.9708209693372898,
+        "pFalseAgree": 0,
+        "pEarly": 0,
+        "medLagSec": null,
+        "medGreenSec": 20.085,
+        "pNeverFlip": 0
+      },
+      "mom10": {
+        "n": 2022,
+        "pGreen": 0.7522255192878339,
+        "pFalseAgree": 0,
+        "pEarly": 0,
+        "medLagSec": null,
+        "medGreenSec": 9.825,
+        "pNeverFlip": 0
+      },
+      "flow5": {
+        "n": 2022,
+        "pGreen": 0.5257171117705243,
+        "pFalseAgree": 0,
+        "pEarly": 0,
+        "medLagSec": null,
+        "medGreenSec": 2.169,
+        "pNeverFlip": 0
+      },
+      "flow60": {
+        "n": 2022,
+        "pGreen": 0.6221562809099901,
+        "pFalseAgree": 0,
+        "pEarly": 0,
+        "medLagSec": null,
+        "medGreenSec": 5.167,
+        "pNeverFlip": 0.13847675568743817
+      },
+      "kalshiMid60": {
+        "n": 2022,
+        "pGreen": 0.7477744807121661,
+        "pFalseAgree": 0,
+        "pEarly": 0,
+        "medLagSec": null,
+        "medGreenSec": 9.658,
+        "pNeverFlip": 0.11127596439169139
+      },
+      "kalshiMid10": {
+        "n": 2022,
+        "pGreen": 0.46834817012858554,
+        "pFalseAgree": 0,
+        "pEarly": 0,
+        "medLagSec": null,
+        "medGreenSec": 9.723,
+        "pNeverFlip": 0.11078140454995054
+      },
+      "kalshiSide": {
+        "n": 2022,
+        "pGreen": 0.6384767556874382,
+        "pFalseAgree": 0,
+        "pEarly": 0,
+        "medLagSec": null,
+        "medGreenSec": 0,
+        "pNeverFlip": 0.31750741839762614
+      },
+      "vsStrike": {
+        "n": 2022,
+        "pGreen": 0.6730959446092978,
+        "pFalseAgree": 0,
+        "pEarly": 0,
+        "medLagSec": null,
+        "medGreenSec": 0,
+        "pNeverFlip": 0.3016815034619189
+      },
+      "path3m": {
+        "n": 2022,
+        "pGreen": 0.7012858555885262,
+        "pFalseAgree": 0,
+        "pEarly": 0,
+        "medLagSec": null,
+        "medGreenSec": 6.192,
+        "pNeverFlip": 0.22403560830860533
+      }
+    }
+  },
+  "discrimination": [
+    {
+      "name": "mom60",
+      "delta": -0.025670258732885642,
+      "role": "sticky — stays green in both (false agreer at turns)",
+      "pTrend": 0.9708209693372898,
+      "pRev": 0.9964912280701754,
+      "pEarly": 0.002807017543859649,
+      "nTrend": 2022,
+      "nRev": 1425
+    },
+    {
+      "name": "mom10",
+      "delta": 0.6694185017439742,
+      "role": "discriminates (trend-green, flips at turns)",
+      "pTrend": 0.7522255192878339,
+      "pRev": 0.08280701754385965,
+      "pEarly": 0.903859649122807,
+      "nTrend": 2022,
+      "nRev": 1425
+    },
+    {
+      "name": "flow5",
+      "delta": 0.21483991878806813,
+      "role": "early warner at reversals",
+      "pTrend": 0.5257171117705243,
+      "pRev": 0.31087719298245614,
+      "pEarly": 0.5719298245614035,
+      "nTrend": 2022,
+      "nRev": 1425
+    },
+    {
+      "name": "flow60",
+      "delta": 0.07268259669946375,
+      "role": "noise / weak",
+      "pTrend": 0.6221562809099901,
+      "pRev": 0.5494736842105263,
+      "pEarly": 0.28421052631578947,
+      "nTrend": 2022,
+      "nRev": 1425
+    },
+    {
+      "name": "kalshiMid60",
+      "delta": 0.0453183403612889,
+      "role": "sticky — stays green in both (false agreer at turns)",
+      "pTrend": 0.7477744807121661,
+      "pRev": 0.7024561403508772,
+      "pEarly": 0.10736842105263159,
+      "nTrend": 2022,
+      "nRev": 1425
+    },
+    {
+      "name": "kalshiMid10",
+      "delta": 0.352558696444375,
+      "role": "noise / weak",
+      "pTrend": 0.46834817012858554,
+      "pRev": 0.11578947368421053,
+      "pEarly": 0.3887719298245614,
+      "nTrend": 2022,
+      "nRev": 1425
+    },
+    {
+      "name": "kalshiSide",
+      "delta": 0.0012837732312979133,
+      "role": "sticky — stays green in both (false agreer at turns)",
+      "pTrend": 0.6384767556874382,
+      "pRev": 0.6371929824561403,
+      "pEarly": 0.32421052631578945,
+      "nTrend": 2022,
+      "nRev": 1425
+    },
+    {
+      "name": "vsStrike",
+      "delta": 0.0022187516268415974,
+      "role": "sticky — stays green in both (false agreer at turns)",
+      "pTrend": 0.6730959446092978,
+      "pRev": 0.6708771929824562,
+      "pEarly": 0.32280701754385965,
+      "nTrend": 2022,
+      "nRev": 1425
+    },
+    {
+      "name": "path3m",
+      "delta": 0.00935603102712268,
+      "role": "sticky — stays green in both (false agreer at turns)",
+      "pTrend": 0.7012858555885262,
+      "pRev": 0.6919298245614035,
+      "pEarly": 0.22035087719298246,
+      "nTrend": 2022,
+      "nRev": 1425
+    }
+  ],
+  "kalshiLag": [
+    {
+      "file": "ticks-2026-11-25.csv",
+      "ok": true,
+      "priceField": "chart",
+      "bestLagSec": 18,
+      "bestCorr": 0.0319,
+      "corrByLag": [
+        {
+          "lagSec": 0,
+          "corr": 0.0129,
+          "n": 15568
+        },
+        {
+          "lagSec": 1,
+          "corr": 0.0074,
+          "n": 15617
+        },
+        {
+          "lagSec": 2,
+          "corr": 0.0117,
+          "n": 15615
+        },
+        {
+          "lagSec": 3,
+          "corr": 0.014,
+          "n": 15599
+        },
+        {
+          "lagSec": 4,
+          "corr": -0.0056,
+          "n": 15595
+        },
+        {
+          "lagSec": 5,
+          "corr": 0.0107,
+          "n": 15614
+        },
+        {
+          "lagSec": 6,
+          "corr": 0.0139,
+          "n": 15603
+        },
+        {
+          "lagSec": 7,
+          "corr": -0.0119,
+          "n": 15639
+        },
+        {
+          "lagSec": 8,
+          "corr": 0.0123,
+          "n": 15616
+        },
+        {
+          "lagSec": 9,
+          "corr": -0.0038,
+          "n": 15618
+        },
+        {
+          "lagSec": 10,
+          "corr": 0.0094,
+          "n": 15615
+        },
+        {
+          "lagSec": 11,
+          "corr": 0.0029,
+          "n": 15617
+        },
+        {
+          "lagSec": 12,
+          "corr": 0.0152,
+          "n": 15607
+        },
+        {
+          "lagSec": 13,
+          "corr": 0.0108,
+          "n": 15602
+        },
+        {
+          "lagSec": 14,
+          "corr": 0.024,
+          "n": 15607
+        },
+        {
+          "lagSec": 15,
+          "corr": 0.002,
+          "n": 15611
+        },
+        {
+          "lagSec": 16,
+          "corr": 0.0086,
+          "n": 15601
+        },
+        {
+          "lagSec": 17,
+          "corr": 0.0118,
+          "n": 15590
+        },
+        {
+          "lagSec": 18,
+          "corr": 0.0319,
+          "n": 15607
+        },
+        {
+          "lagSec": 19,
+          "corr": 0.0178,
+          "n": 15622
+        },
+        {
+          "lagSec": 20,
+          "corr": 0.0137,
+          "n": 15617
+        }
+      ],
+      "repriceN": 875,
+      "repriceKnown": 431,
+      "repriceMedSec": 14.85,
+      "repriceNeverPct": 50.7
+    },
+    {
+      "file": "ticks-2026-11-25.csv",
+      "ok": true,
+      "priceField": "chart",
+      "bestLagSec": 15,
+      "bestCorr": 0.0266,
+      "corrByLag": [
+        {
+          "lagSec": 0,
+          "corr": 0.0043,
+          "n": 15995
+        },
+        {
+          "lagSec": 1,
+          "corr": 0.0173,
+          "n": 16113
+        },
+        {
+          "lagSec": 2,
+          "corr": 0.0039,
+          "n": 16121
+        },
+        {
+          "lagSec": 3,
+          "corr": -0.0046,
+          "n": 16109
+        },
+        {
+          "lagSec": 4,
+          "corr": 0.0035,
+          "n": 16095
+        },
+        {
+          "lagSec": 5,
+          "corr": -0.0026,
+          "n": 16080
+        },
+        {
+          "lagSec": 6,
+          "corr": -0.0068,
+          "n": 16092
+        },
+        {
+          "lagSec": 7,
+          "corr": 0.0217,
+          "n": 16073
+        },
+        {
+          "lagSec": 8,
+          "corr": 0.0061,
+          "n": 16086
+        },
+        {
+          "lagSec": 9,
+          "corr": 0.0171,
+          "n": 16104
+        },
+        {
+          "lagSec": 10,
+          "corr": 0.0065,
+          "n": 16076
+        },
+        {
+          "lagSec": 11,
+          "corr": 0.0112,
+          "n": 16079
+        },
+        {
+          "lagSec": 12,
+          "corr": 0.0236,
+          "n": 16077
+        },
+        {
+          "lagSec": 13,
+          "corr": 0.0135,
+          "n": 16091
+        },
+        {
+          "lagSec": 14,
+          "corr": 0.014,
+          "n": 16082
+        },
+        {
+          "lagSec": 15,
+          "corr": 0.0266,
+          "n": 16085
+        },
+        {
+          "lagSec": 16,
+          "corr": 0.0254,
+          "n": 16074
+        },
+        {
+          "lagSec": 17,
+          "corr": 0.0085,
+          "n": 16091
+        },
+        {
+          "lagSec": 18,
+          "corr": 0.0182,
+          "n": 16096
+        },
+        {
+          "lagSec": 19,
+          "corr": 0.0098,
+          "n": 16067
+        },
+        {
+          "lagSec": 20,
+          "corr": 0.0093,
+          "n": 16060
+        }
+      ],
+      "repriceN": 929,
+      "repriceKnown": 448,
+      "repriceMedSec": 15.659,
+      "repriceNeverPct": 51.8
+    },
+    {
+      "file": "ticks-2026-11-26.csv",
+      "ok": true,
+      "priceField": "chart",
+      "bestLagSec": 18,
+      "bestCorr": 0.035,
+      "corrByLag": [
+        {
+          "lagSec": 0,
+          "corr": -0.012,
+          "n": 6503
+        },
+        {
+          "lagSec": 1,
+          "corr": 0.0115,
+          "n": 6578
+        },
+        {
+          "lagSec": 2,
+          "corr": 0.0151,
+          "n": 6562
+        },
+        {
+          "lagSec": 3,
+          "corr": -0.0033,
+          "n": 6560
+        },
+        {
+          "lagSec": 4,
+          "corr": 0.0197,
+          "n": 6562
+        },
+        {
+          "lagSec": 5,
+          "corr": 0.0127,
+          "n": 6578
+        },
+        {
+          "lagSec": 6,
+          "corr": 0.0084,
+          "n": 6566
+        },
+        {
+          "lagSec": 7,
+          "corr": -0.0106,
+          "n": 6564
+        },
+        {
+          "lagSec": 8,
+          "corr": -0.0028,
+          "n": 6575
+        },
+        {
+          "lagSec": 9,
+          "corr": 0.0052,
+          "n": 6559
+        },
+        {
+          "lagSec": 10,
+          "corr": 0.0126,
+          "n": 6548
+        },
+        {
+          "lagSec": 11,
+          "corr": 0.0099,
+          "n": 6554
+        },
+        {
+          "lagSec": 12,
+          "corr": 0.0331,
+          "n": 6558
+        },
+        {
+          "lagSec": 13,
+          "corr": 0.0052,
+          "n": 6553
+        },
+        {
+          "lagSec": 14,
+          "corr": 0.0257,
+          "n": 6556
+        },
+        {
+          "lagSec": 15,
+          "corr": 0.0051,
+          "n": 6565
+        },
+        {
+          "lagSec": 16,
+          "corr": 0.0302,
+          "n": 6551
+        },
+        {
+          "lagSec": 17,
+          "corr": 0.0131,
+          "n": 6563
+        },
+        {
+          "lagSec": 18,
+          "corr": 0.035,
+          "n": 6553
+        },
+        {
+          "lagSec": 19,
+          "corr": 0.0241,
+          "n": 6559
+        },
+        {
+          "lagSec": 20,
+          "corr": 0.0271,
+          "n": 6550
+        }
+      ],
+      "repriceN": 291,
+      "repriceKnown": 148,
+      "repriceMedSec": 16.649,
+      "repriceNeverPct": 49.1
+    },
+    {
+      "file": "ticks-2026-11-26.csv",
+      "ok": true,
+      "priceField": "chart",
+      "bestLagSec": 0,
+      "bestCorr": 0.062,
+      "corrByLag": [
+        {
+          "lagSec": 0,
+          "corr": 0.062,
+          "n": 6397
+        },
+        {
+          "lagSec": 1,
+          "corr": 0.0064,
+          "n": 6740
+        },
+        {
+          "lagSec": 2,
+          "corr": -0.0071,
+          "n": 6734
+        },
+        {
+          "lagSec": 3,
+          "corr": 0.0117,
+          "n": 6709
+        },
+        {
+          "lagSec": 4,
+          "corr": -0.0149,
+          "n": 6720
+        },
+        {
+          "lagSec": 5,
+          "corr": -0.0109,
+          "n": 6789
+        },
+        {
+          "lagSec": 6,
+          "corr": -0.0072,
+          "n": 6744
+        },
+        {
+          "lagSec": 7,
+          "corr": 0.0185,
+          "n": 6724
+        },
+        {
+          "lagSec": 8,
+          "corr": 0.0108,
+          "n": 6717
+        },
+        {
+          "lagSec": 9,
+          "corr": 0.0174,
+          "n": 6713
+        },
+        {
+          "lagSec": 10,
+          "corr": -0.0004,
+          "n": 6699
+        },
+        {
+          "lagSec": 11,
+          "corr": -0.0017,
+          "n": 6670
+        },
+        {
+          "lagSec": 12,
+          "corr": 0.0084,
+          "n": 6697
+        },
+        {
+          "lagSec": 13,
+          "corr": -0.003,
+          "n": 6693
+        },
+        {
+          "lagSec": 14,
+          "corr": -0.0013,
+          "n": 6730
+        },
+        {
+          "lagSec": 15,
+          "corr": -0.0123,
+          "n": 6688
+        },
+        {
+          "lagSec": 16,
+          "corr": -0.0064,
+          "n": 6755
+        },
+        {
+          "lagSec": 17,
+          "corr": 0.0051,
+          "n": 6761
+        },
+        {
+          "lagSec": 18,
+          "corr": -0.004,
+          "n": 6729
+        },
+        {
+          "lagSec": 19,
+          "corr": 0.0056,
+          "n": 6734
+        },
+        {
+          "lagSec": 20,
+          "corr": 0.0009,
+          "n": 6730
+        }
+      ],
+      "repriceN": 171,
+      "repriceKnown": 98,
+      "repriceMedSec": 5.473,
+      "repriceNeverPct": 42.7
+    },
+    {
+      "file": "ticks-2026-11-27.csv",
+      "ok": true,
+      "priceField": "chart",
+      "bestLagSec": 0,
+      "bestCorr": 0.0953,
+      "corrByLag": [
+        {
+          "lagSec": 0,
+          "corr": 0.0953,
+          "n": 15258
+        },
+        {
+          "lagSec": 1,
+          "corr": -0.0009,
+          "n": 15903
+        },
+        {
+          "lagSec": 2,
+          "corr": -0.0079,
+          "n": 15966
+        },
+        {
+          "lagSec": 3,
+          "corr": -0.0008,
+          "n": 15970
+        },
+        {
+          "lagSec": 4,
+          "corr": -0.0043,
+          "n": 15895
+        },
+        {
+          "lagSec": 5,
+          "corr": -0.0076,
+          "n": 15945
+        },
+        {
+          "lagSec": 6,
+          "corr": -0.0036,
+          "n": 15968
+        },
+        {
+          "lagSec": 7,
+          "corr": 0.0164,
+          "n": 15958
+        },
+        {
+          "lagSec": 8,
+          "corr": 0.001,
+          "n": 15955
+        },
+        {
+          "lagSec": 9,
+          "corr": -0.0099,
+          "n": 15904
+        },
+        {
+          "lagSec": 10,
+          "corr": -0.003,
+          "n": 15848
+        },
+        {
+          "lagSec": 11,
+          "corr": 0.004,
+          "n": 15871
+        },
+        {
+          "lagSec": 12,
+          "corr": 0.0066,
+          "n": 15882
+        },
+        {
+          "lagSec": 13,
+          "corr": 0.0043,
+          "n": 15955
+        },
+        {
+          "lagSec": 14,
+          "corr": 0.0102,
+          "n": 15927
+        },
+        {
+          "lagSec": 15,
+          "corr": 0.0064,
+          "n": 15905
+        },
+        {
+          "lagSec": 16,
+          "corr": -0.0044,
+          "n": 15933
+        },
+        {
+          "lagSec": 17,
+          "corr": -0.0034,
+          "n": 15945
+        },
+        {
+          "lagSec": 18,
+          "corr": -0.0111,
+          "n": 16010
+        },
+        {
+          "lagSec": 19,
+          "corr": 0.0037,
+          "n": 15926
+        },
+        {
+          "lagSec": 20,
+          "corr": -0.0046,
+          "n": 15842
+        }
+      ],
+      "repriceN": 2508,
+      "repriceKnown": 1435,
+      "repriceMedSec": 5.391,
+      "repriceNeverPct": 42.8
+    },
+    {
+      "file": "ticks-2026-11-28.csv",
+      "ok": true,
+      "priceField": "chart",
+      "bestLagSec": 0,
+      "bestCorr": 0.08,
+      "corrByLag": [
+        {
+          "lagSec": 0,
+          "corr": 0.08,
+          "n": 12275
+        },
+        {
+          "lagSec": 1,
+          "corr": -0.004,
+          "n": 12871
+        },
+        {
+          "lagSec": 2,
+          "corr": -0.0052,
+          "n": 12882
+        },
+        {
+          "lagSec": 3,
+          "corr": -0.0114,
+          "n": 12903
+        },
+        {
+          "lagSec": 4,
+          "corr": 0.0034,
+          "n": 12972
+        },
+        {
+          "lagSec": 5,
+          "corr": -0.0012,
+          "n": 12952
+        },
+        {
+          "lagSec": 6,
+          "corr": 0.0059,
+          "n": 12935
+        },
+        {
+          "lagSec": 7,
+          "corr": 0.0015,
+          "n": 12932
+        },
+        {
+          "lagSec": 8,
+          "corr": -0.0046,
+          "n": 12823
+        },
+        {
+          "lagSec": 9,
+          "corr": 0.0019,
+          "n": 12885
+        },
+        {
+          "lagSec": 10,
+          "corr": 0.0066,
+          "n": 12913
+        },
+        {
+          "lagSec": 11,
+          "corr": -0.0018,
+          "n": 12878
+        },
+        {
+          "lagSec": 12,
+          "corr": 0.0058,
+          "n": 12902
+        },
+        {
+          "lagSec": 13,
+          "corr": -0.0074,
+          "n": 12932
+        },
+        {
+          "lagSec": 14,
+          "corr": 0.0152,
+          "n": 12949
+        },
+        {
+          "lagSec": 15,
+          "corr": -0.0008,
+          "n": 12898
+        },
+        {
+          "lagSec": 16,
+          "corr": -0.0005,
+          "n": 12932
+        },
+        {
+          "lagSec": 17,
+          "corr": -0.0056,
+          "n": 12876
+        },
+        {
+          "lagSec": 18,
+          "corr": -0.002,
+          "n": 12897
+        },
+        {
+          "lagSec": 19,
+          "corr": 0.0018,
+          "n": 12905
+        },
+        {
+          "lagSec": 20,
+          "corr": -0.0034,
+          "n": 12909
+        }
+      ],
+      "repriceN": 1141,
+      "repriceKnown": 701,
+      "repriceMedSec": 6.386,
+      "repriceNeverPct": 38.6
+    },
+    {
+      "file": "ticks-2026-11-29.csv",
+      "ok": true,
+      "priceField": "chart",
+      "bestLagSec": 0,
+      "bestCorr": 0.0786,
+      "corrByLag": [
+        {
+          "lagSec": 0,
+          "corr": 0.0786,
+          "n": 2633
+        },
+        {
+          "lagSec": 1,
+          "corr": 0.0071,
+          "n": 2716
+        },
+        {
+          "lagSec": 2,
+          "corr": -0.0009,
+          "n": 2721
+        },
+        {
+          "lagSec": 3,
+          "corr": -0.0053,
+          "n": 2723
+        },
+        {
+          "lagSec": 4,
+          "corr": 0.0042,
+          "n": 2727
+        },
+        {
+          "lagSec": 5,
+          "corr": 0.0089,
+          "n": 2728
+        },
+        {
+          "lagSec": 6,
+          "corr": -0.0046,
+          "n": 2726
+        },
+        {
+          "lagSec": 7,
+          "corr": 0.016,
+          "n": 2722
+        },
+        {
+          "lagSec": 8,
+          "corr": 0.0025,
+          "n": 2726
+        },
+        {
+          "lagSec": 9,
+          "corr": -0.0157,
+          "n": 2712
+        },
+        {
+          "lagSec": 10,
+          "corr": -0.0042,
+          "n": 2715
+        },
+        {
+          "lagSec": 11,
+          "corr": 0.004,
+          "n": 2745
+        },
+        {
+          "lagSec": 12,
+          "corr": 0.0121,
+          "n": 2714
+        },
+        {
+          "lagSec": 13,
+          "corr": 0.0182,
+          "n": 2715
+        },
+        {
+          "lagSec": 14,
+          "corr": 0.0158,
+          "n": 2715
+        },
+        {
+          "lagSec": 15,
+          "corr": 0.0096,
+          "n": 2682
+        },
+        {
+          "lagSec": 16,
+          "corr": 0.0066,
+          "n": 2688
+        },
+        {
+          "lagSec": 17,
+          "corr": -0.0219,
+          "n": 2724
+        },
+        {
+          "lagSec": 18,
+          "corr": -0.01,
+          "n": 2707
+        },
+        {
+          "lagSec": 19,
+          "corr": 0.0068,
+          "n": 2720
+        },
+        {
+          "lagSec": 20,
+          "corr": 0.005,
+          "n": 2701
+        }
+      ],
+      "repriceN": 23,
+      "repriceKnown": 13,
+      "repriceMedSec": 5.342,
+      "repriceNeverPct": 43.5
+    }
+  ],
+  "caveats": [
+    "Old Coinbase-only ticks cannot measure futures lead, strike box, flip learner, chart-shape, or Bybit.",
+    "mom10 is partly circular with the $15-in-10s reversal definition.",
+    "Sustained-trend and reversal counts are event-level; a few days of ~1s ticks is a modest sample."
+  ]
+}

@@ -32,6 +32,10 @@
   "flowMinPct": 55,
   "chartShapeVote": true,
   "futuresExitMove": 20,
+  "chartSource": "bybit",
+  "chartRevMove": 15,
+  "trendMinMove": 25,
+  "trendMaxRetrace": 12,
   "betTypes": {
     "takeoff": {
       "enabled": true,
@@ -115,7 +119,9 @@
       "maxAsk": 85,
       "minEdge": 6,
       "exit": {
-        "existing": true
+        "kalshiCatchUp": true,
+        "bybitReverse": true,
+        "catchUpCents": 1
       }
     }
   }

@@ -5,13 +5,21 @@ Defaults: takeoff = futures ($10 held 10s) + 1-min momentum + 2.5s hold, exit if
 against (held 3s) or momentum flips. ride = chart-shape + momentum + futures, max 75c, exit if the
 shape breaks or momentum flips. swing = strike box 90%+ + momentum + futures (flow is advisory), exit
 if the box drops under its floor or crosses against. flip = flip learner 85%+ + momentum, exit if the
-learner drops under 85% or flips. chart-lag = the existing "Kalshi is behind the fast chart" rule and
-existing exits. Shared safety (warm-up, chop, edge after fees, one position, 60s wait after a cash-out)
-and the global sell-at-90c / stop / give-back rules stay as the backstop.
-The PLUS card shows each type's met/missing boxes, labels every bet with its type, and keeps per-type
-stats (n, win rate, P&L, avg give-back from peak). trades.log gets ENTRY and EXIT lines with the type
-and exit reason. A $100+ move in 5 minutes with no bet logs MISSED_MOVE and the closest type's missing
-boxes. Real-money rules and the blocked list are unchanged. Old ticks still cannot replay this.
+learner drops under 85% or flips. chart-lag (paper) uses the Bybit chart as the fast reference: when
+Bybit momentum has held and Kalshi has not yet repriced (fair vs ask, edge after fees >= minEdge), it
+bets in Bybit's direction and exits when Kalshi catches up or Bybit reverses. Lag cents and seconds
+are logged, shown on the card, and averaged in per-type stats. If Bybit is down, the chart falls back
+to the composite and the card says so. Real money keeps the composite chart and does not turn the
+Bybit-lag default on. Shared safety (warm-up, chop, edge after fees, one position, 60s wait after a
+cash-out) and the global sell-at-90c / stop / give-back rules stay as the backstop.
+The PLUS card shows each type's met/missing boxes, the active chart source, labels every bet with its
+type, and keeps per-type stats (n, win rate, P&L, avg give-back from peak, chart-lag averages). It also
+logs REVERSAL ($15 against in 10s) and TREND ($25+ sustained, retrace <= $12) with each signal's state
+and false-agree / early-warn / green-in-trend counters. Run node tools/reversal-report.mjs [data-folder]
+on the Mac data/ folder to score ticks the same way, including Kalshi's lag vs Bybit (or vs btc on old
+files). trades.log gets ENTRY and EXIT lines with the type, exit reason, and lag fields. A $100+ move
+in 5 minutes with no bet logs MISSED_MOVE and the closest type's missing boxes. Real-money rules and
+the blocked list are unchanged. Old ticks cannot replay futures, box, learner, shape, or Bybit.
 
 EXITS (paper)
 Fast futures cash-out needs a $20 move against (futuresExitMove, default 20). A $10 trigger was cashing

@@ -400,7 +400,7 @@ const BETTYPE_DEFAULTS = {
   ride: {enabled:true,require:["chartShape","momentum","futures"],advisory:[],futuresMinMove:10,futuresHoldSec:10,maxAsk:75,minEdge:3,exit:{chartShapeBreak:true,momentumFlip:true,shapeBreakHoldSec:3}},
   swing: {enabled:true,require:["strikeBox","momentum","futures"],advisory:["flow"],strikeMinConf:0.90,futuresMinMove:10,futuresHoldSec:10,flowMinPct:55,maxAsk:75,minEdge:3,exit:{boxBelowFloor:true,boxAgainst:true}},
   flip: {enabled:true,require:["flipLearner","momentum"],advisory:[],flipMinConf:0.85,maxAsk:94,minEdge:0,exit:{learnerBelow:0.85,learnerFlip:true}},
-  chartLag: {enabled:true,require:["chartLead"],advisory:[],maxAsk:85,minEdge:6,exit:{existing:true}}
+  chartLag: {enabled:true,require:["chartLead"],advisory:[],maxAsk:85,minEdge:6,exit:{kalshiCatchUp:true,bybitReverse:true,catchUpCents:1}}
 };
 function mergeBetTypes(base, over) {
   const out = JSON.parse(JSON.stringify(base || {}));
@@ -415,7 +415,7 @@ function mergeBetTypes(base, over) {
   }
   return out;
 }
-const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","yesBid","yesAsk","noBid","noAsk","imb5","imb60","buyPct5","buyPct60","perp","lead","futHeld","mom60","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld","shTrend","shTrend1m","shTrend5m","shVsVwap","shVwap","shSwingHi","shSwingLo","shVsSwing","shNet","shRange","shEff","shWinX","shX3","shCons3","shDir"];
+const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","bybitPerp","bybitSpot","bybitChart","chartSrc","yesBid","yesAsk","noBid","noAsk","imb5","imb60","buyPct5","buyPct60","perp","lead","futHeld","mom60","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld","shTrend","shTrend1m","shTrend5m","shVsVwap","shVwap","shSwingHi","shSwingLo","shVsSwing","shNet","shRange","shEff","shWinX","shX3","shCons3","shDir"];
 const FLOW_FIELDS = ["t","tk","left","btc","perp","idx","buyUsd","sellUsd","n","ya","yb","na","nb","lagSec","lagMatch","fast","strike"];
 function utcStamp(ms = Date.now()) { return new Date(ms).toISOString().slice(0, 10); }
 function appendCsv(kind, fields, row) {
@@ -462,6 +462,12 @@ function startServer() {
         flowMinPct: CFG.flowMinPct ?? 55,
         chartShapeVote: CFG.chartShapeVote !== false && !REAL,
         futuresExitMove: CFG.futuresExitMove ?? 20,
+        chartSource: (!REAL && (CFG.chartSource || "bybit") === "bybit") ? "bybit" : "composite",
+        chartRevMove: CFG.chartRevMove ?? 15,
+        trendMinMove: CFG.trendMinMove ?? 25,
+        trendMaxRetrace: CFG.trendMaxRetrace ?? 12,
+        trendMinSec: CFG.trendMinSec ?? 60,
+        trendMaxSec: CFG.trendMaxSec ?? 180,
         betTypes: mergeBetTypes(BETTYPE_DEFAULTS, CFG.betTypes),
         oldBrain: !!OLD_BRAIN,
         oldBrainTrade: !!CFG.oldBrainTrade && !REAL, // never on in real-money mode
@@ -505,8 +511,8 @@ function startServer() {
       let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
       if (u.pathname === "/bot/gate") {
         const ev = b.event || (b.ok ? "GATE_PASS" : "GATE_BLOCK");
-        log({ event: ev, kind: b.kind || b.setup || b.type, setup: b.setup || b.type || b.kind, side: b.side, ask: b.ask, why: b.why, pnl: b.pnl, peak: b.peak, exit: b.exit, mv: b.mv, types: b.types }); // trades.log + console only; no phone alert
-        if (!b.ok && ev !== "MISSED_MOVE" && ev !== "ENTRY" && ev !== "EXIT" && ev !== "TYPE_OPEN") noteSkip(b.why || "chart gate");
+        log({ event: ev, kind: b.kind || b.setup || b.type, setup: b.setup || b.type || b.kind, side: b.side, ask: b.ask, why: b.why, pnl: b.pnl, peak: b.peak, exit: b.exit, mv: b.mv, types: b.types, lagCents: b.lagCents, lagSec: b.lagSec, fair: b.fair, chartSrc: b.chartSrc, votes: b.votes, dir: b.dir }); // trades.log + console only; no phone alert
+        if (!b.ok && ev !== "MISSED_MOVE" && ev !== "ENTRY" && ev !== "EXIT" && ev !== "TYPE_OPEN" && ev !== "REVERSAL" && ev !== "TREND") noteSkip(b.why || "chart gate");
       } else {
         log({ event: "PAGE_WHY", why: b.why });
       }
