@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T21:26:26.804Z",
+  "generatedAt": "2026-11-29T21:41:42.899Z",
   "neededColumns": [
     "lead",
     "futHeld",
@@ -8,7 +8,11 @@
     "boxConf",
     "chartMom",
     "chartDir",
-    "chartHeld"
+    "chartHeld",
+    "shDir",
+    "shTrend",
+    "shVsVwap",
+    "shEff"
   ],
   "filesChecked": [
     {

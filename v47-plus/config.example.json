@@ -27,5 +27,9 @@
   "oldBrainTrade": false,
   "confluence": true,
   "futuresMinMove": 10,
-  "futuresHoldSec": 10
+  "futuresHoldSec": 10,
+  "flowVote": true,
+  "flowMinPct": 55,
+  "chartShapeVote": true,
+  "futuresExitMove": 20
 }

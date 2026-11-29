@@ -1,12 +1,22 @@
 CONFLUENCE (paper, on by default)
-A paper bet only fires when 1-minute momentum, the futures move, and the strike box all point the same way.
-Futures must lead $10+ (default futuresMinMove; $20 is also configurable) and hold it for 10 seconds. The
-strike box or flip learner must favor the same side at 90%/85%. The short-horizon 2.5s chart-hold is a
-separate guard, not one of the three votes. The PLUS card shows each vote and futures progress (e.g.
-futures +$23, held 6/10s). Skips are logged as CONFLUENCE_BLOCK. Futures-jump and big-move stay off unless
-confluence holds, and stay blocked for real money. Flip stays blocked for real. The old Coinbase-only tick
-files have no futures lead or 60s momentum, so this could not be replayed yet; the recorder now stores
-lead, futHeld, mom60, box read, and the short-horizon hold so later files can be scored at $10 and $20.
+A paper bet only fires when 1-minute momentum, the futures move, and the strike box all point the same way,
+plus two optional votes that are on by default. Futures must lead $10+ (default futuresMinMove; $20 is also
+configurable) and hold it for 10 seconds. The strike box or flip learner must favor the same side at
+90%/85%. The flow vote (flowVote) needs ~60s buy vs sell flow at least 55% in that direction (buy% for Up,
+sell% for Down). The chart-shape vote (chartShapeVote) reads 1m/5m candles from the live composite: trend
+(higher highs/lows), VWAP and last swing, path toward the strike since the window opened, and last-3-min
+consistency. The PLUS card shows each vote (agree / disagree / no data), a one-line chart reading, and a
+self-score of whether the shape call matched the next 60s and settlement. Many patterns on this page only
+worked 23-35% in the 3-day study, so features are recorded and we keep only what proves itself. The
+short-horizon 2.5s chart-hold is a separate guard. Skips are logged as CONFLUENCE_BLOCK. Futures-jump and
+big-move stay off unless confluence holds, and stay blocked for real money. Flip stays blocked for real.
+Old tick files have no futures lead, 60s momentum, or shape features, so this could not be replayed yet
+(they do have imb5/imb60). The recorder now also stores buyPct5, buyPct60, and the shape fields so later
+files can be scored at other thresholds.
+
+EXITS (paper)
+Fast futures cash-out needs a $20 move against (futuresExitMove, default 20). A $10 trigger was cashing
+out then immediately re-buying in chop. After any cash-out, wait 60 seconds before re-buying (wait: 60).
 
 OLD BRAIN (optional, off by default)
 The Nov 22 "winning brain" export can be loaded for display only: set oldBrainFile to old-brain-v22.json

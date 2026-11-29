@@ -395,7 +395,7 @@ async function relayPM(res) {
 }
 // ---- live tick / flow recorder (paper and real: write-only, never places orders) ----
 const TICK_DIR = path.join(DIR, "data");
-const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","yesBid","yesAsk","noBid","noAsk","imb5","imb60","perp","lead","futHeld","mom60","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld"];
+const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","yesBid","yesAsk","noBid","noAsk","imb5","imb60","buyPct5","buyPct60","perp","lead","futHeld","mom60","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld","shTrend","shTrend1m","shTrend5m","shVsVwap","shVwap","shSwingHi","shSwingLo","shVsSwing","shNet","shRange","shEff","shWinX","shX3","shCons3","shDir"];
 const FLOW_FIELDS = ["t","tk","left","btc","perp","idx","buyUsd","sellUsd","n","ya","yb","na","nb","lagSec","lagMatch","fast","strike"];
 function utcStamp(ms = Date.now()) { return new Date(ms).toISOString().slice(0, 10); }
 function appendCsv(kind, fields, row) {
@@ -438,6 +438,10 @@ function startServer() {
         confluence: CFG.confluence !== false && !REAL, // default on in paper; never on for real-money entries
         futuresMinMove: CFG.futuresMinMove ?? 10,
         futuresHoldSec: CFG.futuresHoldSec ?? 10,
+        flowVote: CFG.flowVote !== false && !REAL,
+        flowMinPct: CFG.flowMinPct ?? 55,
+        chartShapeVote: CFG.chartShapeVote !== false && !REAL,
+        futuresExitMove: CFG.futuresExitMove ?? 20,
         oldBrain: !!OLD_BRAIN,
         oldBrainTrade: !!CFG.oldBrainTrade && !REAL, // never on in real-money mode
       };
@@ -535,7 +539,7 @@ try {
   console.log("Recording live ticks to "+path.join(DIR, "data")+" (chart + Kalshi book). Replay later with those files, not Coinbase-only history.");
   console.log("Code version: "+(VER.short || "local")+(VER.commit ? " ("+VER.commit.slice(0,12)+")" : "")+". Auto-update: double-click START.command or use Check for updates on the page. Never overwrites config, keys, notify, or data/.");
   if (OLD_BRAIN) console.log("Old brain loaded from "+(CFG.oldBrainFile)+": frozen Nov 22 nets, shown on the page"+(CFG.oldBrainTrade && !REAL ? " and allowed to paper-trade (not real money)." : ". Display only — it will not place bets unless you set oldBrainTrade true in paper mode."));
-  console.log(`v47-PLUS: in paper, confluence is ${(CFG.confluence !== false && !REAL) ? "ON" : "off"} (futures lead $${CFG.futuresMinMove ?? 10}+ held ${CFG.futuresHoldSec ?? 10}s + strike box + 1-min momentum; 2.5s chart hold is a separate guard). Box/flip still need strike-chart ${(CFG.strikeMinConf ?? 0.90)*100}%+ or flip-learner ${(CFG.flipMinConf ?? 0.85)*100}%+, and positive EV after fees. Flip, futures-jump and big-move stay blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
+  console.log(`v47-PLUS: in paper, confluence is ${(CFG.confluence !== false && !REAL) ? "ON" : "off"} (futures lead $${CFG.futuresMinMove ?? 10}+ held ${CFG.futuresHoldSec ?? 10}s + strike box + 1-min momentum${(CFG.flowVote !== false && !REAL) ? ` + 60s flow ${CFG.flowMinPct ?? 55}%` : ''}${(CFG.chartShapeVote !== false && !REAL) ? ' + chart-shape' : ''}; 2.5s chart hold is a separate guard). Fast futures cash-out in paper is $${CFG.futuresExitMove ?? 20} against (futuresExitMove; was $10 and chopped); then wait ${60}s before re-buying. Box/flip still need strike-chart ${(CFG.strikeMinConf ?? 0.90)*100}%+ or flip-learner ${(CFG.flipMinConf ?? 0.85)*100}%+, and positive EV after fees. Flip, futures-jump and big-move stay blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
   console.log(`Paper copies chart-lag and chart-confirmed box/flip reads. Real money still only allows chart-lag (and takeoffs). Hold bets: 20-50c, 8c+ edge, 2+ min left.`);
   if (state.open) console.log(`NOTE: holding ${state.open.count} ${state.open.side} on ${state.open.ticker} from before.`);
   if (state.stopped) console.log(`NOTE: bot is stopped (${state.stopped}). Delete bot-state.json to reset after you add funds.`);
