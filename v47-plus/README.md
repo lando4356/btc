@@ -34,4 +34,4 @@ Every rule can be switched off on the page's "v47-PLUS" card (one checkbox = exa
 162 settled windows, 133,963 ticks, rules picked on the first 81 windows and checked on the last 81, 10 contracts, fills one tick late
 at the ask, Kalshi taker fee rounded up per order. Read the final report that came with this zip: short version, nothing replicated
 as a reliable money maker; chart-lag could only be tested with a Coinbase stand-in for the fast chart.
-Re-run it with `node tools/strike-box-confirm.mjs` (needs the repo's bot/live ticks next to this folder).
+Re-run it with `node tools/strike-box-confirm.mjs` (needs the repo's bot/live ticks; the v48 branch has the copy it was run on).
