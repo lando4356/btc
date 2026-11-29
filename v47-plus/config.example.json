@@ -31,5 +31,92 @@
   "flowVote": true,
   "flowMinPct": 55,
   "chartShapeVote": true,
-  "futuresExitMove": 20
+  "futuresExitMove": 20,
+  "betTypes": {
+    "takeoff": {
+      "enabled": true,
+      "require": [
+        "futures",
+        "momentum"
+      ],
+      "advisory": [],
+      "chartHold": true,
+      "futuresMinMove": 10,
+      "futuresHoldSec": 10,
+      "maxAsk": 85,
+      "minEdge": 5,
+      "exit": {
+        "futuresReverse": true,
+        "futuresExitMove": 20,
+        "futuresReverseHoldSec": 3,
+        "momentumFlip": true
+      }
+    },
+    "ride": {
+      "enabled": true,
+      "require": [
+        "chartShape",
+        "momentum",
+        "futures"
+      ],
+      "advisory": [],
+      "futuresMinMove": 10,
+      "futuresHoldSec": 10,
+      "maxAsk": 75,
+      "minEdge": 3,
+      "exit": {
+        "chartShapeBreak": true,
+        "momentumFlip": true,
+        "shapeBreakHoldSec": 3
+      }
+    },
+    "swing": {
+      "enabled": true,
+      "require": [
+        "strikeBox",
+        "momentum",
+        "futures"
+      ],
+      "advisory": [
+        "flow"
+      ],
+      "strikeMinConf": 0.9,
+      "futuresMinMove": 10,
+      "futuresHoldSec": 10,
+      "flowMinPct": 55,
+      "maxAsk": 75,
+      "minEdge": 3,
+      "exit": {
+        "boxBelowFloor": true,
+        "boxAgainst": true
+      }
+    },
+    "flip": {
+      "enabled": true,
+      "require": [
+        "flipLearner",
+        "momentum"
+      ],
+      "advisory": [],
+      "flipMinConf": 0.85,
+      "maxAsk": 94,
+      "minEdge": 0,
+      "exit": {
+        "learnerBelow": 0.85,
+        "learnerFlip": true
+      }
+    },
+    "chartLag": {
+      "enabled": true,
+      "require": [
+        "chartLead"
+      ],
+      "advisory": [],
+      "maxAsk": 85,
+      "minEdge": 6,
+      "exit": {
+        "existing": true
+      }
+    }
+  }
 }

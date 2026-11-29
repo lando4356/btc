@@ -239,7 +239,7 @@ const MAX_BUYS_PER_WINDOW = 2;
 //  flip, ai = lost or unproven on paper (flip 4/8 for -63c; the flip learner says 90%+ when it wins ~55%)
 //  hold     = bets purely on "model edge". Off until the page's scorecard shows the model beats Kalshi's price
 //             (100+ windows). To turn hold bets back on, add  "allowHoldBets": true  to config.json.
-const BLOCKED_SETUPS = new Set(["flip", "ai", "dip", "futures", "swing", "against", "bigmove", "oldbrain"]); // real money: flip stays blocked until the paper chart-gate results are good. Chart-lag (and takeoffs) only. Old Nov 22 brain never trades real money.
+const BLOCKED_SETUPS = new Set(["flip", "ai", "dip", "futures", "swing", "against", "bigmove", "oldbrain", "ride"]); // real money: existing blocklist unchanged, plus ride (new paper type). Chart-lag (and takeoffs) only. Old Nov 22 brain never trades real money.
 const ALLOW_HOLD = CFG.allowHoldBets === true;
 async function placeBet(req) {
   if (!REAL) { log({ event: "PAPER_BET_IGNORED", side: req.side, ask: req.ask, setup: req.setup }); return { ok: false, paper: true, why: "PAPER MODE: no real orders (config.json mode is not real)" }; }
@@ -395,6 +395,26 @@ async function relayPM(res) {
 }
 // ---- live tick / flow recorder (paper and real: write-only, never places orders) ----
 const TICK_DIR = path.join(DIR, "data");
+const BETTYPE_DEFAULTS = {
+  takeoff: {enabled:true,require:["futures","momentum"],advisory:[],chartHold:true,futuresMinMove:10,futuresHoldSec:10,maxAsk:85,minEdge:5,exit:{futuresReverse:true,futuresExitMove:20,futuresReverseHoldSec:3,momentumFlip:true}},
+  ride: {enabled:true,require:["chartShape","momentum","futures"],advisory:[],futuresMinMove:10,futuresHoldSec:10,maxAsk:75,minEdge:3,exit:{chartShapeBreak:true,momentumFlip:true,shapeBreakHoldSec:3}},
+  swing: {enabled:true,require:["strikeBox","momentum","futures"],advisory:["flow"],strikeMinConf:0.90,futuresMinMove:10,futuresHoldSec:10,flowMinPct:55,maxAsk:75,minEdge:3,exit:{boxBelowFloor:true,boxAgainst:true}},
+  flip: {enabled:true,require:["flipLearner","momentum"],advisory:[],flipMinConf:0.85,maxAsk:94,minEdge:0,exit:{learnerBelow:0.85,learnerFlip:true}},
+  chartLag: {enabled:true,require:["chartLead"],advisory:[],maxAsk:85,minEdge:6,exit:{existing:true}}
+};
+function mergeBetTypes(base, over) {
+  const out = JSON.parse(JSON.stringify(base || {}));
+  if (!over) return out;
+  for (const k of Object.keys(over)) {
+    const src = over[k] || {}, prev = out[k] || {};
+    out[k] = Object.assign({}, prev, src, {
+      require: Array.isArray(src.require) ? src.require.slice() : (prev.require || []).slice(),
+      advisory: Array.isArray(src.advisory) ? src.advisory.slice() : (prev.advisory || []).slice(),
+      exit: Object.assign({}, prev.exit || {}, src.exit || {})
+    });
+  }
+  return out;
+}
 const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","yesBid","yesAsk","noBid","noAsk","imb5","imb60","buyPct5","buyPct60","perp","lead","futHeld","mom60","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld","shTrend","shTrend1m","shTrend5m","shVsVwap","shVwap","shSwingHi","shSwingLo","shVsSwing","shNet","shRange","shEff","shWinX","shX3","shCons3","shDir"];
 const FLOW_FIELDS = ["t","tk","left","btc","perp","idx","buyUsd","sellUsd","n","ya","yb","na","nb","lagSec","lagMatch","fast","strike"];
 function utcStamp(ms = Date.now()) { return new Date(ms).toISOString().slice(0, 10); }
@@ -442,6 +462,7 @@ function startServer() {
         flowMinPct: CFG.flowMinPct ?? 55,
         chartShapeVote: CFG.chartShapeVote !== false && !REAL,
         futuresExitMove: CFG.futuresExitMove ?? 20,
+        betTypes: mergeBetTypes(BETTYPE_DEFAULTS, CFG.betTypes),
         oldBrain: !!OLD_BRAIN,
         oldBrainTrade: !!CFG.oldBrainTrade && !REAL, // never on in real-money mode
       };
@@ -484,8 +505,8 @@ function startServer() {
       let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
       if (u.pathname === "/bot/gate") {
         const ev = b.event || (b.ok ? "GATE_PASS" : "GATE_BLOCK");
-        log({ event: ev, kind: b.kind, side: b.side, ask: b.ask, why: b.why }); // trades.log + console only; no phone alert
-        if (!b.ok) noteSkip(b.why || "chart gate");
+        log({ event: ev, kind: b.kind || b.setup || b.type, setup: b.setup || b.type || b.kind, side: b.side, ask: b.ask, why: b.why, pnl: b.pnl, peak: b.peak, exit: b.exit, mv: b.mv, types: b.types }); // trades.log + console only; no phone alert
+        if (!b.ok && ev !== "MISSED_MOVE" && ev !== "ENTRY" && ev !== "EXIT" && ev !== "TYPE_OPEN") noteSkip(b.why || "chart gate");
       } else {
         log({ event: "PAGE_WHY", why: b.why });
       }
@@ -539,7 +560,7 @@ try {
   console.log("Recording live ticks to "+path.join(DIR, "data")+" (chart + Kalshi book). Replay later with those files, not Coinbase-only history.");
   console.log("Code version: "+(VER.short || "local")+(VER.commit ? " ("+VER.commit.slice(0,12)+")" : "")+". Auto-update: double-click START.command or use Check for updates on the page. Never overwrites config, keys, notify, or data/.");
   if (OLD_BRAIN) console.log("Old brain loaded from "+(CFG.oldBrainFile)+": frozen Nov 22 nets, shown on the page"+(CFG.oldBrainTrade && !REAL ? " and allowed to paper-trade (not real money)." : ". Display only — it will not place bets unless you set oldBrainTrade true in paper mode."));
-  console.log(`v47-PLUS: in paper, confluence is ${(CFG.confluence !== false && !REAL) ? "ON" : "off"} (futures lead $${CFG.futuresMinMove ?? 10}+ held ${CFG.futuresHoldSec ?? 10}s + strike box + 1-min momentum${(CFG.flowVote !== false && !REAL) ? ` + 60s flow ${CFG.flowMinPct ?? 55}%` : ''}${(CFG.chartShapeVote !== false && !REAL) ? ' + chart-shape' : ''}; 2.5s chart hold is a separate guard). Fast futures cash-out in paper is $${CFG.futuresExitMove ?? 20} against (futuresExitMove; was $10 and chopped); then wait ${60}s before re-buying. Box/flip still need strike-chart ${(CFG.strikeMinConf ?? 0.90)*100}%+ or flip-learner ${(CFG.flipMinConf ?? 0.85)*100}%+, and positive EV after fees. Flip, futures-jump and big-move stay blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
+  console.log(`v47-PLUS: in paper, confluence is ${(CFG.confluence !== false && !REAL) ? "ON" : "off"} (futures lead $${CFG.futuresMinMove ?? 10}+ held ${CFG.futuresHoldSec ?? 10}s + strike box + 1-min momentum${(CFG.flowVote !== false && !REAL) ? ` + 60s flow ${CFG.flowMinPct ?? 55}%` : ''}${(CFG.chartShapeVote !== false && !REAL) ? ' + chart-shape' : ''}; 2.5s chart hold is a separate guard). Fast futures cash-out in paper is $${CFG.futuresExitMove ?? 20} against (futuresExitMove; was $10 and chopped); then wait ${60}s before re-buying. Paper scans takeoff, ride, swing, flip, and chart-lag independently (each with its own required boxes and exit rule); the ready type with the best edge fires. Box/flip still need strike-chart ${(CFG.strikeMinConf ?? 0.90)*100}%+ or flip-learner ${(CFG.flipMinConf ?? 0.85)*100}%+, and positive EV after fees. Flip, futures-jump and big-move stay blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
   console.log(`Paper copies chart-lag and chart-confirmed box/flip reads. Real money still only allows chart-lag (and takeoffs). Hold bets: 20-50c, 8c+ edge, 2+ min left.`);
   if (state.open) console.log(`NOTE: holding ${state.open.count} ${state.open.side} on ${state.open.ticker} from before.`);
   if (state.stopped) console.log(`NOTE: bot is stopped (${state.stopped}). Delete bot-state.json to reset after you add funds.`);

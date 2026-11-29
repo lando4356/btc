@@ -1,18 +1,17 @@
-CONFLUENCE (paper, on by default)
-A paper bet only fires when 1-minute momentum, the futures move, and the strike box all point the same way,
-plus two optional votes that are on by default. Futures must lead $10+ (default futuresMinMove; $20 is also
-configurable) and hold it for 10 seconds. The strike box or flip learner must favor the same side at
-90%/85%. The flow vote (flowVote) needs ~60s buy vs sell flow at least 55% in that direction (buy% for Up,
-sell% for Down). The chart-shape vote (chartShapeVote) reads 1m/5m candles from the live composite: trend
-(higher highs/lows), VWAP and last swing, path toward the strike since the window opened, and last-3-min
-consistency. The PLUS card shows each vote (agree / disagree / no data), a one-line chart reading, and a
-self-score of whether the shape call matched the next 60s and settlement. Many patterns on this page only
-worked 23-35% in the 3-day study, so features are recorded and we keep only what proves itself. The
-short-horizon 2.5s chart-hold is a separate guard. Skips are logged as CONFLUENCE_BLOCK. Futures-jump and
-big-move stay off unless confluence holds, and stay blocked for real money. Flip stays blocked for real.
-Old tick files have no futures lead, 60s momentum, or shape features, so this could not be replayed yet
-(they do have imb5/imb60). The recorder now also stores buyPct5, buyPct60, and the shape fields so later
-files can be scored at other thresholds.
+PER-TYPE OPENINGS (paper, on by default)
+The bot scans takeoff, ride, swing, flip, and chart-lag every tick. Each type has its own required boxes,
+thresholds, and cash-out rule (betTypes in config.json). The ready type with the best edge fires.
+Defaults: takeoff = futures ($10 held 10s) + 1-min momentum + 2.5s hold, exit if futures reverse $20
+against (held 3s) or momentum flips. ride = chart-shape + momentum + futures, max 75c, exit if the
+shape breaks or momentum flips. swing = strike box 90%+ + momentum + futures (flow is advisory), exit
+if the box drops under its floor or crosses against. flip = flip learner 85%+ + momentum, exit if the
+learner drops under 85% or flips. chart-lag = the existing "Kalshi is behind the fast chart" rule and
+existing exits. Shared safety (warm-up, chop, edge after fees, one position, 60s wait after a cash-out)
+and the global sell-at-90c / stop / give-back rules stay as the backstop.
+The PLUS card shows each type's met/missing boxes, labels every bet with its type, and keeps per-type
+stats (n, win rate, P&L, avg give-back from peak). trades.log gets ENTRY and EXIT lines with the type
+and exit reason. A $100+ move in 5 minutes with no bet logs MISSED_MOVE and the closest type's missing
+boxes. Real-money rules and the blocked list are unchanged. Old ticks still cannot replay this.
 
 EXITS (paper)
 Fast futures cash-out needs a $20 move against (futuresExitMove, default 20). A $10 trigger was cashing
