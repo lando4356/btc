@@ -1,3 +1,11 @@
+OLD BRAIN (optional, off by default)
+The Nov 22 "winning brain" export can be loaded for display only: set oldBrainFile to old-brain-v22.json
+in config.json (and restart). It will not trade unless you also set oldBrainTrade true in PAPER mode, and
+it is never sent to Kalshi. The ~85% number in that file is the settlement box's late-window direction
+accuracy (33 of 39 windows, 84.6%), not a bet win rate. The 61 paper auto-trades won 35 (57.4%) at a 48.6¢
+average entry, +108.1¢ per contract after fees (Nov 20-22). Rocket+dip were 19 of 22 (86.4%); flip and the
+older untyped trades lost. A replay of the frozen AI nets on later windows did not hold up on the holdout.
+
 AUTO-UPDATE
 Double-click START.command each time. It pulls the latest code from GitHub (lando4356/btc, v47-plus branch) before
 starting the bot. Your config.json, kalshi-key.pem, notify.txt, and data/ folder are never overwritten, so paper/real

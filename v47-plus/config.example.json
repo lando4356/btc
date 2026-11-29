@@ -22,5 +22,7 @@
   "warmSec": 120,
   "maxVel": 50,
   "strikeMinConf": 0.9,
-  "flipMinConf": 0.85
+  "flipMinConf": 0.85,
+  "oldBrainFile": "",
+  "oldBrainTrade": false
 }

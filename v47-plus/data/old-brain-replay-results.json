@@ -1,0 +1,1147 @@
+{
+  "generatedAt": "2026-11-29T20:50:21.812Z",
+  "brain": {
+    "file": "old-brain-v22.json",
+    "exportT": 1795378343786,
+    "nets": 3,
+    "learnSteps": 12200,
+    "oosKept": 800,
+    "input": 27,
+    "hidden": 12,
+    "output": "sigmoid P(side bid hits +~6c within 60s before -6c stop), ensemble of 3 nets"
+  },
+  "limits": {
+    "gapAddedToCoinbase": 4.7,
+    "missingFeatures": [
+      "imb30 (feat 14=0)",
+      "order-book imb (15=0)",
+      "perp lead (16=0)",
+      "chart-brain P (26=0)"
+    ],
+    "fairFeature": "simple tcdf settlement P, not the page oneP blend",
+    "ticks": "Coinbase-only ~1.3s; live page is 4-exchange ~5Hz",
+    "freezeNote": "Nets frozen Nov 22, 2026 2:12 PM America/Chicago. These windows start Nov 26, so they were not used to train these weights. Feature reconstruction is still degraded."
+  },
+  "windows": {
+    "original": 162,
+    "holdout": 46,
+    "firstHalf": 81,
+    "secondHalf": 81,
+    "ticks": 172461,
+    "snapshots": 111142,
+    "origFrom": "2026-11-26T21:24:15.453Z",
+    "origTo": "2026-11-28T13:44:59.526Z",
+    "holdoutFrom": "2026-11-28T13:45:01.695Z",
+    "holdoutTo": "2026-11-29T01:11:30.494Z"
+  },
+  "calibration": {
+    "original162": {
+      "n": 85680,
+      "vs60sTarget": {
+        "n": 85680,
+        "brier": 0.2478,
+        "baseRate": 0.2625,
+        "meanP": 0.0291,
+        "bins": [
+          {
+            "lo": 0,
+            "hi": 0.1,
+            "n": 81696,
+            "realized": 0.258,
+            "avgP": 0.02
+          },
+          {
+            "lo": 0.1,
+            "hi": 0.2,
+            "n": 2618,
+            "realized": 0.321,
+            "avgP": 0.137
+          },
+          {
+            "lo": 0.2,
+            "hi": 0.3,
+            "n": 723,
+            "realized": 0.364,
+            "avgP": 0.24
+          },
+          {
+            "lo": 0.3,
+            "hi": 0.4,
+            "n": 293,
+            "realized": 0.423,
+            "avgP": 0.343
+          },
+          {
+            "lo": 0.4,
+            "hi": 0.5,
+            "n": 152,
+            "realized": 0.5,
+            "avgP": 0.442
+          },
+          {
+            "lo": 0.5,
+            "hi": 0.6,
+            "n": 77,
+            "realized": 0.506,
+            "avgP": 0.547
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.7,
+            "n": 55,
+            "realized": 0.473,
+            "avgP": 0.652
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.8,
+            "n": 29,
+            "realized": 0.655,
+            "avgP": 0.747
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.9,
+            "n": 22,
+            "realized": 0.5,
+            "avgP": 0.832
+          },
+          {
+            "lo": 0.9,
+            "hi": 1,
+            "n": 15,
+            "realized": 0.4,
+            "avgP": 0.967
+          }
+        ]
+      },
+      "vsSettlement": {
+        "n": 85680,
+        "brier": 0.4328,
+        "baseRate": 0.4589,
+        "meanP": 0.0291,
+        "bins": [
+          {
+            "lo": 0,
+            "hi": 0.1,
+            "n": 81696,
+            "realized": 0.453,
+            "avgP": 0.02
+          },
+          {
+            "lo": 0.1,
+            "hi": 0.2,
+            "n": 2618,
+            "realized": 0.563,
+            "avgP": 0.137
+          },
+          {
+            "lo": 0.2,
+            "hi": 0.3,
+            "n": 723,
+            "realized": 0.606,
+            "avgP": 0.24
+          },
+          {
+            "lo": 0.3,
+            "hi": 0.4,
+            "n": 293,
+            "realized": 0.58,
+            "avgP": 0.343
+          },
+          {
+            "lo": 0.4,
+            "hi": 0.5,
+            "n": 152,
+            "realized": 0.704,
+            "avgP": 0.442
+          },
+          {
+            "lo": 0.5,
+            "hi": 0.6,
+            "n": 77,
+            "realized": 0.597,
+            "avgP": 0.547
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.7,
+            "n": 55,
+            "realized": 0.582,
+            "avgP": 0.652
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.8,
+            "n": 29,
+            "realized": 0.655,
+            "avgP": 0.747
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.9,
+            "n": 22,
+            "realized": 0.545,
+            "avgP": 0.832
+          },
+          {
+            "lo": 0.9,
+            "hi": 1,
+            "n": 15,
+            "realized": 0.267,
+            "avgP": 0.967
+          }
+        ]
+      },
+      "kalshiMidVsSettlement": {
+        "n": 85680,
+        "brier": 0.2145,
+        "baseRate": 0.4589,
+        "meanP": 0.4596,
+        "bins": [
+          {
+            "lo": 0,
+            "hi": 0.1,
+            "n": 4,
+            "realized": 0.25,
+            "avgP": 0.095
+          },
+          {
+            "lo": 0.1,
+            "hi": 0.2,
+            "n": 9876,
+            "realized": 0.144,
+            "avgP": 0.15
+          },
+          {
+            "lo": 0.2,
+            "hi": 0.3,
+            "n": 10210,
+            "realized": 0.242,
+            "avgP": 0.249
+          },
+          {
+            "lo": 0.3,
+            "hi": 0.4,
+            "n": 12926,
+            "realized": 0.385,
+            "avgP": 0.352
+          },
+          {
+            "lo": 0.4,
+            "hi": 0.5,
+            "n": 14764,
+            "realized": 0.458,
+            "avgP": 0.451
+          },
+          {
+            "lo": 0.5,
+            "hi": 0.6,
+            "n": 14762,
+            "realized": 0.542,
+            "avgP": 0.549
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.7,
+            "n": 12928,
+            "realized": 0.615,
+            "avgP": 0.648
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.8,
+            "n": 10210,
+            "realized": 0.758,
+            "avgP": 0.751
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.9,
+            "n": 0
+          },
+          {
+            "lo": 0.9,
+            "hi": 1,
+            "n": 0
+          }
+        ]
+      },
+      "modelMinusMidCorrVsSettlement": 0.01
+    },
+    "firstHalf": {
+      "n": 42555,
+      "vs60sTarget": {
+        "n": 42555,
+        "brier": 0.2598,
+        "baseRate": 0.2751,
+        "meanP": 0.0286,
+        "bins": [
+          {
+            "lo": 0,
+            "hi": 0.1,
+            "n": 40716,
+            "realized": 0.271,
+            "avgP": 0.02
+          },
+          {
+            "lo": 0.1,
+            "hi": 0.2,
+            "n": 1204,
+            "realized": 0.346,
+            "avgP": 0.136
+          },
+          {
+            "lo": 0.2,
+            "hi": 0.3,
+            "n": 322,
+            "realized": 0.385,
+            "avgP": 0.241
+          },
+          {
+            "lo": 0.3,
+            "hi": 0.4,
+            "n": 130,
+            "realized": 0.408,
+            "avgP": 0.343
+          },
+          {
+            "lo": 0.4,
+            "hi": 0.5,
+            "n": 69,
+            "realized": 0.435,
+            "avgP": 0.446
+          },
+          {
+            "lo": 0.5,
+            "hi": 0.6,
+            "n": 41,
+            "realized": 0.488,
+            "avgP": 0.549
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.7,
+            "n": 33,
+            "realized": 0.576,
+            "avgP": 0.656
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.8,
+            "n": 14,
+            "realized": 0.643,
+            "avgP": 0.748
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.9,
+            "n": 15,
+            "realized": 0.533,
+            "avgP": 0.83
+          },
+          {
+            "lo": 0.9,
+            "hi": 1,
+            "n": 11,
+            "realized": 0.273,
+            "avgP": 0.976
+          }
+        ]
+      },
+      "vsSettlement": {
+        "n": 42555,
+        "brier": 0.4417,
+        "baseRate": 0.4671,
+        "meanP": 0.0286,
+        "bins": [
+          {
+            "lo": 0,
+            "hi": 0.1,
+            "n": 40716,
+            "realized": 0.462,
+            "avgP": 0.02
+          },
+          {
+            "lo": 0.1,
+            "hi": 0.2,
+            "n": 1204,
+            "realized": 0.55,
+            "avgP": 0.136
+          },
+          {
+            "lo": 0.2,
+            "hi": 0.3,
+            "n": 322,
+            "realized": 0.649,
+            "avgP": 0.241
+          },
+          {
+            "lo": 0.3,
+            "hi": 0.4,
+            "n": 130,
+            "realized": 0.6,
+            "avgP": 0.343
+          },
+          {
+            "lo": 0.4,
+            "hi": 0.5,
+            "n": 69,
+            "realized": 0.71,
+            "avgP": 0.446
+          },
+          {
+            "lo": 0.5,
+            "hi": 0.6,
+            "n": 41,
+            "realized": 0.561,
+            "avgP": 0.549
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.7,
+            "n": 33,
+            "realized": 0.636,
+            "avgP": 0.656
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.8,
+            "n": 14,
+            "realized": 0.714,
+            "avgP": 0.748
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.9,
+            "n": 15,
+            "realized": 0.467,
+            "avgP": 0.83
+          },
+          {
+            "lo": 0.9,
+            "hi": 1,
+            "n": 11,
+            "realized": 0.091,
+            "avgP": 0.976
+          }
+        ]
+      },
+      "kalshiMidVsSettlement": {
+        "n": 42555,
+        "brier": 0.2209,
+        "baseRate": 0.4671,
+        "meanP": 0.4623,
+        "bins": [
+          {
+            "lo": 0,
+            "hi": 0.1,
+            "n": 2,
+            "realized": 0.5,
+            "avgP": 0.095
+          },
+          {
+            "lo": 0.1,
+            "hi": 0.2,
+            "n": 4561,
+            "realized": 0.193,
+            "avgP": 0.149
+          },
+          {
+            "lo": 0.2,
+            "hi": 0.3,
+            "n": 5072,
+            "realized": 0.246,
+            "avgP": 0.25
+          },
+          {
+            "lo": 0.3,
+            "hi": 0.4,
+            "n": 6475,
+            "realized": 0.39,
+            "avgP": 0.352
+          },
+          {
+            "lo": 0.4,
+            "hi": 0.5,
+            "n": 7449,
+            "realized": 0.477,
+            "avgP": 0.45
+          },
+          {
+            "lo": 0.5,
+            "hi": 0.6,
+            "n": 7449,
+            "realized": 0.523,
+            "avgP": 0.55
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.7,
+            "n": 6475,
+            "realized": 0.61,
+            "avgP": 0.648
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.8,
+            "n": 5072,
+            "realized": 0.754,
+            "avgP": 0.75
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.9,
+            "n": 0
+          },
+          {
+            "lo": 0.9,
+            "hi": 1,
+            "n": 0
+          }
+        ]
+      },
+      "modelMinusMidCorrVsSettlement": 0.01
+    },
+    "secondHalf": {
+      "n": 43125,
+      "vs60sTarget": {
+        "n": 43125,
+        "brier": 0.236,
+        "baseRate": 0.2501,
+        "meanP": 0.0297,
+        "bins": [
+          {
+            "lo": 0,
+            "hi": 0.1,
+            "n": 40980,
+            "realized": 0.246,
+            "avgP": 0.021
+          },
+          {
+            "lo": 0.1,
+            "hi": 0.2,
+            "n": 1414,
+            "realized": 0.3,
+            "avgP": 0.137
+          },
+          {
+            "lo": 0.2,
+            "hi": 0.3,
+            "n": 401,
+            "realized": 0.347,
+            "avgP": 0.24
+          },
+          {
+            "lo": 0.3,
+            "hi": 0.4,
+            "n": 163,
+            "realized": 0.436,
+            "avgP": 0.343
+          },
+          {
+            "lo": 0.4,
+            "hi": 0.5,
+            "n": 83,
+            "realized": 0.554,
+            "avgP": 0.439
+          },
+          {
+            "lo": 0.5,
+            "hi": 0.6,
+            "n": 36,
+            "realized": 0.528,
+            "avgP": 0.546
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.7,
+            "n": 22,
+            "realized": 0.318,
+            "avgP": 0.645
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.8,
+            "n": 15,
+            "realized": 0.667,
+            "avgP": 0.746
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.9,
+            "n": 7,
+            "realized": 0.429,
+            "avgP": 0.837
+          },
+          {
+            "lo": 0.9,
+            "hi": 1,
+            "n": 4,
+            "realized": 0.75,
+            "avgP": 0.944
+          }
+        ]
+      },
+      "vsSettlement": {
+        "n": 43125,
+        "brier": 0.4239,
+        "baseRate": 0.4509,
+        "meanP": 0.0297,
+        "bins": [
+          {
+            "lo": 0,
+            "hi": 0.1,
+            "n": 40980,
+            "realized": 0.444,
+            "avgP": 0.021
+          },
+          {
+            "lo": 0.1,
+            "hi": 0.2,
+            "n": 1414,
+            "realized": 0.574,
+            "avgP": 0.137
+          },
+          {
+            "lo": 0.2,
+            "hi": 0.3,
+            "n": 401,
+            "realized": 0.571,
+            "avgP": 0.24
+          },
+          {
+            "lo": 0.3,
+            "hi": 0.4,
+            "n": 163,
+            "realized": 0.564,
+            "avgP": 0.343
+          },
+          {
+            "lo": 0.4,
+            "hi": 0.5,
+            "n": 83,
+            "realized": 0.699,
+            "avgP": 0.439
+          },
+          {
+            "lo": 0.5,
+            "hi": 0.6,
+            "n": 36,
+            "realized": 0.639,
+            "avgP": 0.546
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.7,
+            "n": 22,
+            "realized": 0.5,
+            "avgP": 0.645
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.8,
+            "n": 15,
+            "realized": 0.6,
+            "avgP": 0.746
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.9,
+            "n": 7,
+            "realized": 0.714,
+            "avgP": 0.837
+          },
+          {
+            "lo": 0.9,
+            "hi": 1,
+            "n": 4,
+            "realized": 0.75,
+            "avgP": 0.944
+          }
+        ]
+      },
+      "kalshiMidVsSettlement": {
+        "n": 43125,
+        "brier": 0.2081,
+        "baseRate": 0.4509,
+        "meanP": 0.4569,
+        "bins": [
+          {
+            "lo": 0,
+            "hi": 0.1,
+            "n": 2,
+            "realized": 0,
+            "avgP": 0.095
+          },
+          {
+            "lo": 0.1,
+            "hi": 0.2,
+            "n": 5315,
+            "realized": 0.101,
+            "avgP": 0.151
+          },
+          {
+            "lo": 0.2,
+            "hi": 0.3,
+            "n": 5138,
+            "realized": 0.238,
+            "avgP": 0.249
+          },
+          {
+            "lo": 0.3,
+            "hi": 0.4,
+            "n": 6451,
+            "realized": 0.38,
+            "avgP": 0.352
+          },
+          {
+            "lo": 0.4,
+            "hi": 0.5,
+            "n": 7315,
+            "realized": 0.439,
+            "avgP": 0.452
+          },
+          {
+            "lo": 0.5,
+            "hi": 0.6,
+            "n": 7313,
+            "realized": 0.561,
+            "avgP": 0.548
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.7,
+            "n": 6453,
+            "realized": 0.62,
+            "avgP": 0.648
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.8,
+            "n": 5138,
+            "realized": 0.762,
+            "avgP": 0.751
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.9,
+            "n": 0
+          },
+          {
+            "lo": 0.9,
+            "hi": 1,
+            "n": 0
+          }
+        ]
+      },
+      "modelMinusMidCorrVsSettlement": 0.009
+    },
+    "holdout46": {
+      "n": 25462,
+      "vs60sTarget": {
+        "n": 25462,
+        "brier": 0.2401,
+        "baseRate": 0.2529,
+        "meanP": 0.03,
+        "bins": [
+          {
+            "lo": 0,
+            "hi": 0.1,
+            "n": 24231,
+            "realized": 0.251,
+            "avgP": 0.021
+          },
+          {
+            "lo": 0.1,
+            "hi": 0.2,
+            "n": 809,
+            "realized": 0.305,
+            "avgP": 0.136
+          },
+          {
+            "lo": 0.2,
+            "hi": 0.3,
+            "n": 215,
+            "realized": 0.307,
+            "avgP": 0.242
+          },
+          {
+            "lo": 0.3,
+            "hi": 0.4,
+            "n": 93,
+            "realized": 0.28,
+            "avgP": 0.343
+          },
+          {
+            "lo": 0.4,
+            "hi": 0.5,
+            "n": 42,
+            "realized": 0.262,
+            "avgP": 0.446
+          },
+          {
+            "lo": 0.5,
+            "hi": 0.6,
+            "n": 36,
+            "realized": 0.361,
+            "avgP": 0.548
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.7,
+            "n": 15,
+            "realized": 0.2,
+            "avgP": 0.645
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.8,
+            "n": 11,
+            "realized": 0.182,
+            "avgP": 0.746
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.9,
+            "n": 6,
+            "realized": 0.167,
+            "avgP": 0.859
+          },
+          {
+            "lo": 0.9,
+            "hi": 1,
+            "n": 4,
+            "realized": 0.25,
+            "avgP": 0.967
+          }
+        ]
+      },
+      "vsSettlement": {
+        "n": 25462,
+        "brier": 0.4283,
+        "baseRate": 0.4566,
+        "meanP": 0.03,
+        "bins": [
+          {
+            "lo": 0,
+            "hi": 0.1,
+            "n": 24231,
+            "realized": 0.448,
+            "avgP": 0.021
+          },
+          {
+            "lo": 0.1,
+            "hi": 0.2,
+            "n": 809,
+            "realized": 0.642,
+            "avgP": 0.136
+          },
+          {
+            "lo": 0.2,
+            "hi": 0.3,
+            "n": 215,
+            "realized": 0.656,
+            "avgP": 0.242
+          },
+          {
+            "lo": 0.3,
+            "hi": 0.4,
+            "n": 93,
+            "realized": 0.613,
+            "avgP": 0.343
+          },
+          {
+            "lo": 0.4,
+            "hi": 0.5,
+            "n": 42,
+            "realized": 0.619,
+            "avgP": 0.446
+          },
+          {
+            "lo": 0.5,
+            "hi": 0.6,
+            "n": 36,
+            "realized": 0.556,
+            "avgP": 0.548
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.7,
+            "n": 15,
+            "realized": 0.467,
+            "avgP": 0.645
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.8,
+            "n": 11,
+            "realized": 0.545,
+            "avgP": 0.746
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.9,
+            "n": 6,
+            "realized": 0.5,
+            "avgP": 0.859
+          },
+          {
+            "lo": 0.9,
+            "hi": 1,
+            "n": 4,
+            "realized": 0.75,
+            "avgP": 0.967
+          }
+        ]
+      },
+      "kalshiMidVsSettlement": {
+        "n": 25462,
+        "brier": 0.1982,
+        "baseRate": 0.4566,
+        "meanP": 0.4635,
+        "bins": [
+          {
+            "lo": 0,
+            "hi": 0.1,
+            "n": 1,
+            "realized": 0,
+            "avgP": 0.095
+          },
+          {
+            "lo": 0.1,
+            "hi": 0.2,
+            "n": 2675,
+            "realized": 0.087,
+            "avgP": 0.152
+          },
+          {
+            "lo": 0.2,
+            "hi": 0.3,
+            "n": 2349,
+            "realized": 0.163,
+            "avgP": 0.251
+          },
+          {
+            "lo": 0.3,
+            "hi": 0.4,
+            "n": 3932,
+            "realized": 0.299,
+            "avgP": 0.354
+          },
+          {
+            "lo": 0.4,
+            "hi": 0.5,
+            "n": 5112,
+            "realized": 0.417,
+            "avgP": 0.45
+          },
+          {
+            "lo": 0.5,
+            "hi": 0.6,
+            "n": 5112,
+            "realized": 0.583,
+            "avgP": 0.55
+          },
+          {
+            "lo": 0.6,
+            "hi": 0.7,
+            "n": 3932,
+            "realized": 0.701,
+            "avgP": 0.646
+          },
+          {
+            "lo": 0.7,
+            "hi": 0.8,
+            "n": 2349,
+            "realized": 0.837,
+            "avgP": 0.749
+          },
+          {
+            "lo": 0.8,
+            "hi": 0.9,
+            "n": 0
+          },
+          {
+            "lo": 0.9,
+            "hi": 1,
+            "n": 0
+          }
+        ]
+      },
+      "modelMinusMidCorrVsSettlement": -0.021
+    },
+    "highP": {
+      "original162": [
+        {
+          "th": 0.6,
+          "n": 121,
+          "realized60": 0.512,
+          "realizedSettle": 0.554,
+          "avgP": 0.747,
+          "avgAsk": 49.5
+        },
+        {
+          "th": 0.7,
+          "n": 66,
+          "realized60": 0.545,
+          "realizedSettle": 0.53,
+          "avgP": 0.825,
+          "avgAsk": 48.5
+        },
+        {
+          "th": 0.8,
+          "n": 37,
+          "realized60": 0.459,
+          "realizedSettle": 0.432,
+          "avgP": 0.887,
+          "avgAsk": 49.6
+        },
+        {
+          "th": 0.85,
+          "n": 21,
+          "realized60": 0.429,
+          "realizedSettle": 0.429,
+          "avgP": 0.939,
+          "avgAsk": 51.5
+        },
+        {
+          "th": 0.9,
+          "n": 15,
+          "realized60": 0.4,
+          "realizedSettle": 0.267,
+          "avgP": 0.967,
+          "avgAsk": 49.3
+        }
+      ],
+      "holdout46": [
+        {
+          "th": 0.6,
+          "n": 36,
+          "realized60": 0.194,
+          "realizedSettle": 0.528,
+          "avgP": 0.747,
+          "avgAsk": 43.4
+        },
+        {
+          "th": 0.7,
+          "n": 21,
+          "realized60": 0.19,
+          "realizedSettle": 0.571,
+          "avgP": 0.82,
+          "avgAsk": 47.7
+        },
+        {
+          "th": 0.8,
+          "n": 10,
+          "realized60": 0.2,
+          "realizedSettle": 0.6,
+          "avgP": 0.902,
+          "avgAsk": 53.8
+        },
+        {
+          "th": 0.85,
+          "n": 7,
+          "realized60": 0.286,
+          "realizedSettle": 0.571,
+          "avgP": 0.93,
+          "avgAsk": 56
+        },
+        {
+          "th": 0.9,
+          "n": 4,
+          "realized60": 0.25,
+          "realizedSettle": 0.75,
+          "avgP": 0.967,
+          "avgAsk": 44.8
+        }
+      ]
+    }
+  },
+  "settlementPnL": {
+    "note": "One trade per window, 10 contracts, fill next tick's ask, taker fee rounded up, hold to settlement, when ensemble p*100 - ask - fee >= 3c. WARNING: p is a 60s +6c-hit chance, not a settlement-win chance — this is the test that was requested, and it is a category mismatch.",
+    "firstHalf": {
+      "trades": 34,
+      "wins": 16,
+      "winRate": 0.47058823529411764,
+      "pnl": 59.57,
+      "perTrade": 1.752,
+      "tStat": 2.09,
+      "avgAsk": 28.26,
+      "avgP": 0.514
+    },
+    "secondHalf": {
+      "trades": 40,
+      "wins": 13,
+      "winRate": 0.325,
+      "pnl": 29.8,
+      "perTrade": 0.745,
+      "tStat": 1.06,
+      "avgAsk": 23.85,
+      "avgP": 0.398
+    },
+    "original162": {
+      "trades": 74,
+      "wins": 29,
+      "winRate": 0.3918918918918919,
+      "pnl": 89.37,
+      "perTrade": 1.208,
+      "tStat": 2.23,
+      "avgAsk": 25.88,
+      "avgP": 0.451
+    },
+    "holdout46": {
+      "trades": 27,
+      "wins": 8,
+      "winRate": 0.2962962962962963,
+      "pnl": -18.53,
+      "perTrade": -0.686,
+      "tStat": -0.78,
+      "avgAsk": 35.15,
+      "avgP": 0.525
+    }
+  },
+  "scalpPnL": {
+    "note": "Closer to how the net was trained and how the old AI entered: first time in the window that p>=0.60, buy, exit at +~6c target, -6c stop, or 60s bid (fees both ways). Not hold-to-settlement.",
+    "firstHalf": {
+      "trades": 25,
+      "wins": 13,
+      "winRate": 0.52,
+      "pnl": -0.88,
+      "perTrade": -0.035,
+      "tStat": -0.18,
+      "avgAsk": 43.28,
+      "avgP": 0.724
+    },
+    "secondHalf": {
+      "trades": 17,
+      "wins": 8,
+      "winRate": 0.47058823529411764,
+      "pnl": -3.94,
+      "perTrade": -0.232,
+      "tStat": -0.64,
+      "avgAsk": 49.71,
+      "avgP": 0.7
+    },
+    "original162": {
+      "trades": 42,
+      "wins": 21,
+      "winRate": 0.5,
+      "pnl": -4.82,
+      "perTrade": -0.115,
+      "tStat": -0.62,
+      "avgAsk": 45.88,
+      "avgP": 0.715
+    },
+    "holdout46": {
+      "trades": 18,
+      "wins": 3,
+      "winRate": 0.16666666666666666,
+      "pnl": -15.58,
+      "perTrade": -0.866,
+      "tStat": -5,
+      "avgAsk": 44.17,
+      "avgP": 0.743
+    }
+  }
+}

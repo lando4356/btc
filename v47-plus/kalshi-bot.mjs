@@ -40,6 +40,23 @@ const RESTART_FLAG = path.join(DIR, ".restart-after-update");
 const VER = readVersion(DIR);
 let updateBusy = false;
 
+function loadOldBrainFile() {
+  const rel = CFG.oldBrainFile;
+  if (!rel || typeof rel !== "string") return null;
+  const resolved = path.resolve(DIR, rel);
+  const root = path.resolve(DIR);
+  if (resolved !== root && !resolved.startsWith(root + path.sep)) return null;
+  if (!fs.existsSync(resolved)) return null;
+  try {
+    const raw = JSON.parse(fs.readFileSync(resolved, "utf8"));
+    const ai = typeof raw.btcAI === "string" ? JSON.parse(raw.btcAI) : (raw.btcAI || raw);
+    const n0 = ai?.nets?.[0];
+    if (!n0?.W1 || n0.W1.length !== 12 || n0.W1[0].length !== 27) return null;
+    return { nets: ai.nets.map((N) => ({ W1: N.W1, b1: N.b1, W2: N.W2, b2: N.b2, lr: N.lr, loss: N.loss })), n: ai.n || 0, v: ai.v, exportT: raw.t || null };
+  } catch { return null; }
+}
+const OLD_BRAIN = loadOldBrainFile();
+
 // ---- signing ----
 const keyPath = path.isAbsolute(CFG.privateKeyPath) ? CFG.privateKeyPath : path.join(DIR, CFG.privateKeyPath);
 const PRIV = crypto.createPrivateKey(fs.readFileSync(keyPath, "utf8"));
@@ -222,7 +239,7 @@ const MAX_BUYS_PER_WINDOW = 2;
 //  flip, ai = lost or unproven on paper (flip 4/8 for -63c; the flip learner says 90%+ when it wins ~55%)
 //  hold     = bets purely on "model edge". Off until the page's scorecard shows the model beats Kalshi's price
 //             (100+ windows). To turn hold bets back on, add  "allowHoldBets": true  to config.json.
-const BLOCKED_SETUPS = new Set(["flip", "ai", "dip", "futures", "swing", "against", "bigmove"]); // real money: flip stays blocked until the paper chart-gate results are good. Chart-lag (and takeoffs) only.
+const BLOCKED_SETUPS = new Set(["flip", "ai", "dip", "futures", "swing", "against", "bigmove", "oldbrain"]); // real money: flip stays blocked until the paper chart-gate results are good. Chart-lag (and takeoffs) only. Old Nov 22 brain never trades real money.
 const ALLOW_HOLD = CFG.allowHoldBets === true;
 async function placeBet(req) {
   if (!REAL) { log({ event: "PAPER_BET_IGNORED", side: req.side, ask: req.ask, setup: req.setup }); return { ok: false, paper: true, why: "PAPER MODE: no real orders (config.json mode is not real)" }; }
@@ -410,6 +427,8 @@ function startServer() {
         maxVel: CFG.maxVel ?? 50,
         strikeMinConf: CFG.strikeMinConf ?? 0.90,
         flipMinConf: CFG.flipMinConf ?? 0.85,
+        oldBrain: !!OLD_BRAIN,
+        oldBrainTrade: !!CFG.oldBrainTrade && !REAL, // never on in real-money mode
       };
       const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";window.__PLUSVER__=" + JSON.stringify({ short: VER.short, commit: VER.commit, branch: VER.branch, updatedAt: VER.updatedAt }) + ";</script>";
       return send(res, 200, fs.readFileSync(PAGE, "utf8").replace("<head>", boot), "text/html;charset=utf-8");
@@ -457,6 +476,10 @@ function startServer() {
       }
       return send(res, 200, { ok: true });
     }
+    if (req.method === "GET" && u.pathname === "/bot/oldbrain") {
+      if (!OLD_BRAIN) return send(res, 404, { ok: false, why: "old brain not loaded (set oldBrainFile in config.json, then restart)" });
+      return send(res, 200, { ok: true, ...OLD_BRAIN, paper: !REAL, trade: !!CFG.oldBrainTrade && !REAL });
+    }
     if (req.method === "GET" && u.pathname === "/bot/version") {
       const check = u.searchParams.get("check") === "1";
       if (!check) return send(res, 200, { ok: true, ...VER, paper: !REAL });
@@ -500,6 +523,7 @@ try {
   console.log(REAL ? "!! REAL MONEY MODE: orders will be placed on Kalshi !!" : "PAPER MODE: the bot places NO real orders. The page trades its own fake paper account.");
   console.log("Recording live ticks to "+path.join(DIR, "data")+" (chart + Kalshi book). Replay later with those files, not Coinbase-only history.");
   console.log("Code version: "+(VER.short || "local")+(VER.commit ? " ("+VER.commit.slice(0,12)+")" : "")+". Auto-update: double-click START.command or use Check for updates on the page. Never overwrites config, keys, notify, or data/.");
+  if (OLD_BRAIN) console.log("Old brain loaded from "+(CFG.oldBrainFile)+": frozen Nov 22 nets, shown on the page"+(CFG.oldBrainTrade && !REAL ? " and allowed to paper-trade (not real money)." : ". Display only — it will not place bets unless you set oldBrainTrade true in paper mode."));
   console.log(`v47-PLUS: box/flip paper bets need the live chart to agree, strike-chart confidence ${(CFG.strikeMinConf ?? 0.90)*100}%+, flip-learner ${(CFG.flipMinConf ?? 0.85)*100}%+, and positive EV after fees. Flip stays blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
   console.log(`Paper copies chart-lag and chart-confirmed box/flip reads. Real money still only allows chart-lag (and takeoffs). Hold bets: 20-50c, 8c+ edge, 2+ min left.`);
   if (state.open) console.log(`NOTE: holding ${state.open.count} ${state.open.side} on ${state.open.ticker} from before.`);

@@ -52,6 +52,11 @@ until the paper results are good: the replay (below) did not find a rule that is
    The page's own paper-account trades hold to settlement (no stops / stale-outs / cash-out-for-cents) unless the bid is 95c+.
 Every rule can be switched off on the page's "v47-PLUS" card (one checkbox = exactly v47.5 behaviour).
 
+## Old brain (Nov 22 export) — optional, off by default
+The page can load the frozen Nov 22, 2026 "Copy brain" export (`old-brain-v22.json` — the same file as `backups/brain-v22-2026-11-22.json`). That file has no keys or tokens. Set `oldBrainFile` to `old-brain-v22.json` in `config.json` and restart; the status line shows "Old brain (Nov 22, frozen)" with its Up/Down probabilities next to the other signals. The weights are not updated. It does **not** trade unless you also set `"oldBrainTrade": true` **and** the bot is in paper mode. Even then it is never sent to Kalshi (real-money `oldbrain` setups are blocked). Leave it off unless you just want to watch it.
+
+What the export actually contains, and the replay of those nets on the 162 + 46 holdout windows, is in `data/old-brain-replay-results.json` (`node tools/old-brain-replay.mjs`). Short version: the ~85% figure in that brain is late-window *direction accuracy* of the settlement box (33/39 = 84.6%), not a bet win rate. The 61 paper auto-trades won 35 (57.4%) at an average entry of 48.6¢, +108.1¢ per 1-contract after fees, over Nov 20–22. The AI nets (3 × 12×27) predict a 60-second +6¢ scalp, not settlement; on later Coinbase ticks they did not show a reliable edge on the holdout. See README-v47.txt for the numbers.
+
 ## High-confidence floors (strike 90%, flip learner 85%)
 In paper, a strike-box (strike chart) bet now needs the strike-chart reading at **90%+**, and a flip-learner ("big flip") bet needs **85%+**. The trade is also skipped unless that confidence, treated as a win chance, still beats the ask after Kalshi's fee (a 90% read at a 95¢ ask is skipped). Other guards stay (chart agreement, 5s after a cross, chop cap, warmup). Flip stays blocked for real money. Thresholds: `strikeMinConf` and `flipMinConf` in `config.json`.
 
