@@ -96,7 +96,8 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
  <div class="card full"><div class="card full" id="plusCard"><div class="l">v47-PLUS entry &amp; exit upgrades (model, charts, strike box and flip learner are unchanged)</div>
   <div class="s" id="plusst" style="line-height:1.55;margin-top:4px">—</div>
   <label style="display:block;margin-top:6px;font-size:13px"><input type="checkbox" id="pluson" onchange="PLUS.on=this.checked;plusSave()"> Use the PLUS rules (uncheck = exactly v47.5 behaviour)</label>
-  <div class="s" style="margin-top:6px;opacity:.85">Chart gate: a strike-box / flip-learner bet only fires when the live chart is moving the same way, that move has held 2.5s, and the chart has not reversed in the last 5s. Strike chart (strike box) needs 90%+ confidence; flip learner ("big flip") needs 85%+. A 90% read at a 95¢ ask is skipped (no edge after fees). Pass/fail reasons show below and in trades.log.</div></div>
+  <label style="display:block;margin-top:4px;font-size:13px"><input type="checkbox" id="plusconf" onchange="PLUS.confluence=this.checked;plusSave()"> Confluence (paper): 1-min momentum, futures, and the strike box must all agree</label>
+  <div class="s" style="margin-top:6px;opacity:.85">In paper, a bet only fires when all three agree: 1-minute chart momentum points that way, futures lead $10+ (configurable; try $20 later from the recordings) and have held it 10s, and the strike box / flip learner favors that side at 90% / 85%. The short-horizon 2.5s chart-hold stays as a separate guard, not one of the three votes. Futures-jump and big-move stay off unless confluence holds; they stay blocked for real money. Flip stays blocked for real money. Votes and skip reasons show below and in trades.log (CONFLUENCE_BLOCK).</div></div>
  <div class="card full"><canvas id="c" width="720" height="190"></canvas></div>
  <div class="card full"><div class="l">Real-time taker flow, all exchanges (last <span id="fw">5</span>s)</div>
   <div class="fwb"><button id="b5" onclick="setFW(5)">5s</button><button id="b15" onclick="setFW(15)">15s</button><button id="b50" onclick="setFW(50)">50s</button></div>
@@ -1078,17 +1079,23 @@ function paMode(v){PA.mode=v;paSave()}
 //  5) near-50c prices (avoidLo-avoidHi): only with a bigger edge (avoidNeedEdge cents)
 //  6) exits of the page's own paper-account box trades: hold to settlement (no stops / stale-outs / cash-out-for-cents) unless bid >= lockBid or it pays sellOverpay cents over our fair value after fees.
 //     The bot's chart-lag bets keep the v47 exits (sell at 90c, double-up exit): in the replay they lost less than holding to the end.
-//  7) OFF: futures-jump, big-move, dips, swings, against-chart (they lost real money: 10 wins in 29, -$13.20). Chart-lag stays on.
+//  7) futures-jump and big-move stay OFF unless paper confluence holds (all three votes). Dips, swings, against-chart, and AI stay off. They stay blocked for real money.
 //  8) chart confirmation for strike-box / flip-learner entries: momentum over chartMomSec must point the bet's way, that direction must have held chartHoldSec, no reversal in chartRevSec, and the existing chop cap (chopN crosses in chopSec).
 //  9) confidence floors: strike chart (flip watch / touch chance) only at strikeMinConf (90%); flip learner ("big flip") only at flipMinConf (85%). A bet also needs positive EV after fees (confidence in cents minus ask minus fee > 0), so 90% sure at a 95¢ ask is skipped.
 const PLUS0={on:true,confirmSec:5,clearUsd:5,clearZ:0.5,chopN:3,chopSec:180,minEdge:3,avoidLo:46,avoidHi:56,avoidNeedEdge:8,holdExit:true,lockBid:95,sellOverpay:5,warmSec:120,maxVel:50,off:{dip:true},
- chartGate:true,chartMomSec:4,chartHoldSec:2.5,chartRevSec:5,chartMinMove:1,strikeMinConf:0.90,flipMinConf:0.85};
+ chartGate:true,chartMomSec:4,chartHoldSec:2.5,chartRevSec:5,chartMinMove:1,strikeMinConf:0.90,flipMinConf:0.85,
+ confluence:true,futuresMinMove:10,futuresHoldSec:10};
 // defaults <- config.json (injected as __PLUSCFG__) <- this browser's saved PLUS card
+// New keys missing from an older saved card keep the defaults (confluence on in paper).
 let PLUS=Object.assign({},PLUS0);
 try{if(window.__PLUSCFG__)PLUS=Object.assign(PLUS,window.__PLUSCFG__)}catch(e){}
 try{const q=JSON.parse(localStorage.getItem('btcPlus')||'null');if(q)PLUS=Object.assign(PLUS,q)}catch(e){}
+try{const saved=JSON.parse(localStorage.getItem('btcPlus')||'null')||{};
+ ['confluence','futuresMinMove','futuresHoldSec'].forEach(k=>{
+  if(saved[k]==null){if(window.__PLUSCFG__&&window.__PLUSCFG__[k]!=null)PLUS[k]=window.__PLUSCFG__[k];else if(PLUS[k]==null)PLUS[k]=PLUS0[k]}})}catch(e){}
+if(window.__PAPER__===false)PLUS.confluence=false; // real money: do not apply the untested confluence entry rule
 function plusSave(){try{localStorage.setItem('btcPlus',JSON.stringify(PLUS))}catch(e){}}
-let PX={t0:Date.now(),win:null,sign:0,lastCross:0,crosses:[],price:null,S:null,blocks:{},passed:0,last:'—',mom:null,momDir:0,momSince:0,lastRev:0,flatSince:0,skips:[]};
+let PX={t0:Date.now(),win:null,sign:0,lastCross:0,crosses:[],price:null,S:null,blocks:{},passed:0,last:'—',mom:null,momDir:0,momSince:0,lastRev:0,flatSince:0,skips:[],futLead:null,futDir:0,futSince:0,mom60:null,mom60Dir:0};
 function chartSrc(){return (typeof idxHist!=='undefined'&&idxHist.length>20)?idxHist:hist}
 function chartMove(now,sec){
  const src=chartSrc();if(!src||!src.length)return null;
@@ -1104,6 +1111,15 @@ function plusTrack(price,useS,now){
  if(dir&&dir!==PX.momDir){if(PX.momDir)PX.lastRev=now;PX.momDir=dir;PX.momSince=now;PX.flatSince=0}
  else if(dir&&dir===PX.momDir)PX.flatSince=0;
  else if(!dir&&PX.momDir){if(!PX.flatSince)PX.flatSince=now;if(now-PX.flatSince>(PLUS.chartHoldSec||2.5)*1000){PX.momDir=0;PX.momSince=0}}
+ const m60=chartMove(now,60),min60=PLUS.momMinMove??1;
+ PX.mom60=m60;
+ PX.mom60Dir=(m60==null||!Number.isFinite(m60))?0:(m60>min60?1:m60<-min60?-1:0);
+ let lead=null;try{lead=perpLead(now,price)}catch(e){}
+ PX.futLead=lead;
+ const needL=PLUS.futuresMinMove??10;
+ const fdir=(lead==null||!Number.isFinite(lead))?0:(lead>=needL?1:lead<=-needL?-1:0);
+ if(fdir&&fdir!==PX.futDir){PX.futDir=fdir;PX.futSince=now}
+ else if(!fdir){PX.futDir=0;PX.futSince=0}
  if(useS==null||!(price>0)){plusPaint(now);return}
  const s=Math.sign(price-useS);if(!s){plusPaint(now);return}
  if(PX.win!==curWin()){PX.win=curWin();PX.sign=s;PX.lastCross=0;PX.crosses=[]}
@@ -1111,28 +1127,88 @@ function plusTrack(price,useS,now){
  PX.crosses=PX.crosses.filter(t=>now-t<PLUS.chopSec*1000);
  plusPaint(now);
 }
+function paperConfluence(){return !!(PLUS.on&&PLUS.confluence&&window.__PAPER__===true)}
+function voteMark(v){return v==='agree'?'agree':v==='nodata'?'no data':'disagree'}
+function boxVote(side,now){
+ const flipNeed=PLUS.flipMinConf??0.85,strikeNeed=PLUS.strikeMinConf??0.90;
+ const fl=flNow&&now-flNow.t<3000?flNow:null,fw=fwPct&&now-fwPct.t<3000?fwPct:null;
+ const flSd=fl&&fl.ok&&fl.pl>=flipNeed?(fl.dir>0?'up':'down'):null;
+ const fwSd=fw&&fw.tp>=strikeNeed*100?fw.side:null;
+ if(!fl&&!fw)return{vote:'nodata',side:null,conf:null,src:null,txt:'strike box: no data',why:'strike box: no data'};
+ if(!flSd&&!fwSd){
+  const bits=[fw?`watch ${fw.tp}% ${fw.side} (needs ${Math.round(strikeNeed*100)}%)`:'watch —',fl?`learner ${Math.round(fl.pl*100)}% ${fl.dir>0?'up':'down'} (needs ${Math.round(flipNeed*100)}%)`:'learner —'];
+  return{vote:'disagree',side:null,conf:null,src:null,txt:'strike box: disagree ('+bits.join(' · ')+')',why:'strike box below confidence floors ('+bits.join(' · ')+')'};
+ }
+ if(flSd&&fwSd&&flSd!==fwSd)return{vote:'disagree',side:null,conf:null,src:null,txt:`strike box: learner ${flSd} vs watch ${fwSd}`,why:`strike box conflict: learner ${flSd} vs watch ${fwSd}`};
+ const sd=flSd||fwSd,conf=flSd?fl.pl:fw.tp/100,src=flSd?'learner':'watch';
+ const txt=`strike box: ${src} ${Math.round(conf*100)}% ${sd}`;
+ if(side&&sd!==side)return{vote:'disagree',side:sd,conf,src,txt,why:`strike box favors ${sd} (${src} ${Math.round(conf*100)}%), not ${side}`};
+ return{vote:'agree',side:sd,conf,src,txt:txt.replace('strike box:','strike box: agree'),why:`strike box ${src} ${Math.round(conf*100)}% ${sd}`};
+}
+function momVote(side,now){
+ const m=PX.mom60,dir=PX.mom60Dir,minM=PLUS.momMinMove??1;
+ if(m==null||!Number.isFinite(m))return{vote:'nodata',txt:'1-min momentum: no data',why:'1-min momentum: no data'};
+ const txt=`1-min momentum ${m>=0?'+':'-'}$${Math.abs(m).toFixed(0)}`;
+ const want=side==='up'?1:side==='down'?-1:0;
+ if(!dir)return{vote:'disagree',txt,why:`${txt} (flat, needs a $${minM}+ move over 60s)`};
+ if(!side)return{vote:'agree',txt:`${txt} (${dir>0?'up':'down'})`,why:txt};
+ if(dir!==want)return{vote:'disagree',txt,why:`${txt} points ${dir>0?'up':'down'}, not ${side}`};
+ return{vote:'agree',txt:`${txt} (agree)`,why:`${txt} with ${side}`};
+}
+function futVote(side,now){
+ const minM=PLUS.futuresMinMove??10,need=PLUS.futuresHoldSec??10,lead=PX.futLead;
+ if(lead==null||!Number.isFinite(lead))return{vote:'nodata',txt:'futures: no data',why:'futures: no data',lead:null,held:0};
+ const held=PX.futDir&&PX.futSince?(now-PX.futSince)/1000:0;
+ const txt=`futures ${lead>=0?'+':'-'}$${Math.abs(lead).toFixed(0)}, held ${Math.floor(held)}/${need}s`;
+ const want=side==='up'?1:side==='down'?-1:0;
+ if(!side)return{vote:PX.futDir&&held>=need?'agree':'disagree',txt,why:txt,lead,held};
+ if(PX.futDir!==want)return{vote:'disagree',txt,why:Math.abs(lead)<minM?`${txt} (needs $${minM} toward ${side} and a ${need}s hold)`:`${txt} points the other way`,lead,held};
+ if(held<need)return{vote:'disagree',txt,why:`${txt} (needs ${need}s hold)`,lead,held};
+ return{vote:'agree',txt:`futures ${lead>=0?'+':'-'}$${Math.abs(lead).toFixed(0)}, held ${Math.floor(held)}/${need}s`,why:`futures ${lead>=0?'+':'-'}$${Math.abs(lead).toFixed(0)} held ${held.toFixed(1)}s`,lead,held};
+}
+function confluenceVotes(side,now){
+ const fut=futVote(side,now),box=boxVote(side,now),mom=momVote(side,now);
+ const ok=!!side&&fut.vote==='agree'&&box.vote==='agree'&&mom.vote==='agree';
+ const miss=[fut,box,mom].filter(v=>v.vote!=='agree').map(v=>v.why);
+ return{ok,fut,box,mom,why:ok?`confluence: 1-min momentum, futures, and strike box agree on ${side}`:('confluence: '+miss.join(' · ')),ref:side};
+}
+function confluenceSide(now){
+ const b=boxVote(null,now);
+ if(b.side)return b.side;
+ if(PX.futDir)return PX.futDir>0?'up':'down';
+ if(PX.mom60Dir)return PX.mom60Dir>0?'up':'down';
+ return null;
+}
 function plusPaint(now){
  const el=$('plusst');if(!el)return;const c=$('pluson');if(c&&document.activeElement!==c)c.checked=!!PLUS.on;
  if(!PLUS.on){el.innerHTML='PLUS rules are OFF: the page behaves exactly like v47.5.';return}
+ const cf=$('plusconf');if(cf&&document.activeElement!==cf){cf.checked=!!PLUS.confluence;cf.disabled=window.__PAPER__===false}
  const since=PX.lastCross?Math.round((now-PX.lastCross)/1000):null;
  const held=PX.momDir&&PX.momSince?((now-PX.momSince)/1000).toFixed(1):'0';
- const momTxt=PX.mom==null?'chart: not ready yet':`chart: ${PX.momDir>0?'rising':PX.momDir<0?'falling':'flat'} ${PX.mom>=0?'+':''}$${(+PX.mom).toFixed(1)} over ${PLUS.chartMomSec}s, held ${held}s (needs ${PLUS.chartHoldSec}s)${PX.lastRev?` · last reversal ${((now-PX.lastRev)/1000).toFixed(0)}s ago`:''}`;
+ const momTxt=PX.mom==null?'short-horizon chart: not ready yet':`hold guard (separate): ${PX.momDir>0?'rising':PX.momDir<0?'falling':'flat'} ${PX.mom>=0?'+':''}$${(+PX.mom).toFixed(1)} over ${PLUS.chartMomSec}s, held ${held}s (needs ${PLUS.chartHoldSec}s)${PX.lastRev?` · last reversal ${((now-PX.lastRev)/1000).toFixed(0)}s ago`:''}`;
+ const ref=confluenceSide(now);
+ const cv=confluenceVotes(ref,now);
+ const vLine=s=>`<span style="color:${s.vote==='agree'?'var(--g)':s.vote==='nodata'?'var(--mu)':'var(--r)'}">${s.txt} (${voteMark(s.vote)})</span>`;
+ const confTxt=window.__PAPER__===false?'Confluence is paper-only (off for real money).':(!PLUS.confluence)?'Confluence is OFF (PLUS still uses the chart gate and confidence floors).':
+  `Confluence ${cv.ok?'READY':'waiting'}${ref?' for '+ref:''}:<br>${vLine(cv.mom)}<br>${vLine(cv.fut)}<br>${vLine(cv.box)}`;
  const skips=PX.skips&&PX.skips.length?`<br>Skipped bets: ${PX.skips.slice(0,8).join(' · ')}`:'';
- el.innerHTML=`Last strike cross: ${since==null?'none this window':since+'s ago'} · crosses in last ${PLUS.chopSec/60} min: ${PX.crosses.length}/${PLUS.chopN} (chop limit)<br>${momTxt}<br>Needs: ${PLUS.warmSec}s warm-up · ${PLUS.confirmSec}s since a cross · $${PLUS.clearUsd}+ past the strike · ${PLUS.minEdge}¢+ edge after fees (${PLUS.avoidNeedEdge}¢+ if the price is ${PLUS.avoidLo}-${PLUS.avoidHi}¢) · box/flip also needs the chart moving the same way, held ${PLUS.chartHoldSec}s, no reversal in ${PLUS.chartRevSec}s · strike chart ${Math.round((PLUS.strikeMinConf??0.9)*100)}%+ sure · flip learner ${Math.round((PLUS.flipMinConf??0.85)*100)}%+ sure · and positive EV after fees<br>Entries allowed: ${PX.passed} · blocked: ${Object.entries(PX.blocks).map(([k,n])=>n+'× '+k).join(', ')||'0'}<br>Last decision: ${PX.last}${skips}`;
+ el.innerHTML=`Last strike cross: ${since==null?'none this window':since+'s ago'} · crosses in last ${PLUS.chopSec/60} min: ${PX.crosses.length}/${PLUS.chopN} (chop limit)<br>${momTxt}<br>${confTxt}<br>Needs: ${PLUS.warmSec}s warm-up · ${PLUS.confirmSec}s since a cross · $${PLUS.clearUsd}+ past the strike · ${PLUS.minEdge}¢+ edge after fees (${PLUS.avoidNeedEdge}¢+ if the price is ${PLUS.avoidLo}-${PLUS.avoidHi}¢) · strike chart ${Math.round((PLUS.strikeMinConf??0.9)*100)}%+ · flip learner ${Math.round((PLUS.flipMinConf??0.85)*100)}%+ · and positive EV after fees<br>Entries allowed: ${PX.passed} · blocked: ${Object.entries(PX.blocks).map(([k,n])=>n+'× '+k).join(', ')||'0'}<br>Last decision: ${PX.last}${skips}`;
 }
 let lastGateKey='',lastGatePost=0;
-function plusLogGate(ok,kind,side,ask,why){
+function plusLogGate(ok,kind,side,ask,why,event){
+ const ev=event||(ok?'GATE_PASS':'GATE_BLOCK');
  const key=(ok?'pass':'fail')+'|'+(kind||'')+'|'+side+'|'+why,t=Date.now();
  if(!ok&&key===lastGateKey&&t-lastGatePost<2000)return; // same skip, don't flood the log
  lastGateKey=key;lastGatePost=t;
  if(!ok){const row=`${new Date(t).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit',second:'2-digit'})} ${kind||''} ${side} @${ask}¢: ${why}`;
   if(!PX.skips)PX.skips=[];if(PX.skips[0]!==row){PX.skips.unshift(row);if(PX.skips.length>12)PX.skips.length=12}}
- fetch('/bot/gate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ok:!!ok,kind:kind||'',side,ask,why,t})}).catch(()=>{});
+ fetch('/bot/gate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ok:!!ok,kind:kind||'',side,ask,why,t,event:ev})}).catch(()=>{});
 }
 function plusGate(side,ask,now,left,fairP,kind){
  if(!PLUS.on)return true;
  const boxRead=kind==='flip'||kind==='hold'; // strike-box / flip-learner driven (not chart-lag)
- const no=(k,why)=>{PX.blocks[k]=(PX.blocks[k]||0)+1;PX.last=`blocked ${kind||''} ${side} @${ask}¢: ${why}`;if(boxRead)plusLogGate(false,kind,side,ask,why);return false};
+ const no=(k,why)=>{PX.blocks[k]=(PX.blocks[k]||0)+1;PX.last=`blocked ${kind||''} ${side} @${ask}¢: ${why}`;
+  if(boxRead||k==='confluence'||paperConfluence())plusLogGate(false,kind,side,ask,why,k==='confluence'?'CONFLUENCE_BLOCK':undefined);return false};
  const price=PX.price,S=PX.S;
  if(now-PX.t0<PLUS.warmSec*1000)return no('warming up',`page opened ${Math.round((now-PX.t0)/1000)}s ago, waiting ${PLUS.warmSec}s so the exchange feeds and volatility settle`);
  if(price==null||S==null)return no('no strike','no price/strike yet');
@@ -1159,15 +1235,26 @@ function plusGate(side,ask,now,left,fairP,kind){
   edge=fair*100-ask-kfee(ask/100);const inBand=ask>=PLUS.avoidLo&&ask<=PLUS.avoidHi,need=inBand?PLUS.avoidNeedEdge:PLUS.minEdge;
   if(edge<need)return no(inBand?'near-50c price':'edge after fees',`edge ${edge.toFixed(1)}¢ after fees, needs ${need}¢${inBand?' (price is near 50¢)':''}`);
  }
- if(boxRead&&PLUS.chartGate!==false){
+ if(boxRead&&PLUS.chartGate!==false&&!paperConfluence()){
   if(PX.mom==null)return no('chart not ready',`not enough live chart history for a ${PLUS.chartMomSec}s read`);
   const want=side==='up'?1:-1;
   if(PX.momDir!==want)return no('chart disagrees',`chart is ${PX.momDir>0?'rising':PX.momDir<0?'falling':'flat'} ${PX.mom>=0?'+':''}$${(+PX.mom).toFixed(1)} over ${PLUS.chartMomSec}s, not with ${side}`);
   if(!(PX.momSince&&now-PX.momSince>=PLUS.chartHoldSec*1000))return no('hold check',`chart direction with ${side} has only held ${PX.momSince?((now-PX.momSince)/1000).toFixed(1):'0'}s (needs ${PLUS.chartHoldSec}s)`);
   if(PX.lastRev&&now-PX.lastRev<PLUS.chartRevSec*1000)return no('chart reversed',`chart flipped direction ${((now-PX.lastRev)/1000).toFixed(1)}s ago (needs ${PLUS.chartRevSec}s clean)`);
  }
- PX.passed++;PX.last=`allowed ${kind||''} ${side} @${ask}¢ (edge ${edge.toFixed(1)}¢, $${d.toFixed(0)} from strike${boxRead&&PLUS.chartGate!==false?`, chart ${PX.mom>=0?'+':''}$${(+PX.mom).toFixed(1)} held ${((now-PX.momSince)/1000).toFixed(1)}s`:''})`;
- if(boxRead)plusLogGate(true,kind,side,ask,PX.last);
+ if(paperConfluence()){
+  const cv=confluenceVotes(side,now);
+  if(!cv.ok)return no('confluence',cv.why);
+  if(PLUS.chartGate!==false){
+   if(PX.mom==null)return no('hold check',`not enough short-horizon chart history for the ${PLUS.chartHoldSec}s hold guard`);
+   const want=side==='up'?1:-1;
+   if(PX.momDir!==want)return no('hold check',`short-horizon chart is ${PX.momDir>0?'rising':PX.momDir<0?'falling':'flat'} ${PX.mom>=0?'+':''}$${(+PX.mom).toFixed(1)} over ${PLUS.chartMomSec}s, not with ${side}`);
+   if(!(PX.momSince&&now-PX.momSince>=PLUS.chartHoldSec*1000))return no('hold check',`short-horizon chart with ${side} has only held ${PX.momSince?((now-PX.momSince)/1000).toFixed(1):'0'}s (needs ${PLUS.chartHoldSec}s)`);
+   if(PX.lastRev&&now-PX.lastRev<PLUS.chartRevSec*1000)return no('hold check',`short-horizon chart flipped ${((now-PX.lastRev)/1000).toFixed(1)}s ago (needs ${PLUS.chartRevSec}s clean)`);
+  }
+ }
+ PX.passed++;PX.last=`allowed ${kind||''} ${side} @${ask}¢ (edge ${edge.toFixed(1)}¢, $${d.toFixed(0)} from strike${paperConfluence()?`, ${confluenceVotes(side,now).why}`:boxRead&&PLUS.chartGate!==false?`, chart ${PX.mom>=0?'+':''}$${(+PX.mom).toFixed(1)} held ${((now-PX.momSince)/1000).toFixed(1)}s`:''})`;
+ if(boxRead||paperConfluence())plusLogGate(true,kind,side,ask,PX.last);
  return true;
 }
 let BOT={on:false,st:null,sent:{},res:null};
@@ -1190,7 +1277,9 @@ function pRecord(t){PB.trades.unshift(t);if(PB.trades.length>300)PB.trades.lengt
 function pBet(req){
  const side=req.side==='up'?'yes':req.side==='down'?'no':null;if(!side)return{ok:false,why:'bad side'};
  const kind=req.kind==='penny'?'penny':req.kind==='lottery'?'lottery':(req.kind==='box'||req.kind==='rocket')?'box':'hold',R=PRULES[kind],SIDE=kind==='lottery'||kind==='penny';
- if(kind==='box'&&PCFG.block.includes(req.setup))return{ok:false,why:`${req.setup} trades are off (same as the Mac bot)`};
+ if(kind==='box'&&PCFG.block.includes(req.setup)){
+  const confAllow=paperConfluence()&&(req.setup==='futures'||req.setup==='bigmove');
+  if(!confAllow)return{ok:false,why:`${req.setup} trades are off (same as the Mac bot)`}}
  if(PB.stopped)return{ok:false,why:'stopped: '+PB.stopped};
  if(kind==='lottery')return{ok:false,why:'long shots are off'};
  if(!SIDE&&PB.streak>=2&&Date.now()-PB.lastExit<PCFG.wait*1000)return{ok:false,why:'2+ losses in a row: waiting 60s after a cash-out (chop filter)'};
@@ -1293,9 +1382,13 @@ setInterval(()=>{if(!true||!K||!K.tk||!K.close||!hist.length)return;
 // buy that direction right away, before spot and Kalshi catch up. Untested signal: every trigger is logged.
 let futLast=0;
 setInterval(()=>{if(!true||!BOT.on||!K||!K.tk||!hist.length)return;
+ if(!paperConfluence())return; // futures-jump stays off unless paper confluence is on
  const now=Date.now(),left=(K.close-now)/1000;if(left<90||left>840||now-futLast<20000)return;
- let pl=null;try{pl=perpLead(now,hist[hist.length-1].p)}catch(e){}if(pl==null||Math.abs(pl)<10)return;
- const side=pl>0?'up':'down',ask=side==='up'?K.ya:K.na;if(ask==null)return;futLast=now;
+ const price=hist[hist.length-1].p;plusTrack(price,K.strike||strike,now);
+ let pl=PX.futLead;if(pl==null||Math.abs(pl)<(PLUS.futuresMinMove??10))return;
+ const side=pl>0?'up':'down',ask=side==='up'?K.ya:K.na;if(ask==null)return;
+ if(!plusGate(side,ask,now,left,null,'futures'))return;
+ futLast=now;
  fetch('/bot/bet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({side,ask,edge:0,kind:'box',setup:'futures',lead:+pl.toFixed(1)})})
   .then(r=>r.json()).then(j=>{BOT.res=Object.assign(j,{t:Date.now(),side,ask,kind:'futures'})}).catch(()=>{});
 },1000);
@@ -1346,11 +1439,21 @@ setInterval(()=>{if(!K||!K.tk||!hist.length)return;
   const px=n=>{const e=ex[n];return (e&&now-e.t<30000)?+e.p.toFixed(2):null};
   const qx=n=>{const e=typeof qEx!=='undefined'&&qEx[n];return (e&&e.n>=50&&now-e.t<3000)?+e.m.toFixed(2):null};
   let imb5=null,imb60=null;try{imb5=+imbW(now,5000).toFixed(3);imb60=+imbW(now,60000).toFixed(3)}catch(e){}
+  let lead=null;try{lead=perpLead(now,btc)}catch(e){}
+  plusTrack(btc,K.strike||strike,now);
+  const bv=boxVote(null,now),needH=PLUS.futuresHoldSec??10;
+  const futHeld=PX.futDir&&PX.futSince?+((now-PX.futSince)/1000).toFixed(2):0;
+  const chartHeld=PX.momDir&&PX.momSince?+((now-PX.momSince)/1000).toFixed(2):0;
   const body={t:now,ticker:K.tk,closeTs:K.close,strike:K.strike||strike,btc:+btc.toFixed(2),idx:ix!=null?+ix.toFixed(2):null,fast:fast!=null?+fast.toFixed(2):null,
    coinbase:px('Coinbase'),kraken:px('Kraken'),bitstamp:px('Bitstamp'),gemini:px('Gemini'),
    binanceus:qx('Binance.US'),okx:qx('OKX'),bybit:qx('Bybit'),
-   yesBid:K.yb,yesAsk:K.ya,noBid:K.nb,noAsk:K.na,imb5,imb60};
-  const sig=[body.btc,body.idx,body.yesBid,body.yesAsk,body.noBid,body.noAsk].join('|');
+   yesBid:K.yb,yesAsk:K.ya,noBid:K.nb,noAsk:K.na,imb5,imb60,
+   perp:(perp.length&&now-perp[perp.length-1].t<10000)?+perp[perp.length-1].p.toFixed(2):null,
+   lead:lead==null?null:+(+lead).toFixed(2),futHeld:futHeld,
+   mom60:PX.mom60==null?null:+(+PX.mom60).toFixed(2),
+   boxSide:bv.side||'',boxConf:bv.conf!=null?+bv.conf.toFixed(3):null,boxSrc:bv.src||'',
+   chartMom:PX.mom==null?null:+(+PX.mom).toFixed(2),chartDir:PX.momDir||0,chartHeld:chartHeld};
+  const sig=[body.btc,body.idx,body.yesBid,body.yesAsk,body.noBid,body.noAsk,body.lead,body.mom60,body.boxSide,body.boxConf].join('|');
   if(sig===tickLastSig)return;tickLastSig=sig;
   fetch('/bot/tick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{})}catch(e){}},200);
 // Nov 27 (Landan): LIVE OVERLAY CHART. BTC from the exchange feeds (orange, left scale) on top of Kalshi's Up price
@@ -1394,13 +1497,18 @@ setInterval(()=>{try{const n=Math.min(lagB.length,lagK.length);if(n<120)return;
 let bigLast=0;
 let bigPend=null;
 setInterval(()=>{if(!true||!BOT.on||!K||!K.tk||!hist.length)return;
+ if(!paperConfluence())return; // big-move stays off unless paper confluence is on
  const now=Date.now(),left=(K.close-now)/1000;if(left<90||left>840||now-bigLast<20000)return;
  const src=idxHist.length>40?idxHist:hist,p=src[src.length-1].p;
  // Nov 27 (Landan): HOLD CHECK. A jump has to stay up for 2.5s (keep 70%+ of the move) before betting; fake-outs that snap back are dropped.
  if(bigPend){const sg=bigPend.side==='up'?1:-1,cur=(p-bigPend.base)*sg,el=now-bigPend.t;
   if(cur<0.5*bigPend.mv||el>6000){bigPend=null;return}
   if(el<2500||cur<0.7*bigPend.mv)return;
-  const side=bigPend.side,ask=side==='up'?K.ya:K.na,mv=cur*sg;bigPend=null;if(ask==null)return;bigLast=now;
+  const side=bigPend.side,ask=side==='up'?K.ya:K.na,mv=cur*sg;bigPend=null;if(ask==null)return;
+  if(!paperConfluence())return;
+  plusTrack(p,K.strike||strike,now);
+  if(!plusGate(side,ask,now,left,null,'bigmove'))return;
+  bigLast=now;
   fetch('/bot/bet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({side,ask,edge:0,kind:'box',setup:'bigmove',lead:+mv.toFixed(0)})})
    .then(r=>r.json()).then(j=>{BOT.res=Object.assign(j,{t:Date.now(),side,ask,kind:'bigmove'})}).catch(()=>{});return}
  const a=src.find(h=>h.t>=now-10000);if(!a)return;const mv=p-a.p;if(Math.abs(mv)<40)return; // Nov 27 (Landan): back to $40+ jumps in 10s on the fast chart
@@ -1410,7 +1518,10 @@ setInterval(()=>{if(!true||!BOT.on||!K||!K.tk||!hist.length)return;
  // is really worth 8c+ more than Kalshi's price (a $15 dip while BTC sits $46 above the target is not a Down bet).
  const tgt=K.strike||strike;if(!tgt)return;let v=null;try{v=vol()}catch(e){}if(!v)return;
  const fairUp=tcdf4((lvl(p)-tgt)/(p*v*Math.sqrt(Math.max(left,10))))*100,fair=side==='up'?fairUp:100-fairUp,edge=fair-ask-kfee(ask/100);
- if(edge<8)return;bigLast=now;
+ if(edge<8)return;
+ plusTrack(p,tgt,now);
+ if(!plusGate(side,ask,now,left,fair/100,'bigmove'))return;
+ bigLast=now;
  fetch('/bot/bet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({side,ask,edge:+(edge/100).toFixed(4),kind:'box',setup:'bigmove',lead:+mv.toFixed(0),fair:Math.round(fair)})})
   .then(r=>r.json()).then(j=>{BOT.res=Object.assign(j,{t:Date.now(),side,ask,kind:'bigmove'})}).catch(()=>{});
 },200);

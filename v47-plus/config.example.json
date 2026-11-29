@@ -24,5 +24,8 @@
   "strikeMinConf": 0.9,
   "flipMinConf": 0.85,
   "oldBrainFile": "",
-  "oldBrainTrade": false
+  "oldBrainTrade": false,
+  "confluence": true,
+  "futuresMinMove": 10,
+  "futuresHoldSec": 10
 }

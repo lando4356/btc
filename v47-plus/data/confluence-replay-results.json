@@ -1,0 +1,86 @@
+{
+  "generatedAt": "2026-11-29T21:26:26.804Z",
+  "neededColumns": [
+    "lead",
+    "futHeld",
+    "mom60",
+    "boxSide",
+    "boxConf",
+    "chartMom",
+    "chartDir",
+    "chartHeld"
+  ],
+  "filesChecked": [
+    {
+      "file": "bot/live/ticks-2026-11-26.csv",
+      "header": [
+        "t",
+        "ticker",
+        "closeTs",
+        "strike",
+        "btc",
+        "yesBid",
+        "yesAsk",
+        "noBid",
+        "noAsk",
+        "imb5",
+        "imb60"
+      ],
+      "ready": false
+    },
+    {
+      "file": "bot/live/ticks-2026-11-27.csv",
+      "header": [
+        "t",
+        "ticker",
+        "closeTs",
+        "strike",
+        "btc",
+        "yesBid",
+        "yesAsk",
+        "noBid",
+        "noAsk",
+        "imb5",
+        "imb60"
+      ],
+      "ready": false
+    },
+    {
+      "file": "bot/live/ticks-2026-11-28.csv",
+      "header": [
+        "t",
+        "ticker",
+        "closeTs",
+        "strike",
+        "btc",
+        "yesBid",
+        "yesAsk",
+        "noBid",
+        "noAsk",
+        "imb5",
+        "imb60"
+      ],
+      "ready": false
+    },
+    {
+      "file": "bot/live/ticks-2026-11-29.csv",
+      "header": [
+        "t",
+        "ticker",
+        "closeTs",
+        "strike",
+        "btc",
+        "yesBid",
+        "yesAsk",
+        "noBid",
+        "noAsk",
+        "imb5",
+        "imb60"
+      ],
+      "ready": false
+    }
+  ],
+  "readyFiles": 0,
+  "verdict": "cannot-test",
+  "reason": "Existing tick CSVs do not include futures lead + hold + box + chart columns."
+}

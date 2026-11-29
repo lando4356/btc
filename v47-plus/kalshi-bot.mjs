@@ -395,14 +395,22 @@ async function relayPM(res) {
 }
 // ---- live tick / flow recorder (paper and real: write-only, never places orders) ----
 const TICK_DIR = path.join(DIR, "data");
-const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","yesBid","yesAsk","noBid","noAsk","imb5","imb60"];
+const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","yesBid","yesAsk","noBid","noAsk","imb5","imb60","perp","lead","futHeld","mom60","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld"];
 const FLOW_FIELDS = ["t","tk","left","btc","perp","idx","buyUsd","sellUsd","n","ya","yb","na","nb","lagSec","lagMatch","fast","strike"];
 function utcStamp(ms = Date.now()) { return new Date(ms).toISOString().slice(0, 10); }
 function appendCsv(kind, fields, row) {
   try {
     if (!fs.existsSync(TICK_DIR)) fs.mkdirSync(TICK_DIR, { recursive: true });
-    const file = path.join(TICK_DIR, `${kind}-${utcStamp(row.t || Date.now())}.csv`);
-    if (!fs.existsSync(file)) fs.writeFileSync(file, fields.join(",") + "\n");
+    let file = path.join(TICK_DIR, `${kind}-${utcStamp(row.t || Date.now())}.csv`);
+    const header = fields.join(",") + "\n";
+    if (!fs.existsSync(file)) fs.writeFileSync(file, header);
+    else {
+      const existing = fs.readFileSync(file, "utf8").split("\n")[0] + "\n";
+      if (existing !== header) {
+        file = path.join(TICK_DIR, `${kind}-${utcStamp(row.t || Date.now())}-plus.csv`);
+        if (!fs.existsSync(file)) fs.writeFileSync(file, header);
+      }
+    }
     const line = fields.map((k) => { const v = row[k]; return v == null || v === "" ? "" : String(v).replace(/[,\n\r]/g, ""); }).join(",") + "\n";
     fs.appendFileSync(file, line);
   } catch (e) { /* never let recording crash the bot */ }
@@ -427,6 +435,9 @@ function startServer() {
         maxVel: CFG.maxVel ?? 50,
         strikeMinConf: CFG.strikeMinConf ?? 0.90,
         flipMinConf: CFG.flipMinConf ?? 0.85,
+        confluence: CFG.confluence !== false && !REAL, // default on in paper; never on for real-money entries
+        futuresMinMove: CFG.futuresMinMove ?? 10,
+        futuresHoldSec: CFG.futuresHoldSec ?? 10,
         oldBrain: !!OLD_BRAIN,
         oldBrainTrade: !!CFG.oldBrainTrade && !REAL, // never on in real-money mode
       };
@@ -468,7 +479,7 @@ function startServer() {
       let raw = ""; for await (const c of req) { raw += c; if (raw.length > 8000) return send(res, 413, { ok: false }); }
       let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
       if (u.pathname === "/bot/gate") {
-        const ev = b.ok ? "GATE_PASS" : "GATE_BLOCK";
+        const ev = b.event || (b.ok ? "GATE_PASS" : "GATE_BLOCK");
         log({ event: ev, kind: b.kind, side: b.side, ask: b.ask, why: b.why }); // trades.log + console only; no phone alert
         if (!b.ok) noteSkip(b.why || "chart gate");
       } else {
@@ -524,7 +535,7 @@ try {
   console.log("Recording live ticks to "+path.join(DIR, "data")+" (chart + Kalshi book). Replay later with those files, not Coinbase-only history.");
   console.log("Code version: "+(VER.short || "local")+(VER.commit ? " ("+VER.commit.slice(0,12)+")" : "")+". Auto-update: double-click START.command or use Check for updates on the page. Never overwrites config, keys, notify, or data/.");
   if (OLD_BRAIN) console.log("Old brain loaded from "+(CFG.oldBrainFile)+": frozen Nov 22 nets, shown on the page"+(CFG.oldBrainTrade && !REAL ? " and allowed to paper-trade (not real money)." : ". Display only — it will not place bets unless you set oldBrainTrade true in paper mode."));
-  console.log(`v47-PLUS: box/flip paper bets need the live chart to agree, strike-chart confidence ${(CFG.strikeMinConf ?? 0.90)*100}%+, flip-learner ${(CFG.flipMinConf ?? 0.85)*100}%+, and positive EV after fees. Flip stays blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
+  console.log(`v47-PLUS: in paper, confluence is ${(CFG.confluence !== false && !REAL) ? "ON" : "off"} (futures lead $${CFG.futuresMinMove ?? 10}+ held ${CFG.futuresHoldSec ?? 10}s + strike box + 1-min momentum; 2.5s chart hold is a separate guard). Box/flip still need strike-chart ${(CFG.strikeMinConf ?? 0.90)*100}%+ or flip-learner ${(CFG.flipMinConf ?? 0.85)*100}%+, and positive EV after fees. Flip, futures-jump and big-move stay blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
   console.log(`Paper copies chart-lag and chart-confirmed box/flip reads. Real money still only allows chart-lag (and takeoffs). Hold bets: 20-50c, 8c+ edge, 2+ min left.`);
   if (state.open) console.log(`NOTE: holding ${state.open.count} ${state.open.side} on ${state.open.ticker} from before.`);
   if (state.stopped) console.log(`NOTE: bot is stopped (${state.stopped}). Delete bot-state.json to reset after you add funds.`);

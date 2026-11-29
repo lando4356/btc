@@ -42,13 +42,18 @@ until the paper results are good: the replay (below) did not find a rule that is
    side), that direction must have held 2.5 s, fewer than 3 strike crosses in the last 3 minutes, and no chart-direction reversal in
    the last 5 s. A skipped box read shows why on the v47-PLUS card and in `trades.log` (`GATE_BLOCK`). Flip stays blocked for real
    money. Thresholds live in `config.json` (`chartMomSec`, `chartHoldSec`, `chartRevSec`, `chartMinMove`, `chopN`, `chopSec`).
-3. **OFF:** futures-jump, big-move, dips, swings, against-chart, and AI. They lost real money.
-4. **Confirmation / chop filter** on every entry: no bet within 5 s after price crosses the strike, none when price crossed it 3+
+3. **Confluence (paper, on by default):** a bet only fires when **1-minute momentum**, the **futures move**, and the **strike box** all point the same way.
+   Futures must lead at least **$10** (default `futuresMinMove`; he also recalled $20, so it is configurable) in the bet's direction and **hold that for 10 seconds** (`futuresHoldSec`).
+   The strike box / flip learner must favor that same side at the existing 90% / 85% floors. The short-horizon 2.5s chart-hold stays as a **separate guard**, not one of the three votes.
+   The v47-PLUS card shows each vote (agree / disagree / no data) and futures progress (for example `futures +$23, held 6/10s`). Skips go to `trades.log` as `CONFLUENCE_BLOCK`.
+   Futures-jump and big-move entries stay off unless confluence holds; they stay blocked for real money, as do dips, swings, against-chart, AI, and flip. Uncheck "Confluence" on the card, or set `"confluence": false` in `config.json`, to turn it off. This could not be replayed on the old Coinbase-only ticks (no futures lead, hold, or 60s momentum). The tick recorder now stores `lead`, `futHeld`, `mom60`, the box read, and the short-horizon hold so later files can be scored at both the $10 and $20 futures thresholds.
+4. **OFF for real money, and off in paper unless confluence holds:** futures-jump and big-move. **Always off:** dips, swings, against-chart, and AI. They lost real money.
+5. **Confirmation / chop filter** on every entry: no bet within 5 s after price crosses the strike, none when price crossed it 3+
    times in the last 3 minutes, and a bet on the side price is already on needs price $5+ (or half a "normal move") past the strike.
-5. **Fee-aware edge:** model chance minus the ask minus Kalshi's fee must be 3c+ (8c+ when the price is 46-56c, the coin-flip zone).
-6. **Warm-up:** no bets for 120 s after the page opens, and a $50+ jump in 3 s is ignored as an exchange joining the index (right after
+6. **Fee-aware edge:** model chance minus the ask minus Kalshi's fee must be 3c+ (8c+ when the price is 46-56c, the coin-flip zone).
+7. **Warm-up:** no bets for 120 s after the page opens, and a $50+ jump in 3 s is ignored as an exchange joining the index (right after
    opening, the index can jump and make chart-lag think Kalshi is far behind; this happened in testing and cost a fake $2.32).
-7. **Exits:** the bot's chart-lag bets keep the v47 exits (sell at 90c, double-up exit) because they lost less than holding in the replay.
+8. **Exits:** the bot's chart-lag bets keep the v47 exits (sell at 90c, double-up exit) because they lost less than holding in the replay.
    The page's own paper-account trades hold to settlement (no stops / stale-outs / cash-out-for-cents) unless the bid is 95c+.
 Every rule can be switched off on the page's "v47-PLUS" card (one checkbox = exactly v47.5 behaviour).
 

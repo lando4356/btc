@@ -1,3 +1,13 @@
+CONFLUENCE (paper, on by default)
+A paper bet only fires when 1-minute momentum, the futures move, and the strike box all point the same way.
+Futures must lead $10+ (default futuresMinMove; $20 is also configurable) and hold it for 10 seconds. The
+strike box or flip learner must favor the same side at 90%/85%. The short-horizon 2.5s chart-hold is a
+separate guard, not one of the three votes. The PLUS card shows each vote and futures progress (e.g.
+futures +$23, held 6/10s). Skips are logged as CONFLUENCE_BLOCK. Futures-jump and big-move stay off unless
+confluence holds, and stay blocked for real money. Flip stays blocked for real. The old Coinbase-only tick
+files have no futures lead or 60s momentum, so this could not be replayed yet; the recorder now stores
+lead, futHeld, mom60, box read, and the short-horizon hold so later files can be scored at $10 and $20.
+
 OLD BRAIN (optional, off by default)
 The Nov 22 "winning brain" export can be loaded for display only: set oldBrainFile to old-brain-v22.json
 in config.json (and restart). It will not trade unless you also set oldBrainTrade true in PAPER mode, and
