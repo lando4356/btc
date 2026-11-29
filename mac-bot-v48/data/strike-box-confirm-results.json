@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T03:13:43.709Z",
+ "generated": "2026-11-29T03:18:06.608Z",
  "windows": 162,
  "ticks": 133963,
  "train": {
@@ -38077,6 +38077,1951 @@
    "secondHalf": {
     "kalshi": 0.0923,
     "ours": 0.0883
+   }
+  }
+ },
+ "chartLagClaim": {
+  "proxyNote": "Coinbase stands in for the fast 11-exchange chart; no order-book sizes in the ticks, so partial fills are not modelled",
+  "results": {
+   "settle | edge>=4c | 3s-velocity projection | chase 0c": {
+    "firstHalf": {
+     "bets": 1034,
+     "winRateAtSettlement": 0.525,
+     "avgAsk": 59,
+     "markout30s": {
+      "n": 1034,
+      "shareProfitableNetOfFees": 0.335,
+      "netCentsPerContract": -3.6,
+      "grossCentsPerContract_bidMinusAsk": -0.64
+     },
+     "exitPnl": {
+      "totalNetDollars": -829.35,
+      "netCentsPerContract": -8.02,
+      "tStat": -5.45,
+      "shareProfitable": 0.525,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 1266,
+     "winRateAtSettlement": 0.58,
+     "avgAsk": 61.3,
+     "markout30s": {
+      "n": 1266,
+      "shareProfitableNetOfFees": 0.284,
+      "netCentsPerContract": -4.09,
+      "grossCentsPerContract_bidMinusAsk": -1.21
+     },
+     "exitPnl": {
+      "totalNetDollars": -611.51,
+      "netCentsPerContract": -4.83,
+      "tStat": -3.89,
+      "shareProfitable": 0.58,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=4c | 3s-velocity projection | chase 2c": {
+    "firstHalf": {
+     "bets": 1404,
+     "winRateAtSettlement": 0.52,
+     "avgAsk": 58.6,
+     "markout30s": {
+      "n": 1404,
+      "shareProfitableNetOfFees": 0.329,
+      "netCentsPerContract": -3.93,
+      "grossCentsPerContract_bidMinusAsk": -0.96
+     },
+     "exitPnl": {
+      "totalNetDollars": -1136.06,
+      "netCentsPerContract": -8.09,
+      "tStat": -6.42,
+      "shareProfitable": 0.52,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 1626,
+     "winRateAtSettlement": 0.565,
+     "avgAsk": 60.9,
+     "markout30s": {
+      "n": 1626,
+      "shareProfitableNetOfFees": 0.294,
+      "netCentsPerContract": -4.02,
+      "grossCentsPerContract_bidMinusAsk": -1.12
+     },
+     "exitPnl": {
+      "totalNetDollars": -951.73,
+      "netCentsPerContract": -5.85,
+      "tStat": -5.31,
+      "shareProfitable": 0.565,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=4c | no projection | chase 0c": {
+    "firstHalf": {
+     "bets": 849,
+     "winRateAtSettlement": 0.516,
+     "avgAsk": 59.4,
+     "markout30s": {
+      "n": 849,
+      "shareProfitableNetOfFees": 0.345,
+      "netCentsPerContract": -3.45,
+      "grossCentsPerContract_bidMinusAsk": -0.49
+     },
+     "exitPnl": {
+      "totalNetDollars": -787.85,
+      "netCentsPerContract": -9.28,
+      "tStat": -5.68,
+      "shareProfitable": 0.516,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 1188,
+     "winRateAtSettlement": 0.588,
+     "avgAsk": 61.9,
+     "markout30s": {
+      "n": 1188,
+      "shareProfitableNetOfFees": 0.291,
+      "netCentsPerContract": -4.07,
+      "grossCentsPerContract_bidMinusAsk": -1.2
+     },
+     "exitPnl": {
+      "totalNetDollars": -550.31,
+      "netCentsPerContract": -4.63,
+      "tStat": -3.61,
+      "shareProfitable": 0.588,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=4c | no projection | chase 2c": {
+    "firstHalf": {
+     "bets": 1195,
+     "winRateAtSettlement": 0.512,
+     "avgAsk": 59,
+     "markout30s": {
+      "n": 1195,
+      "shareProfitableNetOfFees": 0.338,
+      "netCentsPerContract": -3.91,
+      "grossCentsPerContract_bidMinusAsk": -0.95
+     },
+     "exitPnl": {
+      "totalNetDollars": -1113.7,
+      "netCentsPerContract": -9.32,
+      "tStat": -6.81,
+      "shareProfitable": 0.512,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 1534,
+     "winRateAtSettlement": 0.575,
+     "avgAsk": 61.4,
+     "markout30s": {
+      "n": 1534,
+      "shareProfitableNetOfFees": 0.301,
+      "netCentsPerContract": -4.01,
+      "grossCentsPerContract_bidMinusAsk": -1.12
+     },
+     "exitPnl": {
+      "totalNetDollars": -817.41,
+      "netCentsPerContract": -5.33,
+      "tStat": -4.69,
+      "shareProfitable": 0.575,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=4c | only when $10+/3s jump | chase 0c": {
+    "firstHalf": {
+     "bets": 567,
+     "winRateAtSettlement": 0.541,
+     "avgAsk": 57.3,
+     "markout30s": {
+      "n": 567,
+      "shareProfitableNetOfFees": 0.332,
+      "netCentsPerContract": -3.4,
+      "grossCentsPerContract_bidMinusAsk": -0.41
+     },
+     "exitPnl": {
+      "totalNetDollars": -266.04,
+      "netCentsPerContract": -4.69,
+      "tStat": -2.4,
+      "shareProfitable": 0.541,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 331,
+     "winRateAtSettlement": 0.544,
+     "avgAsk": 58.4,
+     "markout30s": {
+      "n": 331,
+      "shareProfitableNetOfFees": 0.317,
+      "netCentsPerContract": -3.61,
+      "grossCentsPerContract_bidMinusAsk": -0.63
+     },
+     "exitPnl": {
+      "totalNetDollars": -183.54,
+      "netCentsPerContract": -5.55,
+      "tStat": -2.24,
+      "shareProfitable": 0.544,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=4c | only when $10+/3s jump | chase 2c": {
+    "firstHalf": {
+     "bets": 741,
+     "winRateAtSettlement": 0.538,
+     "avgAsk": 57.2,
+     "markout30s": {
+      "n": 741,
+      "shareProfitableNetOfFees": 0.327,
+      "netCentsPerContract": -3.54,
+      "grossCentsPerContract_bidMinusAsk": -0.57
+     },
+     "exitPnl": {
+      "totalNetDollars": -358.02,
+      "netCentsPerContract": -4.83,
+      "tStat": -2.83,
+      "shareProfitable": 0.538,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 403,
+     "winRateAtSettlement": 0.526,
+     "avgAsk": 58.5,
+     "markout30s": {
+      "n": 403,
+      "shareProfitableNetOfFees": 0.31,
+      "netCentsPerContract": -3.73,
+      "grossCentsPerContract_bidMinusAsk": -0.76
+     },
+     "exitPnl": {
+      "totalNetDollars": -298.52,
+      "netCentsPerContract": -7.41,
+      "tStat": -3.31,
+      "shareProfitable": 0.526,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=6c | 3s-velocity projection | chase 0c": {
+    "firstHalf": {
+     "bets": 716,
+     "winRateAtSettlement": 0.521,
+     "avgAsk": 58.8,
+     "markout30s": {
+      "n": 716,
+      "shareProfitableNetOfFees": 0.346,
+      "netCentsPerContract": -3.14,
+      "grossCentsPerContract_bidMinusAsk": -0.18
+     },
+     "exitPnl": {
+      "totalNetDollars": -588.8,
+      "netCentsPerContract": -8.22,
+      "tStat": -4.67,
+      "shareProfitable": 0.521,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 853,
+     "winRateAtSettlement": 0.589,
+     "avgAsk": 62,
+     "markout30s": {
+      "n": 853,
+      "shareProfitableNetOfFees": 0.315,
+      "netCentsPerContract": -3.74,
+      "grossCentsPerContract_bidMinusAsk": -0.82
+     },
+     "exitPnl": {
+      "totalNetDollars": -394.6,
+      "netCentsPerContract": -4.63,
+      "tStat": -3.05,
+      "shareProfitable": 0.589,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=6c | 3s-velocity projection | chase 2c": {
+    "firstHalf": {
+     "bets": 952,
+     "winRateAtSettlement": 0.508,
+     "avgAsk": 58.3,
+     "markout30s": {
+      "n": 952,
+      "shareProfitableNetOfFees": 0.346,
+      "netCentsPerContract": -3.48,
+      "grossCentsPerContract_bidMinusAsk": -0.52
+     },
+     "exitPnl": {
+      "totalNetDollars": -856.93,
+      "netCentsPerContract": -9,
+      "tStat": -5.86,
+      "shareProfitable": 0.508,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 1159,
+     "winRateAtSettlement": 0.583,
+     "avgAsk": 61.4,
+     "markout30s": {
+      "n": 1159,
+      "shareProfitableNetOfFees": 0.318,
+      "netCentsPerContract": -3.78,
+      "grossCentsPerContract_bidMinusAsk": -0.86
+     },
+     "exitPnl": {
+      "totalNetDollars": -529.98,
+      "netCentsPerContract": -4.57,
+      "tStat": -3.49,
+      "shareProfitable": 0.583,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=6c | no projection | chase 0c": {
+    "firstHalf": {
+     "bets": 508,
+     "winRateAtSettlement": 0.528,
+     "avgAsk": 59.7,
+     "markout30s": {
+      "n": 508,
+      "shareProfitableNetOfFees": 0.364,
+      "netCentsPerContract": -2.85,
+      "grossCentsPerContract_bidMinusAsk": 0.06
+     },
+     "exitPnl": {
+      "totalNetDollars": -429.69,
+      "netCentsPerContract": -8.46,
+      "tStat": -4.02,
+      "shareProfitable": 0.528,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 769,
+     "winRateAtSettlement": 0.597,
+     "avgAsk": 62.8,
+     "markout30s": {
+      "n": 769,
+      "shareProfitableNetOfFees": 0.316,
+      "netCentsPerContract": -3.84,
+      "grossCentsPerContract_bidMinusAsk": -0.94
+     },
+     "exitPnl": {
+      "totalNetDollars": -352.8,
+      "netCentsPerContract": -4.59,
+      "tStat": -2.89,
+      "shareProfitable": 0.597,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=6c | no projection | chase 2c": {
+    "firstHalf": {
+     "bets": 718,
+     "winRateAtSettlement": 0.492,
+     "avgAsk": 59.1,
+     "markout30s": {
+      "n": 718,
+      "shareProfitableNetOfFees": 0.352,
+      "netCentsPerContract": -3.52,
+      "grossCentsPerContract_bidMinusAsk": -0.58
+     },
+     "exitPnl": {
+      "totalNetDollars": -821.79,
+      "netCentsPerContract": -11.45,
+      "tStat": -6.45,
+      "shareProfitable": 0.492,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 1043,
+     "winRateAtSettlement": 0.592,
+     "avgAsk": 62.1,
+     "markout30s": {
+      "n": 1043,
+      "shareProfitableNetOfFees": 0.315,
+      "netCentsPerContract": -3.87,
+      "grossCentsPerContract_bidMinusAsk": -0.95
+     },
+     "exitPnl": {
+      "totalNetDollars": -465,
+      "netCentsPerContract": -4.46,
+      "tStat": -3.23,
+      "shareProfitable": 0.592,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=6c | only when $10+/3s jump | chase 0c": {
+    "firstHalf": {
+     "bets": 424,
+     "winRateAtSettlement": 0.535,
+     "avgAsk": 57.7,
+     "markout30s": {
+      "n": 424,
+      "shareProfitableNetOfFees": 0.316,
+      "netCentsPerContract": -3.44,
+      "grossCentsPerContract_bidMinusAsk": -0.44
+     },
+     "exitPnl": {
+      "totalNetDollars": -239.06,
+      "netCentsPerContract": -5.64,
+      "tStat": -2.48,
+      "shareProfitable": 0.535,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 268,
+     "winRateAtSettlement": 0.541,
+     "avgAsk": 58.7,
+     "markout30s": {
+      "n": 268,
+      "shareProfitableNetOfFees": 0.328,
+      "netCentsPerContract": -3.72,
+      "grossCentsPerContract_bidMinusAsk": -0.73
+     },
+     "exitPnl": {
+      "totalNetDollars": -163.18,
+      "netCentsPerContract": -6.09,
+      "tStat": -2.22,
+      "shareProfitable": 0.541,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=6c | only when $10+/3s jump | chase 2c": {
+    "firstHalf": {
+     "bets": 538,
+     "winRateAtSettlement": 0.524,
+     "avgAsk": 57.4,
+     "markout30s": {
+      "n": 538,
+      "shareProfitableNetOfFees": 0.325,
+      "netCentsPerContract": -3.43,
+      "grossCentsPerContract_bidMinusAsk": -0.45
+     },
+     "exitPnl": {
+      "totalNetDollars": -348.81,
+      "netCentsPerContract": -6.48,
+      "tStat": -3.2,
+      "shareProfitable": 0.524,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 335,
+     "winRateAtSettlement": 0.537,
+     "avgAsk": 58.9,
+     "markout30s": {
+      "n": 335,
+      "shareProfitableNetOfFees": 0.325,
+      "netCentsPerContract": -3.78,
+      "grossCentsPerContract_bidMinusAsk": -0.81
+     },
+     "exitPnl": {
+      "totalNetDollars": -223.71,
+      "netCentsPerContract": -6.68,
+      "tStat": -2.74,
+      "shareProfitable": 0.537,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=8c | 3s-velocity projection | chase 0c": {
+    "firstHalf": {
+     "bets": 433,
+     "winRateAtSettlement": 0.49,
+     "avgAsk": 57.5,
+     "markout30s": {
+      "n": 433,
+      "shareProfitableNetOfFees": 0.323,
+      "netCentsPerContract": -3.45,
+      "grossCentsPerContract_bidMinusAsk": -0.44
+     },
+     "exitPnl": {
+      "totalNetDollars": -435.97,
+      "netCentsPerContract": -10.07,
+      "tStat": -4.34,
+      "shareProfitable": 0.49,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 535,
+     "winRateAtSettlement": 0.583,
+     "avgAsk": 61.2,
+     "markout30s": {
+      "n": 535,
+      "shareProfitableNetOfFees": 0.312,
+      "netCentsPerContract": -3.73,
+      "grossCentsPerContract_bidMinusAsk": -0.79
+     },
+     "exitPnl": {
+      "totalNetDollars": -235.53,
+      "netCentsPerContract": -4.4,
+      "tStat": -2.28,
+      "shareProfitable": 0.583,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=8c | 3s-velocity projection | chase 2c": {
+    "firstHalf": {
+     "bets": 603,
+     "winRateAtSettlement": 0.476,
+     "avgAsk": 57.1,
+     "markout30s": {
+      "n": 603,
+      "shareProfitableNetOfFees": 0.343,
+      "netCentsPerContract": -3.45,
+      "grossCentsPerContract_bidMinusAsk": -0.45
+     },
+     "exitPnl": {
+      "totalNetDollars": -665.95,
+      "netCentsPerContract": -11.04,
+      "tStat": -5.63,
+      "shareProfitable": 0.476,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 737,
+     "winRateAtSettlement": 0.578,
+     "avgAsk": 61,
+     "markout30s": {
+      "n": 737,
+      "shareProfitableNetOfFees": 0.32,
+      "netCentsPerContract": -3.51,
+      "grossCentsPerContract_bidMinusAsk": -0.57
+     },
+     "exitPnl": {
+      "totalNetDollars": -343.75,
+      "netCentsPerContract": -4.66,
+      "tStat": -2.83,
+      "shareProfitable": 0.578,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=8c | no projection | chase 0c": {
+    "firstHalf": {
+     "bets": 279,
+     "winRateAtSettlement": 0.47,
+     "avgAsk": 57.9,
+     "markout30s": {
+      "n": 279,
+      "shareProfitableNetOfFees": 0.344,
+      "netCentsPerContract": -2.9,
+      "grossCentsPerContract_bidMinusAsk": 0.1
+     },
+     "exitPnl": {
+      "totalNetDollars": -348.11,
+      "netCentsPerContract": -12.48,
+      "tStat": -4.29,
+      "shareProfitable": 0.47,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 464,
+     "winRateAtSettlement": 0.584,
+     "avgAsk": 61.5,
+     "markout30s": {
+      "n": 464,
+      "shareProfitableNetOfFees": 0.287,
+      "netCentsPerContract": -4.24,
+      "grossCentsPerContract_bidMinusAsk": -1.3
+     },
+     "exitPnl": {
+      "totalNetDollars": -212.83,
+      "netCentsPerContract": -4.59,
+      "tStat": -2.22,
+      "shareProfitable": 0.584,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=8c | no projection | chase 2c": {
+    "firstHalf": {
+     "bets": 407,
+     "winRateAtSettlement": 0.442,
+     "avgAsk": 57.5,
+     "markout30s": {
+      "n": 407,
+      "shareProfitableNetOfFees": 0.361,
+      "netCentsPerContract": -3.23,
+      "grossCentsPerContract_bidMinusAsk": -0.23
+     },
+     "exitPnl": {
+      "totalNetDollars": -603.67,
+      "netCentsPerContract": -14.83,
+      "tStat": -6.19,
+      "shareProfitable": 0.442,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 625,
+     "winRateAtSettlement": 0.587,
+     "avgAsk": 61.4,
+     "markout30s": {
+      "n": 625,
+      "shareProfitableNetOfFees": 0.307,
+      "netCentsPerContract": -3.73,
+      "grossCentsPerContract_bidMinusAsk": -0.79
+     },
+     "exitPnl": {
+      "totalNetDollars": -259.73,
+      "netCentsPerContract": -4.16,
+      "tStat": -2.32,
+      "shareProfitable": 0.587,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=8c | only when $10+/3s jump | chase 0c": {
+    "firstHalf": {
+     "bets": 286,
+     "winRateAtSettlement": 0.521,
+     "avgAsk": 56.4,
+     "markout30s": {
+      "n": 286,
+      "shareProfitableNetOfFees": 0.329,
+      "netCentsPerContract": -3.14,
+      "grossCentsPerContract_bidMinusAsk": -0.13
+     },
+     "exitPnl": {
+      "totalNetDollars": -165.82,
+      "netCentsPerContract": -5.8,
+      "tStat": -2.06,
+      "shareProfitable": 0.521,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 198,
+     "winRateAtSettlement": 0.571,
+     "avgAsk": 59.5,
+     "markout30s": {
+      "n": 198,
+      "shareProfitableNetOfFees": 0.343,
+      "netCentsPerContract": -3.75,
+      "grossCentsPerContract_bidMinusAsk": -0.75
+     },
+     "exitPnl": {
+      "totalNetDollars": -77.53,
+      "netCentsPerContract": -3.92,
+      "tStat": -1.23,
+      "shareProfitable": 0.571,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=8c | only when $10+/3s jump | chase 2c": {
+    "firstHalf": {
+     "bets": 377,
+     "winRateAtSettlement": 0.515,
+     "avgAsk": 56.7,
+     "markout30s": {
+      "n": 377,
+      "shareProfitableNetOfFees": 0.324,
+      "netCentsPerContract": -3.33,
+      "grossCentsPerContract_bidMinusAsk": -0.33
+     },
+     "exitPnl": {
+      "totalNetDollars": -256.72,
+      "netCentsPerContract": -6.81,
+      "tStat": -2.76,
+      "shareProfitable": 0.515,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 256,
+     "winRateAtSettlement": 0.555,
+     "avgAsk": 60.2,
+     "markout30s": {
+      "n": 256,
+      "shareProfitableNetOfFees": 0.336,
+      "netCentsPerContract": -3.87,
+      "grossCentsPerContract_bidMinusAsk": -0.91
+     },
+     "exitPnl": {
+      "totalNetDollars": -159.63,
+      "netCentsPerContract": -6.24,
+      "tStat": -2.23,
+      "shareProfitable": 0.555,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=10c | 3s-velocity projection | chase 0c": {
+    "firstHalf": {
+     "bets": 247,
+     "winRateAtSettlement": 0.506,
+     "avgAsk": 54.7,
+     "markout30s": {
+      "n": 247,
+      "shareProfitableNetOfFees": 0.32,
+      "netCentsPerContract": -3.67,
+      "grossCentsPerContract_bidMinusAsk": -0.63
+     },
+     "exitPnl": {
+      "totalNetDollars": -140.01,
+      "netCentsPerContract": -5.67,
+      "tStat": -1.8,
+      "shareProfitable": 0.506,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 351,
+     "winRateAtSettlement": 0.61,
+     "avgAsk": 60.3,
+     "markout30s": {
+      "n": 351,
+      "shareProfitableNetOfFees": 0.328,
+      "netCentsPerContract": -3.39,
+      "grossCentsPerContract_bidMinusAsk": -0.42
+     },
+     "exitPnl": {
+      "totalNetDollars": -30.61,
+      "netCentsPerContract": -0.87,
+      "tStat": -0.37,
+      "shareProfitable": 0.61,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=10c | 3s-velocity projection | chase 2c": {
+    "firstHalf": {
+     "bets": 341,
+     "winRateAtSettlement": 0.452,
+     "avgAsk": 54.5,
+     "markout30s": {
+      "n": 341,
+      "shareProfitableNetOfFees": 0.326,
+      "netCentsPerContract": -3.79,
+      "grossCentsPerContract_bidMinusAsk": -0.75
+     },
+     "exitPnl": {
+      "totalNetDollars": -371.73,
+      "netCentsPerContract": -10.9,
+      "tStat": -4.06,
+      "shareProfitable": 0.452,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 479,
+     "winRateAtSettlement": 0.595,
+     "avgAsk": 60.1,
+     "markout30s": {
+      "n": 479,
+      "shareProfitableNetOfFees": 0.332,
+      "netCentsPerContract": -3.39,
+      "grossCentsPerContract_bidMinusAsk": -0.42
+     },
+     "exitPnl": {
+      "totalNetDollars": -100.65,
+      "netCentsPerContract": -2.1,
+      "tStat": -1.03,
+      "shareProfitable": 0.595,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=10c | no projection | chase 0c": {
+    "firstHalf": {
+     "bets": 136,
+     "winRateAtSettlement": 0.463,
+     "avgAsk": 54.3,
+     "markout30s": {
+      "n": 136,
+      "shareProfitableNetOfFees": 0.36,
+      "netCentsPerContract": -3.33,
+      "grossCentsPerContract_bidMinusAsk": -0.32
+     },
+     "exitPnl": {
+      "totalNetDollars": -130.01,
+      "netCentsPerContract": -9.56,
+      "tStat": -2.22,
+      "shareProfitable": 0.463,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 288,
+     "winRateAtSettlement": 0.611,
+     "avgAsk": 61,
+     "markout30s": {
+      "n": 288,
+      "shareProfitableNetOfFees": 0.313,
+      "netCentsPerContract": -3.95,
+      "grossCentsPerContract_bidMinusAsk": -0.98
+     },
+     "exitPnl": {
+      "totalNetDollars": -41.79,
+      "netCentsPerContract": -1.45,
+      "tStat": -0.57,
+      "shareProfitable": 0.611,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=10c | no projection | chase 2c": {
+    "firstHalf": {
+     "bets": 199,
+     "winRateAtSettlement": 0.422,
+     "avgAsk": 55.4,
+     "markout30s": {
+      "n": 199,
+      "shareProfitableNetOfFees": 0.362,
+      "netCentsPerContract": -3.54,
+      "grossCentsPerContract_bidMinusAsk": -0.51
+     },
+     "exitPnl": {
+      "totalNetDollars": -293.75,
+      "netCentsPerContract": -14.76,
+      "tStat": -4.12,
+      "shareProfitable": 0.422,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 385,
+     "winRateAtSettlement": 0.61,
+     "avgAsk": 60.8,
+     "markout30s": {
+      "n": 385,
+      "shareProfitableNetOfFees": 0.322,
+      "netCentsPerContract": -3.64,
+      "grossCentsPerContract_bidMinusAsk": -0.66
+     },
+     "exitPnl": {
+      "totalNetDollars": -47.96,
+      "netCentsPerContract": -1.25,
+      "tStat": -0.55,
+      "shareProfitable": 0.61,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=10c | only when $10+/3s jump | chase 0c": {
+    "firstHalf": {
+     "bets": 179,
+     "winRateAtSettlement": 0.542,
+     "avgAsk": 54.1,
+     "markout30s": {
+      "n": 179,
+      "shareProfitableNetOfFees": 0.335,
+      "netCentsPerContract": -2.82,
+      "grossCentsPerContract_bidMinusAsk": 0.25
+     },
+     "exitPnl": {
+      "totalNetDollars": -27.13,
+      "netCentsPerContract": -1.52,
+      "tStat": -0.42,
+      "shareProfitable": 0.542,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 140,
+     "winRateAtSettlement": 0.536,
+     "avgAsk": 58.1,
+     "markout30s": {
+      "n": 140,
+      "shareProfitableNetOfFees": 0.364,
+      "netCentsPerContract": -3.24,
+      "grossCentsPerContract_bidMinusAsk": -0.19
+     },
+     "exitPnl": {
+      "totalNetDollars": -85.25,
+      "netCentsPerContract": -6.09,
+      "tStat": -1.61,
+      "shareProfitable": 0.536,
+      "early": 0
+     }
+    }
+   },
+   "settle | edge>=10c | only when $10+/3s jump | chase 2c": {
+    "firstHalf": {
+     "bets": 231,
+     "winRateAtSettlement": 0.502,
+     "avgAsk": 53.8,
+     "markout30s": {
+      "n": 231,
+      "shareProfitableNetOfFees": 0.325,
+      "netCentsPerContract": -3.19,
+      "grossCentsPerContract_bidMinusAsk": -0.15
+     },
+     "exitPnl": {
+      "totalNetDollars": -118.32,
+      "netCentsPerContract": -5.12,
+      "tStat": -1.61,
+      "shareProfitable": 0.502,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 185,
+     "winRateAtSettlement": 0.519,
+     "avgAsk": 58.7,
+     "markout30s": {
+      "n": 185,
+      "shareProfitableNetOfFees": 0.351,
+      "netCentsPerContract": -3.58,
+      "grossCentsPerContract_bidMinusAsk": -0.57
+     },
+     "exitPnl": {
+      "totalNetDollars": -155.09,
+      "netCentsPerContract": -8.38,
+      "tStat": -2.54,
+      "shareProfitable": 0.519,
+      "early": 0
+     }
+    }
+   },
+   "v47 | edge>=4c | 3s-velocity projection | chase 0c": {
+    "firstHalf": {
+     "bets": 1034,
+     "winRateAtSettlement": 0.525,
+     "avgAsk": 59,
+     "markout30s": {
+      "n": 1034,
+      "shareProfitableNetOfFees": 0.335,
+      "netCentsPerContract": -3.6,
+      "grossCentsPerContract_bidMinusAsk": -0.64
+     },
+     "exitPnl": {
+      "totalNetDollars": -646.33,
+      "netCentsPerContract": -6.25,
+      "tStat": -5.08,
+      "shareProfitable": 0.636,
+      "early": 663
+     }
+    },
+    "secondHalf": {
+     "bets": 1266,
+     "winRateAtSettlement": 0.58,
+     "avgAsk": 61.3,
+     "markout30s": {
+      "n": 1266,
+      "shareProfitableNetOfFees": 0.284,
+      "netCentsPerContract": -4.09,
+      "grossCentsPerContract_bidMinusAsk": -1.21
+     },
+     "exitPnl": {
+      "totalNetDollars": -421.45,
+      "netCentsPerContract": -3.33,
+      "tStat": -3.34,
+      "shareProfitable": 0.663,
+      "early": 860
+     }
+    }
+   },
+   "v47 | edge>=4c | 3s-velocity projection | chase 2c": {
+    "firstHalf": {
+     "bets": 1404,
+     "winRateAtSettlement": 0.52,
+     "avgAsk": 58.6,
+     "markout30s": {
+      "n": 1404,
+      "shareProfitableNetOfFees": 0.329,
+      "netCentsPerContract": -3.93,
+      "grossCentsPerContract_bidMinusAsk": -0.96
+     },
+     "exitPnl": {
+      "totalNetDollars": -911.2,
+      "netCentsPerContract": -6.49,
+      "tStat": -6.15,
+      "shareProfitable": 0.627,
+      "early": 887
+     }
+    },
+    "secondHalf": {
+     "bets": 1626,
+     "winRateAtSettlement": 0.565,
+     "avgAsk": 60.9,
+     "markout30s": {
+      "n": 1626,
+      "shareProfitableNetOfFees": 0.294,
+      "netCentsPerContract": -4.02,
+      "grossCentsPerContract_bidMinusAsk": -1.12
+     },
+     "exitPnl": {
+      "totalNetDollars": -632.03,
+      "netCentsPerContract": -3.89,
+      "tStat": -4.39,
+      "shareProfitable": 0.649,
+      "early": 1086
+     }
+    }
+   },
+   "v47 | edge>=4c | no projection | chase 0c": {
+    "firstHalf": {
+     "bets": 849,
+     "winRateAtSettlement": 0.516,
+     "avgAsk": 59.4,
+     "markout30s": {
+      "n": 849,
+      "shareProfitableNetOfFees": 0.345,
+      "netCentsPerContract": -3.45,
+      "grossCentsPerContract_bidMinusAsk": -0.49
+     },
+     "exitPnl": {
+      "totalNetDollars": -571.85,
+      "netCentsPerContract": -6.74,
+      "tStat": -4.91,
+      "shareProfitable": 0.63,
+      "early": 537
+     }
+    },
+    "secondHalf": {
+     "bets": 1188,
+     "winRateAtSettlement": 0.588,
+     "avgAsk": 61.9,
+     "markout30s": {
+      "n": 1188,
+      "shareProfitableNetOfFees": 0.291,
+      "netCentsPerContract": -4.07,
+      "grossCentsPerContract_bidMinusAsk": -1.2
+     },
+     "exitPnl": {
+      "totalNetDollars": -350.51,
+      "netCentsPerContract": -2.95,
+      "tStat": -2.88,
+      "shareProfitable": 0.67,
+      "early": 819
+     }
+    }
+   },
+   "v47 | edge>=4c | no projection | chase 2c": {
+    "firstHalf": {
+     "bets": 1195,
+     "winRateAtSettlement": 0.512,
+     "avgAsk": 59,
+     "markout30s": {
+      "n": 1195,
+      "shareProfitableNetOfFees": 0.338,
+      "netCentsPerContract": -3.91,
+      "grossCentsPerContract_bidMinusAsk": -0.95
+     },
+     "exitPnl": {
+      "totalNetDollars": -842.34,
+      "netCentsPerContract": -7.05,
+      "tStat": -6.12,
+      "shareProfitable": 0.624,
+      "early": 749
+     }
+    },
+    "secondHalf": {
+     "bets": 1534,
+     "winRateAtSettlement": 0.575,
+     "avgAsk": 61.4,
+     "markout30s": {
+      "n": 1534,
+      "shareProfitableNetOfFees": 0.301,
+      "netCentsPerContract": -4.01,
+      "grossCentsPerContract_bidMinusAsk": -1.12
+     },
+     "exitPnl": {
+      "totalNetDollars": -518.62,
+      "netCentsPerContract": -3.38,
+      "tStat": -3.72,
+      "shareProfitable": 0.658,
+      "early": 1040
+     }
+    }
+   },
+   "v47 | edge>=4c | only when $10+/3s jump | chase 0c": {
+    "firstHalf": {
+     "bets": 567,
+     "winRateAtSettlement": 0.541,
+     "avgAsk": 57.3,
+     "markout30s": {
+      "n": 567,
+      "shareProfitableNetOfFees": 0.332,
+      "netCentsPerContract": -3.4,
+      "grossCentsPerContract_bidMinusAsk": -0.41
+     },
+     "exitPnl": {
+      "totalNetDollars": -250.16,
+      "netCentsPerContract": -4.41,
+      "tStat": -2.71,
+      "shareProfitable": 0.644,
+      "early": 366
+     }
+    },
+    "secondHalf": {
+     "bets": 331,
+     "winRateAtSettlement": 0.544,
+     "avgAsk": 58.4,
+     "markout30s": {
+      "n": 331,
+      "shareProfitableNetOfFees": 0.317,
+      "netCentsPerContract": -3.61,
+      "grossCentsPerContract_bidMinusAsk": -0.63
+     },
+     "exitPnl": {
+      "totalNetDollars": -148.24,
+      "netCentsPerContract": -4.48,
+      "tStat": -2.2,
+      "shareProfitable": 0.613,
+      "early": 212
+     }
+    }
+   },
+   "v47 | edge>=4c | only when $10+/3s jump | chase 2c": {
+    "firstHalf": {
+     "bets": 741,
+     "winRateAtSettlement": 0.538,
+     "avgAsk": 57.2,
+     "markout30s": {
+      "n": 741,
+      "shareProfitableNetOfFees": 0.327,
+      "netCentsPerContract": -3.54,
+      "grossCentsPerContract_bidMinusAsk": -0.57
+     },
+     "exitPnl": {
+      "totalNetDollars": -333.53,
+      "netCentsPerContract": -4.5,
+      "tStat": -3.17,
+      "shareProfitable": 0.637,
+      "early": 476
+     }
+    },
+    "secondHalf": {
+     "bets": 403,
+     "winRateAtSettlement": 0.526,
+     "avgAsk": 58.5,
+     "markout30s": {
+      "n": 403,
+      "shareProfitableNetOfFees": 0.31,
+      "netCentsPerContract": -3.73,
+      "grossCentsPerContract_bidMinusAsk": -0.76
+     },
+     "exitPnl": {
+      "totalNetDollars": -231.2,
+      "netCentsPerContract": -5.74,
+      "tStat": -3.12,
+      "shareProfitable": 0.598,
+      "early": 252
+     }
+    }
+   },
+   "v47 | edge>=6c | 3s-velocity projection | chase 0c": {
+    "firstHalf": {
+     "bets": 716,
+     "winRateAtSettlement": 0.521,
+     "avgAsk": 58.8,
+     "markout30s": {
+      "n": 716,
+      "shareProfitableNetOfFees": 0.346,
+      "netCentsPerContract": -3.14,
+      "grossCentsPerContract_bidMinusAsk": -0.18
+     },
+     "exitPnl": {
+      "totalNetDollars": -446.62,
+      "netCentsPerContract": -6.24,
+      "tStat": -4.23,
+      "shareProfitable": 0.631,
+      "early": 456
+     }
+    },
+    "secondHalf": {
+     "bets": 853,
+     "winRateAtSettlement": 0.589,
+     "avgAsk": 62,
+     "markout30s": {
+      "n": 853,
+      "shareProfitableNetOfFees": 0.315,
+      "netCentsPerContract": -3.74,
+      "grossCentsPerContract_bidMinusAsk": -0.82
+     },
+     "exitPnl": {
+      "totalNetDollars": -255.41,
+      "netCentsPerContract": -2.99,
+      "tStat": -2.45,
+      "shareProfitable": 0.675,
+      "early": 588
+     }
+    }
+   },
+   "v47 | edge>=6c | 3s-velocity projection | chase 2c": {
+    "firstHalf": {
+     "bets": 952,
+     "winRateAtSettlement": 0.508,
+     "avgAsk": 58.3,
+     "markout30s": {
+      "n": 952,
+      "shareProfitableNetOfFees": 0.346,
+      "netCentsPerContract": -3.48,
+      "grossCentsPerContract_bidMinusAsk": -0.52
+     },
+     "exitPnl": {
+      "totalNetDollars": -662.77,
+      "netCentsPerContract": -6.96,
+      "tStat": -5.4,
+      "shareProfitable": 0.62,
+      "early": 595
+     }
+    },
+    "secondHalf": {
+     "bets": 1159,
+     "winRateAtSettlement": 0.583,
+     "avgAsk": 61.4,
+     "markout30s": {
+      "n": 1159,
+      "shareProfitableNetOfFees": 0.318,
+      "netCentsPerContract": -3.78,
+      "grossCentsPerContract_bidMinusAsk": -0.86
+     },
+     "exitPnl": {
+      "totalNetDollars": -318.22,
+      "netCentsPerContract": -2.75,
+      "tStat": -2.62,
+      "shareProfitable": 0.671,
+      "early": 795
+     }
+    }
+   },
+   "v47 | edge>=6c | no projection | chase 0c": {
+    "firstHalf": {
+     "bets": 508,
+     "winRateAtSettlement": 0.528,
+     "avgAsk": 59.7,
+     "markout30s": {
+      "n": 508,
+      "shareProfitableNetOfFees": 0.364,
+      "netCentsPerContract": -2.85,
+      "grossCentsPerContract_bidMinusAsk": 0.06
+     },
+     "exitPnl": {
+      "totalNetDollars": -287.22,
+      "netCentsPerContract": -5.65,
+      "tStat": -3.23,
+      "shareProfitable": 0.648,
+      "early": 333
+     }
+    },
+    "secondHalf": {
+     "bets": 769,
+     "winRateAtSettlement": 0.597,
+     "avgAsk": 62.8,
+     "markout30s": {
+      "n": 769,
+      "shareProfitableNetOfFees": 0.316,
+      "netCentsPerContract": -3.84,
+      "grossCentsPerContract_bidMinusAsk": -0.94
+     },
+     "exitPnl": {
+      "totalNetDollars": -187.55,
+      "netCentsPerContract": -2.44,
+      "tStat": -1.91,
+      "shareProfitable": 0.687,
+      "early": 539
+     }
+    }
+   },
+   "v47 | edge>=6c | no projection | chase 2c": {
+    "firstHalf": {
+     "bets": 718,
+     "winRateAtSettlement": 0.492,
+     "avgAsk": 59.1,
+     "markout30s": {
+      "n": 718,
+      "shareProfitableNetOfFees": 0.352,
+      "netCentsPerContract": -3.52,
+      "grossCentsPerContract_bidMinusAsk": -0.58
+     },
+     "exitPnl": {
+      "totalNetDollars": -596.85,
+      "netCentsPerContract": -8.31,
+      "tStat": -5.53,
+      "shareProfitable": 0.611,
+      "early": 443
+     }
+    },
+    "secondHalf": {
+     "bets": 1043,
+     "winRateAtSettlement": 0.592,
+     "avgAsk": 62.1,
+     "markout30s": {
+      "n": 1043,
+      "shareProfitableNetOfFees": 0.315,
+      "netCentsPerContract": -3.87,
+      "grossCentsPerContract_bidMinusAsk": -0.95
+     },
+     "exitPnl": {
+      "totalNetDollars": -240.21,
+      "netCentsPerContract": -2.3,
+      "tStat": -2.09,
+      "shareProfitable": 0.683,
+      "early": 726
+     }
+    }
+   },
+   "v47 | edge>=6c | only when $10+/3s jump | chase 0c": {
+    "firstHalf": {
+     "bets": 424,
+     "winRateAtSettlement": 0.535,
+     "avgAsk": 57.7,
+     "markout30s": {
+      "n": 424,
+      "shareProfitableNetOfFees": 0.316,
+      "netCentsPerContract": -3.44,
+      "grossCentsPerContract_bidMinusAsk": -0.44
+     },
+     "exitPnl": {
+      "totalNetDollars": -207.85,
+      "netCentsPerContract": -4.9,
+      "tStat": -2.59,
+      "shareProfitable": 0.632,
+      "early": 271
+     }
+    },
+    "secondHalf": {
+     "bets": 268,
+     "winRateAtSettlement": 0.541,
+     "avgAsk": 58.7,
+     "markout30s": {
+      "n": 268,
+      "shareProfitableNetOfFees": 0.328,
+      "netCentsPerContract": -3.72,
+      "grossCentsPerContract_bidMinusAsk": -0.73
+     },
+     "exitPnl": {
+      "totalNetDollars": -136.45,
+      "netCentsPerContract": -5.09,
+      "tStat": -2.25,
+      "shareProfitable": 0.608,
+      "early": 171
+     }
+    }
+   },
+   "v47 | edge>=6c | only when $10+/3s jump | chase 2c": {
+    "firstHalf": {
+     "bets": 538,
+     "winRateAtSettlement": 0.524,
+     "avgAsk": 57.4,
+     "markout30s": {
+      "n": 538,
+      "shareProfitableNetOfFees": 0.325,
+      "netCentsPerContract": -3.43,
+      "grossCentsPerContract_bidMinusAsk": -0.45
+     },
+     "exitPnl": {
+      "totalNetDollars": -308.38,
+      "netCentsPerContract": -5.73,
+      "tStat": -3.38,
+      "shareProfitable": 0.625,
+      "early": 341
+     }
+    },
+    "secondHalf": {
+     "bets": 335,
+     "winRateAtSettlement": 0.537,
+     "avgAsk": 58.9,
+     "markout30s": {
+      "n": 335,
+      "shareProfitableNetOfFees": 0.325,
+      "netCentsPerContract": -3.78,
+      "grossCentsPerContract_bidMinusAsk": -0.81
+     },
+     "exitPnl": {
+      "totalNetDollars": -178.05,
+      "netCentsPerContract": -5.31,
+      "tStat": -2.67,
+      "shareProfitable": 0.606,
+      "early": 213
+     }
+    }
+   },
+   "v47 | edge>=8c | 3s-velocity projection | chase 0c": {
+    "firstHalf": {
+     "bets": 433,
+     "winRateAtSettlement": 0.49,
+     "avgAsk": 57.5,
+     "markout30s": {
+      "n": 433,
+      "shareProfitableNetOfFees": 0.323,
+      "netCentsPerContract": -3.45,
+      "grossCentsPerContract_bidMinusAsk": -0.44
+     },
+     "exitPnl": {
+      "totalNetDollars": -332.86,
+      "netCentsPerContract": -7.69,
+      "tStat": -3.96,
+      "shareProfitable": 0.605,
+      "early": 264
+     }
+    },
+    "secondHalf": {
+     "bets": 535,
+     "winRateAtSettlement": 0.583,
+     "avgAsk": 61.2,
+     "markout30s": {
+      "n": 535,
+      "shareProfitableNetOfFees": 0.312,
+      "netCentsPerContract": -3.73,
+      "grossCentsPerContract_bidMinusAsk": -0.79
+     },
+     "exitPnl": {
+      "totalNetDollars": -123.13,
+      "netCentsPerContract": -2.3,
+      "tStat": -1.5,
+      "shareProfitable": 0.677,
+      "early": 368
+     }
+    }
+   },
+   "v47 | edge>=8c | 3s-velocity projection | chase 2c": {
+    "firstHalf": {
+     "bets": 603,
+     "winRateAtSettlement": 0.476,
+     "avgAsk": 57.1,
+     "markout30s": {
+      "n": 603,
+      "shareProfitableNetOfFees": 0.343,
+      "netCentsPerContract": -3.45,
+      "grossCentsPerContract_bidMinusAsk": -0.45
+     },
+     "exitPnl": {
+      "totalNetDollars": -520.14,
+      "netCentsPerContract": -8.63,
+      "tStat": -5.18,
+      "shareProfitable": 0.59,
+      "early": 360
+     }
+    },
+    "secondHalf": {
+     "bets": 737,
+     "winRateAtSettlement": 0.578,
+     "avgAsk": 61,
+     "markout30s": {
+      "n": 737,
+      "shareProfitableNetOfFees": 0.32,
+      "netCentsPerContract": -3.51,
+      "grossCentsPerContract_bidMinusAsk": -0.57
+     },
+     "exitPnl": {
+      "totalNetDollars": -202.76,
+      "netCentsPerContract": -2.75,
+      "tStat": -2.08,
+      "shareProfitable": 0.669,
+      "early": 502
+     }
+    }
+   },
+   "v47 | edge>=8c | no projection | chase 0c": {
+    "firstHalf": {
+     "bets": 279,
+     "winRateAtSettlement": 0.47,
+     "avgAsk": 57.9,
+     "markout30s": {
+      "n": 279,
+      "shareProfitableNetOfFees": 0.344,
+      "netCentsPerContract": -2.9,
+      "grossCentsPerContract_bidMinusAsk": 0.1
+     },
+     "exitPnl": {
+      "totalNetDollars": -262.91,
+      "netCentsPerContract": -9.42,
+      "tStat": -3.83,
+      "shareProfitable": 0.588,
+      "early": 167
+     }
+    },
+    "secondHalf": {
+     "bets": 464,
+     "winRateAtSettlement": 0.584,
+     "avgAsk": 61.5,
+     "markout30s": {
+      "n": 464,
+      "shareProfitableNetOfFees": 0.287,
+      "netCentsPerContract": -4.24,
+      "grossCentsPerContract_bidMinusAsk": -1.3
+     },
+     "exitPnl": {
+      "totalNetDollars": -103.85,
+      "netCentsPerContract": -2.24,
+      "tStat": -1.34,
+      "shareProfitable": 0.675,
+      "early": 318
+     }
+    }
+   },
+   "v47 | edge>=8c | no projection | chase 2c": {
+    "firstHalf": {
+     "bets": 407,
+     "winRateAtSettlement": 0.442,
+     "avgAsk": 57.5,
+     "markout30s": {
+      "n": 407,
+      "shareProfitableNetOfFees": 0.361,
+      "netCentsPerContract": -3.23,
+      "grossCentsPerContract_bidMinusAsk": -0.23
+     },
+     "exitPnl": {
+      "totalNetDollars": -457.52,
+      "netCentsPerContract": -11.24,
+      "tStat": -5.44,
+      "shareProfitable": 0.565,
+      "early": 233
+     }
+    },
+    "secondHalf": {
+     "bets": 625,
+     "winRateAtSettlement": 0.587,
+     "avgAsk": 61.4,
+     "markout30s": {
+      "n": 625,
+      "shareProfitableNetOfFees": 0.307,
+      "netCentsPerContract": -3.73,
+      "grossCentsPerContract_bidMinusAsk": -0.79
+     },
+     "exitPnl": {
+      "totalNetDollars": -131.28,
+      "netCentsPerContract": -2.1,
+      "tStat": -1.45,
+      "shareProfitable": 0.677,
+      "early": 430
+     }
+    }
+   },
+   "v47 | edge>=8c | only when $10+/3s jump | chase 0c": {
+    "firstHalf": {
+     "bets": 286,
+     "winRateAtSettlement": 0.521,
+     "avgAsk": 56.4,
+     "markout30s": {
+      "n": 286,
+      "shareProfitableNetOfFees": 0.329,
+      "netCentsPerContract": -3.14,
+      "grossCentsPerContract_bidMinusAsk": -0.13
+     },
+     "exitPnl": {
+      "totalNetDollars": -135.28,
+      "netCentsPerContract": -4.73,
+      "tStat": -2.02,
+      "shareProfitable": 0.622,
+      "early": 179
+     }
+    },
+    "secondHalf": {
+     "bets": 198,
+     "winRateAtSettlement": 0.571,
+     "avgAsk": 59.5,
+     "markout30s": {
+      "n": 198,
+      "shareProfitableNetOfFees": 0.343,
+      "netCentsPerContract": -3.75,
+      "grossCentsPerContract_bidMinusAsk": -0.75
+     },
+     "exitPnl": {
+      "totalNetDollars": -79.02,
+      "netCentsPerContract": -3.99,
+      "tStat": -1.52,
+      "shareProfitable": 0.636,
+      "early": 131
+     }
+    }
+   },
+   "v47 | edge>=8c | only when $10+/3s jump | chase 2c": {
+    "firstHalf": {
+     "bets": 377,
+     "winRateAtSettlement": 0.515,
+     "avgAsk": 56.7,
+     "markout30s": {
+      "n": 377,
+      "shareProfitableNetOfFees": 0.324,
+      "netCentsPerContract": -3.33,
+      "grossCentsPerContract_bidMinusAsk": -0.33
+     },
+     "exitPnl": {
+      "totalNetDollars": -208.89,
+      "netCentsPerContract": -5.54,
+      "tStat": -2.69,
+      "shareProfitable": 0.615,
+      "early": 235
+     }
+    },
+    "secondHalf": {
+     "bets": 256,
+     "winRateAtSettlement": 0.555,
+     "avgAsk": 60.2,
+     "markout30s": {
+      "n": 256,
+      "shareProfitableNetOfFees": 0.336,
+      "netCentsPerContract": -3.87,
+      "grossCentsPerContract_bidMinusAsk": -0.91
+     },
+     "exitPnl": {
+      "totalNetDollars": -137.89,
+      "netCentsPerContract": -5.39,
+      "tStat": -2.36,
+      "shareProfitable": 0.625,
+      "early": 167
+     }
+    }
+   },
+   "v47 | edge>=10c | 3s-velocity projection | chase 0c": {
+    "firstHalf": {
+     "bets": 247,
+     "winRateAtSettlement": 0.506,
+     "avgAsk": 54.7,
+     "markout30s": {
+      "n": 247,
+      "shareProfitableNetOfFees": 0.32,
+      "netCentsPerContract": -3.67,
+      "grossCentsPerContract_bidMinusAsk": -0.63
+     },
+     "exitPnl": {
+      "totalNetDollars": -145.48,
+      "netCentsPerContract": -5.89,
+      "tStat": -2.23,
+      "shareProfitable": 0.591,
+      "early": 148
+     }
+    },
+    "secondHalf": {
+     "bets": 351,
+     "winRateAtSettlement": 0.61,
+     "avgAsk": 60.3,
+     "markout30s": {
+      "n": 351,
+      "shareProfitableNetOfFees": 0.328,
+      "netCentsPerContract": -3.39,
+      "grossCentsPerContract_bidMinusAsk": -0.42
+     },
+     "exitPnl": {
+      "totalNetDollars": 2.15,
+      "netCentsPerContract": 0.06,
+      "tStat": 0.03,
+      "shareProfitable": 0.689,
+      "early": 247
+     }
+    }
+   },
+   "v47 | edge>=10c | 3s-velocity projection | chase 2c": {
+    "firstHalf": {
+     "bets": 341,
+     "winRateAtSettlement": 0.452,
+     "avgAsk": 54.5,
+     "markout30s": {
+      "n": 341,
+      "shareProfitableNetOfFees": 0.326,
+      "netCentsPerContract": -3.79,
+      "grossCentsPerContract_bidMinusAsk": -0.75
+     },
+     "exitPnl": {
+      "totalNetDollars": -336.76,
+      "netCentsPerContract": -9.88,
+      "tStat": -4.3,
+      "shareProfitable": 0.545,
+      "early": 190
+     }
+    },
+    "secondHalf": {
+     "bets": 479,
+     "winRateAtSettlement": 0.595,
+     "avgAsk": 60.1,
+     "markout30s": {
+      "n": 479,
+      "shareProfitableNetOfFees": 0.332,
+      "netCentsPerContract": -3.39,
+      "grossCentsPerContract_bidMinusAsk": -0.42
+     },
+     "exitPnl": {
+      "totalNetDollars": -47.91,
+      "netCentsPerContract": -1,
+      "tStat": -0.61,
+      "shareProfitable": 0.676,
+      "early": 330
+     }
+    }
+   },
+   "v47 | edge>=10c | no projection | chase 0c": {
+    "firstHalf": {
+     "bets": 136,
+     "winRateAtSettlement": 0.463,
+     "avgAsk": 54.3,
+     "markout30s": {
+      "n": 136,
+      "shareProfitableNetOfFees": 0.36,
+      "netCentsPerContract": -3.33,
+      "grossCentsPerContract_bidMinusAsk": -0.32
+     },
+     "exitPnl": {
+      "totalNetDollars": -144.88,
+      "netCentsPerContract": -10.65,
+      "tStat": -2.93,
+      "shareProfitable": 0.529,
+      "early": 74
+     }
+    },
+    "secondHalf": {
+     "bets": 288,
+     "winRateAtSettlement": 0.611,
+     "avgAsk": 61,
+     "markout30s": {
+      "n": 288,
+      "shareProfitableNetOfFees": 0.313,
+      "netCentsPerContract": -3.95,
+      "grossCentsPerContract_bidMinusAsk": -0.98
+     },
+     "exitPnl": {
+      "totalNetDollars": -16.16,
+      "netCentsPerContract": -0.56,
+      "tStat": -0.27,
+      "shareProfitable": 0.688,
+      "early": 201
+     }
+    }
+   },
+   "v47 | edge>=10c | no projection | chase 2c": {
+    "firstHalf": {
+     "bets": 199,
+     "winRateAtSettlement": 0.422,
+     "avgAsk": 55.4,
+     "markout30s": {
+      "n": 199,
+      "shareProfitableNetOfFees": 0.362,
+      "netCentsPerContract": -3.54,
+      "grossCentsPerContract_bidMinusAsk": -0.51
+     },
+     "exitPnl": {
+      "totalNetDollars": -288.1,
+      "netCentsPerContract": -14.48,
+      "tStat": -4.67,
+      "shareProfitable": 0.497,
+      "early": 101
+     }
+    },
+    "secondHalf": {
+     "bets": 385,
+     "winRateAtSettlement": 0.61,
+     "avgAsk": 60.8,
+     "markout30s": {
+      "n": 385,
+      "shareProfitableNetOfFees": 0.322,
+      "netCentsPerContract": -3.64,
+      "grossCentsPerContract_bidMinusAsk": -0.66
+     },
+     "exitPnl": {
+      "totalNetDollars": 12.25,
+      "netCentsPerContract": 0.32,
+      "tStat": 0.17,
+      "shareProfitable": 0.694,
+      "early": 272
+     }
+    }
+   },
+   "v47 | edge>=10c | only when $10+/3s jump | chase 0c": {
+    "firstHalf": {
+     "bets": 179,
+     "winRateAtSettlement": 0.542,
+     "avgAsk": 54.1,
+     "markout30s": {
+      "n": 179,
+      "shareProfitableNetOfFees": 0.335,
+      "netCentsPerContract": -2.82,
+      "grossCentsPerContract_bidMinusAsk": 0.25
+     },
+     "exitPnl": {
+      "totalNetDollars": -37.2,
+      "netCentsPerContract": -2.08,
+      "tStat": -0.69,
+      "shareProfitable": 0.626,
+      "early": 113
+     }
+    },
+    "secondHalf": {
+     "bets": 140,
+     "winRateAtSettlement": 0.536,
+     "avgAsk": 58.1,
+     "markout30s": {
+      "n": 140,
+      "shareProfitableNetOfFees": 0.364,
+      "netCentsPerContract": -3.24,
+      "grossCentsPerContract_bidMinusAsk": -0.19
+     },
+     "exitPnl": {
+      "totalNetDollars": -74.1,
+      "netCentsPerContract": -5.29,
+      "tStat": -1.65,
+      "shareProfitable": 0.621,
+      "early": 89
+     }
+    }
+   },
+   "v47 | edge>=10c | only when $10+/3s jump | chase 2c": {
+    "firstHalf": {
+     "bets": 231,
+     "winRateAtSettlement": 0.502,
+     "avgAsk": 53.8,
+     "markout30s": {
+      "n": 231,
+      "shareProfitableNetOfFees": 0.325,
+      "netCentsPerContract": -3.19,
+      "grossCentsPerContract_bidMinusAsk": -0.15
+     },
+     "exitPnl": {
+      "totalNetDollars": -95.04,
+      "netCentsPerContract": -4.11,
+      "tStat": -1.55,
+      "shareProfitable": 0.602,
+      "early": 142
+     }
+    },
+    "secondHalf": {
+     "bets": 185,
+     "winRateAtSettlement": 0.519,
+     "avgAsk": 58.7,
+     "markout30s": {
+      "n": 185,
+      "shareProfitableNetOfFees": 0.351,
+      "netCentsPerContract": -3.58,
+      "grossCentsPerContract_bidMinusAsk": -0.57
+     },
+     "exitPnl": {
+      "totalNetDollars": -141.44,
+      "netCentsPerContract": -7.65,
+      "tStat": -2.72,
+      "shareProfitable": 0.6,
+      "early": 113
+     }
+    }
+   }
+  },
+  "bigMoveProxy": {
+   "jump>=$20": {
+    "firstHalf": {
+     "bets": 822,
+     "winRateAtSettlement": 0.517,
+     "avgAsk": 52.9,
+     "markout30s": {
+      "n": 0,
+      "shareProfitableNetOfFees": null,
+      "netCentsPerContract": 0,
+      "grossCentsPerContract_bidMinusAsk": 0
+     },
+     "exitPnl": {
+      "totalNetDollars": -224.8,
+      "netCentsPerContract": -2.73,
+      "tStat": -1.73,
+      "shareProfitable": 0.517,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 357,
+     "winRateAtSettlement": 0.515,
+     "avgAsk": 54.5,
+     "markout30s": {
+      "n": 0,
+      "shareProfitableNetOfFees": null,
+      "netCentsPerContract": 0,
+      "grossCentsPerContract_bidMinusAsk": 0
+     },
+     "exitPnl": {
+      "totalNetDollars": -160.87,
+      "netCentsPerContract": -4.51,
+      "tStat": -1.9,
+      "shareProfitable": 0.515,
+      "early": 0
+     }
+    }
+   },
+   "jump>=$30": {
+    "firstHalf": {
+     "bets": 463,
+     "winRateAtSettlement": 0.501,
+     "avgAsk": 52.3,
+     "markout30s": {
+      "n": 0,
+      "shareProfitableNetOfFees": null,
+      "netCentsPerContract": 0,
+      "grossCentsPerContract_bidMinusAsk": 0
+     },
+     "exitPnl": {
+      "totalNetDollars": -171.61,
+      "netCentsPerContract": -3.71,
+      "tStat": -1.81,
+      "shareProfitable": 0.501,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 143,
+     "winRateAtSettlement": 0.545,
+     "avgAsk": 56.2,
+     "markout30s": {
+      "n": 0,
+      "shareProfitableNetOfFees": null,
+      "netCentsPerContract": 0,
+      "grossCentsPerContract_bidMinusAsk": 0
+     },
+     "exitPnl": {
+      "totalNetDollars": -45.41,
+      "netCentsPerContract": -3.18,
+      "tStat": -0.85,
+      "shareProfitable": 0.545,
+      "early": 0
+     }
+    }
+   },
+   "jump>=$40": {
+    "firstHalf": {
+     "bets": 253,
+     "winRateAtSettlement": 0.482,
+     "avgAsk": 52.6,
+     "markout30s": {
+      "n": 0,
+      "shareProfitableNetOfFees": null,
+      "netCentsPerContract": 0,
+      "grossCentsPerContract_bidMinusAsk": 0
+     },
+     "exitPnl": {
+      "totalNetDollars": -148.1,
+      "netCentsPerContract": -5.85,
+      "tStat": -2.13,
+      "shareProfitable": 0.482,
+      "early": 0
+     }
+    },
+    "secondHalf": {
+     "bets": 58,
+     "winRateAtSettlement": 0.552,
+     "avgAsk": 59.9,
+     "markout30s": {
+      "n": 0,
+      "shareProfitableNetOfFees": null,
+      "netCentsPerContract": 0,
+      "grossCentsPerContract_bidMinusAsk": 0
+     },
+     "exitPnl": {
+      "totalNetDollars": -36.59,
+      "netCentsPerContract": -6.31,
+      "tStat": -1.07,
+      "shareProfitable": 0.552,
+      "early": 0
+     }
+    }
    }
   }
  },

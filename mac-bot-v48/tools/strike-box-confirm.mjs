@@ -285,6 +285,48 @@ out.ownEstimateVsKalshi = {}; for (const L of [600, 300, 120]) { let bk = 0, bf 
   for (const [wi, w] of windows.entries()) { const k = w.rd.findIndex((r) => r.left <= L); if (k < 0 || w.rd[k].fair == null) continue; const t = w.ts[k], mid = (t.yesBid + t.yesAsk) / 200, pu = w.rd[k].d > 0 ? w.rd[k].fair : 1 - w.rd[k].fair;
     bk += (mid - w.up) ** 2; bf += (pu - w.up) ** 2; n++; const h = wi < half ? 0 : 1; bkh[h * 2] += (mid - w.up) ** 2; bkh[h * 2 + 1] += (pu - w.up) ** 2; nh[h]++; }
   out.ownEstimateVsKalshi[L + "s left"] = { windows: n, brierKalshiMid: +(bk / n).toFixed(4), brierOurEstimate: +(bf / n).toFixed(4), firstHalf: { kalshi: +(bkh[0] / nh[0]).toFixed(4), ours: +(bkh[1] / nh[0]).toFixed(4) }, secondHalf: { kalshi: +(bkh[2] / nh[1]).toFixed(4), ours: +(bkh[3] / nh[1]).toFixed(4) } }; }
+
+// ---------- claim check: v47 "chart-lag" entry (buy the side Kalshi still sells >= edge cents under what the fast chart says it is worth) ----------
+// Ported from radar-v47 (practice-bot-same-rules, 8a336f2): every 0.5 s, left 90..840 s, >= 15 s since the last chart-lag bet,
+//   vel = chart now - chart 3 s ago; ahead = |vel| >= $10 ? vel : 0; proj = level + ahead; fairUp = tcdf4((proj - strike)/(price*vol*sqrt(max(left,10))))*100
+//   buy the side with the biggest (fair - ask - fee) when that is >= edge.
+// PROXY WARNING: the page's "fast chart" is an 11-exchange index running ahead of its 4-exchange price. The tick files only have Coinbase
+// (~1 tick / 1.3 s), so the replay uses Coinbase as the fast chart. If the real fast chart leads by more than Coinbase does, the real edge is larger than this shows.
+// Fills: decided on tick k, filled on tick k+1 at that tick's ASK, skipped if that ask is more than `chase` cents above the ask the signal saw (the bot's own 2c chase limit).
+// The tick files have NO order-book sizes, so partial fills cannot be modelled; every bet is assumed to fill in full (an optimistic assumption).
+function chartLag(ws, edgeMin, chase, useAhead, exit) {
+  const trs = []; let lastBet = -1e12;
+  for (const w of ws) for (let k = 1; k < w.ts.length - 2; k++) { const q = w.rd[k], t = w.ts[k]; if (q.left < 90 || q.left > 840 || t.t - lastBet < 15000) continue;
+    const i3 = lowerBound(t.t - 3000); const vel = q.price - GP[i3], ahead = useAhead && Math.abs(vel) >= 10 ? vel : 0, proj = q.price + ahead; if (useAhead === "only" && !ahead) continue;
+    const v = vol(t.t); if (!v) continue; const sd = q.price * v * Math.sqrt(Math.max(q.left, 10)), fairUp = tcdf4((proj - w.S) / sd) * 100;
+    let best = null; for (const side of ["up", "down"]) { const ask = askOf(t, side); if (!(ask > 0)) continue; const fair = side === "up" ? fairUp : 100 - fairUp, edge = fair - ask - feeD(ask, 1) * 100; if (edge >= edgeMin && (!best || edge > best.edge)) best = { side, ask, edge, fair }; }
+    if (!best) continue; lastBet = t.t;
+    const f = w.ts[k + 1], ask = askOf(f, best.side); if (!(ask >= 10 && ask <= 85) || ask > best.ask + chase) continue; // the bot's box rule: 10-85c
+    const won = (w.up ? "up" : "down") === best.side, cost = ask * CONTRACTS / 100 + feeD(ask, CONTRACTS); let pnl = (won ? CONTRACTS : 0) - cost, how = "settle", peak = 0;
+    // markout: bid 30 s after the fill, after the sell fee (what "closed in profit 30 s later" means)
+    let m30 = null; for (let m = k + 2; m < w.ts.length; m++) if (w.ts[m].t - f.t >= 30000) { const b = bidOf(w.ts[m], best.side); if (b > 0) m30 = b * CONTRACTS / 100 - feeD(b, CONTRACTS) - cost; break; }
+    let g30 = null; for (let m = k + 2; m < w.ts.length; m++) if (w.ts[m].t - f.t >= 30000) { const b = bidOf(w.ts[m], best.side); if (b > 0) g30 = b - ask; break; }
+    if (exit === "v47") for (let m = k + 2; m < w.ts.length - 1; m++) { const b = bidOf(w.ts[m], best.side); if (!(b > 0)) continue; if (b > peak) peak = b;
+      const doubled = peak >= Math.min(89, ask * 2), why = b >= 90 ? "90c" : doubled && b <= peak - 8 ? "double-up exit" : null; // v47 practice/Mac rules: sell at 90c, double-up exit
+      if (why) { const sb = bidOf(w.ts[m + 1], best.side); if (sb > 0) { pnl = sb * CONTRACTS / 100 - feeD(sb, CONTRACTS) - cost; how = why; break; } } }
+    trs.push({ tk: w.tk, side: best.side, ask, won, pnl, m30, g30, how, exited: how !== "settle", edge: best.edge, fair: best.fair / 100, mid: 0 }); }
+  return trs;
+}
+const clSum = (tr) => { const n = tr.length; if (!n) return { bets: 0 }; const has = tr.filter((x) => x.m30 != null), c = (x) => x.pnl / CONTRACTS * 100;
+  return { bets: n, winRateAtSettlement: +(tr.filter((x) => x.won).length / n).toFixed(3), avgAsk: +mean(tr.map((x) => x.ask)).toFixed(1),
+    markout30s: { n: has.length, shareProfitableNetOfFees: +(has.filter((x) => x.m30 > 0).length / has.length).toFixed(3), netCentsPerContract: +mean(has.map((x) => x.m30 / CONTRACTS * 100)).toFixed(2), grossCentsPerContract_bidMinusAsk: +mean(tr.filter((x) => x.g30 != null).map((x) => x.g30)).toFixed(2) },
+    exitPnl: { totalNetDollars: +tr.reduce((a, x) => a + x.pnl, 0).toFixed(2), netCentsPerContract: +mean(tr.map(c)).toFixed(2), tStat: n > 1 && sdOf(tr.map(c)) > 0 ? +(mean(tr.map(c)) / (sdOf(tr.map(c)) / Math.sqrt(n))).toFixed(2) : null, shareProfitable: +(tr.filter((x) => x.pnl > 0).length / n).toFixed(3), early: tr.filter((x) => x.exited).length } }; };
+const clRes = {};
+for (const exit of ["settle", "v47"]) for (const edgeMin of [4, 6, 8, 10]) for (const useAhead of [true, false, "only"]) for (const chase of [0, 2]) {
+  const key = `${exit} | edge>=${edgeMin}c | ${useAhead === "only" ? "only when $10+/3s jump" : useAhead ? "3s-velocity projection" : "no projection"} | chase ${chase}c`;
+  clRes[key] = { firstHalf: clSum(chartLag(trainWin, edgeMin, chase, useAhead, exit)), secondHalf: clSum(chartLag(testWin, edgeMin, chase, useAhead, exit)) }; }
+// the loser the user named: "big-move" = buy the direction of a $40+ jump in 10 s without checking the price (proxy)
+function bigMove(ws, jump) { const trs = []; let last = -1e12;
+  for (const w of ws) for (let k = 1; k < w.ts.length - 2; k++) { const q = w.rd[k], t = w.ts[k]; if (q.left < 60 || t.t - last < 30000) continue; const mv = q.price - GP[lowerBound(t.t - 10000)]; if (Math.abs(mv) < jump) continue;
+    const side = mv > 0 ? "up" : "down", f = w.ts[k + 1], ask = askOf(f, side); if (!(ask >= 10 && ask <= 85)) continue; last = t.t;
+    const won = (w.up ? "up" : "down") === side, cost = ask * CONTRACTS / 100 + feeD(ask, CONTRACTS); trs.push({ tk: w.tk, side, ask, won, pnl: (won ? CONTRACTS : 0) - cost, m30: null, g30: null, exited: false }); } return trs; }
+const bmRes = {}; for (const j of [20, 30, 40]) bmRes["jump>=$" + j] = { firstHalf: clSum(bigMove(trainWin, j)), secondHalf: clSum(bigMove(testWin, j)) };
+out.chartLagClaim = { proxyNote: "Coinbase stands in for the fast 11-exchange chart; no order-book sizes in the ticks, so partial fills are not modelled", results: clRes, bigMoveProxy: bmRes };
 out.selection = sel;
 fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(out, null, 1));
 
@@ -302,3 +344,9 @@ console.log("NAIVE CROSS BY PRICE BAND:", JSON.stringify(out.naiveCrossByPriceBa
 
 console.log("\nBRTI-GAP CLAIM CHECK:"); for (const [ex, g] of Object.entries(out.brtiGapClaim.results)) for (const [k, v] of Object.entries(g)) console.log(" ", ex.padEnd(8), k.padEnd(8), "first:", JSON.stringify(v.firstHalf), "\n" + " ".repeat(20), "SECOND:", JSON.stringify(v.secondHalf));
 console.log("\nOWN ESTIMATE vs KALSHI (Brier, lower is better):", JSON.stringify(out.ownEstimateVsKalshi));
+
+console.log("\nCHART-LAG CLAIM CHECK (edge>=6c, with projection, chase 2c):"); for (const k of Object.keys(out.chartLagClaim.results).filter((k) => /edge>=6c \| 3s/.test(k) && /chase 2c/.test(k))) console.log(" ", k, "\n    first :", JSON.stringify(out.chartLagClaim.results[k].firstHalf), "\n    SECOND:", JSON.stringify(out.chartLagClaim.results[k].secondHalf));
+console.log("BIG-MOVE proxy:", JSON.stringify(out.chartLagClaim.bigMoveProxy));
+
+console.log("\nCHART-LAG TABLE (second half | first half): bets, 30s-share-profitable, 30s net c/contract, hold-to-settle net c/contract");
+for (const [k, v] of Object.entries(out.chartLagClaim.results)) { if (!/^settle/.test(k) || !/chase 2c/.test(k)) continue; const f = (h) => h.bets ? `${h.bets} bets, ${(h.markout30s.shareProfitableNetOfFees * 100).toFixed(0)}% prof@30s, ${h.markout30s.netCentsPerContract}c@30s, settle ${h.exitPnl.netCentsPerContract}c (t=${h.exitPnl.tStat})` : "0 bets"; console.log(" ", k.replace("settle | ", ""), "\n     2nd:", f(v.secondHalf), "\n     1st:", f(v.firstHalf)); }
