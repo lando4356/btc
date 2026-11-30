@@ -1,5 +1,5 @@
 // Paper-only practice engine that runs on the Mac process, not in the browser tab.
-// Lag/div/late stay watch-only. turn80 is the only paper entry that may bet. No real orders.
+// Lag/div/late stay watch-only. turn50 is the only paper entry that may bet. No real orders.
 import fs from "fs";
 import path from "path";
 import { getAggrLiteSnapshot, getBars1s, getProxyPx } from "./aggr-feeds.mjs";
@@ -14,7 +14,7 @@ const MAX_RISK = 5;
 const HOLD_MAX = 2;
 const MAX_CONTRACTS = 200;
 const STOP_AFTER = 5;
-const RULES_VER = "turn80-v1";
+const RULES_VER = "turn50-v1";
 const SERIES = "KXBTC15M";
 const TAPE_CAP = 30;
 const MID_KEEP = 30;
@@ -28,7 +28,7 @@ let market = null;
 let marketAt = 0;
 let book = null;
 let lastTickErr = null;
-let lastStatus = "watching turn80 (other signals stay watch-only)";
+let lastStatus = "watching turn50 (other signals stay watch-only)";
 const midHist = [];
 
 function expandBar(a) {
@@ -47,14 +47,14 @@ function chicagoDayKey(t) {
   return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
 }
 function typeLabel(k) {
-  return k === "lateGap" ? "late gap" : k === "chartDiv" ? "chart divergence" : k === "lagCatch" ? "lag catch-up" : k === "turn80" ? "turn80" : k || "";
+  return k === "lateGap" ? "late gap" : k === "chartDiv" ? "chart divergence" : k === "lagCatch" ? "lag catch-up" : k === "turn50" || k === "turn80" ? "turn50" : k || "";
 }
 
 // When Kalshi favors one side and the 1s aggregated (16-venue VWAP) chart turns the other way,
-// wait until price is $80 past the swing extreme (high before a down turn, low before an up turn)
+// wait until price is $50 past the swing extreme (high before a down turn, low before an up turn)
 // and still moving that way, then buy the chart side with a $10 stake. Paper only.
-const TURN80 = { pastUsd: 80, stakeDollars: 10, turnConfirmUsd: 15, stillSec: 5, minAsk: 5, maxAsk: 95 };
-let turn80Swing = null; // { ticker, fav, extreme, locked, chartSide }
+const TURN50 = { pastUsd: 50, stakeDollars: 10, turnConfirmUsd: 15, stillSec: 5, minAsk: 5, maxAsk: 95 };
+let turn50Swing = null; // { ticker, fav, extreme, locked, chartSide }
 
 function kalshiFavoredSide(k) {
   if (!k || k.ya == null || k.yb == null) return null;
@@ -80,10 +80,10 @@ function updateTurn80Swing(ticker, fav, bars) {
   const last = bars && bars.length ? bars[bars.length - 1] : null;
   const px = barPx(last);
   if (!ticker || !fav || !(px > 0)) return null;
-  if (!turn80Swing || turn80Swing.ticker !== ticker || turn80Swing.fav !== fav) {
-    turn80Swing = { ticker, fav, extreme: fav === "up" ? (last.h || px) : (last.l || px), locked: false, chartSide: null };
+  if (!turn50Swing || turn50Swing.ticker !== ticker || turn50Swing.fav !== fav) {
+    turn50Swing = { ticker, fav, extreme: fav === "up" ? (last.h || px) : (last.l || px), locked: false, chartSide: null };
   }
-  const s = turn80Swing;
+  const s = turn50Swing;
   const hi = (last.h > 0 ? last.h : px);
   const lo = (last.l > 0 ? last.l : px);
   // If a locked swing is invalidated by a new extreme in Kalshi's favored direction, unlock and keep tracking.
@@ -94,17 +94,17 @@ function updateTurn80Swing(ticker, fav, bars) {
   if (!s.locked) {
     if (s.fav === "up") {
       if (hi > s.extreme) s.extreme = hi;
-      if (px <= s.extreme - TURN80.turnConfirmUsd) { s.locked = true; s.chartSide = "down"; }
+      if (px <= s.extreme - TURN50.turnConfirmUsd) { s.locked = true; s.chartSide = "down"; }
     } else {
       if (lo < s.extreme || s.extreme == null) s.extreme = lo;
-      if (px >= s.extreme + TURN80.turnConfirmUsd) { s.locked = true; s.chartSide = "up"; }
+      if (px >= s.extreme + TURN50.turnConfirmUsd) { s.locked = true; s.chartSide = "up"; }
     }
   }
   const past = s.locked ? (s.chartSide === "down" ? s.extreme - px : px - s.extreme) : 0;
   return { ...s, px, past };
 }
-function turn80Entry({ paper, open, bars, k, ticker, already }) {
-  const no = (why) => ({ ok: false, why, side: null, ask: null, past: null, extreme: null, mode: "turn80" });
+function turn50Entry({ paper, open, bars, k, ticker, already }) {
+  const no = (why) => ({ ok: false, why, side: null, ask: null, past: null, extreme: null, mode: "turn50" });
   if (paper !== true) return no("paper only");
   if (open) return no("already holding");
   const fav = kalshiFavoredSide(k);
@@ -112,16 +112,16 @@ function turn80Entry({ paper, open, bars, k, ticker, already }) {
   const st = updateTurn80Swing(ticker, fav, bars);
   if (!st || !st.locked) return no(st && st.extreme != null ? ("waiting for a turn against Kalshi " + fav) : "waiting for a turn against Kalshi");
   const side = st.chartSide;
-  if (already && already[side]) return no("already took turn80 " + side + " this window");
-  if (!(st.past >= TURN80.pastUsd)) return no("turn80: " + side + " only $" + st.past.toFixed(0) + " past the " + (side === "down" ? "high" : "low") + " (need $80)");
-  if (!stillMoving(bars, side, TURN80.stillSec)) return no("turn80: $" + st.past.toFixed(0) + " past the extreme but not still moving " + side);
+  if (already && already[side]) return no("already took turn50 " + side + " this window");
+  if (!(st.past >= TURN50.pastUsd)) return no("turn50: " + side + " only $" + st.past.toFixed(0) + " past the " + (side === "down" ? "high" : "low") + " (need $50)");
+  if (!stillMoving(bars, side, TURN50.stillSec)) return no("turn50: $" + st.past.toFixed(0) + " past the extreme but not still moving " + side);
   const ask = side === "up" ? k.ya : k.na;
   if (ask == null || !isFinite(+ask)) return no("Kalshi ask missing");
-  if (ask < TURN80.minAsk || ask > TURN80.maxAsk) return no("ask " + ask + "c is outside " + TURN80.minAsk + "–" + TURN80.maxAsk + "c");
+  if (ask < TURN50.minAsk || ask > TURN50.maxAsk) return no("ask " + ask + "c is outside " + TURN50.minAsk + "–" + TURN50.maxAsk + "c");
   return {
     ok: true, side, ask, past: st.past, extreme: st.extreme, fav, feeC: practiceFeeCents(ask),
-    entryPx: st.px, stakeDollars: TURN80.stakeDollars, mode: "turn80",
-    why: "turn80: Kalshi favored " + fav + ", chart turned " + side + ", $" + st.past.toFixed(0) + " past the " + (side === "down" ? "high" : "low") + " $" + st.extreme.toFixed(0) + " — $10 stake",
+    entryPx: st.px, stakeDollars: TURN50.stakeDollars, mode: "turn50",
+    why: "turn50: Kalshi favored " + fav + ", chart turned " + side + ", $" + st.past.toFixed(0) + " past the " + (side === "down" ? "high" : "low") + " $" + st.extreme.toFixed(0) + " — $10 stake",
   };
 }
 function sizeCountStake(ask, stake) {
@@ -215,9 +215,9 @@ function openPos({ setup, side, ask, now, ticker, strike, close, why, entryPx, e
   const win = state.win[ticker] || (state.win[ticker] = { buys: 0 });
   win.buys++;
   if (setup === "lateGap") win.lateGap = true;
-  if (setup === "turn80") {
-    if (side === "up") win.turn80Up = true;
-    else win.turn80Down = true;
+  if (setup === "turn50") {
+    if (side === "up") win.turn50Up = true;
+    else win.turn50Down = true;
   }
   state.open = {
     ticker, side, count, entry: ask, cost, t: now, setup, close, strike, peak: ask,
@@ -251,7 +251,7 @@ function closePos({ now, exitPx, ev, why }) {
 }
 
 function paperScore(kalshi) {
-  const T = (state.trades || []).filter((t) => t.setup === "lagCatch" || t.setup === "lateGap" || t.setup === "chartDiv" || t.setup === "turn80");
+  const T = (state.trades || []).filter((t) => t.setup === "lagCatch" || t.setup === "lateGap" || t.setup === "chartDiv" || t.setup === "turn50" || t.setup === "turn80");
   const day = chicagoDayKey(Date.now());
   const today = T.filter((t) => chicagoDayKey(t.t) === day);
   const w = today.filter((t) => t.pnl > 0).length, l = today.length - w, net = today.reduce((a, t) => a + (+t.pnl || 0), 0);
@@ -414,13 +414,13 @@ export async function practiceTick() {
 
   if (!k || !ticker || book == null) { lastStatus = lastTickErr ? ("Kalshi: " + lastTickErr) : "waiting for Kalshi quotes"; return; }
 
-  // turn80 is the only paper entry that may actually bet. Check it first, even if older strategies tripped the stop.
-  const already80 = (state.win[ticker] || {});
-  const t80 = turn80Entry({ paper: true, open: false, bars, k, ticker, already: { up: !!already80.turn80Up, down: !!already80.turn80Down } });
-  if (t80 && t80.ok) {
-    const opened = openPos({ setup: "turn80", side: t80.side, ask: t80.ask, now, ticker, strike, close: closeTs, why: t80.why, entryPx: t80.entryPx, extra: { past: t80.past, extreme: t80.extreme, fav: t80.fav }, stakeDollars: t80.stakeDollars });
+  // turn50 is the only paper entry that may actually bet. Check it first, even if older strategies tripped the stop.
+  const already50 = (state.win[ticker] || {});
+  const t50 = turn50Entry({ paper: true, open: false, bars, k, ticker, already: { up: !!already50.turn50Up, down: !!already50.turn50Down } });
+  if (t50 && t50.ok) {
+    const opened = openPos({ setup: "turn50", side: t50.side, ask: t50.ask, now, ticker, strike, close: closeTs, why: t50.why, entryPx: t50.entryPx, extra: { past: t50.past, extreme: t50.extreme, fav: t50.fav }, stakeDollars: t50.stakeDollars });
     if (opened) { lastTickErr = null; return; }
-    lastStatus = "turn80 signaled but bank cannot fund a $10 stake";
+    lastStatus = "turn50 signaled but bank cannot fund a $10 stake";
   }
 
   if (state.stopped) { lastStatus = "stopped: " + state.stopped; return; }
@@ -460,7 +460,7 @@ export async function practiceTick() {
     openPos({ setup: "chartDiv", side: div.side, ask: div.ask, now, ticker, strike, close: closeTs, why: div.why, entryPx: div.entryPx, extra: { needed: div.needed, reach: div.reach, move: div.move } });
     return;
   }
-  lastStatus = (t80 && t80.why) || (div && div.why) || (lag && lag.why) || "watching turn80 (other signals stay watch-only)";
+  lastStatus = (t50 && t50.why) || (div && div.why) || (lag && lag.why) || "watching turn50 (other signals stay watch-only)";
   lastTickErr = null;
 }
 
