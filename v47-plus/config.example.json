@@ -45,7 +45,7 @@
   "bigTurnScaleProfitPct": 40,
   "bigTurnNearStrike": 20,
   "bigTurnTrailGive": 0.18,
-  "shortTakeProfitCents": 4,
+  "shortTakeProfitCents": 6,
   "waitDirMinMove": 20,
   "waitDirMaxRetrace": 10,
   "divTurnEnabled": true,
@@ -54,6 +54,11 @@
   "divHitMove": 8,
   "flowHeavyPct": 60,
   "flowHeavyPct60": 55,
+  "patternVote": true,
+  "proVote": true,
+  "proLockLeftSec": 420,
+  "minPayoffRatio": 1,
+  "shortMaxLossCents": 6,
   "betTypes": {
     "takeoff": {
       "enabled": true,
@@ -61,7 +66,10 @@
         "futures",
         "momentum"
       ],
-      "advisory": [],
+      "advisory": [
+        "pattern",
+        "pro"
+      ],
       "chartHold": true,
       "futuresMinMove": 10,
       "futuresHoldSec": 10,
@@ -72,7 +80,8 @@
         "futuresExitMove": 20,
         "futuresReverseHoldSec": 3,
         "momentumFlip": true
-      }
+      },
+      "minPayoffRatio": 1.5
     },
     "ride": {
       "enabled": true,
@@ -81,7 +90,10 @@
         "momentum",
         "futures"
       ],
-      "advisory": [],
+      "advisory": [
+        "pattern",
+        "pro"
+      ],
       "futuresMinMove": 10,
       "futuresHoldSec": 10,
       "maxAsk": 75,
@@ -92,7 +104,8 @@
         "shapeBreakHoldSec": 3,
         "flow5AndChartTurn": true,
         "sellAt90NearExpiry": true
-      }
+      },
+      "minPayoffRatio": 1.5
     },
     "swing": {
       "enabled": true,
@@ -102,7 +115,9 @@
         "futures"
       ],
       "advisory": [
-        "flow"
+        "flow",
+        "pattern",
+        "pro"
       ],
       "strikeMinConf": 0.9,
       "futuresMinMove": 10,
@@ -113,7 +128,8 @@
       "exit": {
         "boxBelowFloor": true,
         "boxAgainst": true
-      }
+      },
+      "minPayoffRatio": 1
     },
     "flip": {
       "enabled": true,
@@ -121,28 +137,36 @@
         "flipLearner",
         "momentum"
       ],
-      "advisory": [],
+      "advisory": [
+        "pattern",
+        "pro"
+      ],
       "flipMinConf": 0.85,
       "maxAsk": 94,
       "minEdge": 0,
       "exit": {
         "learnerBelow": 0.85,
         "learnerFlip": true
-      }
+      },
+      "minPayoffRatio": 1
     },
     "chartLag": {
       "enabled": true,
       "require": [
         "chartLead"
       ],
-      "advisory": [],
+      "advisory": [
+        "pattern",
+        "pro"
+      ],
       "maxAsk": 85,
       "minEdge": 6,
       "exit": {
         "kalshiCatchUp": true,
         "bybitReverse": true,
         "catchUpCents": 1
-      }
+      },
+      "minPayoffRatio": 1
     },
     "turn": {
       "enabled": true,
@@ -153,7 +177,9 @@
       "advisory": [
         "flow5",
         "divergence",
-        "flowConfirm"
+        "flowConfirm",
+        "pattern",
+        "pro"
       ],
       "chartHold": true,
       "chartRevMove": 15,
@@ -169,12 +195,15 @@
       "bigTurnScaleProfitPct": 40,
       "bigTurnNearStrike": 20,
       "bigTurnTrailGive": 0.18,
-      "shortTakeProfitCents": 4,
+      "shortTakeProfitCents": 6,
       "exit": {
         "momentumFlip": true,
         "chartTurnAgainst": true,
         "divergenceAgainst": true
-      }
+      },
+      "minPayoffRatio": 1,
+      "bigMinPayoffRatio": 1.5,
+      "shortMaxLossCents": 6
     }
   }
 }

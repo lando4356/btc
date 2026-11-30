@@ -27,6 +27,15 @@ Neutral flow is a weak flip (still needs a Bybit chart turn, half size). Flow
 against the flip is a veto. Confirmed divergence against an open paper bet is
 an exit. Hit rates (with vs without flow confirm, 15/30/60s) show on the card
 and in tools/reversal-report.mjs. Off for real money.
+Pro chart reader (paper): Bybit SPOT BTCUSDT is the primary chart (klines + trade
+flow). Linear perp is futures lead only. Fallback: Coinbase / composite, labeled
+on the card. Multi-timeframe table, 7:00-left ABOVE/BELOW verdict, advisory
+pattern + pro votes. Expectancy, payoff ratio, and profit factor are on the
+per-type card (LOSING if n>=30 and expectancy < 0). Payoff gate (default 1.0,
+1.5 for takeoff/ride/BIG) skips bets whose planned win is smaller than the loss
+after fees. Conviction sizing 0.5x-1.0x of the allowed fraction. SHORT cash-out
+must clear max(6c, 2x fee) net or it holds; stop is sized to that win target.
+
 turn is blocked for
 real money. Shared safety (warm-up, chop, edge after fees, one position, 60s wait after a
 cash-out) and the global sell-at-90c / stop / give-back rules stay as the backstop.

@@ -422,6 +422,78 @@ function measureDivergence(rows, opts = {}) {
   return { ok: true, n: evs.length, all: split(() => true), confirmed: split((e) => e.flowConfirm), weak: split((e) => !e.flowConfirm) };
 }
 
+
+function exitReasonKey(ev, how) {
+  const e = String(ev || "").toUpperCase();
+  if (e === "SCALE_OUT" || e === "TP80" || e === "TRAIL_EXIT") return e;
+  const w = String(how || ev || "");
+  if (/90c|sold at 90/i.test(w)) return "CASH90";
+  if (/stop|cut the loss|gave back|give-back|2x\+|cashed out at 2x/i.test(w)) return "STOP";
+  if (e && e !== "EXIT") return e;
+  return "EXIT";
+}
+function bumpExpect(box, pnl) {
+  box.n = (box.n || 0) + 1;
+  const x = +pnl || 0;
+  box.pnl = (box.pnl || 0) + x;
+  if (x > 0) { box.w = (box.w || 0) + 1; box.winSum = (box.winSum || 0) + x; }
+  else if (x < 0) { box.l = (box.l || 0) + 1; box.lossSum = (box.lossSum || 0) + Math.abs(x); }
+  return box;
+}
+function expectancyOf(box) {
+  const n = box && box.n ? box.n : 0, w = box && box.w ? box.w : 0, l = box && box.l ? box.l : 0;
+  const winSum = box && box.winSum ? box.winSum : 0, lossSum = box && box.lossSum ? box.lossSum : 0;
+  const pnl = box && box.pnl != null ? box.pnl : (winSum - lossSum);
+  const avgWin = w ? winSum / w : 0, avgLoss = l ? lossSum / l : 0;
+  const exp = n ? pnl / n : null, payoff = avgLoss > 0 ? avgWin / avgLoss : (avgWin > 0 ? Infinity : null);
+  const pf = lossSum > 0 ? winSum / lossSum : (winSum > 0 ? Infinity : null);
+  return { n, w, l, wr: n ? w / n : null, avgWin, avgLoss, exp, payoff, pf, pnl, losing: n >= 30 && exp != null && exp < 0 };
+}
+function fmtExpectLine(label, e) {
+  if (!e || !e.n) return null;
+  const num = (x, d) => !Number.isFinite(x) ? "—" : (x === Infinity ? "inf" : x.toFixed(d));
+  const signed = (x) => !Number.isFinite(x) ? "—" : ((x >= 0 ? "+" : "") + "$" + Math.abs(x).toFixed(3));
+  const flags = (e.losing ? "  LOSING" : "") + (e.payoff != null && e.n >= 30 && e.payoff < 1 ? "  payoff < 1" : "");
+  return label.padEnd(22) + ` n=${e.n}  win ${e.w}/${e.n} (${fmtPct(e.wr)})  avg win $${num(e.avgWin, 2)}  avg loss $${num(e.avgLoss, 2)}  expectancy ${signed(e.exp)}/bet  payoff ${num(e.payoff, 2)}  PF ${num(e.pf, 2)}` + flags;
+}
+function findTradesLogs() {
+  const roots = [path.join(ROOT, "..", "bot", "live"), path.join(ROOT, "..", "bot"), path.join(ROOT, "data"), ROOT, process.cwd()];
+  const files = [];
+  const walk = (d, depth) => {
+    if (depth > 3 || !fs.existsSync(d)) return;
+    let names; try { names = fs.readdirSync(d); } catch (e) { return; }
+    for (const name of names) {
+      const pth = path.join(d, name);
+      let st; try { st = fs.statSync(pth); } catch (e) { continue; }
+      if (st.isDirectory() && !name.startsWith(".") && name !== "node_modules" && name !== "mac-bot-v48") walk(pth, depth + 1);
+      else if (name === "trades.log" || /^trades-.*\.log$/.test(name)) files.push(pth);
+    }
+  };
+  roots.forEach((r) => walk(r, 0));
+  return [...new Set(files)];
+}
+function measureExpectancyFromLogs(files) {
+  const byType = {}, byClass = {}, byExit = {};
+  let n = 0, skipped = 0;
+  for (const f of files) {
+    const lines = fs.readFileSync(f, "utf8").trim().split("\n");
+    for (const line of lines) {
+      if (!line) continue;
+      let row; try { row = JSON.parse(line); } catch (e) { continue; }
+      const ev = row.event || row.ev;
+      if (!["EXIT", "SCALE_OUT", "TP80", "TRAIL_EXIT", "CASH90", "STOP"].includes(ev) && row.pnl == null) continue;
+      if (row.pnl == null || !Number.isFinite(+row.pnl)) { skipped++; continue; }
+      const setup = row.setup || row.kind || row.type || "other";
+      const reason = exitReasonKey(ev, row.why || row.how);
+      bumpExpect(byType[setup] || (byType[setup] = {}), +row.pnl);
+      if (row.turnClass) bumpExpect(byClass[row.turnClass] || (byClass[row.turnClass] = {}), +row.pnl);
+      bumpExpect(byExit[reason] || (byExit[reason] = {}), +row.pnl);
+      n++;
+    }
+  }
+  return { n, skipped, files, byType, byClass, byExit };
+}
+
 function main() {
   const dirs = findDirs(process.argv.slice(2));
   const files = listTicks(dirs);
@@ -564,6 +636,25 @@ function main() {
   }
   if (!anyLead) console.log("No tick file on this machine has futures lead + 1-min momentum together, so divergence hit rate cannot be measured yet. Re-run this report on the Mac after plus ticks (with lead, mom60, and buyPct5/flowConfirm) have been recorded.");
 
+  console.log("\n========== EXPECTANCY (from trades.log, $ after fees) ==========");
+  const tradeLogs = findTradesLogs();
+  const expRep = measureExpectancyFromLogs(tradeLogs);
+  if (!tradeLogs.length || !expRep.n) {
+    console.log("No closed trades with a pnl field were found in trades.log on this machine, so per-type expectancy cannot be scored yet. After paper trades are logged (EXIT / SCALE_OUT / TP80 / TRAIL_EXIT), re-run this report.");
+  } else {
+    console.log("Trade events used:", expRep.n, "  files:", expRep.files.map((f) => path.basename(path.dirname(f)) + "/" + path.basename(f)).join(", "));
+    console.log("Formula: expectancy = win% × avg win − loss% × avg loss  (equals total pnl / n). Payoff = avg win / avg loss. Profit factor = gross wins / gross losses.");
+    for (const [k, box] of Object.entries(expRep.byType)) {
+      const line = fmtExpectLine("type " + k, expectancyOf(box)); if (line) console.log(line);
+    }
+    for (const [k, box] of Object.entries(expRep.byClass)) {
+      const line = fmtExpectLine("class " + k, expectancyOf(box)); if (line) console.log(line);
+    }
+    for (const [k, box] of Object.entries(expRep.byExit)) {
+      const line = fmtExpectLine("exit " + k, expectancyOf(box)); if (line) console.log(line);
+    }
+  }
+
   const result = {
     generatedAt: new Date().toISOString(),
     zone: CHI,
@@ -575,8 +666,10 @@ function main() {
     discrimination: roles,
     kalshiLag: lagReports,
     divergence: divReports,
+    expectancy: expRep,
     caveats: [
       "Old Coinbase-only ticks cannot measure futures lead, strike box, flip learner, chart-shape, Bybit, or divergence (needs lead + mom60).",
+      "Expectancy needs trades.log lines with a pnl field (paper EXIT / SCALE_OUT / TP80 / TRAIL_EXIT). An 80% win-rate system can still lose if average losses dwarf average wins.",
       "mom10 is partly circular with the $15-in-10s reversal definition.",
       "Sustained-trend and reversal counts are event-level; a few days of ~1s ticks is a modest sample.",
     ],

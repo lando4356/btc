@@ -26,6 +26,11 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
 .obr{height:6px;background:#2a3550;border-radius:3px;margin-top:20px;overflow:hidden}.obr i{display:block;height:100%;width:0;background:var(--mu);transition:width .5s linear}
 .ol{font-size:14px;color:var(--mu);margin-top:8px;font-variant-numeric:tabular-nums}.os{font-size:11px;color:#4b5563;margin-top:12px}
 .od{background:none;border:0;color:#4b5563;font-size:12px;margin-top:10px;text-decoration:underline}
+#proPanel{max-width:720px;margin:8px auto;background:var(--card);border-radius:12px;padding:12px;line-height:1.45}
+#proPanel table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;font-variant-numeric:tabular-nums}
+#proPanel th,#proPanel td{text-align:left;padding:3px 5px;border-bottom:1px solid #2a3550;vertical-align:top}
+#proPanel th{color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em;font-size:10px}
+#proPanel .up{color:var(--g)}#proPanel .dn{color:var(--r)}#proPanel .sw{color:var(--mu)}
 </style></head><body>
 <div id="ovWrap" style="margin:8px auto;max-width:720px;background:#0e1420;border:1px solid #2a3550;border-radius:12px;padding:8px">
  <div style="display:flex;justify-content:space-between;font:12px system-ui;color:#9fb0c8;margin-bottom:4px">
@@ -43,6 +48,7 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
  <div class="os" id="os">connecting</div>
  <button class="od" id="oundo" style="display:none;margin-right:14px" onclick="event.stopPropagation();undoAuto()">I didn't buy</button><button class="od" onclick="event.stopPropagation();var f=document.getElementById('full');f.hidden=!f.hidden">details</button>
 </div></div>
+<div id="proPanel"><div class="l">Pro chart reader · Bybit spot BTCUSDT</div><div class="s" id="proPanelBody" style="margin-top:6px">Seeding chart history…</div></div>
 <div id="full" hidden>
 <h1>₿ BTC vs Kalshi 15-Min Radar <span style="font-size:12px;color:#8aa">v47.5 PLUS</span></h1>
 <div class="sub" id="status">Connecting…</div>
@@ -216,44 +222,88 @@ function startFlowFeeds(){
   if(m.method==='public/heartbeat'){ws.send(JSON.stringify({id:m.id,method:'public/respond-heartbeat'}));return}
   const d=m.result&&m.result.data;if(Array.isArray(d))d.forEach(x=>addFlow('Crypto.com',+(x.q||x.qty),(x.s||x.side)==='BUY',+(x.p||x.price)))});
 }
-const BYBIT={spot:null,perp:null,spotT:0,perpT:0,ok:false,why:'not started',hist:[],kline1:[]};
+const BYBIT={spot:null,perp:null,spotT:0,perpT:0,ok:false,why:'not started',spotWhy:'not started',perpWhy:'not started',hist:[],perpHist:[],kline1:[],klines:{1:[],5:[],15:[],60:[],240:[]}};
 function wantBybitChart(){
  if(window.__PAPER__!==true)return false;
  try{if(typeof PLUS!=='undefined'&&PLUS&&PLUS.chartSource)return PLUS.chartSource==='bybit'}catch(e){}
  const inj=window.__PLUSCFG__&&window.__PLUSCFG__.chartSource;
  return (inj||'bybit')==='bybit';
 }
-function bybitFresh(now){now=now||Date.now();return (BYBIT.perp>0&&now-BYBIT.perpT<3000)||(BYBIT.spot>0&&now-BYBIT.spotT<3000)}
-function bybitPx(now){now=now||Date.now();if(BYBIT.perp>0&&now-BYBIT.perpT<3000)return BYBIT.perp;if(BYBIT.spot>0&&now-BYBIT.spotT<3000)return BYBIT.spot;return null}
-function chartSourceActive(){if(wantBybitChart()&&bybitFresh())return 'bybit';if(wantBybitChart())return 'composite (Bybit '+(BYBIT.why||'down')+')';return 'composite'}
-function pushBybit(p,now){if(!(p>0))return;const last=BYBIT.hist[BYBIT.hist.length-1];if(!last||now-last.t>=80){BYBIT.hist.push({t:now,p});while(BYBIT.hist.length&&now-BYBIT.hist[0].t>1200000)BYBIT.hist.shift()}else last.p=p}
+function bybitSpotFresh(now){now=now||Date.now();return BYBIT.spot>0&&now-BYBIT.spotT<3000}
+function bybitPerpFresh(now){now=now||Date.now();return BYBIT.perp>0&&now-BYBIT.perpT<3000}
+function bybitFresh(now){return bybitSpotFresh(now)} // chart freshness = Bybit SPOT BTCUSDT
+function bybitPx(now){now=now||Date.now();if(bybitSpotFresh(now))return BYBIT.spot;return null}
+function chartSourceActive(){
+ if(wantBybitChart()&&bybitSpotFresh())return 'bybit spot';
+ if(wantBybitChart()&&typeof PRO_TF!=='undefined'&&PRO_TF.src)return PRO_TF.src+' (Bybit spot '+(BYBIT.spotWhy||BYBIT.why||'down')+')';
+ if(wantBybitChart())return 'composite (Bybit spot '+(BYBIT.spotWhy||BYBIT.why||'down')+')';
+ return 'composite';
+}
+function pushBybit(p,now){if(!(p>0))return;const last=BYBIT.hist[BYBIT.hist.length-1];if(!last||now-last.t>=80){BYBIT.hist.push({t:now,p});while(BYBIT.hist.length&&now-BYBIT.hist[0].t>3600000)BYBIT.hist.shift()}else last.p=p}
+function pushBybitPerp(p,now){if(!(p>0))return;const last=BYBIT.perpHist[BYBIT.perpHist.length-1];if(!last||now-last.t>=80){BYBIT.perpHist.push({t:now,p});while(BYBIT.perpHist.length&&now-BYBIT.perpHist[0].t>120000)BYBIT.perpHist.shift()}else last.p=p}
+function bybitBarToSec(k){
+ const raw=+(k.start||k[0]||0);if(!raw)return null;
+ const t=raw>1e12?Math.floor(raw/1000):raw;
+ const o=+(k.open!=null?k.open:k[1]),h=+(k.high!=null?k.high:k[2]),l=+(k.low!=null?k.low:k[3]),c=+(k.close!=null?k.close:k[4]),v=+(k.volume!=null?k.volume:(k.turnover!=null?k.turnover:k[5]||0));
+ if(!(c>0))return null;
+ return {t,o,h,l,c,v};
+}
+function upsertKline(tf,bar){
+ if(!bar||!bar.t)return;
+ const key=tf==='1m'||tf===1||tf==='1'?1:tf==='5m'||tf===5||tf==='5'?5:tf==='15m'||tf===15||tf==='15'?15:tf==='60'||tf==='1h'||tf===60?60:tf==='240'||tf==='4h'||tf===240?240:null;
+ if(!key)return;
+ const arr=BYBIT.klines[key]||(BYBIT.klines[key]=[]);
+ const i=arr.findIndex(x=>x.t===bar.t);
+ if(i>=0)arr[i]=bar;else arr.push(bar);
+ if(arr.length>2)arr.sort((a,b)=>a.t-b.t);
+ const cap=key===1?1500:key===5?800:600;
+ while(arr.length>cap)arr.shift();
+ if(key===1){
+  const ms=bar.t*1000,rec={t:ms,p:bar.c};
+  const j=BYBIT.kline1.findIndex(x=>x.t===ms||x.t===bar.t);
+  if(j>=0)BYBIT.kline1[j]=rec;else BYBIT.kline1.push(rec);
+  if(BYBIT.kline1.length>1)BYBIT.kline1.sort((a,b)=>a.t-b.t);
+  while(BYBIT.kline1.length>1500)BYBIT.kline1.shift();
+ }
+ if(typeof upsertProBar==='function')upsertProBar(key===1?'1m':key===5?'5m':key===15?'15m':key===60?'1h':'4h',bar);
+}
 function bybitChartFeed(){
  function conn(kind,url,args,onp){
-  let ws;try{ws=new WebSocket(url)}catch(e){BYBIT.why='ws failed';return}
-  ws.onopen=()=>{if(BYBIT.why==='not started'||BYBIT.why==='ws failed')BYBIT.why='connecting';try{ws.send(JSON.stringify({op:'subscribe',args}))}catch(e){}};
+  let ws;try{ws=new WebSocket(url)}catch(e){if(kind==='spot'){BYBIT.why='ws failed';BYBIT.spotWhy='ws failed'}else BYBIT.perpWhy='ws failed';return}
+  ws.onopen=()=>{const w=kind==='spot'?'spotWhy':'perpWhy';if(BYBIT[w]==='not started'||BYBIT[w]==='ws failed')BYBIT[w]='connecting';if(kind==='spot'&&(BYBIT.why==='not started'||BYBIT.why==='ws failed'))BYBIT.why='connecting';try{ws.send(JSON.stringify({op:'subscribe',args}))}catch(e){}};
   ws.onmessage=e=>{try{
    const raw=e.data;
    if(raw==='ping'||raw==='PING'){try{ws.send('pong')}catch(x){}return}
    const m=typeof raw==='string'?JSON.parse(raw):raw;
    if(m&&(m.op==='ping'||m.ret_msg==='pong')){try{ws.send(JSON.stringify({op:'pong'}))}catch(x){}return}
-   if(m&&m.success===false){BYBIT.why=String(m.ret_msg||'subscribe failed');return}
+   if(m&&m.success===false){const msg=String(m.ret_msg||'subscribe failed');if(kind==='spot'){BYBIT.why=msg;BYBIT.spotWhy=msg}else BYBIT.perpWhy=msg;return}
    const topic=String(m&&m.topic||''),d=m&&m.data;
    if(topic.startsWith('tickers.BTCUSDT')&&d){
     const px=+(d.lastPrice||d.lp||0);
-    if(px>0){onp(px,Date.now());BYBIT.ok=true;BYBIT.why='live'}
+    if(px>0){onp(px,Date.now());if(kind==='spot'){BYBIT.ok=true;BYBIT.why='live spot';BYBIT.spotWhy='live'}}
    }
-   if(topic.startsWith('kline.1.BTCUSDT')){
+   if(kind==='spot'&&topic.startsWith('kline.')&&topic.indexOf('BTCUSDT')>=0){
+    const iv=topic.split('.')[1];
     const rows=Array.isArray(d)?d:(d?[d]:[]);
-    rows.forEach(k=>{const ts=+(k.start||0),c=+(k.close||0);if(ts&&c&&!BYBIT.kline1.some(x=>x.t===ts))BYBIT.kline1.push({t:ts,p:c})});
-    if(BYBIT.kline1.length>1)BYBIT.kline1.sort((a,b)=>a.t-b.t);
-    while(BYBIT.kline1.length>500)BYBIT.kline1.shift();
+    rows.forEach(k=>{const b=bybitBarToSec(k);if(b)upsertKline(iv,b)});
+   }
+   if(kind==='spot'&&topic.startsWith('publicTrade.BTCUSDT')){
+    const rows=Array.isArray(d)?d:(d?[d]:[]);
+    rows.forEach(tr=>{const px=+(tr.p||0),sz=+(tr.v||0),buy=String(tr.S||tr.side||'')==='Buy';if(sz>0&&typeof addFlow==='function')addFlow('Bybit spot',sz,buy,px)});
    }
   }catch(x){}};
-  ws.onclose=ev=>{if(!bybitFresh()){BYBIT.ok=false;BYBIT.why=ev&&ev.code===1006?'disconnected':('closed '+(ev&&ev.code||''))}setTimeout(()=>conn(kind,url,args,onp),4000)};
-  ws.onerror=()=>{if(!bybitFresh()){BYBIT.ok=false;BYBIT.why='error'}try{ws.close()}catch(e){}};
+  ws.onclose=ev=>{
+   const msg=ev&&ev.code===1006?'disconnected':('closed '+(ev&&ev.code||''));
+   if(kind==='spot'){if(!bybitSpotFresh()){BYBIT.ok=false;BYBIT.why=msg;BYBIT.spotWhy=msg}}
+   else if(!bybitPerpFresh())BYBIT.perpWhy=msg;
+   setTimeout(()=>conn(kind,url,args,onp),4000);
+  };
+  ws.onerror=()=>{if(kind==='spot'&&!bybitSpotFresh()){BYBIT.ok=false;BYBIT.why='error';BYBIT.spotWhy='error'}try{ws.close()}catch(e){}};
  }
- conn('perp','wss://stream.bybit.com/v5/public/linear',['tickers.BTCUSDT','kline.1.BTCUSDT'],(p,tm)=>{BYBIT.perp=p;BYBIT.perpT=tm;pushBybit(p,tm)});
- conn('spot','wss://stream.bybit.com/v5/public/spot',['tickers.BTCUSDT'],(p,tm)=>{BYBIT.spot=p;BYBIT.spotT=tm;if(!(BYBIT.perp>0&&tm-BYBIT.perpT<3000))pushBybit(p,tm)});
+ // Chart = Bybit SPOT BTCUSDT (klines + trades). Linear perp is the futures-lead signal only.
+ conn('spot','wss://stream.bybit.com/v5/public/spot',['tickers.BTCUSDT','kline.1.BTCUSDT','kline.5.BTCUSDT','kline.15.BTCUSDT','kline.60.BTCUSDT','kline.240.BTCUSDT','publicTrade.BTCUSDT'],(p,tm)=>{BYBIT.spot=p;BYBIT.spotT=tm;pushBybit(p,tm)});
+ conn('perp','wss://stream.bybit.com/v5/public/linear',['tickers.BTCUSDT'],(p,tm)=>{BYBIT.perp=p;BYBIT.perpT=tm;pushBybitPerp(p,tm)});
+ try{if(typeof proBackfill==='function')proBackfill()}catch(e){}
 }
 function perpFeed(){
  let ws;try{ws=new WebSocket('wss://ws.okx.com:8443/ws/v5/public')}catch(e){return}
@@ -263,10 +313,11 @@ function perpFeed(){
 }
 // futures lead: how far the perp has moved vs spot over the last 10s (dollars). Futures often move first.
 function perpLead(now,price){
- if(typeof BYBIT!=='undefined'&&BYBIT.perp>0&&now-BYBIT.perpT<3000&&BYBIT.hist.length>20){
-  const a=BYBIT.hist.find(x=>x.t>=now-10000),b=hist.find(h=>h.t>=now-10000);
-  const ref=price||(hist.length&&hist[hist.length-1].p);
-  if(a&&b&&ref>0)return (BYBIT.perp-a.p)-(ref-b.p);
+ if(typeof BYBIT!=='undefined'&&typeof bybitPerpFresh==='function'&&bybitPerpFresh(now)&&BYBIT.perpHist&&BYBIT.perpHist.length>5){
+  const a=BYBIT.perpHist.find(x=>x.t>=now-10000);
+  const spotNow=typeof bybitSpotFresh==='function'&&bybitSpotFresh(now)?BYBIT.spot:null;
+  const b=(BYBIT.hist||[]).find(x=>x.t>=now-10000);
+  if(a&&b&&(spotNow||b.p)>0)return (BYBIT.perp-a.p)-((spotNow||b.p)-b.p);
  }
  if(!perpOk||!perp.length||now-perp[perp.length-1].t>10000)return null;
  const a=perp.find(x=>x.t>=now-10000),b=hist.find(h=>h.t>=now-10000);
@@ -1130,18 +1181,18 @@ function paMode(v){PA.mode=v;paSave()}
 const TYPE_NAMES=['takeoff','ride','swing','flip','chartLag','turn'];
 const TYPE_LABEL={takeoff:'takeoff',ride:'ride',swing:'swing',flip:'flip',chartLag:'chart-lag',turn:'turn'};
 const BETTYPE0={
- takeoff:{enabled:true,require:['futures','momentum'],advisory:[],chartHold:true,futuresMinMove:10,futuresHoldSec:10,maxAsk:85,minEdge:5,minLeft:60,
+ takeoff:{enabled:true,require:['futures','momentum'],advisory:['pattern','pro'],minPayoffRatio:1.5,chartHold:true,futuresMinMove:10,futuresHoldSec:10,maxAsk:85,minEdge:5,minLeft:60,
   exit:{futuresReverse:true,futuresExitMove:20,futuresReverseHoldSec:3,momentumFlip:true}},
- ride:{enabled:true,require:['chartShape','momentum','futures'],advisory:[],futuresMinMove:10,futuresHoldSec:10,maxAsk:75,minEdge:3,minLeft:60,
+ ride:{enabled:true,require:['chartShape','momentum','futures'],advisory:['pattern','pro'],minPayoffRatio:1.5,futuresMinMove:10,futuresHoldSec:10,maxAsk:75,minEdge:3,minLeft:60,
   exit:{chartShapeBreak:true,momentumFlip:true,shapeBreakHoldSec:3,flow5AndChartTurn:true,sellAt90NearExpiry:true}},
- swing:{enabled:true,require:['strikeBox','momentum','futures'],advisory:['flow'],strikeMinConf:0.90,futuresMinMove:10,futuresHoldSec:10,flowMinPct:55,maxAsk:75,minEdge:3,minLeft:60,
+ swing:{enabled:true,require:['strikeBox','momentum','futures'],advisory:['flow','pattern','pro'],minPayoffRatio:1,strikeMinConf:0.90,futuresMinMove:10,futuresHoldSec:10,flowMinPct:55,maxAsk:75,minEdge:3,minLeft:60,
   exit:{boxBelowFloor:true,boxAgainst:true}},
- flip:{enabled:true,require:['flipLearner','momentum'],advisory:[],flipMinConf:0.85,maxAsk:94,minEdge:0,minLeft:45,
+ flip:{enabled:true,require:['flipLearner','momentum'],advisory:['pattern','pro'],minPayoffRatio:1,flipMinConf:0.85,maxAsk:94,minEdge:0,minLeft:45,
   exit:{learnerBelow:0.85,learnerFlip:true}},
- chartLag:{enabled:true,require:['chartLead'],advisory:[],maxAsk:85,minEdge:6,minLeft:90,
+ chartLag:{enabled:true,require:['chartLead'],advisory:['pattern','pro'],minPayoffRatio:1,maxAsk:85,minEdge:6,minLeft:90,
   exit:{kalshiCatchUp:true,bybitReverse:true,catchUpCents:1}},
- turn:{enabled:true,require:['momFlip','chartTurn'],advisory:['flow5','divergence','flowConfirm'],chartHold:true,chartRevMove:15,chartHoldSec:2.5,flow5MinPct:55,maxAsk:85,minEdge:3,minLeft:60,turnCooldownSec:15,turnMaxPerWindow:2,
-  turnBigMove:40,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,shortTakeProfitCents:4,
+ turn:{enabled:true,require:['momFlip','chartTurn'],advisory:['flow5','divergence','flowConfirm','pattern','pro'],minPayoffRatio:1,bigMinPayoffRatio:1.5,shortMaxLossCents:6,chartHold:true,chartRevMove:15,chartHoldSec:2.5,flow5MinPct:55,maxAsk:85,minEdge:3,minLeft:60,turnCooldownSec:15,turnMaxPerWindow:2,
+  turnBigMove:40,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,shortTakeProfitCents:6,
   exit:{momentumFlip:true,chartTurnAgainst:true,divergenceAgainst:true}}
 };
 function mergeBetTypes(base,over){
@@ -1159,18 +1210,18 @@ function mergeBetTypes(base,over){
 }
 const PLUS0={on:true,confirmSec:5,clearUsd:5,clearZ:0.5,chopN:3,chopSec:180,minEdge:3,avoidLo:46,avoidHi:56,avoidNeedEdge:8,holdExit:true,lockBid:95,sellOverpay:5,warmSec:120,maxVel:50,off:{dip:true},
  chartGate:true,chartMomSec:4,chartHoldSec:2.5,chartRevSec:5,chartMinMove:1,strikeMinConf:0.90,flipMinConf:0.85,
- confluence:true,futuresMinMove:10,futuresHoldSec:10,flowVote:true,flowMinPct:55,chartShapeVote:true,futuresExitMove:20,chartSource:'bybit',chartRevMove:15,trendMinMove:25,trendMaxRetrace:12,trendMinSec:60,trendMaxSec:180,turnSkipWait:true,turnCooldownSec:15,turnMaxPerWindow:2,turnFlipMaxAgeSec:30,turnBigMove:40,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,shortTakeProfitCents:4,waitDirMinMove:20,waitDirMaxRetrace:10,waitDirMinSec:30,waitDirMaxSec:60,divTurnEnabled:true,divFuturesMin:15,divMomMax:5,divHitMove:8,flowHeavyPct:60,flowHeavyPct60:55,betTypes:null};
+ confluence:true,futuresMinMove:10,futuresHoldSec:10,flowVote:true,flowMinPct:55,chartShapeVote:true,futuresExitMove:20,chartSource:'bybit',chartRevMove:15,trendMinMove:25,trendMaxRetrace:12,trendMinSec:60,trendMaxSec:180,turnSkipWait:true,turnCooldownSec:15,turnMaxPerWindow:2,turnFlipMaxAgeSec:30,turnBigMove:40,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,shortTakeProfitCents:6,waitDirMinMove:20,waitDirMaxRetrace:10,waitDirMinSec:30,waitDirMaxSec:60,divTurnEnabled:true,divFuturesMin:15,divMomMax:5,divHitMove:8,flowHeavyPct:60,flowHeavyPct60:55,patternVote:true,patternRequire:false,proVote:true,proRequire:false,proLockLeftSec:420,minPayoffRatio:1,shortMaxLossCents:6,betTypes:null};
 // defaults <- config.json (injected as __PLUSCFG__) <- this browser's saved PLUS card
 // New keys missing from an older saved card keep the defaults (confluence on in paper).
 let PLUS=Object.assign({},PLUS0);
 try{if(window.__PLUSCFG__)PLUS=Object.assign(PLUS,window.__PLUSCFG__)}catch(e){}
 try{const q=JSON.parse(localStorage.getItem('btcPlus')||'null');if(q)PLUS=Object.assign(PLUS,q)}catch(e){}
 try{const saved=JSON.parse(localStorage.getItem('btcPlus')||'null')||{};
- ['confluence','futuresMinMove','futuresHoldSec','flowVote','flowMinPct','chartShapeVote','futuresExitMove','chartSource','chartRevMove','trendMinMove','trendMaxRetrace','trendMinSec','trendMaxSec','turnSkipWait','turnCooldownSec','turnMaxPerWindow','turnFlipMaxAgeSec','turnBigMove','bigTurnTakeProfitPct','bigTurnScalePct','bigTurnScaleProfitPct','bigTurnNearStrike','bigTurnTrailGive','shortTakeProfitCents','waitDirMinMove','waitDirMaxRetrace','waitDirMinSec','waitDirMaxSec','divTurnEnabled','divFuturesMin','divMomMax','divHitMove','flowHeavyPct','flowHeavyPct60'].forEach(k=>{
+ ['confluence','futuresMinMove','futuresHoldSec','flowVote','flowMinPct','chartShapeVote','futuresExitMove','chartSource','chartRevMove','trendMinMove','trendMaxRetrace','trendMinSec','trendMaxSec','turnSkipWait','turnCooldownSec','turnMaxPerWindow','turnFlipMaxAgeSec','turnBigMove','bigTurnTakeProfitPct','bigTurnScalePct','bigTurnScaleProfitPct','bigTurnNearStrike','bigTurnTrailGive','shortTakeProfitCents','waitDirMinMove','waitDirMaxRetrace','waitDirMinSec','waitDirMaxSec','divTurnEnabled','divFuturesMin','divMomMax','divHitMove','flowHeavyPct','flowHeavyPct60','patternVote','patternRequire','proVote','proRequire','proLockLeftSec','minPayoffRatio','shortMaxLossCents'].forEach(k=>{
   if(saved[k]==null){if(window.__PLUSCFG__&&window.__PLUSCFG__[k]!=null)PLUS[k]=window.__PLUSCFG__[k];else if(PLUS[k]==null)PLUS[k]=PLUS0[k]}})}catch(e){}
 try{const savedBT=(JSON.parse(localStorage.getItem('btcPlus')||'null')||{}).betTypes;const inj=window.__PLUSCFG__&&window.__PLUSCFG__.betTypes;
  PLUS.betTypes=mergeBetTypes(BETTYPE0,mergeBetTypes(inj||{},savedBT||{}))}catch(e){try{PLUS.betTypes=mergeBetTypes(BETTYPE0,window.__PLUSCFG__&&window.__PLUSCFG__.betTypes)}catch(x){PLUS.betTypes=mergeBetTypes(BETTYPE0,null)}}
-if(window.__PAPER__===false){PLUS.confluence=false;PLUS.flowVote=false;PLUS.chartShapeVote=false;PLUS.chartSource='composite';PLUS.turnSkipWait=false;PLUS.divTurnEnabled=false} // real money: no paper scanner, no Bybit chart-lag default, no turn skip-wait / divergence path
+if(window.__PAPER__===false){PLUS.confluence=false;PLUS.flowVote=false;PLUS.chartShapeVote=false;PLUS.chartSource='composite';PLUS.turnSkipWait=false;PLUS.divTurnEnabled=false;PLUS.patternVote=false;PLUS.proVote=false;PLUS.patternRequire=false;PLUS.proRequire=false} // real money: no paper scanner, no Bybit chart-lag default, no turn skip-wait / divergence path
 try{const cl=PLUS.betTypes&&PLUS.betTypes.chartLag;if(cl&&cl.exit&&cl.exit.existing&&!cl.exit.kalshiCatchUp){cl.exit={kalshiCatchUp:true,bybitReverse:true,catchUpCents:1}}}catch(e){}
 function plusSave(){try{localStorage.setItem('btcPlus',JSON.stringify(PLUS))}catch(e){}}
 let PX={t0:Date.now(),win:null,sign:0,lastCross:0,crosses:[],price:null,S:null,blocks:{},passed:0,last:'—',mom:null,momDir:0,momSince:0,lastRev:0,flatSince:0,skips:[],futLead:null,futDir:0,futSince:0,mom60:null,mom60Dir:0,mom60From:0,mom60FlipAt:0,chartPrior:0,chartTurnDir:0,chartTurnAt:0,chartTurnMv:0,turnLast:0,turnN:0,turnWin:null,divDir:0,divSince:0};
@@ -1225,6 +1276,7 @@ function plusTrack(price,useS,now){
  PX.crosses=PX.crosses.filter(t=>now-t<PLUS.chopSec*1000);
  try{revTrendTick(now)}catch(e){}
  try{trackDivergence(now)}catch(e){}
+ try{proTick(now)}catch(e){}
  plusPaint(now);
 }
 function paperConfluence(){return !!(PLUS.on&&PLUS.confluence&&window.__PAPER__===true)}
@@ -1739,6 +1791,8 @@ function evalSig(s,side,now,t,left){
  if(s==='flow5')return flow5Vote(side,now,t);
  if(s==='divergence')return divVote(side,now,t);
  if(s==='flowConfirm')return flowConfirmVote(side,now,t);
+ if(s==='pattern')return patternVote(side,now,t);
+ if(s==='pro')return proVote(side,now,t);
  return{vote:'nodata',txt:s+': unknown',why:s+' is not a known signal'};
 }
 function typeSideGuess(name,now,t,left){
@@ -1820,11 +1874,22 @@ function evalType(name,now,left){
  let turnClass=null,turnClassWhy=null,sizeMult=null,divStrength=null,flowConfirm=null,divergence=null;
  if(name==='turn'&&useSide){try{const c=classifyTurn(useSide,now);turnClass=c.cls;turnClassWhy=c.why}catch(e){}}
  if(name==='turn'){try{const d=divSignal(now,t);divStrength=d.strength;flowConfirm=!!d.flowConfirm;divergence=d.val;if(d.ok&&d.strength==='weak')sizeMult=0.5}catch(e){}}
+ let payoff=null,proConf=null;
+ try{if(PX.pro&&PX.pro.conf!=null)proConf=PX.pro.conf}catch(e){}
+ if(paperBetTypes()&&window.__PAPER__===true&&useSide&&ask!=null){
+  try{
+   payoff=plannedPayoff(ask,name,turnClass);
+   if(payoff.ratio<payoff.minRatio)missing.push(`payoff ${payoff.ratio.toFixed(2)} is under the ${payoff.minRatio} reward-to-risk floor (target win ${payoff.winNet.toFixed(1)}¢ vs planned loss ${payoff.lossNet.toFixed(1)}¢ after fees)`);
+  }catch(e){}
+  try{const c=convictionMult({boxes,divStrength,flowConfirm,proConf});sizeMult=(sizeMult==null?1:sizeMult)*c;sizeMult=Math.max(0.5,Math.min(1,sizeMult))}catch(e){}
+ }
  const ok=missing.length===0&&!!useSide&&ask!=null&&(edge!=null);
  const lagBit=ok&&lagCents!=null?`, lag ${(+lagCents).toFixed(1)}¢`+(lagSec!=null?` / ${(+lagSec).toFixed(1)}s`:''):'';
  const classBit=turnClass?` [${turnClass}]`:'';
  const divBit=ok&&divStrength&&divStrength!=='none'?` · ${divStrength} divergence`+(flowConfirm?' + flow confirm':''):'';
- return{name,lab,enabled:true,ok,side:useSide,ask,edge,fair,lagCents,lagSec,lagSrc,turnClass,turnClassWhy,sizeMult,divStrength,flowConfirm,divergence,boxes,missing,why:ok?lab+' ready on '+useSide+' @'+(ask)+'¢, edge '+(edge!=null?edge.toFixed(1)+'¢':'')+lagBit+classBit+divBit:(lab+': '+(missing[0]||'waiting'))};
+ const payBit=ok&&payoff?` · payoff ${payoff.ratio.toFixed(2)}`:'';
+ const sizeBit=ok&&sizeMult!=null&&sizeMult<1?` · size ${Math.round(sizeMult*100)}%`:'';
+ return{name,lab,enabled:true,ok,side:useSide,ask,edge,fair,lagCents,lagSec,lagSrc,turnClass,turnClassWhy,sizeMult,divStrength,flowConfirm,divergence,payoff,proConf,boxes,missing,why:ok?lab+' ready on '+useSide+' @'+(ask)+'¢, edge '+(edge!=null?edge.toFixed(1)+'¢':'')+lagBit+classBit+divBit+payBit+sizeBit:(lab+': '+(missing[0]||'waiting'))};
 }
 function scanBetTypes(now,left){
  const rows=TYPE_NAMES.map(n=>evalType(n,now,left));
@@ -2008,11 +2073,13 @@ function paperClassExitWhy(P,bid,now){
   return{skipGeneric:true};
  }
  if(cls==='SHORT'){
-  const need=typeCfg('turn').shortTakeProfitCents??(PLUS.shortTakeProfitCents??4);
+  const need=typeof shortTpNeedCents==='function'?shortTpNeedCents(P.entry):(typeCfg('turn').shortTakeProfitCents??(PLUS.shortTakeProfitCents??6));
   const per=P.count?(pnl/P.count)*100:0;
-  if(per>=need)return{why:`SHORT turn: took profit ${per.toFixed(1)}¢ after fees`,ev:'EXIT',all:true,thenWait:true};
-  if(shortReversalTick(P,now))return{why:'SHORT turn: first reversal tick',ev:'EXIT',all:true,thenWait:true};
-  return{skipGeneric:true};
+  const maxL=typeCfg('turn').shortMaxLossCents??(PLUS.shortMaxLossCents??need);
+  if(per>=need)return{why:`SHORT turn: took profit ${per.toFixed(1)}¢ after fees (min ${need}¢ net)`,ev:'EXIT',all:true,thenWait:true};
+  if(per<=-maxL)return{why:`SHORT turn: stop, ${per.toFixed(1)}¢ after fees (max loss ${maxL}¢, sized to the win target)`,ev:'EXIT',all:true,thenWait:true};
+  if(shortReversalTick(P,now)&&per>=need)return{why:`SHORT turn: reversal and already at a meaningful profit ${per.toFixed(1)}¢`,ev:'EXIT',all:true,thenWait:true};
+  return{skipGeneric:true}; // no sub-fee / tiny cash-outs — hold or trail instead
  }
  if(P.holdToTop||P.rideFromWait){
   const needL=PLUS.rideNearExpirySec??60;
@@ -2222,18 +2289,29 @@ function typeExitTick(now){
 let TYPE_STATS={};
 try{const q=JSON.parse(localStorage.getItem('btcTypeStats')||'null');if(q&&typeof q==='object')TYPE_STATS=q}catch(e){}
 function typeStatsSave(){try{localStorage.setItem('btcTypeStats',JSON.stringify(TYPE_STATS))}catch(e){}}
-function typeStat(setup){const k=typeKey(setup||'other');return TYPE_STATS[k]||(TYPE_STATS[k]={n:0,w:0,pnl:0,give:0,giveN:0})}
+function typeStat(setup){const k=typeKey(setup||'other');return TYPE_STATS[k]||(TYPE_STATS[k]={n:0,w:0,l:0,pnl:0,winSum:0,lossSum:0,give:0,giveN:0,exits:{}})}
+function typeExpectBucket(s,pnl){
+ const x=+pnl||0;s.pnl=(s.pnl||0)+x;
+ if(x>0){s.w=(s.w||0)+1;s.winSum=(s.winSum||0)+x}
+ else if(x<0){s.l=(s.l||0)+1;s.lossSum=(s.lossSum||0)+Math.abs(x)}
+}
 function typeStatAdd(t){
  if(!t)return;
  const s=typeStat(t.setup||t.kind||t.type);
- s.n++;if(t.pnl>0)s.w++;s.pnl+=(+t.pnl||0);
+ s.n++;typeExpectBucket(s,+t.pnl||0);
  if(t.peak!=null&&t.exit!=null&&Number.isFinite(+t.peak)&&Number.isFinite(+t.exit)){s.give+=Math.max(0,(+t.peak)-(+t.exit));s.giveN++}
  if(t.lagCents!=null&&Number.isFinite(+t.lagCents)){s.lagC=(s.lagC||0)+(+t.lagCents);s.lagN=(s.lagN||0)+1}
  if(t.lagSec!=null&&Number.isFinite(+t.lagSec)){s.lagS=(s.lagS||0)+(+t.lagSec);s.lagSN=(s.lagSN||0)+1}
  if(t.turnClass==='BIG'||t.turnClass==='SHORT'){
   const k=t.turnClass==='BIG'?'big':'short';
-  s[k+'N']=(s[k+'N']||0)+1;if(t.pnl>0)s[k+'W']=(s[k+'W']||0)+1;s[k+'Pnl']=(s[k+'Pnl']||0)+(+t.pnl||0);
+  const b=s[k]||(s[k]={n:0,w:0,l:0,pnl:0,winSum:0,lossSum:0});
+  b.n++;typeExpectBucket(b,+t.pnl||0);
+  s[k+'N']=b.n;s[k+'W']=b.w;s[k+'Pnl']=b.pnl;
  }
+ const ev=typeof exitReasonKey==='function'?exitReasonKey(t.ev,t.how): (t.ev||'EXIT');
+ const ex=s.exits||(s.exits={});
+ const xb=ex[ev]||(ex[ev]={n:0,w:0,l:0,pnl:0,winSum:0,lossSum:0});
+ xb.n++;typeExpectBucket(xb,+t.pnl||0);
  if(t.ev==='TP80')s.tp80=(s.tp80||0)+1;
  if(t.ev==='TRAIL_EXIT')s.trail=(s.trail||0)+1;
  typeStatsSave();
@@ -2351,14 +2429,19 @@ function revStatsHtml(){
  return `Reversals ${REV.n} · trends ${REV.trendN}. ${bits.join(' · ')}`+(REV.lastRev?'<br>Last reversal: '+REV.lastRev:'')+(REV.lastTrend?'<br>Last trend: '+REV.lastTrend:'');
 }
 function typeStatsHtml(){
- const keys=TYPE_NAMES.filter(k=>TYPE_STATS[k]&&(TYPE_STATS[k].n||TYPE_STATS[k].lagN||TYPE_STATS[k].scaleN||TYPE_STATS[k].bigN||TYPE_STATS[k].shortN));
+ const keys=TYPE_NAMES.filter(k=>TYPE_STATS[k]&&(TYPE_STATS[k].n||TYPE_STATS[k].lagN||TYPE_STATS[k].scaleN||TYPE_STATS[k].bigN||TYPE_STATS[k].shortN||(TYPE_STATS[k].big&&TYPE_STATS[k].big.n)));
  if(!keys.length)return 'Per-type record: no paper trades of these types yet.';
- return 'Per-type record (paper): '+keys.map(k=>{
-  const s=TYPE_STATS[k],wr=s.n?Math.round(100*s.w/s.n):0,g=s.giveN?s.give/s.giveN:null;
+ return 'Per-type record (paper, $ after fees): '+keys.map(k=>{
+  const s=TYPE_STATS[k],e=expectancyOf(s);
+  const flag=(e.losing?' <b class="r">LOSING</b>':'')+(e.payoff!=null&&e.n>=30&&e.payoff<1?' <b class="r">payoff &lt; 1</b>':'');
+  const g=s.giveN?s.give/s.giveN:null;
   const lag=(s.lagN?`, avg lag ${(s.lagC/s.lagN).toFixed(1)}¢`:'')+(s.lagSN?` / ${(s.lagS/s.lagSN).toFixed(1)}s`:'');
-  const cls=(s.bigN?`, BIG ${s.bigW||0}/${s.bigN}`:'')+(s.shortN?`, SHORT ${s.shortW||0}/${s.shortN}`:'')+(s.scaleN?`, ${s.scaleN} scale-out`:'')+(s.tp80?`, ${s.tp80}× TP80`:'')+(s.trail?`, ${s.trail}× trail`:'');
-  return `${TYPE_LABEL[k]||k}: ${s.n} trade${s.n===1?'':'s'}, ${s.w} won (${wr}%), ${s.pnl>=0?'+':''}${(s.pnl||0).toFixed(2)}¢${g!=null?`, avg give-back ${g.toFixed(1)}¢ from peak`:''}${lag}${cls}`;
- }).join(' · ');
+  const sub=[];
+  if(s.big&&s.big.n)sub.push('BIG '+fmtExpect(expectancyOf(s.big),'$'));
+  if(s.short&&s.short.n)sub.push('SHORT '+fmtExpect(expectancyOf(s.short),'$'));
+  if(s.exits)for(const ev of Object.keys(s.exits)){if(s.exits[ev]&&s.exits[ev].n)sub.push(ev+' '+fmtExpect(expectancyOf(s.exits[ev]),'$'))}
+  return `${TYPE_LABEL[k]||k}: ${fmtExpect(e,'$')}${flag}${g!=null?`, avg give-back ${g.toFixed(1)}¢ from peak`:''}${lag}${sub.length?`<br><span class="s">${sub.join(' · ')}</span>`:''}`;
+ }).join('<br>');
 }
 
 let MV_SNAP=[],lastMissKey='',PXMISS=null;
@@ -2453,7 +2536,290 @@ function confluenceSide(now){
  if(PX.shape&&PX.shape.dir)return PX.shape.dir>0?'up':'down';
  return null;
 }
+
+// ===== Pro chart reader, multi-timeframe table, payoff gate, conviction size (paper) =====
+const PAT_HIST = {"1m":{"red:6":{"n":206,"pTurn":0.534,"pCont":0.466},"red:7":{"n":96,"pTurn":0.521,"pCont":0.49},"red:8":{"n":46,"pTurn":0.391,"pCont":0.609},"green:1":{"n":5926,"pTurn":0.484,"pCont":0.516},"red:1":{"n":5925,"pTurn":0.472,"pCont":0.527},"red:2":{"n":3125,"pTurn":0.489,"pCont":0.51},"red:3":{"n":1593,"pTurn":0.496,"pCont":0.503},"green:2":{"n":3052,"pTurn":0.512,"pCont":0.486},"green:3":{"n":1485,"pTurn":0.495,"pCont":0.506},"green:4":{"n":750,"pTurn":0.52,"pCont":0.473},"green:5":{"n":360,"pTurn":0.517,"pCont":0.483},"green:6":{"n":173,"pTurn":0.509,"pCont":0.486},"green:7":{"n":85,"pTurn":0.541,"pCont":0.459},"green:8":{"n":39,"pTurn":0.641,"pCont":0.359},"red:4":{"n":802,"pTurn":0.489,"pCont":0.511},"red:5":{"n":410,"pTurn":0.498,"pCont":0.5}},"5m":{"red:2":{"n":642,"pTurn":0.503,"pCont":0.495},"green:1":{"n":1256,"pTurn":0.511,"pCont":0.489},"green:2":{"n":613,"pTurn":0.533,"pCont":0.465},"red:1":{"n":1255,"pTurn":0.489,"pCont":0.512},"red:3":{"n":319,"pTurn":0.539,"pCont":0.461},"green:3":{"n":285,"pTurn":0.558,"pCont":0.442},"green:4":{"n":126,"pTurn":0.714,"pCont":0.294},"green:5":{"n":36,"pTurn":0.5,"pCont":0.5},"red:4":{"n":147,"pTurn":0.551,"pCont":0.449},"red:5":{"n":66,"pTurn":0.53,"pCont":0.47},"red:6":{"n":31,"pTurn":0.419,"pCont":0.581}},"finished":{"1m":{"red":{"n":29157,"mean":2.0023664986109684,"median":2,"p90":4,"max":18},"green":{"n":29145,"mean":1.9833590667352892,"median":1,"p90":4,"max":19}},"5m":{"red":{"n":6214,"mean":1.9493080141615706,"median":1,"p90":4,"max":13},"green":{"n":6213,"mean":1.9298245614035088,"median":1,"p90":4,"max":12}}}};
+const PRO_TF={ '1m':[], '5m':[], '15m':[], '30m':[], '1h':[], '4h':[], src:'', why:'' };
+const PROREC={n:0,hit:0,w:0,l:0,winSum:0,lossSum:0,pnl:0,kn:0,kEdge:0,kHit:0,buckets:{},lastLock:null};
+try{const q=JSON.parse(localStorage.getItem('btcProRec')||'null');if(q&&typeof q==='object'){['n','hit','w','l','winSum','lossSum','pnl','kn','kEdge','kHit','buckets'].forEach(k=>{if(q[k]!=null)PROREC[k]=q[k]})}}catch(e){}
+function proRecSave(){try{localStorage.setItem('btcProRec',JSON.stringify({n:PROREC.n,hit:PROREC.hit,w:PROREC.w,l:PROREC.l,winSum:PROREC.winSum,lossSum:PROREC.lossSum,pnl:PROREC.pnl,kn:PROREC.kn,kEdge:PROREC.kEdge,kHit:PROREC.kHit,buckets:PROREC.buckets}))}catch(e){}}
+function upsertProBar(tf,bar){
+ if(!bar||!bar.t||!PRO_TF[tf])return;
+ const t=bar.t>1e12?Math.floor(bar.t/1000):bar.t;
+ const b={t,o:bar.o,h:bar.h,l:bar.l,c:bar.c,v:bar.v||0};
+ const arr=PRO_TF[tf],i=arr.findIndex(x=>x.t===t);
+ if(i>=0)arr[i]=b;else arr.push(b);
+ if(arr.length>2)arr.sort((a,c)=>a.t-c.t);
+ const cap=tf==='1m'?1500:tf==='5m'?800:600;
+ while(arr.length>cap)arr.shift();
+}
+function feeC(px){return Math.ceil(0.07*(px/100)*(1-px/100)*100-1e-9)}
+function shortTpNeedCents(ask){
+ const cfg=(typeof typeCfg==='function'?typeCfg('turn').shortTakeProfitCents:null)??(typeof PLUS!=='undefined'&&PLUS.shortTakeProfitCents)??6;
+ const fee=feeC(ask||40);
+ return Math.max(cfg,3,2*fee);
+}
+function plannedPayoff(ask,name,turnClass){
+ const t=typeof typeCfg==='function'?typeCfg(name):{};
+ let minRatio=t.minPayoffRatio!=null?t.minPayoffRatio:(typeof PLUS!=='undefined'&&PLUS.minPayoffRatio!=null?PLUS.minPayoffRatio:1);
+ if(turnClass==='BIG')minRatio=t.bigMinPayoffRatio!=null?t.bigMinPayoffRatio:Math.max(minRatio,1.5);
+ const entryFee=feeC(ask),cost=ask+entryFee;
+ let target=100;
+ if(name==='turn'&&turnClass==='SHORT'){
+  const need=shortTpNeedCents(ask);
+  target=Math.min(99,ask+need+entryFee+feeC(Math.min(99,ask+need+4)));
+ }else if(name==='turn'&&turnClass==='BIG'){
+  const pct=t.bigTurnTakeProfitPct??(PLUS.bigTurnTakeProfitPct??80);
+  const want=cost*(1+pct/100);
+  target=want>=100?100:Math.min(99,Math.ceil(want+feeC(Math.min(99,want))));
+ }
+ const tgtFee=target>=100?0:feeC(target);
+ const winNet=(target-tgtFee)-cost;
+ let stop=0;
+ if(name==='turn'&&turnClass==='SHORT'){
+  const maxL=t.shortMaxLossCents??shortTpNeedCents(ask);
+  stop=Math.max(1,ask-maxL);
+ }
+ const stopFee=stop>0?feeC(stop):0;
+ const lossNet=cost-(stop>0?(stop-stopFee):0);
+ const ratio=lossNet>0?winNet/lossNet:(winNet>0?Infinity:0);
+ return {ratio,winNet,lossNet,cost,target,stop,minRatio};
+}
+function convictionMult(best){
+ if(window.__PAPER__!==true)return 1;
+ const boxes=(best&&best.boxes)||{};
+ let tot=0,agr=0;
+ for(const k of Object.keys(boxes)){tot++;if(boxes[k]&&boxes[k].vote==='agree')agr++}
+ const agree=tot?agr/tot:0.5;
+ let m=0.5+0.5*agree;
+ const pro=best&&best.proConf!=null?best.proConf:((typeof PX!=='undefined'&&PX.pro&&PX.pro.conf)||0);
+ if(pro>=70)m+=0.1;else if(pro&&pro<55)m-=0.05;
+ if(best&&(best.flowConfirm||best.divStrength==='strong'))m+=0.1;
+ if(best&&best.divStrength==='weak')m=Math.min(m,0.7);
+ return Math.max(0.5,Math.min(1,m));
+}
+function exitReasonKey(ev,how){
+ if(typeof ProChart!=='undefined'&&ProChart.exitReasonKey)return ProChart.exitReasonKey(ev,how);
+ const e=String(ev||'').toUpperCase();
+ if(e==='SCALE_OUT'||e==='TP80'||e==='TRAIL_EXIT')return e;
+ const w=String(how||ev||'');
+ if(/90c|sold at 90/i.test(w))return 'CASH90';
+ if(/stop|cut the loss|gave back|give-back|2x\+|cashed out at 2x/i.test(w))return 'STOP';
+ if(e&&e!=='EXIT')return e;
+ return 'EXIT';
+}
+function bumpExpect(box,pnl){
+ if(typeof ProChart!=='undefined'&&ProChart.bumpExpect)return ProChart.bumpExpect(box,pnl);
+ box.n=(box.n||0)+1;const x=+pnl||0;box.pnl=(box.pnl||0)+x;
+ if(x>0){box.w=(box.w||0)+1;box.winSum=(box.winSum||0)+x}else if(x<0){box.l=(box.l||0)+1;box.lossSum=(box.lossSum||0)+Math.abs(x)}else box.flat=(box.flat||0)+1;
+ return box;
+}
+function expectancyOf(box){
+ if(typeof ProChart!=='undefined'&&ProChart.expectancyOf)return ProChart.expectancyOf(box);
+ const n=box&&box.n?box.n:0,w=box&&box.w?box.w:0,l=box&&box.l?box.l:0;
+ const winSum=box&&box.winSum?box.winSum:0,lossSum=box&&box.lossSum?box.lossSum:0;
+ const pnl=box&&box.pnl!=null?box.pnl:(winSum-lossSum);
+ const avgWin=w?winSum/w:0,avgLoss=l?lossSum/l:0,wr=n?w/n:null,exp=n?pnl/n:null;
+ const payoff=avgLoss>0?avgWin/avgLoss:(avgWin>0?Infinity:null);
+ const pf=lossSum>0?winSum/lossSum:(winSum>0?Infinity:null);
+ return {n,w,l,wr,avgWin,avgLoss,exp,payoff,pf,pnl,losing:n>=30&&exp!=null&&exp<0};
+}
+function fmtExpect(e,unit){
+ if(typeof ProChart!=='undefined'&&ProChart.fmtExpect)return ProChart.fmtExpect(e,unit);
+ if(!e||!e.n)return 'no trades yet';
+ unit=unit||'$';
+ const num=(x,d)=>!Number.isFinite(x)?'—':(x===Infinity?'∞':x.toFixed(d));
+ const signed=(x,d)=>!Number.isFinite(x)?'—':((x>=0?'+':'')+unit+Math.abs(x).toFixed(d));
+ return `${e.w}/${e.n} won (${e.wr!=null?(e.wr*100).toFixed(0)+'%':'—'}) · avg win ${unit}${num(e.avgWin,2)} · avg loss ${unit}${num(e.avgLoss,2)} · expectancy ${signed(e.exp,3)}/bet after fees · payoff ${num(e.payoff,2)} · PF ${num(e.pf,2)}`+(e.losing?' · LOSING':'')+((e.payoff!=null&&e.payoff<1&&e.n>=30)?' · payoff < 1':'');
+}
+async function proBackfill(){
+ if(PRO_TF._busy)return;PRO_TF._busy=true;
+ const ivs=[{iv:'1',tf:'1m'},{iv:'5',tf:'5m'},{iv:'15',tf:'15m'},{iv:'60',tf:'1h'},{iv:'240',tf:'4h'}];
+ let got=0;
+ for(const x of ivs){
+  try{
+   const r=await fetch('https://api.bybit.com/v5/market/kline?category=spot&symbol=BTCUSDT&interval='+x.iv+'&limit=1000',{cache:'no-store'});
+   if(!r.ok)throw new Error('http '+r.status);
+   const j=await r.json();
+   const rows=j&&j.result&&j.result.list;
+   if(Array.isArray(rows)&&rows.length){
+    rows.forEach(a=>{const b=typeof bybitBarToSec==='function'?bybitBarToSec({start:a[0],open:a[1],high:a[2],low:a[3],close:a[4],volume:a[5]}):null;if(b){if(typeof upsertKline==='function')upsertKline(x.iv,b);upsertProBar(x.tf,b)}});
+    got++;
+   }
+  }catch(e){}
+ }
+ if(got){PRO_TF.src='bybit spot';PRO_TF.why='';proAggHigher();PRO_TF._busy=false;return}
+ try{await proBackfillCoinbase()}catch(e){PRO_TF.why=(PRO_TF.why||'')+' coinbase fail'}
+ PRO_TF._busy=false;
+}
+async function proBackfillCoinbase(){
+ const specs=[{gran:60,tf:'1m',hours:16},{gran:300,tf:'5m',hours:72},{gran:900,tf:'15m',hours:168},{gran:3600,tf:'1h',hours:336}];
+ let got=0;
+ for(const s of specs){
+  const end=Math.floor(Date.now()/1000),start=end-s.hours*3600,span=s.gran*300;
+  const map=new Map();
+  for(let t=start;t<end;t+=span){
+   const s0=new Date(t*1000).toISOString(),e0=new Date(Math.min(end,t+span)*1000).toISOString();
+   try{
+    const r=await fetch(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=${s.gran}&start=${s0}&end=${e0}`,{cache:'no-store'});
+    const a=await r.json();
+    if(Array.isArray(a))a.forEach(k=>map.set(k[0],{t:k[0],l:+k[1],h:+k[2],o:+k[3],c:+k[4],v:+k[5]}));
+    got++;
+   }catch(e){}
+   await new Promise(r=>setTimeout(r,200));
+  }
+  const rows=[...map.values()].sort((a,b)=>a.t-b.t);
+  rows.forEach(b=>upsertProBar(s.tf,b));
+ }
+ if(got){PRO_TF.src=PRO_TF.src||'coinbase spot';PRO_TF.why=PRO_TF.why||'Bybit spot REST blocked or empty; using Coinbase BTC-USD';proAggHigher()}
+}
+function proAggHigher(){
+ if(typeof ProChart==='undefined'||!ProChart.aggregate)return;
+ if((!PRO_TF['30m']||PRO_TF['30m'].length<10)&&PRO_TF['15m'].length>10)PRO_TF['30m']=ProChart.aggregate(PRO_TF['15m'],1800);
+ if((!PRO_TF['4h']||PRO_TF['4h'].length<5)&&PRO_TF['1h'].length>5)PRO_TF['4h']=ProChart.aggregate(PRO_TF['1h'],14400);
+}
+function getCandles1m(){
+ if(PRO_TF['1m']&&PRO_TF['1m'].length>30)return PRO_TF['1m'];
+ if(typeof BYBIT!=='undefined'&&BYBIT.klines&&BYBIT.klines[1]&&BYBIT.klines[1].length>30)return BYBIT.klines[1];
+ if(typeof CB!=='undefined'&&CB.live&&CB.live.length>30)return CB.live;
+ if(typeof buildBars==='function'&&typeof shapeTicks==='function'){
+  const bars=buildBars(shapeTicks(Date.now()),60000);
+  return bars.map(b=>({t:b.t>1e12?Math.floor(b.t/1000):b.t,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||0}));
+ }
+ return [];
+}
+function proExtras(){
+ const x={};
+ try{const d=typeof divSignal==='function'?divSignal(Date.now()):null;if(d){x.divStrength=d.strength;x.divSide=d.side;x.lead=d.lead}}catch(e){}
+ try{x.lead=x.lead!=null?x.lead:PX.futLead}catch(e){}
+ try{if(PX.shape&&PX.shape.dir)x.shapeDir=PX.shape.dir}catch(e){}
+ try{
+  const now=Date.now();
+  if(typeof flow5Vote==='function'){const f=flow5Vote('up',now,{});if(f&&f.pct!=null)x.flow5=f.pct}
+ }catch(e){}
+ return x;
+}
+function proTick(now){
+ now=now||Date.now();
+ if(typeof ProChart==='undefined'||!ProChart.proChartRead){proPaint(now);return}
+ const closeTs=K&&K.close?(K.close>1e12?K.close/1000:K.close):null;
+ const strike=PX.S||(K&&K.strike)||null;
+ const left=closeTs?closeTs-now/1000:null;
+ const price=(typeof bybitPx==='function'?bybitPx(now):null)||PX.price;
+ const r=ProChart.proChartRead({candles1m:getCandles1m(),now:now/1000,closeTs,strike,price,extras:proExtras(),lockLeftSec:(PLUS&&PLUS.proLockLeftSec)||420});
+ PX.pro=r;
+ try{proMaybeLock(now,left,closeTs,strike,price)}catch(e){}
+ try{proScoreSettle(now,closeTs,strike,price)}catch(e){}
+ proPaint(now);
+}
+function proMaybeLock(now,left,closeTs,strike,price){
+ if(left==null||closeTs==null||!PX.pro||!PX.pro.dir)return;
+ const lockAt=(PLUS&&PLUS.proLockLeftSec)||420;
+ if(left>lockAt+15||left<lockAt-90)return;
+ if(PROREC.lastLock&&PROREC.lastLock.win===closeTs)return;
+ let mid=null;
+ try{if(K&&K.yb!=null&&K.ya!=null)mid=(K.yb+K.ya)/2/100}catch(e){}
+ const r=PX.pro;
+ PROREC.lastLock={win:closeTs,t:now,call:r.call,dir:r.dir,conf:r.conf,mid,strike,price:r.price||price,pAbove:r.pAbove,summary:r.summary,alignment:r.alignment};
+ try{logTypeEvent('PRO_VERDICT','pro',r.dir>0?'up':'down',null,`7:00-left verdict ${r.call.toUpperCase()} ${r.conf}%`+(r.summary?': '+r.summary:''),{ok:true,proCall:r.call,proConf:r.conf,proLock:1,pAbove:r.pAbove,alignment:r.alignment,strike,mid,left,summary:r.summary})}catch(e){}
+}
+function proScoreSettle(now,closeTs,strike,price){
+ const L=PROREC.lastLock;if(!L||L.scored||!closeTs||L.win!==closeTs)return;
+ if(K&&K.close&&(K.close>1e12?K.close/1000:K.close)!==closeTs){
+  // window rolled; score previous with last price vs lock strike
+ }
+ const left=closeTs-now/1000;
+ if(left>1)return; // still in the same window
+ if(strike==null||price==null)return;
+ const up=price>L.strike,hit=(L.dir>0)===up;
+ L.scored=true;PROREC.n++;if(hit)PROREC.hit++;
+ const p=L.mid!=null?(L.dir>0?L.mid:1-L.mid):0.5;
+ const cost=p+0.07*p*(1-p);
+ const pnl=hit?(1-cost):-cost;
+ bumpExpect(PROREC,pnl);
+ if(L.mid!=null){PROREC.kn++;PROREC.kEdge+=pnl;if(hit)PROREC.kHit++}
+ const buck=String(Math.min(90,Math.floor((L.conf||50)/10)*10));
+ const b=PROREC.buckets[buck]||(PROREC.buckets[buck]={n:0,hit:0});
+ b.n++;if(hit)b.hit++;
+ proRecSave();
+ try{logTypeEvent('PRO_VERDICT','pro',L.dir>0?'up':'down',null,`settle ${(up?'ABOVE':'BELOW')} — ${hit?'hit':'miss'} ${L.conf}%`,{ok:true,proCall:L.call,proConf:L.conf,hit:hit?1:0,pnl,edge:pnl,mid:L.mid})}catch(e){}
+}
+function runHistLine(tf,run){
+ if(!run||!run.n||!run.dir)return tf+': no run';
+ const col=run.dir>0?'green':'red';
+ const h=PAT_HIST&&PAT_HIST[tf]&&PAT_HIST[tf][col+':'+Math.min(run.n,15)];
+ const fin=PAT_HIST&&PAT_HIST.finished&&PAT_HIST.finished[tf]&&PAT_HIST.finished[tf][col];
+ let s=`${tf}: ${run.n} ${col} in a row`;
+ if(h&&h.pTurn!=null)s+=` · historically after ${Math.min(run.n,15)} ${col}, next flipped ${(h.pTurn*100).toFixed(0)}% (n=${h.n} holdout)`;
+ if(fin)s+=` · finished ${col} runs avg ${(+fin.mean).toFixed(1)}, median ${fin.median}, p90 ${fin.p90}`;
+ return s;
+}
+function proPaint(now){
+ const el=document.getElementById('proPanelBody');if(!el)return;
+ const r=PX.pro;
+ const src=typeof chartSourceActive==='function'?chartSourceActive():'';
+ const run1=r&&r.run1?r.run1:(typeof ProChart!=='undefined'&&ProChart.runLength?ProChart.runLength(getCandles1m()):{n:0,dir:0});
+ const run5=r&&r.run5?r.run5:{n:0,dir:0};
+ const tl=r&&r.winLine;
+ const clr=d=>d>0?'up':d<0?'dn':'sw';
+ const lab=d=>d>0?'up':d<0?'down':'sideways';
+ let verdict='Waiting for candles…';
+ if(r){
+  const left=r.leftMin!=null?`${r.leftMin.toFixed(1)}m left`:'';
+  const locked=r.at7?'<b>LOCKED 7:00-left verdict:</b> ':'<b>Live call:</b> ';
+  verdict=locked+`<span class="${clr(r.dir)}">${(r.call||'unclear').toUpperCase()}</span> ${r.conf||'—'}%`+(left?' · '+left:'')+(r.pAbove!=null?` · P(above strike) ${(r.pAbove*100).toFixed(0)}%`:'');
+  if(r.summary)verdict+=`<div style="margin-top:4px">${r.summary}</div>`;
+  if(r.override)verdict+=`<div class="s">Overrides the simple trend: ${r.override}</div>`;
+  if(r.reasons&&r.reasons.length)verdict+=`<div class="s" style="margin-top:4px">Supports: ${r.reasons.slice(0,5).join(' · ')}</div>`;
+  if(r.invalidators&&r.invalidators.length)verdict+=`<div class="s">Watch: ${r.invalidators.join(' · ')}</div>`;
+ }
+ const rec=expectancyOf(PROREC);
+ let recLine=`Verdict record (7:00-left vs settle): ${PROREC.n? (PROREC.hit+'/'+PROREC.n+' hit ('+(100*PROREC.hit/PROREC.n).toFixed(0)+'%)') :'no settled verdicts yet'}`;
+ if(PROREC.n)recLine+=' · '+fmtExpect(rec,'$');
+ if(PROREC.kn)recLine+=` · vs Kalshi mid at lock: ${PROREC.kHit}/${PROREC.kn} hit, avg edge after fees $${(PROREC.kEdge/PROREC.kn).toFixed(3)}/bet`;
+ recLine+=' <span class="s">(paper; Kalshi mid only when a quote was recorded at lock)</span>';
+ const rows=(r&&r.tfs)||[];
+ let table='<table><thead><tr><th>TF</th><th>Dir</th><th>Strength</th><th>Lasted</th><th>Slope $/min</th><th>Swing line</th><th>EMA 9/21/50</th><th>RSI/MACD</th><th>vs VWAP / BB / S-R</th></tr></thead><tbody>';
+ if(!rows.length)table+='<tr><td colspan="9" class="sw">Seeding multi-timeframe history from Bybit spot klines (fallback: other spot)…</td></tr>';
+ rows.forEach(tf=>{
+  const lasted=tf.lastedMin>=60?(tf.lastedMin/60).toFixed(1)+'h':Math.round(tf.lastedMin||0)+'m';
+  const rsi=tf.rsi!=null?tf.rsi.toFixed(0):'—';
+  const macd=tf.macdHist==null?'—':(tf.macdHist>=0?'MACD+':'MACD−');
+  const vs=[tf.vsVwap>0?'above VWAP':tf.vsVwap<0?'below VWAP':'',tf.vsBb>0?'above BB':tf.vsBb<0?'below BB':'',tf.sr>0?'near resistance':tf.sr<0?'near support':''].filter(Boolean).join(', ')||'—';
+  table+=`<tr><td>${tf.label||tf.tf}</td><td class="${clr(tf.dir)}">${lab(tf.dir)}</td><td>${tf.strengthLab||'—'}</td><td>${tf.ready?lasted:'—'}</td><td>${tf.swingSlope?((tf.swingSlope>=0?'+':'')+tf.swingSlope.toFixed(1)):'—'}</td><td class="${clr(tf.swingDir)}">${lab(tf.swingDir)}${tf.aboveLine>0?' · price above':tf.aboveLine<0?' · price below':''}</td><td class="${clr(tf.emaStack)}">${tf.emaStack>0?'bull stack':tf.emaStack<0?'bear stack':'mixed'}</td><td>RSI ${rsi} · ${macd}</td><td>${vs}</td></tr>`;
+ });
+ table+='</tbody></table>';
+ const tlLine=tl&&tl.dir?`Window swing line: <span class="${clr(tl.dir)}">${tl.dir>0?'UP (lowest low came first)':'DOWN (highest high came first)'}</span>, slope ${tl.slope>=0?'+':''}$${Math.abs(tl.slope||0).toFixed(1)}/min, price ${tl.above>0?'above':tl.above<0?'below':'on'} the line`:'Window swing line: not enough of this 15-min window yet';
+ el.innerHTML=`<div class="s">Chart: <b>${src||'—'}</b>${PRO_TF.why?' · '+PRO_TF.why:''}</div>
+  <div style="margin-top:6px">${verdict}</div>
+  <div style="margin-top:8px">${tlLine}</div>
+  <div class="s" style="margin-top:4px">${runHistLine('1m',run1)}<br>${runHistLine('5m',run5)}</div>
+  ${table}
+  <div class="s" style="margin-top:8px">${recLine}</div>`;
+}
+function patternVote(side,now,t){
+ if(typeof PLUS!=='undefined'&&PLUS.patternVote===false)return{vote:'nodata',txt:'pattern vote is off',why:'pattern vote is off'};
+ const r=PX.pro, tl=r&&r.winLine, dir=(tl&&tl.dir)||(r&&r.simpleTrend)||0;
+ const txt=dir?('swing line '+(dir>0?'up (low then high)':'down (high then low)')):'no clear swing line';
+ if(!dir)return{vote:'nodata',txt,why:'pattern: no clear low-to-high swing line yet',side:null};
+ const sd=dir>0?'up':'down';
+ if(!side)return{vote:'agree',txt,why:txt,side:sd};
+ if(side===sd)return{vote:'agree',txt,why:txt,side:sd};
+ return{vote:'disagree',txt,why:txt+' (does not agree with '+side+')',side:sd};
+}
+function proVote(side,now,t){
+ if(typeof PLUS!=='undefined'&&PLUS.proVote===false)return{vote:'nodata',txt:'pro reader is off',why:'pro reader is off'};
+ const r=PX.pro;
+ if(!r||!r.dir)return{vote:'nodata',txt:'pro reader: not ready',why:'pro reader: not enough candles yet'};
+ const sd=r.dir>0?'up':'down';
+ const txt=`pro reader ${r.call.toUpperCase()} ${r.conf}%`+(r.at7?' (7:00 lock)':'');
+ if(!side)return{vote:'agree',txt,why:txt,side:sd,conf:r.conf};
+ if(side===sd)return{vote:'agree',txt,why:txt,side:sd,conf:r.conf};
+ return{vote:'disagree',txt,why:txt+' (does not agree with '+side+')',side:sd,conf:r.conf};
+}
+
 function plusPaint(now){
+ try{if(typeof PX!=='undefined'&&PX.pro)proPaint(now)}catch(e){}
  const el=$('plusst');if(!el)return;const c=$('pluson');if(c&&document.activeElement!==c)c.checked=!!PLUS.on;
  if(!PLUS.on){el.innerHTML='PLUS rules are OFF: the page behaves exactly like v47.5.';return}
  const cf=$('plusconf');if(cf&&document.activeElement!==cf){cf.checked=!!PLUS.confluence;cf.disabled=window.__PAPER__===false}
@@ -2463,7 +2829,7 @@ function plusPaint(now){
  const held=PX.momDir&&PX.momSince?((now-PX.momSince)/1000).toFixed(1):'0';
  const srcTxt=typeof chartSourceActive==='function'?chartSourceActive():'composite';
  const byb=typeof BYBIT!=='undefined'&&BYBIT;
- const srcLine=`Chart source: <b>${srcTxt}</b>`+(byb&&byb.perp?` · Bybit linear ${BYBIT.perp.toFixed(1)}`:'')+(byb&&byb.spot?` · spot ${BYBIT.spot.toFixed(1)}`:'')+(wantBybitChart()&&!bybitFresh(now)?` · fallback reason: ${BYBIT.why||'stale'}`:'');
+ const srcLine=`Chart source: <b>${srcTxt}</b>`+(BYBIT.spot?` · Bybit spot ${BYBIT.spot.toFixed(1)}${typeof bybitSpotFresh==='function'&&bybitSpotFresh(now)?'':' (stale)'}`:'')+(BYBIT.perp?` · linear lead ${BYBIT.perp.toFixed(1)}${typeof bybitPerpFresh==='function'&&bybitPerpFresh(now)?'':' (stale)'}`:'')+(wantBybitChart()&&typeof bybitSpotFresh==='function'&&!bybitSpotFresh(now)?` · fallback reason: ${BYBIT.spotWhy||BYBIT.why||'spot down'}`:'');
  const momTxt=PX.mom==null?'short-horizon chart: not ready yet':`hold guard (separate): ${PX.momDir>0?'rising':PX.momDir<0?'falling':'flat'} ${PX.mom>=0?'+':''}$${(+PX.mom).toFixed(1)} over ${PLUS.chartMomSec}s, held ${held}s (needs ${PLUS.chartHoldSec}s)${PX.lastRev?` · last reversal ${((now-PX.lastRev)/1000).toFixed(0)}s ago`:''}`;
  const ref=confluenceSide(now);
  const cv=confluenceVotes(ref,now);
@@ -2616,7 +2982,9 @@ function pSellPartial(nSell,why,ev){
  PB.bank+=proceeds;P.count-=nSell;P.cost=+(P.cost-costPart).toFixed(4);P.scaled=true;P.scaledPnl=+( (P.scaledPnl||0)+pnl ).toFixed(2);P.scalePx=bid;
  const rem=posPnlAt(P,P.peak||bid);if(rem!=null)P.peakPnl=rem;
  pSave();
- try{const s=typeStat(P.setup||'turn');s.scaleN=(s.scaleN||0)+1;s.scalePnl=(s.scalePnl||0)+pnl;typeStatsSave();
+ try{const s=typeStat(P.setup||'turn');s.scaleN=(s.scaleN||0)+1;s.scalePnl=(s.scalePnl||0)+pnl;
+  const xb=(s.exits||(s.exits={})).SCALE_OUT||((s.exits||(s.exits={})).SCALE_OUT={n:0,w:0,l:0,pnl:0,winSum:0,lossSum:0});
+  xb.n++;typeExpectBucket(xb,pnl);typeStatsSave();
   logTypeEvent('SCALE_OUT',P.setup||P.kind,P.side==='yes'?'up':'down',bid,why,{pnl,left:P.count,turnClass:P.turnClass,ev:'SCALE_OUT'})}catch(e){}
  return{ok:true,sold:nSell,price:bid,remaining:P.count,practice:true}}
 function pStatus(){return{on:true,practice:true,open:PB.open,stopped:PB.stopped,balance:PB.bank,streak:PB.streak}}
@@ -2777,10 +3145,26 @@ setInterval(()=>{if(!K||!K.tk||!hist.length)return;
    divergence:(()=>{try{const d=divSignal(now);return d&&d.val!=null?+d.val.toFixed(2):(lead!=null&&PX.mom60!=null?+(lead-PX.mom60).toFixed(2):null)}catch(e){return lead!=null&&PX.mom60!=null?+(lead-PX.mom60).toFixed(2):null}})(),
    divState:(()=>{try{const d=divSignal(now);return d&&d.ok?(d.strength||d.side||'on'):''}catch(e){return ''}})(),
    flowConfirm:(()=>{try{const d=divSignal(now);return d&&d.flowConfirm?1:0}catch(e){return 0}})(),
+   patRun1:(()=>{try{return PX.pro&&PX.pro.run1?PX.pro.run1.n* (PX.pro.run1.dir||0):null}catch(e){return null}})(),
+   patRun5:(()=>{try{return PX.pro&&PX.pro.run5?PX.pro.run5.n* (PX.pro.run5.dir||0):null}catch(e){return null}})(),
+   patTlDir:(()=>{try{return PX.pro&&PX.pro.winLine?PX.pro.winLine.dir:null}catch(e){return null}})(),
+   patTlSlope:(()=>{try{const s=PX.pro&&PX.pro.winLine&&PX.pro.winLine.slope;return s==null?null:+(+s).toFixed(2)}catch(e){return null}})(),
+   patAbove:(()=>{try{return PX.pro&&PX.pro.winLine?PX.pro.winLine.above:null}catch(e){return null}})(),
+   patName:(()=>{try{const p=PX.pro&&PX.pro.patterns;return p&&p.length?p.map(x=>x.name).join('|'):''}catch(e){return ''}})(),
+   patSide:(()=>{try{const d=(PX.pro&&PX.pro.winLine&&PX.pro.winLine.dir)||(PX.pro&&PX.pro.dir)||0;return d>0?'up':d<0?'down':''}catch(e){return ''}})(),
+   proCall:(()=>{try{return PX.pro&&PX.pro.call||''}catch(e){return ''}})(),
+   proConf:(()=>{try{return PX.pro&&PX.pro.conf!=null?PX.pro.conf:null}catch(e){return null}})(),
+   proLock:(()=>{try{return PX.pro&&PX.pro.at7?1:0}catch(e){return 0}})(),
+   tf4h:(()=>{try{const t=(PX.pro&&PX.pro.tfs||[]).find(x=>x.tf==='4h');return t?t.dir:null}catch(e){return null}})(),
+   tf1h:(()=>{try{const t=(PX.pro&&PX.pro.tfs||[]).find(x=>x.tf==='1h');return t?t.dir:null}catch(e){return null}})(),
+   tf15m:(()=>{try{const t=(PX.pro&&PX.pro.tfs||[]).find(x=>x.tf==='15m');return t?t.dir:null}catch(e){return null}})(),
+   tf5m:(()=>{try{const t=(PX.pro&&PX.pro.tfs||[]).find(x=>x.tf==='5m');return t?t.dir:null}catch(e){return null}})(),
+   tf1m:(()=>{try{const t=(PX.pro&&PX.pro.tfs||[]).find(x=>x.tf==='1m');return t?t.dir:null}catch(e){return null}})(),
+   tfAlign:(()=>{try{return PX.pro&&PX.pro.alignment!=null?+(PX.pro.alignment).toFixed(3):null}catch(e){return null}})(),
    boxSide:bv.side||'',boxConf:bv.conf!=null?+bv.conf.toFixed(3):null,boxSrc:bv.src||'',
    chartMom:PX.mom==null?null:+(+PX.mom).toFixed(2),chartDir:PX.momDir||0,chartHeld:chartHeld};
   try{Object.assign(body,shapeTickFields(PX.shape))}catch(e){}
-  const sig=[body.btc,body.idx,body.yesBid,body.yesAsk,body.noBid,body.noAsk,body.lead,body.mom60,body.divergence,body.divState,body.flowConfirm,body.boxSide,body.boxConf,body.buyPct60,body.shDir,body.shEff].join('|');
+  const sig=[body.btc,body.idx,body.yesBid,body.yesAsk,body.noBid,body.noAsk,body.lead,body.mom60,body.divergence,body.divState,body.flowConfirm,body.patRun1,body.patTlDir,body.proCall,body.proConf,body.tfAlign,body.boxSide,body.boxConf,body.buyPct60,body.shDir,body.shEff].join('|');
   if(sig===tickLastSig)return;tickLastSig=sig;
   fetch('/bot/tick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{})}catch(e){}},200);
 // Nov 27 (Landan): LIVE OVERLAY CHART. BTC from the exchange feeds (orange, left scale) on top of Kalshi's Up price

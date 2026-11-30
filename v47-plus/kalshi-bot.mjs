@@ -396,12 +396,12 @@ async function relayPM(res) {
 // ---- live tick / flow recorder (paper and real: write-only, never places orders) ----
 const TICK_DIR = path.join(DIR, "data");
 const BETTYPE_DEFAULTS = {
-  takeoff: {enabled:true,require:["futures","momentum"],advisory:[],chartHold:true,futuresMinMove:10,futuresHoldSec:10,maxAsk:85,minEdge:5,exit:{futuresReverse:true,futuresExitMove:20,futuresReverseHoldSec:3,momentumFlip:true}},
-  ride: {enabled:true,require:["chartShape","momentum","futures"],advisory:[],futuresMinMove:10,futuresHoldSec:10,maxAsk:75,minEdge:3,exit:{chartShapeBreak:true,momentumFlip:true,shapeBreakHoldSec:3,flow5AndChartTurn:true,sellAt90NearExpiry:true}},
-  swing: {enabled:true,require:["strikeBox","momentum","futures"],advisory:["flow"],strikeMinConf:0.90,futuresMinMove:10,futuresHoldSec:10,flowMinPct:55,maxAsk:75,minEdge:3,exit:{boxBelowFloor:true,boxAgainst:true}},
-  flip: {enabled:true,require:["flipLearner","momentum"],advisory:[],flipMinConf:0.85,maxAsk:94,minEdge:0,exit:{learnerBelow:0.85,learnerFlip:true}},
-  chartLag: {enabled:true,require:["chartLead"],advisory:[],maxAsk:85,minEdge:6,exit:{kalshiCatchUp:true,bybitReverse:true,catchUpCents:1}},
-  turn: {enabled:true,require:["momFlip","chartTurn"],advisory:["flow5","divergence","flowConfirm"],chartHold:true,chartRevMove:15,chartHoldSec:2.5,flow5MinPct:55,maxAsk:85,minEdge:3,turnCooldownSec:15,turnMaxPerWindow:2,turnBigMove:40,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,shortTakeProfitCents:4,exit:{momentumFlip:true,chartTurnAgainst:true,divergenceAgainst:true}}
+  takeoff: {enabled:true,require:["futures","momentum"],advisory:["pattern","pro"],minPayoffRatio:1.5,chartHold:true,futuresMinMove:10,futuresHoldSec:10,maxAsk:85,minEdge:5,exit:{futuresReverse:true,futuresExitMove:20,futuresReverseHoldSec:3,momentumFlip:true}},
+  ride: {enabled:true,require:["chartShape","momentum","futures"],advisory:["pattern","pro"],minPayoffRatio:1.5,futuresMinMove:10,futuresHoldSec:10,maxAsk:75,minEdge:3,exit:{chartShapeBreak:true,momentumFlip:true,shapeBreakHoldSec:3,flow5AndChartTurn:true,sellAt90NearExpiry:true}},
+  swing: {enabled:true,require:["strikeBox","momentum","futures"],advisory:["flow","pattern","pro"],minPayoffRatio:1,strikeMinConf:0.90,futuresMinMove:10,futuresHoldSec:10,flowMinPct:55,maxAsk:75,minEdge:3,exit:{boxBelowFloor:true,boxAgainst:true}},
+  flip: {enabled:true,require:["flipLearner","momentum"],advisory:["pattern","pro"],minPayoffRatio:1,flipMinConf:0.85,maxAsk:94,minEdge:0,exit:{learnerBelow:0.85,learnerFlip:true}},
+  chartLag: {enabled:true,require:["chartLead"],advisory:["pattern","pro"],minPayoffRatio:1,maxAsk:85,minEdge:6,exit:{kalshiCatchUp:true,bybitReverse:true,catchUpCents:1}},
+  turn: {enabled:true,require:["momFlip","chartTurn"],advisory:["flow5","divergence","flowConfirm","pattern","pro"],minPayoffRatio:1,bigMinPayoffRatio:1.5,shortMaxLossCents:6,chartHold:true,chartRevMove:15,chartHoldSec:2.5,flow5MinPct:55,maxAsk:85,minEdge:3,turnCooldownSec:15,turnMaxPerWindow:2,turnBigMove:40,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,shortTakeProfitCents:6,exit:{momentumFlip:true,chartTurnAgainst:true,divergenceAgainst:true}}
 };
 function mergeBetTypes(base, over) {
   const out = JSON.parse(JSON.stringify(base || {}));
@@ -416,7 +416,7 @@ function mergeBetTypes(base, over) {
   }
   return out;
 }
-const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","bybitPerp","bybitSpot","bybitChart","chartSrc","yesBid","yesAsk","noBid","noAsk","imb5","imb60","buyPct5","buyPct60","perp","lead","futHeld","mom60","divergence","divState","flowConfirm","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld","shTrend","shTrend1m","shTrend5m","shVsVwap","shVwap","shSwingHi","shSwingLo","shVsSwing","shNet","shRange","shEff","shWinX","shX3","shCons3","shDir"];
+const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","bybitPerp","bybitSpot","bybitChart","chartSrc","yesBid","yesAsk","noBid","noAsk","imb5","imb60","buyPct5","buyPct60","perp","lead","futHeld","mom60","divergence","divState","flowConfirm","patRun1","patRun5","patTlDir","patTlSlope","patAbove","patName","patSide","proCall","proConf","proLock","tf4h","tf1h","tf15m","tf5m","tf1m","tfAlign","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld","shTrend","shTrend1m","shTrend5m","shVsVwap","shVwap","shSwingHi","shSwingLo","shVsSwing","shNet","shRange","shEff","shWinX","shX3","shCons3","shDir"];
 const FLOW_FIELDS = ["t","tk","left","btc","perp","idx","buyUsd","sellUsd","n","ya","yb","na","nb","lagSec","lagMatch","fast","strike"];
 function utcStamp(ms = Date.now()) { return new Date(ms).toISOString().slice(0, 10); }
 function appendCsv(kind, fields, row) {
@@ -437,6 +437,12 @@ function appendCsv(kind, fields, row) {
   } catch (e) { /* never let recording crash the bot */ }
 }
 
+function proChartBrowserSrc() {
+  try {
+    const raw = fs.readFileSync(path.join(DIR, "pro-chart-reader.mjs"), "utf8");
+    return raw.replace(/export\s+default[\s\S]*$/m, "").replace(/export\s+\{[\s\S]*$/m, "");
+  } catch (e) { return "window.ProChart=window.ProChart||{};"; }
+}
 function startServer() {
   const srv = http.createServer(async (req, res) => {
     const u = new URL(req.url, ORIGIN);
@@ -479,7 +485,7 @@ function startServer() {
         bigTurnScaleProfitPct: CFG.bigTurnScaleProfitPct ?? 40,
         bigTurnNearStrike: CFG.bigTurnNearStrike ?? 20,
         bigTurnTrailGive: CFG.bigTurnTrailGive ?? 0.18,
-        shortTakeProfitCents: CFG.shortTakeProfitCents ?? 4,
+        shortTakeProfitCents: CFG.shortTakeProfitCents ?? 6,
         waitDirMinMove: CFG.waitDirMinMove ?? 20,
         waitDirMaxRetrace: CFG.waitDirMaxRetrace ?? 10,
         waitDirMinSec: CFG.waitDirMinSec ?? 30,
@@ -490,12 +496,22 @@ function startServer() {
         divHitMove: CFG.divHitMove ?? 8,
         flowHeavyPct: CFG.flowHeavyPct ?? 60,
         flowHeavyPct60: CFG.flowHeavyPct60 ?? 55,
+        patternVote: !REAL && CFG.patternVote !== false,
+        patternRequire: false,
+        proVote: !REAL && CFG.proVote !== false,
+        proRequire: false,
+        proLockLeftSec: CFG.proLockLeftSec ?? 420,
+        minPayoffRatio: CFG.minPayoffRatio ?? 1,
+        shortMaxLossCents: CFG.shortMaxLossCents ?? 6,
         betTypes: mergeBetTypes(BETTYPE_DEFAULTS, CFG.betTypes),
         oldBrain: !!OLD_BRAIN,
         oldBrainTrade: !!CFG.oldBrainTrade && !REAL, // never on in real-money mode
       };
-      const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";window.__PLUSVER__=" + JSON.stringify({ short: VER.short, commit: VER.commit, branch: VER.branch, updatedAt: VER.updatedAt }) + ";</script>";
+      const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";window.__PLUSVER__=" + JSON.stringify({ short: VER.short, commit: VER.commit, branch: VER.branch, updatedAt: VER.updatedAt }) + ";</script><script>" + proChartBrowserSrc() + "</script>";
       return send(res, 200, fs.readFileSync(PAGE, "utf8").replace("<head>", boot), "text/html;charset=utf-8");
+    }
+    if (req.method === "GET" && (u.pathname === "/pro-chart-reader.mjs" || u.pathname === "/pro-chart-reader.js")) {
+      return send(res, 200, fs.readFileSync(path.join(DIR, "pro-chart-reader.mjs"), "utf8"), "text/javascript;charset=utf-8");
     }
     if (req.method === "GET" && u.pathname === "/k") return relayK(res);
     if (req.method === "GET" && u.pathname === "/pm") return relayPM(res);
@@ -533,8 +549,8 @@ function startServer() {
       let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
       if (u.pathname === "/bot/gate") {
         const ev = b.event || (b.ok ? "GATE_PASS" : "GATE_BLOCK");
-        log({ event: ev, kind: b.kind || b.setup || b.type, setup: b.setup || b.type || b.kind, side: b.side, ask: b.ask, why: b.why, pnl: b.pnl, peak: b.peak, exit: b.exit, mv: b.mv, types: b.types, lagCents: b.lagCents, lagSec: b.lagSec, fair: b.fair, chartSrc: b.chartSrc, votes: b.votes, dir: b.dir, turnClass: b.turnClass, ev: b.ev, left: b.left, scaledPnl: b.scaledPnl, divergence: b.divergence, divState: b.divState, flowConfirm: b.flowConfirm, strength: b.strength, hit15: b.hit15, hit30: b.hit30, hit60: b.hit60, lead: b.lead, mom60: b.mom60 }); // trades.log + console only; no phone alert
-        if (!b.ok && ev !== "MISSED_MOVE" && ev !== "ENTRY" && ev !== "EXIT" && ev !== "TYPE_OPEN" && ev !== "REVERSAL" && ev !== "TREND" && ev !== "SCALE_OUT" && ev !== "TRAIL_EXIT" && ev !== "TP80" && ev !== "DIVERGENCE" && ev !== "DIVERGENCE_RESULT") noteSkip(b.why || "chart gate");
+        log({ event: ev, kind: b.kind || b.setup || b.type, setup: b.setup || b.type || b.kind, side: b.side, ask: b.ask, why: b.why, pnl: b.pnl, peak: b.peak, exit: b.exit, mv: b.mv, types: b.types, lagCents: b.lagCents, lagSec: b.lagSec, fair: b.fair, chartSrc: b.chartSrc, votes: b.votes, dir: b.dir, turnClass: b.turnClass, ev: b.ev, left: b.left, scaledPnl: b.scaledPnl, divergence: b.divergence, divState: b.divState, flowConfirm: b.flowConfirm, strength: b.strength, hit15: b.hit15, hit30: b.hit30, hit60: b.hit60, lead: b.lead, mom60: b.mom60, patRun1: b.patRun1, patTlDir: b.patTlDir, patSide: b.patSide, proCall: b.proCall, proConf: b.proConf, proLock: b.proLock, tfAlign: b.tfAlign, pAbove: b.pAbove, alignment: b.alignment, mid: b.mid, hit: b.hit, edge: b.edge, summary: b.summary }); // trades.log + console only; no phone alert
+        if (!b.ok && ev !== "MISSED_MOVE" && ev !== "ENTRY" && ev !== "EXIT" && ev !== "TYPE_OPEN" && ev !== "REVERSAL" && ev !== "TREND" && ev !== "SCALE_OUT" && ev !== "TRAIL_EXIT" && ev !== "TP80" && ev !== "DIVERGENCE" && ev !== "DIVERGENCE_RESULT" && ev !== "PRO_VERDICT") noteSkip(b.why || "chart gate");
       } else {
         log({ event: "PAGE_WHY", why: b.why });
       }

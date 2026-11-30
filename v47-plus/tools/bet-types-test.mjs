@@ -20,7 +20,7 @@ ok(T.ride.maxAsk === 75, "ride maxAsk 75");
 ok(T.ride.exit && T.ride.exit.chartShapeBreak && T.ride.exit.momentumFlip, "ride exit: shape break or momentum flip");
 ok(T.ride.exit.flow5AndChartTurn && T.ride.exit.sellAt90NearExpiry, "ride also exits on 5s flow+chart turn, or 90c near expiry");
 ok(JSON.stringify(T.swing.require) === JSON.stringify(["strikeBox", "momentum", "futures"]), "swing require box+momentum+futures");
-ok(JSON.stringify(T.swing.advisory) === JSON.stringify(["flow"]), "swing flow is advisory");
+ok(JSON.stringify(T.swing.advisory) === JSON.stringify(["flow", "pattern", "pro"]), "swing flow is advisory; pattern and pro are advisory too");
 ok(T.swing.strikeMinConf === 0.9, "swing box floor 90%");
 ok(T.swing.exit && T.swing.exit.boxBelowFloor && T.swing.exit.boxAgainst, "swing exit: box floor or against");
 ok(JSON.stringify(T.flip.require) === JSON.stringify(["flipLearner", "momentum"]), "flip require learner+momentum");
@@ -31,13 +31,16 @@ ok(T.chartLag.exit && T.chartLag.exit.kalshiCatchUp === true && T.chartLag.exit.
 ok(cfg.chartSource === "bybit", "paper default chartSource is bybit");
 ok(cfg.chartRevMove === 15, "chartRevMove default $15");
 ok(JSON.stringify(T.turn.require) === JSON.stringify(["momFlip", "chartTurn"]), "turn require momFlip+chartTurn");
-ok(JSON.stringify(T.turn.advisory) === JSON.stringify(["flow5", "divergence", "flowConfirm"]), "turn advisory: 5s flow, divergence, flow confirm");
+ok(JSON.stringify(T.turn.advisory) === JSON.stringify(["flow5", "divergence", "flowConfirm", "pattern", "pro"]), "turn advisory includes pattern and pro reader");
 ok(cfg.turnSkipWait === true, "turnSkipWait skips the 60s rebuy wait");
 ok(cfg.turnCooldownSec === 15 && cfg.turnMaxPerWindow === 2, "turn cooldown 15s and max 2 per window");
 ok(cfg.turnBigMove === 40, "BIG turn needs a $40+ sustained move");
 ok(cfg.bigTurnTakeProfitPct === 80 && cfg.bigTurnScalePct === 50 && cfg.bigTurnScaleProfitPct === 40, "BIG scale 50% at +40%, target +80%");
 ok(cfg.bigTurnNearStrike === 20 && cfg.bigTurnTrailGive === 0.18, "BIG near-strike $20 and trail give-back 18%");
-ok(cfg.shortTakeProfitCents === 4, "SHORT take-profit 4c after fees");
+ok(cfg.shortTakeProfitCents === 6, "SHORT take-profit default 6c after fees (clears ~2x fee)");
+ok(cfg.minPayoffRatio === 1 && T.takeoff.minPayoffRatio === 1.5 && T.ride.minPayoffRatio === 1.5 && T.turn.bigMinPayoffRatio === 1.5, "payoff floor 1.0 default, 1.5 for takeoff/ride/BIG turn");
+ok(JSON.stringify(T.takeoff.advisory) === JSON.stringify(["pattern", "pro"]), "takeoff advisory pattern+pro");
+ok(cfg.patternVote === true && cfg.proVote === true, "pattern and pro votes are on in paper defaults");
 ok(T.turn.exit && T.turn.exit.momentumFlip && T.turn.exit.chartTurnAgainst && T.turn.exit.divergenceAgainst, "turn type-exit: momentum flip, chart turn against, or confirmed divergence against");
 ok(cfg.divTurnEnabled === true && cfg.divFuturesMin === 15 && cfg.divMomMax === 5, "divergence: futures $15+ vs 1-min mom under $5");
 ok(cfg.flowHeavyPct === 60 && cfg.flowHeavyPct60 === 55, "heavy flow confirm is 60% over 5s, 55% over 60s advisory");
@@ -138,6 +141,25 @@ ok(divStrength({ lead: 22, mom: 2, buyPct: 30, side: "up" }) === "veto", "veto: 
 ok(divStrength({ lead: 8, mom: 1, buyPct: 70, side: "up" }) === "none", "no divergence when futures lead is under $15");
 ok(divStrength({ lead: 22, mom: 18, buyPct: 70, side: "up" }) === "none", "no divergence when 1-min momentum is already a large same-way number");
 ok(divStrength({ lead: 22, mom: -8, buyPct: 62, side: "up" }) === "strong", "opposite-sign 1-min mom still counts as divergence");
+
+function feeC(px){return Math.ceil(0.07*(px/100)*(1-px/100)*100-1e-9)}
+function settlementPayoff(ask){
+  const cost=ask+feeC(ask), win=100-cost, loss=cost;
+  return {ratio: win/loss, win, loss, cost};
+}
+ok(settlementPayoff(40).ratio > 1, "40c contract held to settlement has reward/risk > 1");
+ok(settlementPayoff(50).ratio < 1, "50c contract held to settlement has reward/risk < 1 (win is smaller than the loss after fees)");
+ok(settlementPayoff(38).ratio >= 1.5, "ask around 38c is needed for a 1.5 payoff to settlement");
+
+function expectancyOf(box){
+  const n=box.n||0,w=box.w||0,l=box.l||0,winSum=box.winSum||0,lossSum=box.lossSum||0,pnl=box.pnl!=null?box.pnl:(winSum-lossSum);
+  const avgWin=w?winSum/w:0,avgLoss=l?lossSum/l:0,exp=n?pnl/n:null,payoff=avgLoss>0?avgWin/avgLoss:null;
+  return {n,w,l,wr:n?w/n:null,avgWin,avgLoss,exp,payoff,losing:n>=30&&exp!=null&&exp<0};
+}
+const ev=expectancyOf({n:40,w:16,l:24,winSum:160,lossSum:80,pnl:80});
+ok(Math.abs(ev.exp-2)<1e-9 && Math.abs(ev.payoff-3)<1e-9 && ev.wr===0.4 && !ev.losing, "40% win rate with 3:1 payoff has +$2 expectancy (not a losing system)");
+const ev2=expectancyOf({n:40,w:32,l:8,winSum:32,lossSum:80,pnl:-48});
+ok(ev2.losing && ev2.payoff<1 && ev2.exp<0, "80% win rate with tiny wins and big losses is flagged losing (payoff < 1, negative expectancy)");
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }
 console.log("All bet-type default and rule checks passed.");
