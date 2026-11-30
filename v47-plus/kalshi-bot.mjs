@@ -401,7 +401,7 @@ const BETTYPE_DEFAULTS = {
   swing: {enabled:true,require:["strikeBox","momentum","futures"],advisory:["flow"],strikeMinConf:0.90,futuresMinMove:10,futuresHoldSec:10,flowMinPct:55,maxAsk:75,minEdge:3,exit:{boxBelowFloor:true,boxAgainst:true}},
   flip: {enabled:true,require:["flipLearner","momentum"],advisory:[],flipMinConf:0.85,maxAsk:94,minEdge:0,exit:{learnerBelow:0.85,learnerFlip:true}},
   chartLag: {enabled:true,require:["chartLead"],advisory:[],maxAsk:85,minEdge:6,exit:{kalshiCatchUp:true,bybitReverse:true,catchUpCents:1}},
-  turn: {enabled:true,require:["momFlip","chartTurn"],advisory:["flow5"],chartHold:true,chartRevMove:15,chartHoldSec:2.5,flow5MinPct:55,maxAsk:85,minEdge:3,turnCooldownSec:15,turnMaxPerWindow:2,turnBigMove:40,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,shortTakeProfitCents:4,exit:{momentumFlip:true,chartTurnAgainst:true}}
+  turn: {enabled:true,require:["momFlip","chartTurn"],advisory:["flow5","divergence","flowConfirm"],chartHold:true,chartRevMove:15,chartHoldSec:2.5,flow5MinPct:55,maxAsk:85,minEdge:3,turnCooldownSec:15,turnMaxPerWindow:2,turnBigMove:40,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,shortTakeProfitCents:4,exit:{momentumFlip:true,chartTurnAgainst:true,divergenceAgainst:true}}
 };
 function mergeBetTypes(base, over) {
   const out = JSON.parse(JSON.stringify(base || {}));
@@ -416,7 +416,7 @@ function mergeBetTypes(base, over) {
   }
   return out;
 }
-const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","bybitPerp","bybitSpot","bybitChart","chartSrc","yesBid","yesAsk","noBid","noAsk","imb5","imb60","buyPct5","buyPct60","perp","lead","futHeld","mom60","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld","shTrend","shTrend1m","shTrend5m","shVsVwap","shVwap","shSwingHi","shSwingLo","shVsSwing","shNet","shRange","shEff","shWinX","shX3","shCons3","shDir"];
+const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","bybitPerp","bybitSpot","bybitChart","chartSrc","yesBid","yesAsk","noBid","noAsk","imb5","imb60","buyPct5","buyPct60","perp","lead","futHeld","mom60","divergence","divState","flowConfirm","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld","shTrend","shTrend1m","shTrend5m","shVsVwap","shVwap","shSwingHi","shSwingLo","shVsSwing","shNet","shRange","shEff","shWinX","shX3","shCons3","shDir"];
 const FLOW_FIELDS = ["t","tk","left","btc","perp","idx","buyUsd","sellUsd","n","ya","yb","na","nb","lagSec","lagMatch","fast","strike"];
 function utcStamp(ms = Date.now()) { return new Date(ms).toISOString().slice(0, 10); }
 function appendCsv(kind, fields, row) {
@@ -484,6 +484,12 @@ function startServer() {
         waitDirMaxRetrace: CFG.waitDirMaxRetrace ?? 10,
         waitDirMinSec: CFG.waitDirMinSec ?? 30,
         waitDirMaxSec: CFG.waitDirMaxSec ?? 60,
+        divTurnEnabled: !REAL && CFG.divTurnEnabled !== false,
+        divFuturesMin: CFG.divFuturesMin ?? 15,
+        divMomMax: CFG.divMomMax ?? 5,
+        divHitMove: CFG.divHitMove ?? 8,
+        flowHeavyPct: CFG.flowHeavyPct ?? 60,
+        flowHeavyPct60: CFG.flowHeavyPct60 ?? 55,
         betTypes: mergeBetTypes(BETTYPE_DEFAULTS, CFG.betTypes),
         oldBrain: !!OLD_BRAIN,
         oldBrainTrade: !!CFG.oldBrainTrade && !REAL, // never on in real-money mode
@@ -527,8 +533,8 @@ function startServer() {
       let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
       if (u.pathname === "/bot/gate") {
         const ev = b.event || (b.ok ? "GATE_PASS" : "GATE_BLOCK");
-        log({ event: ev, kind: b.kind || b.setup || b.type, setup: b.setup || b.type || b.kind, side: b.side, ask: b.ask, why: b.why, pnl: b.pnl, peak: b.peak, exit: b.exit, mv: b.mv, types: b.types, lagCents: b.lagCents, lagSec: b.lagSec, fair: b.fair, chartSrc: b.chartSrc, votes: b.votes, dir: b.dir, turnClass: b.turnClass, ev: b.ev, left: b.left, scaledPnl: b.scaledPnl }); // trades.log + console only; no phone alert
-        if (!b.ok && ev !== "MISSED_MOVE" && ev !== "ENTRY" && ev !== "EXIT" && ev !== "TYPE_OPEN" && ev !== "REVERSAL" && ev !== "TREND" && ev !== "SCALE_OUT" && ev !== "TRAIL_EXIT" && ev !== "TP80") noteSkip(b.why || "chart gate");
+        log({ event: ev, kind: b.kind || b.setup || b.type, setup: b.setup || b.type || b.kind, side: b.side, ask: b.ask, why: b.why, pnl: b.pnl, peak: b.peak, exit: b.exit, mv: b.mv, types: b.types, lagCents: b.lagCents, lagSec: b.lagSec, fair: b.fair, chartSrc: b.chartSrc, votes: b.votes, dir: b.dir, turnClass: b.turnClass, ev: b.ev, left: b.left, scaledPnl: b.scaledPnl, divergence: b.divergence, divState: b.divState, flowConfirm: b.flowConfirm, strength: b.strength, hit15: b.hit15, hit30: b.hit30, hit60: b.hit60, lead: b.lead, mom60: b.mom60 }); // trades.log + console only; no phone alert
+        if (!b.ok && ev !== "MISSED_MOVE" && ev !== "ENTRY" && ev !== "EXIT" && ev !== "TYPE_OPEN" && ev !== "REVERSAL" && ev !== "TREND" && ev !== "SCALE_OUT" && ev !== "TRAIL_EXIT" && ev !== "TP80" && ev !== "DIVERGENCE" && ev !== "DIVERGENCE_RESULT") noteSkip(b.why || "chart gate");
       } else {
         log({ event: "PAGE_WHY", why: b.why });
       }

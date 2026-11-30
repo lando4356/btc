@@ -20,7 +20,14 @@ if only 1-2 contracts), trails the rest (give back 18% of peak, never below
 breakeven), targets +80%, and exits if it reverses near the strike. A SHORT
 turn cashes a small profit (4c after fees) or the first reversal, then waits
 for a sustained one-way move and rides it to the top. SCALE_OUT / TRAIL_EXIT
-/ TP80 and BIG/SHORT are logged and shown on the card. turn is blocked for
+/ TP80 and BIG/SHORT are logged and shown on the card. Divergence (paper): when futures lead is $15+ and 1-min momentum is still under $5
+or the other way, the predicted flip is the futures direction. Heavy 5s buy/sell
+(60%+) in that direction confirms a strong flip (immediate turn, skip-wait).
+Neutral flow is a weak flip (still needs a Bybit chart turn, half size). Flow
+against the flip is a veto. Confirmed divergence against an open paper bet is
+an exit. Hit rates (with vs without flow confirm, 15/30/60s) show on the card
+and in tools/reversal-report.mjs. Off for real money.
+turn is blocked for
 real money. Shared safety (warm-up, chop, edge after fees, one position, 60s wait after a
 cash-out) and the global sell-at-90c / stop / give-back rules stay as the backstop.
 The PLUS card shows each type's met/missing boxes, the active chart source, labels every bet with its

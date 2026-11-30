@@ -31,14 +31,16 @@ ok(T.chartLag.exit && T.chartLag.exit.kalshiCatchUp === true && T.chartLag.exit.
 ok(cfg.chartSource === "bybit", "paper default chartSource is bybit");
 ok(cfg.chartRevMove === 15, "chartRevMove default $15");
 ok(JSON.stringify(T.turn.require) === JSON.stringify(["momFlip", "chartTurn"]), "turn require momFlip+chartTurn");
-ok(JSON.stringify(T.turn.advisory) === JSON.stringify(["flow5"]), "turn 5s flow is advisory");
+ok(JSON.stringify(T.turn.advisory) === JSON.stringify(["flow5", "divergence", "flowConfirm"]), "turn advisory: 5s flow, divergence, flow confirm");
 ok(cfg.turnSkipWait === true, "turnSkipWait skips the 60s rebuy wait");
 ok(cfg.turnCooldownSec === 15 && cfg.turnMaxPerWindow === 2, "turn cooldown 15s and max 2 per window");
 ok(cfg.turnBigMove === 40, "BIG turn needs a $40+ sustained move");
 ok(cfg.bigTurnTakeProfitPct === 80 && cfg.bigTurnScalePct === 50 && cfg.bigTurnScaleProfitPct === 40, "BIG scale 50% at +40%, target +80%");
 ok(cfg.bigTurnNearStrike === 20 && cfg.bigTurnTrailGive === 0.18, "BIG near-strike $20 and trail give-back 18%");
 ok(cfg.shortTakeProfitCents === 4, "SHORT take-profit 4c after fees");
-ok(T.turn.exit && T.turn.exit.momentumFlip && T.turn.exit.chartTurnAgainst, "turn type-exit: momentum flip or chart turn against");
+ok(T.turn.exit && T.turn.exit.momentumFlip && T.turn.exit.chartTurnAgainst && T.turn.exit.divergenceAgainst, "turn type-exit: momentum flip, chart turn against, or confirmed divergence against");
+ok(cfg.divTurnEnabled === true && cfg.divFuturesMin === 15 && cfg.divMomMax === 5, "divergence: futures $15+ vs 1-min mom under $5");
+ok(cfg.flowHeavyPct === 60 && cfg.flowHeavyPct60 === 55, "heavy flow confirm is 60% over 5s, 55% over 60s advisory");
 
 // advisory must not be treated as a missing required box
 function missingOf(type, boxes) {
@@ -117,6 +119,25 @@ ok(scaleAction({ profitPct: 10, near: true, inProfit: true, count: 8, scaled: fa
 ok(scaleAction({ scaled: true, pnl: 0.5, peakPnl: 2, trail: 0.18 }) === "TRAIL_EXIT", "BIG trail exits after giving back ~18% of peak, still above breakeven");
 ok(scaleAction({ scaled: true, pnl: -0.1, peakPnl: 2, trail: 0.18 }) === null, "BIG trail will not sell below breakeven after scale-out");
 ok(scaleAction({ near: true, reverse: true, profitPct: 20, scaled: true }) === "TRAIL_EXIT", "BIG remaining exits if the turn reverses near the strike");
+
+function divStrength(st) {
+  const needF = st.needF || 15, maxM = st.maxM || 5, heavy = st.heavy || 60;
+  const futDir = Math.abs(st.lead) >= needF ? Math.sign(st.lead) : 0;
+  if (!futDir) return "none";
+  const momSmall = Math.abs(st.mom) < maxM, opposite = !!(st.mom && Math.sign(st.mom) !== Math.sign(st.lead));
+  if (!(momSmall || opposite)) return "none";
+  const share = st.side === "down" ? st.sellPct : st.buyPct;
+  if (share != null && (100 - share) >= heavy) return "veto";
+  if (share != null && share >= heavy) return "strong";
+  return "weak";
+}
+ok(divStrength({ lead: 22, mom: 2, buyPct: 66, side: "up" }) === "strong", "strong flip: big futures lead, small 1-min mom, heavy buy confirm");
+ok(divStrength({ lead: -20, mom: 1, sellPct: 70, side: "down" }) === "strong", "strong flip the other way: heavy sell confirms down");
+ok(divStrength({ lead: 22, mom: 2, buyPct: 51, side: "up" }) === "weak", "weak flip: divergence without heavy flow, needs a chart turn or smaller size");
+ok(divStrength({ lead: 22, mom: 2, buyPct: 30, side: "up" }) === "veto", "veto: heavy flow is against the predicted flip");
+ok(divStrength({ lead: 8, mom: 1, buyPct: 70, side: "up" }) === "none", "no divergence when futures lead is under $15");
+ok(divStrength({ lead: 22, mom: 18, buyPct: 70, side: "up" }) === "none", "no divergence when 1-min momentum is already a large same-way number");
+ok(divStrength({ lead: 22, mom: -8, buyPct: 62, side: "up" }) === "strong", "opposite-sign 1-min mom still counts as divergence");
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }
 console.log("All bet-type default and rule checks passed.");

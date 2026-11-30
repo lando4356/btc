@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T22:48:21.454Z",
+  "generatedAt": "2026-11-30T00:36:51.983Z",
   "zone": "America/Chicago",
   "opts": {
     "revMove": 15,
@@ -1229,8 +1229,45 @@
       "repriceNeverPct": 43.5
     }
   ],
+  "divergence": [
+    {
+      "file": "ticks-2026-11-25.csv",
+      "ok": false,
+      "why": "no futures lead and 1-min momentum columns in this file"
+    },
+    {
+      "file": "ticks-2026-11-25.csv",
+      "ok": false,
+      "why": "no futures lead and 1-min momentum columns in this file"
+    },
+    {
+      "file": "ticks-2026-11-26.csv",
+      "ok": false,
+      "why": "no futures lead and 1-min momentum columns in this file"
+    },
+    {
+      "file": "ticks-2026-11-26.csv",
+      "ok": false,
+      "why": "no futures lead and 1-min momentum columns in this file"
+    },
+    {
+      "file": "ticks-2026-11-27.csv",
+      "ok": false,
+      "why": "no futures lead and 1-min momentum columns in this file"
+    },
+    {
+      "file": "ticks-2026-11-28.csv",
+      "ok": false,
+      "why": "no futures lead and 1-min momentum columns in this file"
+    },
+    {
+      "file": "ticks-2026-11-29.csv",
+      "ok": false,
+      "why": "no futures lead and 1-min momentum columns in this file"
+    }
+  ],
   "caveats": [
-    "Old Coinbase-only ticks cannot measure futures lead, strike box, flip learner, chart-shape, or Bybit.",
+    "Old Coinbase-only ticks cannot measure futures lead, strike box, flip learner, chart-shape, Bybit, or divergence (needs lead + mom60).",
     "mom10 is partly circular with the $15-in-10s reversal definition.",
     "Sustained-trend and reversal counts are event-level; a few days of ~1s ticks is a modest sample."
   ]

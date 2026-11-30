@@ -72,6 +72,7 @@ function parseCsv(file) {
       buyPct5: n("buyPct5"), buyPct60: n("buyPct60"),
       lead: n("lead"), futHeld: n("futHeld"),
       mom60: n("mom60"),
+      divergence: n("divergence"), divState: g("divState"), flowConfirm: n("flowConfirm"),
       boxSide: g("boxSide"), boxConf: n("boxConf"),
       shDir: n("shDir"), chartDir: n("chartDir"),
       chartSrc: g("chartSrc"),
@@ -367,6 +368,60 @@ function kalshiLag(rows, priceField) {
 function fmtPct(x) { return x == null ? "—" : (100 * x).toFixed(0) + "%"; }
 function fmtSec(x) { return x == null ? "—" : x.toFixed(1) + "s"; }
 
+
+function buyPctOf(row, which) {
+  if (which === 5) {
+    if (row.buyPct5 != null) return row.buyPct5;
+    if (row.imb5 != null) return (1 + row.imb5) / 2 * 100;
+  } else {
+    if (row.buyPct60 != null) return row.buyPct60;
+    if (row.imb60 != null) return (1 + row.imb60) / 2 * 100;
+  }
+  return null;
+}
+function measureDivergence(rows, opts = {}) {
+  const needF = opts.divFuturesMin ?? 15, maxM = opts.divMomMax ?? 5, heavy = opts.flowHeavyPct ?? 60, hitMove = opts.divHitMove ?? 8;
+  const hasLead = rows.some((r) => r.lead != null && r.mom60 != null);
+  if (!hasLead) return { ok: false, why: "no futures lead and 1-min momentum columns in this file" };
+  const evs = [];
+  let last = -1e15;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i], lead = r.lead, mom = r.mom60;
+    if (lead == null || mom == null || !Number.isFinite(lead) || !Number.isFinite(mom)) continue;
+    const futDir = Math.abs(lead) >= needF ? Math.sign(lead) : 0;
+    if (!futDir) continue;
+    const momSmall = Math.abs(mom) < maxM;
+    const opposite = !!mom && Math.sign(mom) !== Math.sign(lead);
+    if (!(momSmall || opposite)) continue;
+    if (r.t - last < 15000) continue;
+    const side = futDir > 0 ? "up" : "down";
+    const bp = buyPctOf(r, 5);
+    const share = bp == null ? null : (side === "up" ? bp : 100 - bp);
+    const flowConfirm = share != null && share >= heavy;
+    const flowOppose = share != null && (100 - share) >= heavy;
+    if (flowOppose) continue; // veto, not a prediction we would bet
+    last = r.t;
+    const hit = {};
+    for (const w of [15, 30, 60]) {
+      const end = r.t + w * 1000;
+      let ok = false;
+      for (let k = i; k < rows.length && rows[k].t <= end; k++) {
+        const m = rows[k].mom60;
+        if (m != null && Math.sign(m) === futDir && Math.abs(m) >= 1) { ok = true; break; }
+        if ((rows[k].chart - r.chart) * futDir >= hitMove) { ok = true; break; }
+      }
+      hit[w] = ok;
+    }
+    evs.push({ t: r.t, side, lead, mom, val: lead - mom, flowConfirm, hit15: hit[15], hit30: hit[30], hit60: hit[60] });
+  }
+  const sum = (xs, key) => xs.filter((e) => e[key]).length;
+  const split = (pred) => {
+    const xs = evs.filter(pred);
+    return { n: xs.length, hit15: sum(xs, "hit15"), hit30: sum(xs, "hit30"), hit60: sum(xs, "hit60") };
+  };
+  return { ok: true, n: evs.length, all: split(() => true), confirmed: split((e) => e.flowConfirm), weak: split((e) => !e.flowConfirm) };
+}
+
 function main() {
   const dirs = findDirs(process.argv.slice(2));
   const files = listTicks(dirs);
@@ -494,6 +549,21 @@ function main() {
     console.log(`${L.file}: best cross-corr at ${L.bestLagSec}s (r=${L.bestCorr}) using ${L.priceField}. After a $15/10s chart burst, Kalshi yes-mid moved ≥2¢ the same way in median ${L.repriceMedSec == null ? "—" : L.repriceMedSec + "s"} (${L.repriceKnown}/${L.repriceN} bursts; ${L.repriceNeverPct}% no 2¢ move in 30s).`);
   }
 
+  console.log("\n========== DIVERGENCE (futures lead vs 1-min momentum, optional heavy-flow confirm) ==========");
+  const divReports = [];
+  let anyLead = false;
+  for (const L of loaded) {
+    const r = measureDivergence(L.rows);
+    divReports.push({ file: path.basename(L.f), ...r });
+    if (r.ok) anyLead = true;
+    if (!r.ok) console.log(path.basename(L.f) + ":", r.why);
+    else {
+      const fmt = (s) => !s.n ? "n=0" : `n=${s.n}  15s ${s.hit15}/${s.n} (${(100*s.hit15/s.n).toFixed(0)}%)  30s ${s.hit30}/${s.n} (${(100*s.hit30/s.n).toFixed(0)}%)  60s ${s.hit60}/${s.n} (${(100*s.hit60/s.n).toFixed(0)}%)`;
+      console.log(path.basename(L.f) + ": all " + fmt(r.all) + "  |  with flow confirm " + fmt(r.confirmed) + "  |  without " + fmt(r.weak));
+    }
+  }
+  if (!anyLead) console.log("No tick file on this machine has futures lead + 1-min momentum together, so divergence hit rate cannot be measured yet. Re-run this report on the Mac after plus ticks (with lead, mom60, and buyPct5/flowConfirm) have been recorded.");
+
   const result = {
     generatedAt: new Date().toISOString(),
     zone: CHI,
@@ -504,8 +574,9 @@ function main() {
     trends: tr,
     discrimination: roles,
     kalshiLag: lagReports,
+    divergence: divReports,
     caveats: [
-      "Old Coinbase-only ticks cannot measure futures lead, strike box, flip learner, chart-shape, or Bybit.",
+      "Old Coinbase-only ticks cannot measure futures lead, strike box, flip learner, chart-shape, Bybit, or divergence (needs lead + mom60).",
       "mom10 is partly circular with the $15-in-10s reversal definition.",
       "Sustained-trend and reversal counts are event-level; a few days of ~1s ticks is a modest sample.",
     ],

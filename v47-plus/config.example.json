@@ -48,6 +48,12 @@
   "shortTakeProfitCents": 4,
   "waitDirMinMove": 20,
   "waitDirMaxRetrace": 10,
+  "divTurnEnabled": true,
+  "divFuturesMin": 15,
+  "divMomMax": 5,
+  "divHitMove": 8,
+  "flowHeavyPct": 60,
+  "flowHeavyPct60": 55,
   "betTypes": {
     "takeoff": {
       "enabled": true,
@@ -145,7 +151,9 @@
         "chartTurn"
       ],
       "advisory": [
-        "flow5"
+        "flow5",
+        "divergence",
+        "flowConfirm"
       ],
       "chartHold": true,
       "chartRevMove": 15,
@@ -164,7 +172,8 @@
       "shortTakeProfitCents": 4,
       "exit": {
         "momentumFlip": true,
-        "chartTurnAgainst": true
+        "chartTurnAgainst": true,
+        "divergenceAgainst": true
       }
     }
   }
