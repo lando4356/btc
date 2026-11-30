@@ -3,7 +3,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf } from "../pro-chart-reader.mjs";
+import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents } from "../pro-chart-reader.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(dir, "..", "config.example.json"), "utf8"));
@@ -248,6 +248,29 @@ ok(heavyBarCrossingStrike(hx, 100, 1000 + 30 * 60 + 10), "heavy 1m bar crossing 
 ok(!heavyBarCrossingStrike(hx, 200, 1000 + 30 * 60 + 10), "a heavy bar that does not reach the strike is not a cross");
 ok(lateBandConf(80).conf === 0.97, "$80 gap uses the $80-150 band (97%)");
 ok(lateBandConf(79).conf === 0.87, "$79 gap uses the $40-80 band (87%)");
+
+
+
+const lgEarly = lateGapPracticeEntry({ left: 400, gap: -112, ask: 50, paper: true });
+ok(!lgEarly.ok, "no late-gap entry early (more than 5 min left)");
+
+const lgOk = lateGapPracticeEntry({ left: 120, gap: -112, ask: 90, paper: true });
+ok(lgOk.ok && lgOk.side === "down", "entry at -$112 with 2 min left and ask 90¢ (Down)");
+ok(lgOk.edge >= 3, "that entry has at least 3¢ edge after fees");
+
+const lgAsk99 = lateGapPracticeEntry({ left: 120, gap: -112, ask: 99, paper: true });
+ok(!lgAsk99.ok, "no entry when ask 99¢");
+
+const lgSmall = lateGapPracticeEntry({ left: 120, gap: 25, ask: 50, paper: true });
+ok(!lgSmall.ok, "no entry with gap $25");
+
+ok(!lateGapPracticeEntry({ left: 120, gap: -112, ask: 90, paper: false }).ok, "late-gap practice entry is paper-only");
+ok(!lateGapPracticeEntry({ left: 120, gap: -112, ask: 90, paper: true, alreadyEntered: true }).ok, "one late-gap entry per window");
+ok(!lateGapPracticeEntry({ left: 120, gap: -112, ask: 90, paper: true, quotesOk: false }).ok, "skip when Kalshi prices are missing/stale");
+ok(!lateGapPracticeEntry({ left: 120, gap: -112, ask: 90, paper: true, standDown: true }).ok, "skip when stand-down is active");
+ok(practiceGapHitRate(112, 120) === 0.969, "$80-150 band at 2 min uses the full 96.9% hit rate");
+ok(practiceGapHitRate(112, 300) < 0.969, "hit rate is scaled conservatively at 5 min left");
+ok(practiceFeeCents(90) === Math.ceil(0.07 * 0.9 * 0.1 * 100 - 1e-9), "taker fee 0.07·P·(1-P) in cents, rounded up");
 
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }

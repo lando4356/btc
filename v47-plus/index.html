@@ -1243,7 +1243,7 @@ function paMode(v){PA.mode=v;paSave()}
 //  8) chart confirmation for strike-box / flip-learner entries: momentum over chartMomSec must point the bet's way, that direction must have held chartHoldSec, no reversal in chartRevSec, and the existing chop cap (chopN crosses in chopSec).
 //  9) confidence floors: strike chart (flip watch / touch chance) only at strikeMinConf (90%); flip learner ("big flip") only at flipMinConf (85%). A bet also needs positive EV after fees (confidence in cents minus ask minus fee > 0), so 90% sure at a 95¢ ask is skipped.
 const TYPE_NAMES=['takeoff','ride','swing','flip','chartLag','turn','pullback'];
-const TYPE_LABEL={takeoff:'takeoff',ride:'ride',swing:'swing',flip:'flip',chartLag:'chart-lag',turn:'turn',pullback:'pullback',nextWindow:'next-window',opp:'opposite'};
+const TYPE_LABEL={takeoff:'takeoff',ride:'ride',swing:'swing',flip:'flip',chartLag:'chart-lag',turn:'turn',pullback:'pullback',nextWindow:'next-window',opp:'opposite',lateGap:'late gap'};
 const BETTYPE0={
  takeoff:{enabled:true,require:['futures','momentum'],advisory:['pattern','pro'],minPayoffRatio:1.5,chartHold:true,futuresMinMove:10,futuresHoldSec:10,maxAsk:85,minEdge:5,minLeft:60,
   exit:{futuresReverse:true,futuresExitMove:20,futuresReverseHoldSec:3,momentumFlip:true}},
@@ -1778,7 +1778,7 @@ function divergenceAgainstPos(posSide,now,th){
  const d=divSignal(now,th);
  return !!(d.ok&&d.side&&d.side!==posSide&&d.strength==='strong');
 }
-function typeKey(s){if(s==='rocket')return'takeoff';if(s==='chartlag'||s==='chart-lag')return'chartLag';return s}
+function typeKey(s){if(s==='rocket')return'takeoff';if(s==='chartlag'||s==='chart-lag')return'chartLag';if(s==='lategap'||s==='late-gap'||s==='late gap')return'lateGap';return s}
 function typeCfg(name){
  name=typeKey(name);
  const d=BETTYPE0[name]||{};
@@ -2202,14 +2202,15 @@ function exitOpenForTurn(why){
 function typeSetupName(name){return name==='chartLag'?'chartlag':name}
 function typeFire(best,now,left){
  if(!best||!best.ok)return false;
- if(!plusSafety(best.side,best.ask,now,left,best.name))return false;
+ const isLateGap=typeKey(best.name)==='lateGap';
+ if(!isLateGap&&!plusSafety(best.side,best.ask,now,left,best.name))return false;
  const setup=typeSetupName(best.name);
  const kind=best.name==='flip'?'flip':(best.name==='takeoff'?'rocket':'box');
  const edge=best.edge!=null?+(best.edge/100).toFixed(4):0;
  PX.passed++;PX.last=`allowed ${best.lab}${best.turnClass?' ['+best.turnClass+']':''} ${best.side} @${best.ask}¢ (edge ${(best.edge||0).toFixed(1)}¢)`;
  plusLogGate(true,setup,best.side,best.ask,PX.last,'TYPE_OPEN');
  const skipWait=!!(best.skipWait||(best.name==='turn'&&PLUS.turnSkipWait!==false&&window.__PAPER__===true)||best.rideFromWait||(best.name==='turn'&&best.divStrength==='strong'));
- const body={side:best.side,ask:best.ask,edge,kind:'box',setup,maxAsk:typeCfg(best.name).maxAsk,why:best.why,type:best.name,lagCents:best.lagCents,lagSec:best.lagSec,fair:best.fair,chartSrc:best.lagSrc,skipWait,turnClass:best.turnClass,turnClassWhy:best.turnClassWhy,rideFromWait:!!best.rideFromWait,holdToTop:!!(best.holdToTop||best.rideFromWait),sizeMult:best.sizeMult,divStrength:best.divStrength,flowConfirm:best.flowConfirm,divergence:best.divergence,opposite:!!best.opposite,nextWindow:best.name==='nextWindow'};
+ const body={side:best.side,ask:best.ask,edge,kind:'box',setup,maxAsk:isLateGap?97:typeCfg(best.name).maxAsk,why:best.why,type:best.name,lagCents:best.lagCents,lagSec:best.lagSec,fair:best.fair,chartSrc:best.lagSrc,skipWait,turnClass:best.turnClass,turnClassWhy:best.turnClassWhy,rideFromWait:!!best.rideFromWait,holdToTop:!!(best.holdToTop||best.rideFromWait),sizeMult:best.sizeMult,divStrength:best.divStrength,flowConfirm:best.flowConfirm,divergence:best.divergence,opposite:!!best.opposite,nextWindow:best.name==='nextWindow',gap:best.gap,hit:best.hit,edgeCents:best.edge,feeC:best.feeC};
  try{if(best.lagCents!=null)typeStatLag(best.name,best.lagCents,best.lagSec)}catch(e){}
  if(typeof paOpen==='function'&&paOpen()&&typeof AT!=='undefined'&&!AT){
   const knd=best.name==='takeoff'?'rocket':(best.name==='flip'?'flip':best.name);
@@ -2253,6 +2254,23 @@ function tryTurnEntry(turn,now,left){
  try{noteSignalFire('turn',turn.side,now,PX.proxy||PX.price,why)}catch(e){}
  return typeFire(turn,now,left);
 }
+function tryLateGapEntry(now,left,Kf){
+ if(window.__PAPER__!==true)return false;
+ if(typeof ProChart==='undefined'||!ProChart.lateGapPracticeEntry)return false;
+ if(!Kf||!K)return false;
+ if(typeBusy())return false;
+ if(typeof PB!=='undefined'&&PB&&PB.stopped)return false;
+ const already=!!(typeof PB!=='undefined'&&PB&&K.tk&&PB.win&&PB.win[K.tk]&&PB.win[K.tk].buys>=1);
+ const gap=(PX&&PX.distToStrike!=null)?PX.distToStrike:null;
+ const sideWant=(gap!=null&&gap>0)?'up':(gap!=null&&gap<0)?'down':null;
+ const ask=sideWant==='up'?K.ya:sideWant==='down'?K.na:null;
+ const stand=!!(typeof lateNow!=='undefined'&&lateNow&&lateNow.standDown);
+ const r=ProChart.lateGapPracticeEntry({left,gap,ask,quotesOk:!!(Kf&&ask!=null),standDown:stand,alreadyEntered:already,paper:true});
+ PX.lateGap=r;
+ if(!r||!r.ok){if(r&&r.why)PX.last='late gap: '+r.why;return false}
+ try{noteSignalFire('lateGap',r.side,now,PX.proxy||PX.price,r.why)}catch(e){}
+ return typeFire({ok:true,name:'lateGap',lab:'late gap',side:r.side,ask:r.ask,edge:r.edge,why:r.why,gap:r.gap,hit:r.hit,fair:r.hit*100,feeC:r.feeC},now,left);
+}
 function typeTick(now,left,Kf){
  if(!paperBetTypes()){PX.types=null;return}
  plusTrack(PX.price||((hist&&hist.length)?hist[hist.length-1].p:null),PX.S||(K&&K.strike)||(typeof strike!=='undefined'?strike:null),now);
@@ -2260,6 +2278,11 @@ function typeTick(now,left,Kf){
  try{missedMoveTick(now,PX.price)}catch(e){}
  if(!Kf||!K||!hist||!hist.length)return;
  const canFire=(typeof BOT!=='undefined'&&BOT.on)||(typeof paOpen==='function'&&paOpen());
+ // Paper practice bot: only late-gap entries (no early chart-lag / turn / other trend types).
+ if(window.__PAPER__===true){
+  if(canFire&&now-typeLastFire>=2000){if(tryLateGapEntry(now,left,Kf))typeLastFire=now}
+  return;
+ }
  try{clearWaitIfWindow(now)}catch(e){}
  if(PX.waitForDir){
   if(canFire&&!typeBusy()){
@@ -2285,6 +2308,7 @@ function typeTick(now,left,Kf){
 }
 function typeExitWhy(P,now){
  if(!P)return null;
+ if(typeKey(P.setup||P.kind)==='lateGap')return null; // late-gap holds to settlement (edge is vs the close, not a scalp)
  if(P.turnClass==='BIG')return null; // BIG scale / trail / TP80 / near-strike reverse are owned by paperClassExitWhy
  const name=typeKey(P.setup||P.kind);
  const t=typeCfg(name),ex=t.exit||{};
@@ -3291,6 +3315,7 @@ let BOT={on:false,st:null,sent:{},res:null};
 // +30%, double-up exit (2x then 8c back from the top), wait 60s after any cash-out before re-buying, $1 last-minute penny bets that ride
 // to the close, stop after 5 losses in a row. Buys fill at the live ask, sells at the live bid, Kalshi fees included.
 const PRACTICE=!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||window.__PAPER__===true; // v47-PLUS: the Mac bot sets __PAPER__ unless config.json says real money
+const PRACTICE_RULES_VER='late-gap-v1';
 const PCFG={start:20,maxFrac:.25,maxContracts:200,maxRisk:5,holdMax:2,minBuy:10,maxBuy:40,sellAt:90,tp:0,dbl:2,give:8,wait:60,stopAfter:5,penny:1,
  block:['ai','dip','futures','swing','against','bigmove']}; // v47-PLUS: flip box-reads are allowed in PAPER when the chart gate agrees; real money still blocks them in kalshi-bot.mjs. Other losers stay off.
 const PRULES={box:{minEdge:-1,minPrice:10,maxPrice:85,minLeft:60},hold:{minEdge:.08,minPrice:20,maxPrice:50,minLeft:120},
@@ -3298,16 +3323,33 @@ const PRULES={box:{minEdge:-1,minPrice:10,maxPrice:85,minLeft:60},hold:{minEdge:
 function pFee(c,px){return Math.ceil(0.07*c*(px/100)*(1-px/100)*100-1e-9)/100}
 function pNew(){return{bank:PCFG.start,open:null,opp:null,pen:null,streak:0,stopped:null,lastExit:0,lastOpp:0,trades:[],win:{},settle:[],started:Date.now()}}
 let PB=null;try{PB=JSON.parse(localStorage.getItem('practiceBot')||'null')}catch(e){}if(!PB||typeof PB.bank!=='number')PB=pNew();
+function practiceSessionKey(){
+ const ver=(window.__PLUSVER__&&(window.__PLUSVER__.short||window.__PLUSVER__.commit))||(typeof VER!=='undefined'&&VER&&(VER.short||VER.commit))||'';
+ const boot=(typeof BOT!=='undefined'&&BOT.st&&(BOT.st.startedAt||BOT.st.boot))||(window.__PLUSCFG__&&window.__PLUSCFG__.startedAt)||'';
+ return PRACTICE_RULES_VER+'|'+ver+'|'+boot;
+}
+function pResumeIfNewSession(){
+ const key=practiceSessionKey();
+ if(!PB)return;
+ if(PB.sessionKey!==key){
+  if(PB.stopped){PB.stopped=null;PB.streak=0}
+  PB.sessionKey=key;pSave();
+ }
+}
+pResumeIfNewSession();
 function pSave(){try{localStorage.setItem('practiceBot',JSON.stringify(PB))}catch(e){}}
 function pRecord(t){PB.trades.unshift(t);if(PB.trades.length>300)PB.trades.length=300;
  if(t.pnl>0)PB.streak=0;else{PB.streak++;if(PB.streak>=PCFG.stopAfter)PB.stopped=PCFG.stopAfter+' losses in a row'}pSave()}
 function pBet(req){
  const side=req.side==='up'?'yes':req.side==='down'?'no':null;if(!side)return{ok:false,why:'bad side'};
  const kind=req.kind==='penny'?'penny':req.kind==='lottery'?'lottery':(req.kind==='box'||req.kind==='rocket')?'box':'hold',R=PRULES[kind],SIDE=kind==='lottery'||kind==='penny';
+ const setupK0=typeKey(req.setup||req.type||req.kind);
+ const isLateGap=setupK0==='lateGap';
+ if(window.__PAPER__===true&&!isLateGap)return{ok:false,why:'practice bot only takes late-gap entries now (early chart-lag, turn, and other trend types are off)'};
  if(kind==='box'&&PCFG.block.includes(req.setup)){
-  const typeAllow=paperBetTypes()&&['swing','takeoff','ride','flip','chartlag','chartLag','rocket','turn','pullback','nextWindow','opp','opposite'].includes(req.setup);
+  const typeAllow=paperBetTypes()&&['swing','takeoff','ride','flip','chartlag','chartLag','rocket','turn','pullback','nextWindow','opp','opposite','lateGap'].includes(req.setup);
   const confAllow=paperConfluence()&&(req.setup==='futures'||req.setup==='bigmove');
-  if(!typeAllow&&!confAllow)return{ok:false,why:`${req.setup} trades are off (same as the Mac bot)`}}
+  if(!typeAllow&&!confAllow&&!isLateGap)return{ok:false,why:`${req.setup} trades are off (same as the Mac bot)`}}
  if(PB.stopped)return{ok:false,why:'stopped: '+PB.stopped};
  if(kind==='lottery')return{ok:false,why:'long shots are off'};
  const setupK=typeKey(req.setup||req.type||req.kind);
@@ -3328,16 +3370,26 @@ function pBet(req){
  }
 
  const W=PB.win[K.tk]||(PB.win[K.tk]={buys:0});
+ if(isLateGap&&(W.buys>=1||W.lateGap))return{ok:false,why:'already took the late-gap entry this window'};
+ if(isLateGap&&typeof ProChart!=='undefined'&&ProChart.lateGapPracticeEntry){
+  const gap=req.gap!=null?+req.gap:((PX&&PX.distToStrike!=null)?PX.distToStrike:null);
+  const leftNow=(K.close-Date.now())/1000;
+  const stand=!!(typeof lateNow!=='undefined'&&lateNow&&lateNow.standDown);
+  const chk=ProChart.lateGapPracticeEntry({left:leftNow,gap,ask:(side==='yes'?K.ya:K.na),quotesOk:!!(K&&(side==='yes'?K.ya:K.na)!=null),standDown:stand,alreadyEntered:false,paper:true});
+  if(!chk.ok)return{ok:false,why:chk.why||'late-gap rule rejected'};
+  if(chk.side!==req.side)return{ok:false,why:'late-gap side must follow the proxy gap'};
+  req.gap=chk.gap;req.edgeCents=chk.edge;req.hit=chk.hit;req.feeC=chk.feeC;req.why=chk.why;
+ }
  if(kind==='penny'&&W.pen)return{ok:false,why:'already took the penny bet this window'};
  if(kind==='penny'&&PB.pen)return{ok:false,why:'penny bet already riding'};
  const left=(K.close-Date.now())/1000;if(left<R.minLeft)return{ok:false,why:`only ${Math.round(left)}s left`};
  const ask=side==='yes'?K.ya:K.na;if(ask==null)return{ok:false,why:'no sellers right now'};
  const highFlip=req.setup==='flip';
- const typeMax=req.maxAsk!=null?+req.maxAsk:(paperBetTypes()&&req.setup&&typeCfg(typeKey(req.setup)).maxAsk);
- const cap=highFlip?94:(typeMax>0?typeMax:R.maxPrice);
- if(ask<(highFlip?5:R.minPrice)||ask>cap)return{ok:false,why:`price ${ask}c outside ${highFlip?5:(R.minPrice)}-${cap}c`};
- if(!SIDE&&!highFlip&&!(typeMax>0)&&ask>PCFG.maxBuy)return{ok:false,why:`price ${ask}c is over the ${PCFG.maxBuy}c limit`};
- if(!SIDE&&!highFlip&&ask<PCFG.minBuy)return{ok:false,why:`price ${ask}c is under the ${PCFG.minBuy}c minimum`};
+ const typeMax=req.maxAsk!=null?+req.maxAsk:(isLateGap?97:(paperBetTypes()&&req.setup&&typeCfg(typeKey(req.setup)).maxAsk));
+ const cap=isLateGap?97:(highFlip?94:(typeMax>0?typeMax:R.maxPrice));
+ if(ask<(isLateGap||highFlip?5:R.minPrice)||ask>cap)return{ok:false,why:`price ${ask}c outside ${isLateGap||highFlip?5:(R.minPrice)}-${cap}c`};
+ if(!SIDE&&!highFlip&&!isLateGap&&!(typeMax>0)&&ask>PCFG.maxBuy)return{ok:false,why:`price ${ask}c is over the ${PCFG.maxBuy}c limit`};
+ if(!SIDE&&!highFlip&&!isLateGap&&ask<PCFG.minBuy)return{ok:false,why:`price ${ask}c is under the ${PCFG.minBuy}c minimum`};
  let count=Math.min(PCFG.maxContracts,Math.floor(PB.bank*PCFG.maxFrac/(ask/100)));
  if(kind==='penny')count=Math.max(1,Math.floor(PCFG.penny*100/ask));
  else count=Math.min(count,Math.floor(PCFG.maxRisk*100/ask));
@@ -3354,14 +3406,14 @@ function pBet(req){
  while(count>0&&count*ask/100+pFee(count,ask)>PB.bank)count--;
  if(count<1)return{ok:false,why:'practice bank too low'};
  const cost=count*ask/100+pFee(count,ask);PB.bank-=cost;
- const P={ticker:K.tk,side,count,entry:ask,cost,t:Date.now(),kind,setup:req.setup||kind,close:K.close,peak:0,lagCents:req.lagCents,lagSec:req.lagSec,fair:req.fair,chartSrc:req.chartSrc,
-  turnClass:req.turnClass,turnClassWhy:req.turnClassWhy,rideFromWait:!!req.rideFromWait,holdToTop:!!(req.holdToTop||req.rideFromWait),origCount:count,origCost:cost,scaled:false,scaledPnl:0,divStrength:req.divStrength,flowConfirm:req.flowConfirm,divergence:req.divergence,sizeMult:req.sizeMult};
- if(kind==='penny'){PB.pen=P;W.pen=true}else if(isOpp){P.opposite=true;PB.opp=P;W.opp=(W.opp||0)+1;W.buys++;PB.lastOpp=Date.now()}else{PB.open=P;W.buys++}
+ const P={ticker:K.tk,side,count,entry:ask,cost,t:Date.now(),kind,setup:isLateGap?'lateGap':(req.setup||kind),close:K.close,peak:0,lagCents:req.lagCents,lagSec:req.lagSec,fair:req.fair,chartSrc:req.chartSrc,
+  turnClass:req.turnClass,turnClassWhy:req.turnClassWhy,rideFromWait:!!req.rideFromWait,holdToTop:!!(req.holdToTop||req.rideFromWait),origCount:count,origCost:cost,scaled:false,scaledPnl:0,divStrength:req.divStrength,flowConfirm:req.flowConfirm,divergence:req.divergence,sizeMult:req.sizeMult,gap:req.gap,hit:req.hit,edgeCents:req.edgeCents!=null?req.edgeCents:(req.edge!=null&&req.edge<=2?req.edge*100:req.edge),feeC:req.feeC,why:req.why};
+ if(kind==='penny'){PB.pen=P;W.pen=true}else if(isOpp){P.opposite=true;PB.opp=P;W.opp=(W.opp||0)+1;W.buys++;PB.lastOpp=Date.now()}else{PB.open=P;W.buys++;if(isLateGap)W.lateGap=true}
  pSave();try{noteBetPlaced(Date.now(),req.setup||kind);logTypeEvent('ENTRY',req.setup||kind,req.side,ask,req.why||('opened '+(req.setup||kind)),{filled:count,count,lagCents:req.lagCents,lagSec:req.lagSec,fair:req.fair,chartSrc:req.chartSrc,turnClass:req.turnClass,turnClassWhy:req.turnClassWhy,rideFromWait:!!req.rideFromWait,divStrength:req.divStrength,flowConfirm:req.flowConfirm,divergence:req.divergence,sizeMult:req.sizeMult})}catch(e){}
  return{ok:true,filled:count,count,ask,side:req.side,kind:req.setup||kind,type:req.setup||kind,turnClass:req.turnClass,practice:true}}
 function pClose(P,px,how,ev){const proceeds=P.count*px/100-(px>0&&px<100?pFee(P.count,px):0);PB.bank+=proceeds;
  const pnl=+(proceeds-P.cost+(P.scaledPnl||0)).toFixed(2);
- const rec={t:Date.now(),ticker:P.ticker,setup:P.setup,side:P.side==='yes'?'Up':'Down',count:P.origCount||P.count,entry:P.entry,exit:px,peak:P.peak,pnl,how,turnClass:P.turnClass,ev:ev||'EXIT',scaledPnl:P.scaledPnl||0};
+ const rec={t:Date.now(),ticker:P.ticker,setup:P.setup,side:P.side==='yes'?'Up':'Down',count:P.origCount||P.count,entry:P.entry,exit:px,peak:P.peak,pnl,how,turnClass:P.turnClass,ev:ev||'EXIT',scaledPnl:P.scaledPnl||0,gap:P.gap,hit:P.hit,edgeCents:P.edgeCents,feeC:P.feeC};
  pRecord(rec);try{typeStatAdd(rec);logTypeEvent(ev||'EXIT',P.setup||P.kind,rec.side,px,how||'sold',{pnl:rec.pnl,peak:P.peak,exit:px,entry:P.entry,turnClass:P.turnClass,ev:ev||'EXIT',scaledPnl:P.scaledPnl||0})}catch(e){}}
 function pSell(why,ev,extra){const P=(extra&&extra.P)||PB.open;if(!P)return{ok:false,why:'no open position'};
  const bid=P.side==='yes'?K.yb:K.nb;if(bid==null||!K||K.tk!==P.ticker)return{ok:false,why:'no buyers right now'};
@@ -3397,8 +3449,9 @@ setInterval(()=>{if(!PRACTICE||!K||!K.tk)return;
   if(cls&&cls.skipGeneric)continue;
   const doubled=(P.peak||0)>=Math.min(89,P.entry*PCFG.dbl),px=Math.max(1,bid-1);
   const tpHit=PCFG.tp>0&&px*P.count/100-pFee(P.count,px)>=P.cost*(1+PCFG.tp/100);
-  const typeWhy=(typeof typeExitWhy==='function')?typeExitWhy(P,now):null;
-  const why=typeWhy||(bid>=PCFG.sellAt?'sold at 90c+':tpHit?`took profit (+${PCFG.tp}%)`:(doubled&&bid<=P.peak-PCFG.give)?`cashed out at 2x+ (top ${P.peak}c)`:null);
+  const holdLate=typeKey(P.setup||P.kind)==='lateGap';
+  const typeWhy=holdLate?null:((typeof typeExitWhy==='function')?typeExitWhy(P,now):null);
+  const why=holdLate?null:(typeWhy||(bid>=PCFG.sellAt?'sold at 90c+':tpHit?`took profit (+${PCFG.tp}%)`:(doubled&&bid<=P.peak-PCFG.give)?`cashed out at 2x+ (top ${P.peak}c)`:null));
   if(why){pSell(why,null,{P});if(P.turnClass==='SHORT')startWaitForDir(now)}}}
  }
  pSettle();pDraw()},2000);
@@ -3408,13 +3461,15 @@ function pDraw(){if(!PRACTICE)return;let el=document.getElementById('pracBox');
  const T=PB.trades,w=T.filter(t=>t.pnl>0).length,l=T.length-w,net=T.reduce((a,t)=>a+t.pnl,0),by={};
  T.forEach(t=>{const s=by[t.setup]||(by[t.setup]={n:0,w:0,p:0});s.n++;if(t.pnl>0)s.w++;s.p+=t.pnl});
  const O=PB.open,opp=PB.opp,pen=PB.pen,bid=O&&K&&K.tk===O.ticker?(O.side==='yes'?K.yb:K.nb):null,obid=opp&&K&&K.tk===opp.ticker?(opp.side==='yes'?K.yb:K.nb):null;
- const holdLine=O?`Holding ${O.count} ${O.side==='yes'?'Up':'Down'} @ ${O.entry}¢ (${O.setup}${O.turnClass?' '+O.turnClass:''}${O.scaled?' scaled':''}${O.rideFromWait?' ride-after-short':''})${bid!=null?` · now ${bid}¢`:''}`:'No open bet';
+ const gapEdge=(x)=>((x&&x.gap!=null)?` gap ${x.gap>=0?'+':'−'}$${Math.abs(x.gap).toFixed(0)}`:'')+((x&&x.edgeCents!=null)?` edge ${(+x.edgeCents).toFixed(1)}¢`:'');
+ const setupLab=(s)=>TYPE_LABEL[typeKey(s)]||s||'';
+ const holdLine=O?`Holding ${O.count} ${O.side==='yes'?'Up':'Down'} @ ${O.entry}¢ (${setupLab(O.setup)}${gapEdge(O)}${O.turnClass?' '+O.turnClass:''}${O.scaled?' scaled':''}${O.rideFromWait?' ride-after-short':''})${bid!=null?` · now ${bid}¢`:''}`:'No open bet';
  const oppLine=opp?` · OPPOSITE ${opp.count} ${opp.side==='yes'?'Up':'Down'} @ ${opp.entry}¢ (${opp.setup})${obid!=null?` · now ${obid}¢`:''}`+(typeof hedgeLineHtml==='function'?hedgeLineHtml():''):'';
- el.innerHTML=`<b>🧪 Practice bot</b> (fake money, same rules as the Mac bot) · bank <b>$${PB.bank.toFixed(2)}</b> · ${w}W ${l}L · net <b style="color:${net>=0?'#5d5':'#e55'}">${net>=0?'+':''}$${net.toFixed(2)}</b>`+
+ el.innerHTML=`<b>🧪 Practice bot</b> (fake money, same rules as the Mac bot; paper late-gap only) · bank <b>$${PB.bank.toFixed(2)}</b> · ${w}W ${l}L · net <b style="color:${net>=0?'#5d5':'#e55'}">${net>=0?'+':''}$${net.toFixed(2)}</b>`+
   (PB.stopped?` · <b style="color:#e55">stopped: ${PB.stopped}</b> <button onclick="pUnstop()">restart</button>`:'')+
   `<br>${holdLine}${oppLine}${pen?` · penny: ${pen.count} ${pen.side==='yes'?'Up':'Down'} @ ${pen.entry}¢`:''}${PB.settle.length?` · ${PB.settle.length} waiting on Kalshi's result`:''}`+
-  `<br><small>${Object.entries(by).map(([k,s])=>`${k}: ${s.w}/${s.n} won, ${s.p>=0?'+':''}$${s.p.toFixed(2)}`).join(' · ')||'no trades yet'}</small>`+
-  `<details><summary>Last trades</summary><small>${T.slice(0,25).map(t=>`${new Date(t.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} ${t.setup} ${t.side} ${t.count}@${t.entry}¢→${t.exit}¢ <b style="color:${t.pnl>0?'#5d5':'#e55'}">${t.pnl>0?'+':''}$${t.pnl.toFixed(2)}</b> ${t.how}`).join('<br>')}</small></details>`+
+  `<br><small>${Object.entries(by).map(([k,s])=>`${setupLab(k)}: ${s.w}/${s.n} won, ${s.p>=0?'+':''}$${s.p.toFixed(2)}`).join(' · ')||'no trades yet'}</small>`+
+  `<details><summary>Last trades</summary><small>${T.slice(0,25).map(t=>`${new Date(t.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} ${setupLab(t.setup)}${gapEdge(t)} ${t.side} ${t.count}@${t.entry}¢→${t.exit}¢ <b style="color:${t.pnl>0?'#5d5':'#e55'}">${t.pnl>0?'+':''}$${t.pnl.toFixed(2)}</b> ${t.how}`).join('<br>')}</small></details>`+
   `<small>Only bets while this page is open. </small><button onclick="pReset()">reset to $${PCFG.start}</button>`}
 function pReset(){if(confirm('Reset the practice bot to $'+PCFG.start+' and clear its trades?')){PB=pNew();pSave();pDraw()}}
 function pUnstop(){PB.stopped=null;PB.streak=0;pSave();pDraw()}
@@ -3429,7 +3484,7 @@ if(PRACTICE){const _f=window.fetch.bind(window);
 
 let VER=window.__PLUSVER__||{};
 async function botPoll(){if(!true)return;try{const r=await fetch('/bot/status',{cache:'no-store'});BOT.st=await r.json();BOT.on=!!BOT.st.on;if(BOT.st.pageVer){if(BOT.pv&&BOT.st.pageVer!==BOT.pv)setTimeout(()=>location.reload(),1500);BOT.pv=BOT.st.pageVer}}catch(e){BOT.on=false}
- try{const v=await fetch('/bot/version',{cache:'no-store'});if(v.ok){VER=await v.json();if(VER.short&&BOT.pv&&VER.short!==BOT.pv)setTimeout(()=>location.reload(),1500);if(VER.short)BOT.pv=VER.short}}catch(e){}}
+ try{const v=await fetch('/bot/version',{cache:'no-store'});if(v.ok){VER=await v.json();if(VER.short&&BOT.pv&&VER.short!==BOT.pv)setTimeout(()=>location.reload(),1500);if(VER.short)BOT.pv=VER.short}}catch(e){}try{pResumeIfNewSession();if(typeof pDraw==='function')pDraw()}catch(e){}}
 async function botCheckUpdate(apply){
  if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){alert('Updates only run on the Mac bot (http://localhost:8787).');return}
  const el=document.getElementById('upst');if(el)el.textContent=apply?'Updating… this can take a few seconds.':'Checking GitHub…';

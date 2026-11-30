@@ -1337,6 +1337,80 @@ function mayCallAgainstGap(gap, side) {
   return side === want;
 }
 
+
+// ---------- paper practice-bot: late-gap entries only ----------
+// Empirical OOS hit rates at 3 min left (BRTI-proxy / Coinbase USD vs strike).
+// $40-80 ≈ 86.9%, $80-150 ≈ 96.9%, >$150 ≈ 99.4%. No entry under $40.
+const PRACTICE_GAP_BANDS = [
+  { lo: 40, hi: 80, hit: 0.869, label: "$40-80" },
+  { lo: 80, hi: 150, hit: 0.969, label: "$80-150" },
+  { lo: 150, hi: Infinity, hit: 0.994, label: ">$150" },
+];
+const PRACTICE_GAP_MIN = 40;
+const PRACTICE_LATE_SEC = 300;
+const PRACTICE_FULL_SEC = 180;
+const PRACTICE_MIN_EDGE_CENTS = 3;
+
+function practiceFeeCents(askCents) {
+  const p = (+askCents || 0) / 100;
+  return Math.ceil(0.07 * p * (1 - p) * 100 - 1e-9);
+}
+
+function practiceGapBand(absGap) {
+  const g = Math.abs(+absGap || 0);
+  for (const b of PRACTICE_GAP_BANDS) {
+    if (g >= b.lo && g < b.hi) return b;
+  }
+  return g >= 150 ? PRACTICE_GAP_BANDS[PRACTICE_GAP_BANDS.length - 1] : null;
+}
+
+/** Hit rate used as a price cap. Full empirical rate at <=3 min; haircut toward 50% between 5 and 3 min. */
+function practiceGapHitRate(absGap, left) {
+  const band = practiceGapBand(absGap);
+  if (!band || !(+left <= PRACTICE_LATE_SEC) || +left < 0) return null;
+  const hit = band.hit;
+  if (+left <= PRACTICE_FULL_SEC) return hit;
+  const w = (PRACTICE_LATE_SEC - +left) / (PRACTICE_LATE_SEC - PRACTICE_FULL_SEC);
+  const scale = 0.70 + 0.30 * Math.max(0, Math.min(1, w));
+  return 0.5 + (hit - 0.5) * scale;
+}
+
+/**
+ * Paper practice-bot entry rule. Only fires in the last 5 minutes, |proxy gap| >= $40,
+ * on the gap's side, when ask + taker fee is under the (time-scaled) hit rate by >= 3¢.
+ */
+function lateGapPracticeEntry(args = {}) {
+  const paper = args.paper !== false;
+  const left = +args.left;
+  const gap = args.gap == null || !isFinite(+args.gap) ? null : +args.gap;
+  const ask = args.ask == null || !isFinite(+args.ask) ? null : +args.ask;
+  const quotesOk = args.quotesOk !== false && ask != null;
+  const standDown = !!args.standDown;
+  const already = !!args.alreadyEntered;
+  const no = (why) => ({ ok: false, why, side: null, edge: null, hit: null, feeC: null, gap, left, ask, band: null });
+  if (!paper) return no("paper only");
+  if (already) return no("already entered this window");
+  if (standDown) return no("stand-down is active");
+  if (!(left >= 0) || left > PRACTICE_LATE_SEC) return no("not in the last 5 minutes");
+  if (gap == null || Math.abs(gap) < PRACTICE_GAP_MIN) return no("gap under $40");
+  if (!quotesOk) return no("Kalshi prices missing or stale");
+  if (!(ask > 0) || ask >= 100) return no("ask unusable");
+  const side = gap > 0 ? "up" : "down";
+  const band = practiceGapBand(Math.abs(gap));
+  const hit = practiceGapHitRate(Math.abs(gap), left);
+  if (hit == null || !band) return no("no hit-rate band");
+  const feeC = practiceFeeCents(ask);
+  const edge = hit * 100 - ask - feeC;
+  if (!(edge >= PRACTICE_MIN_EDGE_CENTS)) {
+    return Object.assign(no("edge " + edge.toFixed(1) + "¢ under " + PRACTICE_MIN_EDGE_CENTS + "¢ (hit " + (hit * 100).toFixed(1) + "% vs ask " + ask + "¢ + " + feeC + "¢ fee)"), { side, hit, feeC, edge, band });
+  }
+  const gapTxt = (gap >= 0 ? "+" : "−") + "$" + Math.abs(gap).toFixed(0);
+  return {
+    ok: true, side, ask, gap, left, hit, feeC, edge, band,
+    why: "late gap " + gapTxt + " · " + band.label + " hit " + (hit * 100).toFixed(1) + "% vs ask " + ask + "¢ + " + feeC + "¢ fee · edge " + edge.toFixed(1) + "¢",
+  };
+}
+
 const ProChart = {
   TF_LIST, FEE, BE50, color, runLength, swingTrendLine, aggregate, completedBars,
   linregSlope, emaSeries, lastEma, rsiAt, macdAt, bollinger, atrAt, vwapAt,
@@ -1347,6 +1421,8 @@ const ProChart = {
   sma, maBundle, checkpointOf, oddsOf, buildTraderNote, traderNote, oppSignal, hedgeDecision,
   LATE_GAP_BANDS, LATE_GAP_FULL_SEC, LATE_GAP_START_SEC, LATE_GAP_LOCK, LATE_STAND_GAP,
   lateBandConf, strikeChartConf, lateWeight, heavyBarCrossingStrike, lateWindowCall, mayCallAgainstGap,
+  PRACTICE_GAP_BANDS, PRACTICE_GAP_MIN, PRACTICE_LATE_SEC, PRACTICE_FULL_SEC, PRACTICE_MIN_EDGE_CENTS,
+  practiceFeeCents, practiceGapBand, practiceGapHitRate, lateGapPracticeEntry,
 };
 
 if (typeof globalThis !== "undefined") globalThis.ProChart = ProChart;
@@ -1361,5 +1437,7 @@ export {
   sma, maBundle, checkpointOf, oddsOf, buildTraderNote, traderNote, oppSignal, hedgeDecision,
   LATE_GAP_BANDS, LATE_GAP_FULL_SEC, LATE_GAP_START_SEC, LATE_GAP_LOCK, LATE_STAND_GAP,
   lateBandConf, strikeChartConf, lateWeight, heavyBarCrossingStrike, lateWindowCall, mayCallAgainstGap,
+  PRACTICE_GAP_BANDS, PRACTICE_GAP_MIN, PRACTICE_LATE_SEC, PRACTICE_FULL_SEC, PRACTICE_MIN_EDGE_CENTS,
+  practiceFeeCents, practiceGapBand, practiceGapHitRate, lateGapPracticeEntry,
 };
 export default ProChart;
