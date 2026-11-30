@@ -10,6 +10,8 @@ h1{font-size:18px;margin:0 0 2px}.sub{color:var(--mu);font-size:12px;margin-bott
 .full{grid-column:1/-1}.l{color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
 .v{font-size:24px;font-weight:700;margin-top:2px}.s{font-size:12px;color:var(--mu);margin-top:2px}
 .g{color:var(--g)}.r{color:var(--r)}canvas{width:100%;height:190px;display:block}
+#flowSpark,#flowSpark2{height:64px}
+#flowPanel .bar{margin-top:6px}
 .bar{height:14px;border-radius:7px;background:var(--r);overflow:hidden;margin-top:8px}.bar>div{height:100%;background:var(--g);width:50%;transition:width .3s}
 input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;border-radius:8px;padding:10px;font-size:16px;margin-top:8px}
 .fwb{margin-top:6px}.fwb button,.clr{background:#0b0f17;color:var(--tx);border:1px solid #2a3550;border-radius:8px;padding:4px 12px;margin-right:6px;font-size:13px}
@@ -36,6 +38,26 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
  <div style="display:flex;justify-content:space-between;font:12px system-ui;color:#9fb0c8;margin-bottom:4px">
   <span><b style="color:#f7931a">━ BTC live</b> · <b style="color:#ffffff">━ 11-exchange index</b> · <span style="color:#8a94a8">┅ target</span></span><span id="ovInfo"></span><span id="ovLag" style="color:#ffd166"></span><span><b style="color:#4da3ff">━ Kalshi Up ¢</b></span></div>
  <canvas id="ovC" style="width:100%;height:200px;display:block"></canvas>
+</div>
+<div id="flowPanel" style="margin:8px auto;max-width:720px;background:#0e1420;border:1px solid #2a3550;border-radius:12px;padding:10px 12px">
+ <div class="l">Live volume flow (display only · not used to bet)</div>
+ <div id="flowLabel" style="font-size:18px;font-weight:700;margin-top:6px;color:var(--mu)">Waiting for trades…</div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+  <div>
+   <div class="l">Flow since window start</div>
+   <div id="flowWinCvd" class="v" style="font-size:22px">—</div>
+   <div class="bar"><div id="flowWinBar"></div></div>
+   <div class="s" id="flowWinTot">buy — · sell —</div>
+  </div>
+  <div>
+   <div class="l">1-min flow</div>
+   <div id="flow1mCvd" class="v" style="font-size:22px">—</div>
+   <div class="bar"><div id="flow1mBar"></div></div>
+   <div class="s" id="flow1mTot">buy — · sell —</div>
+  </div>
+ </div>
+ <canvas id="flowSpark" width="720" height="64" style="width:100%;height:64px;display:block;margin-top:8px"></canvas>
+ <div class="s" id="flowSrc" style="margin-top:4px">source: —</div>
 </div>
 <div id="one"><div class="ob wt" id="ob1" onclick="armBox(event)">
  <div class="oa" id="oa">•</div><div class="oc" id="oc">…</div>
@@ -105,7 +127,9 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
   <label style="display:block;margin-top:4px;font-size:13px"><input type="checkbox" id="plusconf" onchange="PLUS.confluence=this.checked;plusSave()"> Use the per-type paper scanner (each type has its own required boxes)</label>
   <div id="typeToggles" style="margin-top:6px;font-size:13px;line-height:1.6"></div>
   <div class="s" style="margin-top:6px;opacity:.85">In paper the bot scans takeoff, ride, swing, flip, chart-lag, turn, and pullback on every tick. Each type has its own required signals and its own cash-out rule (configured under betTypes in config.json, and toggleable below). Shared safety still applies: warm-up, chop cap, edge after fees, one position, and a 60s wait after any cash-out. Global sell-at-90c / stop / give-back rules remain the backstop. The ready type with the best edge fires, labeled on the card and in trades.log (ENTRY / EXIT). A missed-move line is logged when BTC runs $100+ in 5 minutes with no bet, including which boxes each type was missing. Flow and chart-shape are recorded and self-scored; they only block a type if that type lists them as required. Real-money rules and the blocked list are unchanged (chart-lag and takeoffs only; flip, swing, ride and the rest stay blocked for real). Fast futures cash-out in paper still needs a $20 move against (futuresExitMove), then 60s before re-buying.</div></div>
- <div class="card full"><canvas id="c" width="720" height="190"></canvas></div>
+ <div class="card full"><canvas id="c" width="720" height="190"></canvas>
+  <canvas id="flowSpark2" width="720" height="64" style="width:100%;height:64px;display:block;margin-top:8px"></canvas>
+  <div class="s" id="flowSpark2cap" style="margin-top:4px">CVD this window (same as the live flow panel)</div></div>
  <div class="card full"><div class="l">Real-time taker flow, all exchanges (last <span id="fw">5</span>s)</div>
   <div class="fwb"><button id="b5" onclick="setFW(5)">5s</button><button id="b15" onclick="setFW(15)">15s</button><button id="b50" onclick="setFW(50)">50s</button></div>
   <div class="s" style="margin-top:8px"><span class="g" id="bv">0</span> BTC bought &nbsp;|&nbsp; <span class="r" id="sv">0</span> BTC sold &nbsp;|&nbsp; <span id="imb">—</span></div>
@@ -141,6 +165,7 @@ function saveLog(){try{localStorage.setItem('btcLog',JSON.stringify(LOG.slice(-3
 function addTrade(name,price,sz,buy,isTrade){
  const now=Date.now();lastT=now;ex[name]={p:price,t:now};if(isTrade&&sz>0){const e=idxEx[name]||(idxEx[name]={p:price,t:now,v:[]});e.p=price;e.t=now;e.v.push({t:now,sz});while(e.v.length&&now-e.v[0].t>60000)e.v.shift()}
  if(isTrade){szs.push(sz);if(szs.length>400)szs.shift()}if(isTrade)trades.push({t:now,sz,buy,ex:name});
+ if(isTrade&&sz>0&&typeof recordFlowTrade==='function')recordFlowTrade(name,sz,buy,now);
  const c=composite();if(c!=null&&now-lastPush>200){hist.push({t:now,p:c});lastPush=now}
 }
 function composite(){const now=Date.now(),v=Object.values(ex).filter(e=>now-e.t<30000).map(e=>e.p);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
@@ -172,6 +197,7 @@ let perp=[],perpOk=false;
 const flowLive={};
 const idxEx={};
 function addFlow(name,sz,buy,px){if(!(sz>0))return;const now=Date.now();flowLive[name]=now;trades.push({t:now,sz,buy,ex:name,flow:1});
+ if(typeof recordFlowTrade==='function')recordFlowTrade(name,sz,buy,now);
  if(px>0){const e=idxEx[name]||(idxEx[name]={p:px,t:now,v:[]});e.p=px;e.t=now;e.v.push({t:now,sz});while(e.v.length&&now-e.v[0].t>60000)e.v.shift()}}
 // Nov 27 (Landan): OUR OWN COINDESK-STYLE INDEX. Volume-weighted price across every exchange the page reads (spot + futures),
 // using each one's latest trade. It reacts to whichever big exchange moves first.
@@ -3475,7 +3501,7 @@ function pReset(){if(confirm('Reset the practice bot to $'+PCFG.start+' and clea
 function pUnstop(){PB.stopped=null;PB.streak=0;pSave();pDraw()}
 if(PRACTICE){const _f=window.fetch.bind(window);
  window.fetch=(u,o)=>{if(typeof u==='string'&&u.startsWith('/bot/')){const path=u.split('?')[0];
-  if(path==='/bot/gate'||path==='/bot/why'||path==='/bot/snap'||path==='/bot/tick'||path==='/bot/flow'||path==='/bot/version'||path==='/bot/update'||path==='/bot/oldbrain'||path==='/bot/settle-check'||path==='/bot/calls'||path==='/bot/manual-call')return _f(u,o); // log/update: let the Mac bot handle these
+  if(path==='/bot/gate'||path==='/bot/why'||path==='/bot/snap'||path==='/bot/tick'||path==='/bot/flow'||path==='/bot/window-flow'||path==='/bot/version'||path==='/bot/update'||path==='/bot/oldbrain'||path==='/bot/settle-check'||path==='/bot/calls'||path==='/bot/manual-call')return _f(u,o); // log/update: let the Mac bot handle these
   let b={};try{b=o&&o.body?JSON.parse(o.body):{}}catch(e){}
   const res=path==='/bot/bet'?pBet(b):path==='/bot/sell'?pSell(b.why):path==='/bot/status'?pStatus():{ok:true,practice:true};
   return Promise.resolve(new Response(JSON.stringify(res),{headers:{'Content-Type':'application/json'}}))}
@@ -4385,5 +4411,109 @@ function pmWatch(p,now,Kf){
   if(seg.length>=300){const m=seg.map(x=>x.m),k=seg.map(x=>x.k),q=seg.map(x=>x.p),a=xlag(m,k,8),b=xlag(m,q,8);
    pmEst.push({k:a&&a.c>=0.15?a.L*2:null,p:b&&b.c>=0.15?b.L*2:null,t:now});pmEst=pmEst.slice(-60);try{localStorage.setItem('btcPM',JSON.stringify(pmEst))}catch(e){}}}
 }
+
+// ---------- display-only live CVD panel (never used to place or block bets) ----------
+const flowHist=[];
+let flowWinId=null,flowPx0=null,flowSamples=[],flowLoggedWin=null,flowLastSnap=null;
+function recordFlowTrade(ex,sz,buy,t){
+ if(!(sz>0))return;
+ const now=t||Date.now();
+ flowHist.push({t:now,sz:+sz,buy:!!buy,ex:ex});
+ while(flowHist.length&&now-flowHist[0].t>20*60000)flowHist.shift();
+}
+function flowLiveMap(now){
+ const live=Object.assign({},typeof flowLive==='object'?flowLive:{});
+ if(typeof ex==='object')for(const k of ['Coinbase','Kraken','Bitstamp','Gemini']){if(ex[k]&&now-ex[k].t<8000&&!live[k])live[k]=ex[k].t}
+ return live;
+}
+function flowPriceNow(){
+ if(typeof BYBIT!=='undefined'&&BYBIT.spot>0&&typeof bybitSpotFresh==='function'&&bybitSpotFresh())return BYBIT.spot;
+ if(typeof hist!=='undefined'&&hist.length)return hist[hist.length-1].p;
+ return null;
+}
+function fmtFlowBtc(v,signed){
+ if(v==null||!isFinite(v))return '—';
+ const n=Math.abs(v)>=10?v.toFixed(2):v.toFixed(3);
+ return (signed&&v>0?'+':'')+n+' BTC';
+}
+function paintFlowSide(idCvd,idBar,idTot,leg){
+ const el=$(idCvd),bar=$(idBar),tot=$(idTot);
+ if(!el)return;
+ const cvd=leg&&leg.n?leg.cvd:null;
+ el.textContent=cvd==null?'—':fmtFlowBtc(cvd,true);
+ el.className='v '+(cvd==null?'':(cvd>0?'g':cvd<0?'r':''));
+ el.style.fontSize='22px';
+ if(bar){const totV=leg&&leg.tot>0?leg.tot:0;const frac=totV?Math.max(0,Math.min(1,(leg.buy||0)/totV)):0.5;bar.style.width=(frac*100)+'%'}
+ if(tot)tot.innerHTML=leg&&leg.n?`<span class="g">buy ${fmtFlowBtc(leg.buy,false)}</span> · <span class="r">sell ${fmtFlowBtc(leg.sell,false)}</span> · ${leg.n} prints`:'buy — · sell —';
+}
+function drawOneSpark(cv,samples,win,now){
+ if(!cv)return;
+ const dpr=window.devicePixelRatio||1,W=cv.clientWidth||720,H=cv.clientHeight||64;
+ if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ const g=cv.getContext('2d');if(!g)return;
+ g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ const t0=win,t1=win+(typeof W15!=='undefined'?W15:900000);
+ const x=t=>6+(Math.max(t0,Math.min(t1,t))-t0)/(t1-t0)*(W-12);
+ const mid=H/2;g.strokeStyle='#2a3550';g.lineWidth=1;g.beginPath();g.moveTo(6,mid);g.lineTo(W-6,mid);g.stroke();
+ const pts=(samples||[]).filter(s=>s&&s.t>=t0);
+ if(pts.length<2){g.fillStyle='#6b7a93';g.font='10px system-ui';g.fillText('CVD sparkline (this 15-min window)',8,14);return}
+ let m=0;pts.forEach(s=>{m=Math.max(m,Math.abs(+s.cvd||0))});if(!(m>0))m=1;
+ const y=v=>mid-(v/m)*(H/2-6);
+ g.strokeStyle='#22c55e';g.lineWidth=1.5;g.beginPath();
+ let started=false;
+ pts.forEach((s,i)=>{
+  const X=x(s.t),Y=y(+s.cvd||0);
+  if(!started){g.strokeStyle=(+s.cvd||0)>=0?'#22c55e':'#ef4444';g.beginPath();g.moveTo(X,Y);started=true;return}
+  const prev=pts[i-1],cross=prev&&((+prev.cvd||0)>=0)!==((+s.cvd||0)>=0);
+  if(cross){g.lineTo(X,mid);g.stroke();g.strokeStyle=(+s.cvd||0)>=0?'#22c55e':'#ef4444';g.beginPath();g.moveTo(X,mid)}
+  g.lineTo(X,Y);
+ });
+ g.stroke();
+ const last=pts[pts.length-1];
+ g.fillStyle=(+last.cvd||0)>=0?'#22c55e':'#ef4444';g.beginPath();g.arc(x(last.t),y(+last.cvd||0),2.5,0,Math.PI*2);g.fill();
+ g.fillStyle='#6b7a93';g.font='10px system-ui';g.fillText('CVD  '+fmtFlowBtc(last.cvd,true),8,12);
+}
+function drawFlowSpark(win,now){
+ drawOneSpark($('flowSpark'),flowSamples,win,now);
+ drawOneSpark($('flowSpark2'),flowSamples,win,now);
+}
+function logWindowFlow(endedWin,snap){
+ if(!snap||!endedWin||flowLoggedWin===endedWin)return;
+ flowLoggedWin=endedWin;
+ const body={
+  t:Date.now(),ticker:(typeof K!=='undefined'&&K&&K.tk)||'',closeTs:endedWin+(typeof W15!=='undefined'?W15:900000),
+  winStart:endedWin,strike:(typeof K!=='undefined'&&K&&K.strike)||(typeof strike!=='undefined'?strike:null),
+  cvd:snap.win&&+snap.win.cvd.toFixed(6),buyVol:snap.win&&+snap.win.buy.toFixed(6),sellVol:snap.win&&+snap.win.sell.toFixed(6),n:snap.win&&snap.win.n,
+  cvd1m:snap.m1&&+snap.m1.cvd.toFixed(6),buy1m:snap.m1&&+snap.m1.buy.toFixed(6),sell1m:snap.m1&&+snap.m1.sell.toFixed(6),n1m:snap.m1&&snap.m1.n,
+  src:snap.src&&snap.src.key,srcLabel:snap.src&&snap.src.label,priceStart:flowPx0,priceEnd:flowPriceNow(),priceChg:snap.priceChg,
+  label:snap.label,partial:snap.partial?1:0
+ };
+ fetch('/bot/window-flow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{});
+}
+function flowTick(){
+ try{
+  if(typeof ProChart==='undefined'||!ProChart.windowFlowSnapshot)return;
+  const now=Date.now();
+  const win=typeof curWin==='function'?curWin():Math.floor(now/(typeof W15!=='undefined'?W15:900000))*(typeof W15!=='undefined'?W15:900000);
+  if(flowWinId!=null&&flowWinId!==win){logWindowFlow(flowWinId,flowLastSnap);flowSamples=[];flowPx0=null}
+  if(flowWinId!==win)flowWinId=win;
+  const px=flowPriceNow();
+  if(flowPx0==null&&px!=null)flowPx0=px;
+  const snap=ProChart.windowFlowSnapshot({trades:flowHist,liveAt:flowLiveMap(now),now,winStart:win,priceStart:flowPx0,priceNow:px});
+  flowLastSnap=snap;
+  flowSamples.push({t:now,cvd:snap.win.cvd,px});
+  while(flowSamples.length&&flowSamples[0].t<win)flowSamples.shift();
+  if(flowSamples.length>2000)flowSamples.splice(0,flowSamples.length-1800);
+  const lab=$('flowLabel');
+  if(lab){lab.textContent=snap.label||'—';lab.style.color=/Sellers in control|Price up but sellers/i.test(snap.label||'')?'var(--r)':/Buyers in control|Price down but buyers/i.test(snap.label||'')?'var(--g)':'var(--mu)'}
+  paintFlowSide('flowWinCvd','flowWinBar','flowWinTot',snap.win);
+  paintFlowSide('flow1mCvd','flow1mBar','flow1mTot',snap.m1);
+  const src=$('flowSrc');
+  if(src)src.textContent='source: '+(snap.src&&snap.src.label||'—')+(snap.partial?' · from when this feed connected (not the full window)':'')+' · resets each 15-min window · display only';
+  drawFlowSpark(win,now);
+ }catch(e){}
+}
+setInterval(flowTick,1000);
+
 setFW(5);setPos(null);try{startFeeds()}catch(e){}try{startFlowFeeds()}catch(e){}try{quoteFeeds()}catch(e){}try{perpFeed()}catch(e){}try{bybitChartFeed()}catch(e){}try{bookFeed()}catch(e){}try{optFeed()}catch(e){}backfill();setInterval(backfill,60e3);setInterval(update,500);setInterval(pollK,1000);
 </script></body></html>

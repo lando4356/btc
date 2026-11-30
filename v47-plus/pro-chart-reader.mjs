@@ -1411,6 +1411,71 @@ function lateGapPracticeEntry(args = {}) {
   };
 }
 
+
+// ---------- display-only window / 1-min taker flow (CVD) ----------
+// Not used for betting. Prefer a single Bybit spot stream; never sum "Bybit" and
+// "Bybit spot" together (the page may subscribe twice). Fall back to USD books.
+const FLOW_FRESH_MS = 8000;
+const FLOW_USD = ["Coinbase", "Kraken", "Bitstamp", "Gemini"];
+const FLOW_OTHER = ["OKX", "Binance", "Binance.US"];
+
+function pickFlowSource(liveAt, now, freshMs) {
+  const live = liveAt || {};
+  const ms = freshMs == null ? FLOW_FRESH_MS : +freshMs;
+  const fresh = (name) => live[name] && now - live[name] < ms;
+  if (fresh("Bybit")) return { key: "Bybit", label: "Bybit spot", names: ["Bybit"] };
+  if (fresh("Bybit spot")) return { key: "Bybit spot", label: "Bybit spot", names: ["Bybit spot"] };
+  const usd = FLOW_USD.filter(fresh);
+  if (usd.length) return { key: usd[0], label: usd.join("+") + " (Bybit unavailable)", names: usd };
+  const others = FLOW_OTHER.filter(fresh);
+  if (others.length) return { key: others[0], label: others[0] + " (Bybit unavailable)", names: [others[0]] };
+  return { key: null, label: "no live trades yet", names: [] };
+}
+
+function sumFlow(trades, fromT, toT, names) {
+  let buy = 0, sell = 0, n = 0;
+  const allow = names && names.length ? new Set(names) : null;
+  const list = trades || [];
+  for (const tr of list) {
+    const tt = +tr.t || 0;
+    if (tt < fromT || tt > toT) continue;
+    if (allow && !allow.has(tr.ex)) continue;
+    const z = +tr.sz || 0;
+    if (!(z > 0)) continue;
+    if (tr.buy) buy += z; else sell += z;
+    n++;
+  }
+  return { buy, sell, cvd: buy - sell, n, tot: buy + sell };
+}
+
+function flowPlainLabel({ cvd, priceChg, tot } = {}) {
+  const net = +cvd || 0;
+  const volume = +tot || 0;
+  const px = priceChg == null || !isFinite(+priceChg) ? null : +priceChg;
+  const thin = !(volume > 0) || Math.abs(net) < Math.max(0.5, 0.08 * volume);
+  const pxMove = px != null && Math.abs(px) >= 15;
+  if (pxMove && !thin && px < 0 && net > 0) return "Price down but buyers absorbing (divergence)";
+  if (pxMove && !thin && px > 0 && net < 0) return "Price up but sellers absorbing (divergence)";
+  if (thin) return "Balanced";
+  if (net > 0) return "Buyers in control";
+  if (net < 0) return "Sellers in control";
+  return "Balanced";
+}
+
+function windowFlowSnapshot(args = {}) {
+  const now = +args.now || 0;
+  const winStart = +args.winStart || 0;
+  const src = pickFlowSource(args.liveAt || {}, now, args.freshMs);
+  const win = sumFlow(args.trades, winStart, now, src.names);
+  const m1 = sumFlow(args.trades, now - 60000, now, src.names);
+  const priceChg = (args.priceNow != null && args.priceStart != null && isFinite(+args.priceNow) && isFinite(+args.priceStart))
+    ? +args.priceNow - +args.priceStart : null;
+  const label = flowPlainLabel({ cvd: win.cvd, priceChg, tot: win.tot });
+  const first = (args.trades || []).find((tr) => tr && src.names.includes(tr.ex) && tr.t >= winStart);
+  const partial = !!(first && first.t > winStart + 2000);
+  return { src, win, m1, priceChg, label, partial };
+}
+
 const ProChart = {
   TF_LIST, FEE, BE50, color, runLength, swingTrendLine, aggregate, completedBars,
   linregSlope, emaSeries, lastEma, rsiAt, macdAt, bollinger, atrAt, vwapAt,
@@ -1423,6 +1488,7 @@ const ProChart = {
   lateBandConf, strikeChartConf, lateWeight, heavyBarCrossingStrike, lateWindowCall, mayCallAgainstGap,
   PRACTICE_GAP_BANDS, PRACTICE_GAP_MIN, PRACTICE_LATE_SEC, PRACTICE_FULL_SEC, PRACTICE_MIN_EDGE_CENTS,
   practiceFeeCents, practiceGapBand, practiceGapHitRate, lateGapPracticeEntry,
+  FLOW_FRESH_MS, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot,
 };
 
 if (typeof globalThis !== "undefined") globalThis.ProChart = ProChart;
@@ -1439,5 +1505,6 @@ export {
   lateBandConf, strikeChartConf, lateWeight, heavyBarCrossingStrike, lateWindowCall, mayCallAgainstGap,
   PRACTICE_GAP_BANDS, PRACTICE_GAP_MIN, PRACTICE_LATE_SEC, PRACTICE_FULL_SEC, PRACTICE_MIN_EDGE_CENTS,
   practiceFeeCents, practiceGapBand, practiceGapHitRate, lateGapPracticeEntry,
+  FLOW_FRESH_MS, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot,
 };
 export default ProChart;

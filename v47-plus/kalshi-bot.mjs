@@ -421,6 +421,7 @@ function mergeBetTypes(base, over) {
 }
 const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","bybitPerp","bybitSpot","bybitChart","chartSrc","yesBid","yesAsk","noBid","noAsk","imb5","imb60","buyPct5","buyPct60","perp","lead","futHeld","mom60","divergence","divState","flowConfirm","patRun1","patRun5","patTlDir","patTlSlope","patAbove","patName","patSide","proCall","proConf","proLock","tf4h","tf1h","tf15m","tf5m","tf1m","tfAlign","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld","shTrend","shTrend1m","shTrend5m","shVsVwap","shVwap","shSwingHi","shSwingLo","shVsSwing","shNet","shRange","shEff","shWinX","shX3","shCons3","shDir","basis","proxy","usdPx","basisSrc","distProxy","legDir","legMin","legPct","legEta","noteCall","noteOdds","noteCp"];
 const FLOW_FIELDS = ["t","tk","left","btc","perp","idx","buyUsd","sellUsd","n","ya","yb","na","nb","lagSec","lagMatch","fast","strike"];
+const WINDOW_FLOW_FIELDS = ["t","ticker","closeTs","winStart","strike","cvd","buyVol","sellVol","n","cvd1m","buy1m","sell1m","n1m","src","srcLabel","priceStart","priceEnd","priceChg","label","partial"];
 function utcStamp(ms = Date.now()) { return new Date(ms).toISOString().slice(0, 10); }
 function appendCsv(kind, fields, row) {
   try {
@@ -601,11 +602,12 @@ function startServer() {
       let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
       const r = await placeBet(b); if (r.ok) calls++; else noteSkip(r.why); return send(res, 200, r);
     }
-    if (req.method === "POST" && (u.pathname === "/bot/tick" || u.pathname === "/bot/flow")) {
+    if (req.method === "POST" && (u.pathname === "/bot/tick" || u.pathname === "/bot/flow" || u.pathname === "/bot/window-flow")) {
       if (req.headers.origin !== ORIGIN || !(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 403, { ok: false, why: "forbidden" });
       let raw = ""; for await (const c of req) { raw += c; if (raw.length > 8000) return send(res, 413, { ok: false }); }
       let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
       if (u.pathname === "/bot/tick") { appendCsv("ticks", TICK_FIELDS, b); rememberSettleSnap(b); }
+      else if (u.pathname === "/bot/window-flow") appendCsv("window-flow", WINDOW_FLOW_FIELDS, b); // end-of-window CVD, display/research only, never used to place orders
       else appendCsv("flow", FLOW_FIELDS, b);
       return send(res, 200, { ok: true });
     }

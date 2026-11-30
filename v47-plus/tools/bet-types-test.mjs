@@ -3,7 +3,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents } from "../pro-chart-reader.mjs";
+import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot } from "../pro-chart-reader.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(dir, "..", "config.example.json"), "utf8"));
@@ -271,6 +271,32 @@ ok(!lateGapPracticeEntry({ left: 120, gap: -112, ask: 90, paper: true, standDown
 ok(practiceGapHitRate(112, 120) === 0.969, "$80-150 band at 2 min uses the full 96.9% hit rate");
 ok(practiceGapHitRate(112, 300) < 0.969, "hit rate is scaled conservatively at 5 min left");
 ok(practiceFeeCents(90) === Math.ceil(0.07 * 0.9 * 0.1 * 100 - 1e-9), "taker fee 0.07·P·(1-P) in cents, rounded up");
+
+
+
+const fl = [
+  { t: 1000, sz: 2, buy: true, ex: "Bybit" },
+  { t: 2000, sz: 0.5, buy: false, ex: "Bybit" },
+  { t: 3000, sz: 10, buy: true, ex: "Coinbase" },
+  { t: 4000, sz: 1, buy: false, ex: "Bybit spot" },
+];
+const s1 = sumFlow(fl, 0, 5000, ["Bybit"]);
+ok(Math.abs(s1.buy - 2) < 1e-9 && Math.abs(s1.sell - 0.5) < 1e-9 && Math.abs(s1.cvd - 1.5) < 1e-9, "sumFlow CVD is buy minus sell on one source");
+ok(sumFlow(fl, 0, 5000, ["Bybit"]).n === 2, "sumFlow does not mix Bybit and Bybit spot");
+ok(pickFlowSource({ Bybit: 1000, "Bybit spot": 1000, Coinbase: 1000 }, 1000).key === "Bybit", "preferred source is Bybit spot when it is live");
+ok(pickFlowSource({ "Bybit spot": 1000, Coinbase: 1000 }, 1000).key === "Bybit spot", "falls back to the Bybit spot chart stream if the other tag is stale");
+ok(/Bybit unavailable/.test(pickFlowSource({ Coinbase: 1000 }, 1000).label) && pickFlowSource({ Coinbase: 1000 }, 1000).key === "Coinbase", "falls back to Coinbase and labels Bybit unavailable");
+ok(pickFlowSource({ Bybit: 0 }, 20000).key == null, "no source when every feed is stale");
+ok(flowPlainLabel({ cvd: -8, tot: 20, priceChg: -40 }) === "Sellers in control", "label: sellers in control when price and CVD fall together");
+ok(flowPlainLabel({ cvd: 8, tot: 20, priceChg: 40 }) === "Buyers in control", "label: buyers in control when price and CVD rise together");
+ok(flowPlainLabel({ cvd: 8, tot: 20, priceChg: -40 }) === "Price down but buyers absorbing (divergence)", "label: price down but buyers absorbing");
+ok(flowPlainLabel({ cvd: 0.2, tot: 20, priceChg: -5 }) === "Balanced", "label: balanced when CVD is thin");
+const snap = windowFlowSnapshot({
+  trades: fl, liveAt: { Bybit: 5000 }, now: 5000, winStart: 0, priceStart: 60000, priceNow: 59900,
+});
+ok(snap.src.key === "Bybit" && Math.abs(snap.win.cvd - 1.5) < 1e-9, "window snapshot uses Bybit only and the window CVD");
+const reset = sumFlow(fl, 3500, 5000, ["Bybit"]);
+ok(reset.n === 0 && reset.cvd === 0, "flow resets: trades before the new window start are ignored");
 
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }
