@@ -13,7 +13,9 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import os from "node:os";
 import { readVersion, checkForUpdate, updateIfNeeded } from "./update.mjs";
+import { startAggrFeeds, getAggrLiteSnapshot, applyDesktopAggrSnapshot } from "./aggr-feeds.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CFG = JSON.parse(fs.readFileSync(path.join(DIR, "config.json"), "utf8"));
@@ -423,7 +425,7 @@ const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbas
 const FLOW_FIELDS = ["t","tk","left","btc","perp","idx","buyUsd","sellUsd","n","ya","yb","na","nb","lagSec","lagMatch","fast","strike"];
 const WINDOW_FLOW_FIELDS = ["t","ticker","closeTs","winStart","strike","cvd","buyVol","sellVol","n","cvd1m","buy1m","sell1m","n1m","src","srcLabel","priceStart","priceEnd","priceChg","label","partial"];
 const WINDOW_MA_FIELDS = ["t","ticker","closeTs","winStart","ma5_1s","ma10_1s","ma20_1s","close_1s","open_1s","high_1s","low_1s","vol_1s","vs5_1s","vs10_1s","vs20_1s","stack_1s","nBars_1s","src_1s","ma5_1m","ma10_1m","ma20_1m","close_1m","open_1m","high_1m","low_1m","vol_1m","vs5_1m","vs10_1m","vs20_1m","stack_1m","nBars_1m","src_1m"];
-const CHART_ONLY_FIELDS = ["t","event","ticker","side","ask","bid","entry","exit","pnl","why","pats","cvd","cvd1m","mom1s","boost","ev"];
+const CHART_ONLY_FIELDS = ["t","event","ticker","side","ask","bid","entry","exit","pnl","why","pats","cvd","cvd1m","mom1s","boost","ev","source"];
 function utcStamp(ms = Date.now()) { return new Date(ms).toISOString().slice(0, 10); }
 function appendCsv(kind, fields, row) {
   try {
@@ -504,7 +506,7 @@ function proChartBrowserSrc() {
 function startServer() {
   const srv = http.createServer(async (req, res) => {
     const u = new URL(req.url, ORIGIN);
-    if (req.method === "GET" && (u.pathname === "/" || u.pathname === "/index.html")) {
+    if (req.method === "GET" && (u.pathname === "/" || u.pathname === "/index.html" || u.pathname === "/lite")) {
       const plusCfg = {
         chartGate: CFG.chartGate !== false,
         chartMomSec: CFG.chartMomSec ?? 4,
@@ -578,7 +580,8 @@ function startServer() {
         practiceOtherModes: CFG.practiceOtherModes === true,
         practiceChartOnly: !REAL,
       };
-      const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";window.__PLUSVER__=" + JSON.stringify({ short: VER.short, commit: VER.commit, branch: VER.branch, updatedAt: VER.updatedAt }) + ";</script><script>" + proChartBrowserSrc() + "</script>";
+      const forceLite = u.pathname === "/lite" || u.searchParams.get("lite") === "1";
+      const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";window.__FORCE_LITE__=" + (forceLite ? "true" : "false") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";window.__PLUSVER__=" + JSON.stringify({ short: VER.short, commit: VER.commit, branch: VER.branch, updatedAt: VER.updatedAt }) + ";</script><script>" + proChartBrowserSrc() + "</script>";
       return send(res, 200, fs.readFileSync(PAGE, "utf8").replace("<head>", boot), "text/html;charset=utf-8");
     }
     if (req.method === "GET" && (u.pathname === "/pro-chart-reader.mjs" || u.pathname === "/pro-chart-reader.js")) {
@@ -634,9 +637,17 @@ function startServer() {
         // also a single stable log the user can find: data/chart-only.csv
         try {
           if (!fs.existsSync(TICK_DIR)) fs.mkdirSync(TICK_DIR, { recursive: true });
-          const file = path.join(TICK_DIR, "chart-only.csv");
+          let file = path.join(TICK_DIR, "chart-only.csv");
           const header = CHART_ONLY_FIELDS.join(",") + "\n";
           if (!fs.existsSync(file)) fs.writeFileSync(file, header);
+          else {
+            const existing = fs.readFileSync(file, "utf8").split("\n")[0] + "\n";
+            if (existing !== header) {
+              const prev = path.join(TICK_DIR, "chart-only-prev.csv");
+              try { if (fs.existsSync(prev)) fs.appendFileSync(prev, fs.readFileSync(file)); else fs.renameSync(file, prev); } catch (e) {}
+              fs.writeFileSync(file, header);
+            }
+          }
           const line = CHART_ONLY_FIELDS.map((k) => { const v = b[k]; return v == null || v === "" ? "" : String(v).replace(/[,\n\r]/g, ""); }).join(",") + "\n";
           fs.appendFileSync(file, line);
         } catch (e) {}
@@ -705,9 +716,39 @@ function startServer() {
         return send(res, 200, { ok: !!r.ok, updated: false, ...VER, updateAvailable: !!r.updateAvailable, remote: r.remote || null, message: r.message, privateOrMissing: !!r.privateOrMissing, offline: !!r.offline });
       } finally { updateBusy = false; }
     }
+    if (req.method === "GET" && u.pathname === "/bot/aggr-lite") {
+      // Phone lite view polls this about once a second. No Origin lock — the page may be opened at a LAN IP.
+      return send(res, 200, getAggrLiteSnapshot());
+    }
+    if (req.method === "POST" && u.pathname === "/bot/aggr-lite") {
+      const origin = req.headers.origin || "";
+      const okOrigin = origin === ORIGIN || origin === `http://127.0.0.1:${PORT}` || /^http:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+):\d+$/.test(origin);
+      if (!okOrigin || !(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 403, { ok: false, why: "forbidden" });
+      let raw = ""; for await (const c of req) { raw += c; if (raw.length > 200000) return send(res, 413, { ok: false }); }
+      let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
+      applyDesktopAggrSnapshot(b);
+      return send(res, 200, { ok: true });
+    }
     send(res, 404, { error: "not found" });
   });
-  srv.listen(PORT, "127.0.0.1", () => console.log(`\nBot running (${VER.short || "local"}). Open ${ORIGIN} in Chrome on this Mac and keep it open.\nKill switch: Ctrl+C here, or create a file named STOP in ${DIR}\n`));
+  function lanLiteUrls() {
+    const urls = [];
+    const nets = os.networkInterfaces();
+    for (const addrs of Object.values(nets || {})) {
+      for (const a of addrs || []) {
+        const fam = a.family === "IPv4" || a.family === 4;
+        if (fam && !a.internal) urls.push(`http://${a.address}:${PORT}/lite`);
+      }
+    }
+    return urls;
+  }
+  try { startAggrFeeds(); } catch (e) { console.log("aggr feeds failed to start: " + (e && e.message || e)); }
+  srv.listen(PORT, "0.0.0.0", () => {
+    const phone = lanLiteUrls();
+    console.log(`\nBot running (${VER.short || "local"}). Open ${ORIGIN} in Chrome on this Mac and keep it open (desktop page drives paper trades).`);
+    console.log(`Phone lite view (display only): ${ORIGIN}/lite` + (phone.length ? ` or on the same Wi-Fi ${phone.join(" · ")}` : " (this Mac has no LAN address I can see)"));
+    console.log(`Kill switch: Ctrl+C here, or create a file named STOP in ${DIR}\n`);
+  });
   setInterval(() => { flushSettleChecks().catch(() => {}); }, 15000);
 }
 

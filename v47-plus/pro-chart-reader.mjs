@@ -1696,38 +1696,52 @@ function pushSignal(args = {}) {
   return { ok: true, boost: boostBits.length > 0, boostWhy: boostBits.join("+"), cvdWin, cvd1m, slope5, slope30, mom, big, liq };
 }
 
-function applyAggTradeTo5s(bars, trade, cap) {
+function emptyAggBar(t, px, carry) {
+  return { t, o: px, h: px, l: px, c: px, last: px, v: 0, vBuy: 0, vSell: 0, vwapNum: 0, vwapDen: 0, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: carry ? 1 : 0 };
+}
+
+function applyAggTradeToBars(bars, trade, step, cap) {
   if (!bars) return bars;
-  cap = cap > 0 ? cap : 720;
+  step = step > 0 ? step : 1;
+  cap = cap > 0 ? cap : (step === 1 ? 1800 : 720);
   const px = +(trade && (trade.p != null ? trade.p : trade.px));
   const usd = tradeNotionalUsd(trade);
   const ms = tradeTimeMs(trade && trade.t);
   if (!(px > 0) || !ms) return bars;
-  const t = Math.floor(ms / 1000 / 5) * 5;
+  const t = Math.floor(ms / 1000 / step) * step;
   const buy = !!(trade && trade.buy);
   function paint(b, first) {
     if (first) {
-      b.o = px; b.h = px; b.l = px; b.c = px; b.v = usd;
-      b.vBuy = buy ? usd : 0; b.vSell = buy ? 0 : usd;
+      b.o = px; b.h = px; b.l = px; b.last = px;
+      b.v = usd; b.vBuy = buy ? usd : 0; b.vSell = buy ? 0 : usd;
+      b.vwapNum = usd > 0 ? px * usd : 0;
+      b.vwapDen = usd > 0 ? usd : 0;
+      b.c = usd > 0 ? px : px; // VWAP close; first print is the VWAP
       b.liqUsd = b.liqUsd || 0; b.liqBuy = b.liqBuy || 0; b.liqSell = b.liqSell || 0;
       b.carry = 0;
       return;
     }
     b.h = Math.max(b.h, px);
     b.l = Math.min(b.l, px);
-    b.c = px;
+    b.last = px;
     b.v = (b.v || 0) + usd;
     b.vBuy = (b.vBuy || 0) + (buy ? usd : 0);
     b.vSell = (b.vSell || 0) + (buy ? 0 : usd);
+    if (usd > 0) {
+      b.vwapNum = (b.vwapNum || 0) + px * usd;
+      b.vwapDen = (b.vwapDen || 0) + usd;
+      b.c = b.vwapDen > 0 ? b.vwapNum / b.vwapDen : px;
+    }
     b.carry = 0;
   }
   if (!bars.length) {
-    bars.push({ t, o: px, h: px, l: px, c: px, v: usd, vBuy: buy ? usd : 0, vSell: buy ? 0 : usd, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: 0 });
+    const b = emptyAggBar(t, px, 0);
+    paint(b, true);
+    bars.push(b);
     return bars;
   }
-  let last = bars[bars.length - 1];
+  const last = bars[bars.length - 1];
   if (t < last.t) {
-    // late print into an existing bar
     for (let i = bars.length - 1; i >= 0; i--) {
       if (bars[i].t === t) { paint(bars[i], false); return bars; }
       if (bars[i].t < t) break;
@@ -1736,21 +1750,25 @@ function applyAggTradeTo5s(bars, trade, cap) {
   }
   if (t === last.t) { paint(last, last.carry === 1 && !(last.v > 0)); return bars; }
   const close = last.c;
-  for (let s = last.t + 5; s < t; s += 5) {
-    bars.push({ t: s, o: close, h: close, l: close, c: close, v: 0, vBuy: 0, vSell: 0, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: 1 });
-  }
-  bars.push({ t, o: px, h: px, l: px, c: px, v: usd, vBuy: buy ? usd : 0, vSell: buy ? 0 : usd, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: 0 });
+  for (let s = last.t + step; s < t; s += step) bars.push(emptyAggBar(s, close, 1));
+  const b = emptyAggBar(t, px, 0);
+  paint(b, true);
+  bars.push(b);
   while (bars.length > cap) bars.shift();
   return bars;
 }
 
-function markLiqOn5s(bars, liq, cap) {
+function applyAggTradeTo1s(bars, trade, cap) { return applyAggTradeToBars(bars, trade, 1, cap > 0 ? cap : 1800); }
+function applyAggTradeTo5s(bars, trade, cap) { return applyAggTradeToBars(bars, trade, 5, cap > 0 ? cap : 720); }
+
+function markLiqOnBars(bars, liq, step, cap) {
   if (!bars) return bars;
-  cap = cap > 0 ? cap : 720;
+  step = step > 0 ? step : 1;
+  cap = cap > 0 ? cap : (step === 1 ? 1800 : 720);
   const usd = tradeNotionalUsd(liq);
   const ms = tradeTimeMs(liq && liq.t);
   if (!(usd > 0) || !ms) return bars;
-  const t = Math.floor(ms / 1000 / 5) * 5;
+  const t = Math.floor(ms / 1000 / step) * step;
   let bar = null;
   for (let i = bars.length - 1; i >= 0; i--) { if (bars[i].t === t) { bar = bars[i]; break; } if (bars[i].t < t) break; }
   if (!bar) {
@@ -1758,13 +1776,11 @@ function markLiqOn5s(bars, liq, cap) {
     const px = (liq && (liq.px || liq.p)) || (last && last.c) || 0;
     if (!(px > 0)) return bars;
     if (!last) {
-      bars.push({ t, o: px, h: px, l: px, c: px, v: 0, vBuy: 0, vSell: 0, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: 1 });
+      bars.push(emptyAggBar(t, px, 1));
       bar = bars[0];
     } else if (t > last.t) {
       const close = last.c;
-      for (let s = last.t + 5; s <= t; s += 5) {
-        bars.push({ t: s, o: close, h: close, l: close, c: close, v: 0, vBuy: 0, vSell: 0, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: 1 });
-      }
+      for (let s = last.t + step; s <= t; s += step) bars.push(emptyAggBar(s, close, 1));
       bar = bars[bars.length - 1];
     } else return bars;
   }
@@ -1774,19 +1790,40 @@ function markLiqOn5s(bars, liq, cap) {
   while (bars.length > cap) bars.shift();
   return bars;
 }
+function markLiqOn1s(bars, liq, cap) { return markLiqOnBars(bars, liq, 1, cap > 0 ? cap : 1800); }
+function markLiqOn5s(bars, liq, cap) { return markLiqOnBars(bars, liq, 5, cap > 0 ? cap : 720); }
 
-function carryForward5s(bars, nowSec, cap) {
+function carryForwardAgg(bars, nowSec, step, cap) {
   if (!bars || !bars.length) return bars;
-  cap = cap > 0 ? cap : 720;
+  step = step > 0 ? step : 1;
+  cap = cap > 0 ? cap : (step === 1 ? 1800 : 720);
   const last = bars[bars.length - 1];
-  const tEnd = Math.floor(nowSec / 5) * 5;
+  const tEnd = Math.floor(nowSec / step) * step;
   if (tEnd <= last.t) return bars;
   const close = last.c;
-  for (let s = last.t + 5; s <= tEnd; s += 5) {
-    bars.push({ t: s, o: close, h: close, l: close, c: close, v: 0, vBuy: 0, vSell: 0, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: 1 });
-  }
+  for (let s = last.t + step; s <= tEnd; s += step) bars.push(emptyAggBar(s, close, 1));
   while (bars.length > cap) bars.shift();
   return bars;
+}
+function carryForward1s(bars, nowSec, cap) { return carryForwardAgg(bars, nowSec, 1, cap > 0 ? cap : 1800); }
+function carryForward5s(bars, nowSec, cap) { return carryForwardAgg(bars, nowSec, 5, cap > 0 ? cap : 720); }
+
+function cvdSlopeFromBars(bars, sec) {
+  sec = sec > 0 ? sec : 5;
+  if (!bars || !bars.length) return 0;
+  const slice = bars.slice(-sec);
+  let cvd = 0;
+  for (const b of slice) cvd += (b.vBuy || 0) - (b.vSell || 0);
+  return cvd;
+}
+
+function leadVenueMove(args) {
+  args = args || {};
+  const lead = args.lead || venueLead(args.lagMap, args.now, args.freshMs);
+  const move = args.move != null ? +args.move : ((args.pxNow != null && args.pxThen != null) ? (+args.pxNow - +args.pxThen) : null);
+  const minMove = args.minMove != null ? +args.minMove : 5;
+  const dir = move == null || !isFinite(move) ? 0 : (move > minMove ? 1 : move < -minMove ? -1 : 0);
+  return { ex: (lead && (lead.ex || lead.label)) || args.ex || null, lag: lead && lead.lag, move: move == null || !isFinite(move) ? null : move, dir, minMove };
 }
 
 function venueLead(lagMap, now, freshMs) {
@@ -1943,8 +1980,11 @@ const CHART_ONLY = {
   chopRangeBars: 20,
   chopRangeMin: 10,
   chopVolMin: 0.15,
+  chopVolMinUsd: 20000,
   momSec: 8,
   momMin: 0.5,
+  leadMin: 5,
+  source: "aggr",
   patternRun: 3,
   breakLook: 10,
   bigMin: 1.5,
@@ -2000,8 +2040,12 @@ function lineRideChop(bars1s, mas, cfg) {
     const spread = Math.max(mas.ma5, mas.ma10, mas.ma20) - Math.min(mas.ma5, mas.ma10, mas.ma20);
     if (spread < (cfg.chopMaSpread || 8)) return { chop: true, why: `MAs tangled (spread $${spread.toFixed(1)})` };
   }
-  if (rng < (cfg.chopRangeMin || 10)) return { chop: true, why: `1s range only $${rng.toFixed(1)} over ${n}s` };
-  if (vol < (cfg.chopVolMin || 0.15)) return { chop: true, why: `low 1s volume (${vol.toFixed(3)} BTC in ${n}s)` };
+  if (rng < (cfg.chopRangeMin || 10)) return { chop: true, why: `aggregated 1s range only $${rng.toFixed(1)} over ${n}s` };
+  if (vol > 50) {
+    if (vol < (cfg.chopVolMinUsd || 20000)) return { chop: true, why: `low aggregated 1s volume ($${vol.toFixed(0)} in ${n}s)` };
+  } else if (vol < (cfg.chopVolMin || 0.15)) {
+    return { chop: true, why: `low 1s volume (${vol.toFixed(3)} BTC in ${n}s)` };
+  }
   return { chop: false, range: rng, vol };
 }
 
@@ -2068,49 +2112,50 @@ function chartOnlyEntry(args) {
   if (!args || args.paper !== true) return { ok: false, why: "chart-only is paper-only" };
   if (args.open) return { ok: false, why: "already have a chart-only position" };
   if (args.cooldownLeft > 0) return { ok: false, why: `chart-only cooldown ${Math.ceil(args.cooldownLeft)}s` };
-  const bars1s = args.bars1s || [];
-  const r1s = tfMaRead(bars1s, cfg.slopeLookback1s || 3);
+  // Signals come only from the 16-venue aggregated 1s tape (Bybit is one venue, not a separate gate).
+  const bars = args.barsAgg1s || args.bars1s || [];
+  const r1s = tfMaRead(bars, cfg.slopeLookback1s || 3);
   if (!r1s.ready || r1s.ma20 == null || r1s.slope === 0 || r1s.vsAll === 0 || r1s.stack === 0) {
-    return { ok: false, why: "1s MAs not stacked, sloping, and with price on the right side" };
+    return { ok: false, why: "aggregated 1s MAs not stacked, sloping, and with price on the right side" };
   }
   if (r1s.stack !== r1s.slope || r1s.stack !== r1s.vsAll) {
-    return { ok: false, why: "1s stack, slope, and price do not agree" };
+    return { ok: false, why: "aggregated 1s stack, slope, and price do not agree" };
   }
   const side = r1s.stack > 0 ? "up" : "down";
-  const r1m = tfMaRead(args.bars1m || [], 3);
-  if (!r1m.ready || r1m.vs !== r1s.stack) {
-    return { ok: false, why: "1m price is not on the same side of MA5/10" };
-  }
-  const chop = lineRideChop(bars1s, r1s, cfg);
+  const chop = lineRideChop(bars, r1s, cfg);
   if (chop.chop) return { ok: false, why: chop.why, chop: true };
-  const mom = momentum1s(bars1s, cfg.momSec, cfg.momMin);
+  const mom = momentum1s(bars, cfg.momSec, cfg.momMin);
+  let slope5 = args.cvdSlope5, slope30 = args.cvdSlope30;
+  const hasBarCvd = bars && bars.slice(-30).some((b) => ((b.vBuy || 0) + (b.vSell || 0)) > 0);
+  if ((slope5 == null || slope30 == null) && hasBarCvd) {
+    if (slope5 == null) slope5 = cvdSlopeFromBars(bars, 5);
+    if (slope30 == null) slope30 = cvdSlopeFromBars(bars, 30);
+  }
   const push = pushSignal({
     side, cvdWin: args.cvdWin, cvd1m: args.cvd1m, mom,
-    cvdSlope5: args.cvdSlope5, cvdSlope30: args.cvdSlope30,
+    cvdSlope5: slope5, cvdSlope30: slope30,
     big: args.big, liq: args.liq,
   });
   if (!push.ok) return { ok: false, why: push.why };
-  const pats1s = chartPushPatterns(bars1s, side);
-  const pats1m = chartPushPatterns(args.bars1m || [], side);
-  const pats = pats1s.concat(pats1m);
-  if (!pats.length) return { ok: false, why: "no agreeing candle pattern (run, engulfing, or break of a recent high/low)" };
-  const readsH = [
-    tfMaRead(args.bars5m || [], 2),
-    tfMaRead(args.bars15m || [], 1),
-    tfMaRead(args.bars30m || [], 1),
-  ];
-  const ht = higherTfAgainst(readsH, side);
-  if (ht.against) return { ok: false, why: `higher TFs oppose (${ht.oppose} against, ${ht.align} with)` };
+  const lead = args.lead && args.lead.dir != null ? args.lead : leadVenueMove(args.lead || {});
+  const want = side === "up" ? 1 : -1;
+  if (lead && lead.dir && lead.dir === -want && Math.abs(+lead.move || 0) >= (cfg.leadMin || 5)) {
+    return { ok: false, why: "lead venue is moving against the aggregated signal" };
+  }
+  const pats = chartPushPatterns(bars, side);
+  if (!pats.length) return { ok: false, why: "no agreeing aggregated 1s pattern (run, engulfing, or break of a recent high/low)" };
   const ask = side === "up" ? args.askUp : args.askDown;
   if (ask == null || args.quotesOk === false) return { ok: false, why: "no Kalshi ask" };
   if (ask > cfg.maxAsk) return { ok: false, why: `ask ${ask}c is over ${cfg.maxAsk}c` };
   if (ask < 5) return { ok: false, why: `ask ${ask}c is too low` };
   const feeC = practiceFeeCents(ask);
+  const leadBoost = lead && lead.dir === want && lead.dir;
   return {
     ok: true, side, ask, feeC, tpBid: lineRideTpBid(ask), stopBid: ask - cfg.stopCents,
-    why: `chart only ${side}: 1s stacked and sloping, 1m agrees, push (agg CVD + 1s momentum` + (push.boost ? `, ${push.boostWhy}` : "") + `) and pattern ${pats[0].name}` + (ht.align ? `, higher TFs ${ht.align}/${ht.n} agree` : ""),
-    pats: pats.map((p) => p.name), push: { cvdWin: push.cvdWin, cvd1m: push.cvd1m, mom: mom.move, boost: push.boost, big: push.big, liq: push.liq },
-    r1s, r1m, higher: ht, mode: "chartOnly",
+    why: `chart only ${side}: aggr 1s MAs stacked and sloping, CVD 5s/30s agree, pattern ${pats[0].name}` + (push.boost ? `, ${push.boostWhy}` : "") + (leadBoost ? `, lead venue ${lead.ex || ""} agrees` : "") + " (source=aggr)",
+    pats: pats.map((p) => p.name),
+    push: { cvdWin: push.cvdWin, cvd1m: push.cvd1m, slope5, slope30, mom: mom.move, boost: push.boost || !!leadBoost, big: push.big, liq: push.liq, lead },
+    r1s, lead, source: "aggr", mode: "chartOnly",
   };
 }
 
@@ -2131,15 +2176,17 @@ function chartOnlyExit(args) {
       return { exit: true, ev: "STOP", why: `chart only: stop, bid ${bid}c is ${bid - P.entry}¢ from entry` };
     }
   }
-  const r1s = tfMaRead(args.bars1s || [], cfg.slopeLookback1s || 3);
+  const bars = args.barsAgg1s || args.bars1s || [];
+  const r1s = tfMaRead(bars, cfg.slopeLookback1s || 3);
   const want = side === "up" ? 1 : -1;
   if (r1s.ready && r1s.ma5 != null && r1s.ma10 != null) {
     const crossBack = side === "down" ? (r1s.ma5 >= r1s.ma10 || r1s.stack !== -1) : (r1s.ma5 <= r1s.ma10 || r1s.stack !== 1);
-    if (crossBack) return { exit: true, ev: "EXIT", why: "chart only: 1s lines crossed back" };
+    if (crossBack) return { exit: true, ev: "EXIT", why: "chart only: aggregated 1s signal flipped (MAs crossed back)" };
   }
-  const r1m = tfMaRead(args.bars1m || [], 3);
-  if (r1m.ready && r1m.vs !== want) {
-    return { exit: true, ev: "EXIT", why: "chart only: 1m flipped (price no longer on the right side of MA5/10)" };
+  const slope5 = args.cvdSlope5 != null ? +args.cvdSlope5 : cvdSlopeFromBars(bars, 5);
+  const slope30 = args.cvdSlope30 != null ? +args.cvdSlope30 : cvdSlopeFromBars(bars, 30);
+  if ((slope5 && slope30) && ((want > 0 && slope5 < 0 && slope30 < 0) || (want < 0 && slope5 > 0 && slope30 > 0))) {
+    return { exit: true, ev: "EXIT", why: "chart only: aggregated CVD 5s/30s slopes flipped against the position" };
   }
   return { exit: false };
 }
@@ -2162,7 +2209,7 @@ const ProChart = {
   practiceFeeCents, practiceGapBand, practiceGapHitRate, lateGapPracticeEntry,
   FLOW_FRESH_MS, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot,
   applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m,
-  AGGR_MARKETS, AGGR_BY_ID, AGG_FLOW_GROUPS, BIG_PRINT_BTC, BIG_PRINT_USD, BIG_PRINT_TIERS, BIG_IMBALANCE_USD, LIQ_MIN_USD, LIQ_TIERS, marketOf, tradeNotionalUsd, pickAggFlowNames, splitSpotPerp, sumFlowUsd, aggFlowSnapshot, sumBigPrints, sumLiqs, tapeTier, pushSignal, applyAggTradeTo5s, markLiqOn5s, carryForward5s, venueLead,
+  AGGR_MARKETS, AGGR_BY_ID, AGG_FLOW_GROUPS, BIG_PRINT_BTC, BIG_PRINT_USD, BIG_PRINT_TIERS, BIG_IMBALANCE_USD, LIQ_MIN_USD, LIQ_TIERS, marketOf, tradeNotionalUsd, pickAggFlowNames, splitSpotPerp, sumFlowUsd, aggFlowSnapshot, sumBigPrints, sumLiqs, tapeTier, pushSignal, applyAggTradeToBars, applyAggTradeTo1s, applyAggTradeTo5s, markLiqOnBars, markLiqOn1s, markLiqOn5s, carryForwardAgg, carryForward1s, carryForward5s, cvdSlopeFromBars, venueLead, leadVenueMove,
   CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
 };
 
@@ -2182,7 +2229,7 @@ export {
   practiceFeeCents, practiceGapBand, practiceGapHitRate, lateGapPracticeEntry,
   FLOW_FRESH_MS, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot,
   applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m,
-  AGGR_MARKETS, AGGR_BY_ID, AGG_FLOW_GROUPS, BIG_PRINT_BTC, BIG_PRINT_USD, BIG_PRINT_TIERS, BIG_IMBALANCE_USD, LIQ_MIN_USD, LIQ_TIERS, marketOf, tradeNotionalUsd, pickAggFlowNames, splitSpotPerp, sumFlowUsd, aggFlowSnapshot, sumBigPrints, sumLiqs, tapeTier, pushSignal, applyAggTradeTo5s, markLiqOn5s, carryForward5s, venueLead,
+  AGGR_MARKETS, AGGR_BY_ID, AGG_FLOW_GROUPS, BIG_PRINT_BTC, BIG_PRINT_USD, BIG_PRINT_TIERS, BIG_IMBALANCE_USD, LIQ_MIN_USD, LIQ_TIERS, marketOf, tradeNotionalUsd, pickAggFlowNames, splitSpotPerp, sumFlowUsd, aggFlowSnapshot, sumBigPrints, sumLiqs, tapeTier, pushSignal, applyAggTradeToBars, applyAggTradeTo1s, applyAggTradeTo5s, markLiqOnBars, markLiqOn1s, markLiqOn5s, carryForwardAgg, carryForward1s, carryForward5s, cvdSlopeFromBars, venueLead, leadVenueMove,
   CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
 };
 export default ProChart;

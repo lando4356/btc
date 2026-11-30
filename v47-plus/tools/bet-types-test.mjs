@@ -3,7 +3,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot, sma, applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal, chartOnlyEntry, chartOnlyExit, lineRideTpBid, tfMaRead, CHART_ONLY, AGGR_MARKETS, marketOf, tradeNotionalUsd, sumFlowUsd, applyAggTradeTo5s, markLiqOn5s, carryForward5s, venueLead, BIG_PRINT_USD, BIG_IMBALANCE_USD, LIQ_MIN_USD } from "../pro-chart-reader.mjs";
+import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot, sma, applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal, chartOnlyEntry, chartOnlyExit, lineRideTpBid, tfMaRead, CHART_ONLY, AGGR_MARKETS, marketOf, tradeNotionalUsd, sumFlowUsd, applyAggTradeTo5s, applyAggTradeTo1s, markLiqOn5s, markLiqOn1s, carryForward5s, carryForward1s, cvdSlopeFromBars, venueLead, leadVenueMove, BIG_PRINT_USD, BIG_IMBALANCE_USD, LIQ_MIN_USD } from "../pro-chart-reader.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(dir, "..", "config.example.json"), "utf8"));
@@ -427,9 +427,9 @@ ok(psLiqUp.ok && /shorts liquidated/.test(psLiqUp.boostWhy), "shorts liquidated 
 const bars5 = [];
 applyAggTradeTo5s(bars5, { t: 10_000, p: 100, usd: 50, buy: true, ex: "BINANCE:btcusdt" }, 50);
 applyAggTradeTo5s(bars5, { t: 12_000, p: 102, usd: 25, buy: false, ex: "BINANCE:btcusdt" }, 50);
-ok(bars5.length === 1 && bars5[0].t === 10 && bars5[0].o === 100 && bars5[0].c === 102 && bars5[0].v === 75 && bars5[0].vBuy === 50 && bars5[0].vSell === 25, "5s agg bar buckets 10s and 12s into the t=10 bar with USD buy/sell volume");
+ok(bars5.length === 1 && bars5[0].t === 10 && bars5[0].o === 100 && Math.abs(bars5[0].c - (100*50+102*25)/75) < 1e-9 && bars5[0].last === 102 && bars5[0].v === 75 && bars5[0].vBuy === 50 && bars5[0].vSell === 25, "5s agg bar buckets 10s and 12s into the t=10 bar; close is USD VWAP, last is the last print");
 applyAggTradeTo5s(bars5, { t: 21_000, p: 101, usd: 10, buy: true, ex: "BINANCE:btcusdt" }, 50);
-ok(bars5.length === 3 && bars5[1].carry === 1 && bars5[1].c === 102 && bars5[2].t === 20, "empty 5s buckets carry the prior close");
+ok(bars5.length === 3 && bars5[1].carry === 1 && Math.abs(bars5[1].c - (100*50+102*25)/75) < 1e-9 && bars5[2].t === 20, "empty 5s buckets carry the prior VWAP close");
 markLiqOn5s(bars5, { t: 21_000, usd: 80000, buy: true, px: 101, ex: "BYBIT:BTCUSDT" }, 50);
 ok(bars5[2].liqUsd === 80000 && bars5[2].liqBuy === 80000, "liquidation markers attach to the 5s bar");
 carryForward5s(bars5, 30, 50);
@@ -437,38 +437,62 @@ ok(bars5[bars5.length - 1].t === 30 && bars5[bars5.length - 1].carry === 1, "5s 
 
 const lead = venueLead({ Binance: { last: 40, t: 1000, n: 3 }, Coinbase: { last: 12, t: 1000, n: 3 }, stale: { last: 1, t: 0, n: 1 } }, 1000, 500);
 ok(lead && lead.ex === "Coinbase" && lead.lag === 12, "venue lead is the fresh feed with the lowest lag");
+const lvm = leadVenueMove({ lead, pxNow: 90100, pxThen: 90120, minMove: 5 });
+ok(lvm.dir === -1 && lvm.ex === "Coinbase" && lvm.move === -20, "lead venue move is down when that venue dropped $20");
 
-// Build a clean down 1s stack + slope + price below, 1m below MA5/10, patterns, flow
-function barsDown(n, start, step, period) {
+const agg1 = [];
+applyAggTradeTo1s(agg1, { t: 1000, p: 100, usd: 50, buy: true, ex: "BINANCE:btcusdt" }, 1800);
+applyAggTradeTo1s(agg1, { t: 1400, p: 106, usd: 50, buy: false, ex: "BINANCE:btcusdt" }, 1800);
+ok(agg1.length === 1 && agg1[0].t === 1 && agg1[0].o === 100 && agg1[0].h === 106 && agg1[0].l === 100 && Math.abs(agg1[0].c - 103) < 1e-9 && agg1[0].last === 106 && agg1[0].v === 100, "1s agg close is the USD-notional VWAP; last print is kept separately");
+applyAggTradeTo1s(agg1, { t: 3500, p: 104, usd: 20, buy: true, ex: "BINANCE:btcusdt" }, 1800);
+ok(agg1.length === 3 && agg1[1].carry === 1 && agg1[1].c === 103 && agg1[2].t === 3, "empty 1s buckets carry the prior VWAP close");
+markLiqOn1s(agg1, { t: 3500, usd: 80000, buy: true, px: 104, ex: "BYBIT:BTCUSDT" }, 1800);
+ok(agg1[2].liqUsd === 80000 && agg1[2].liqBuy === 80000, "liquidation markers attach to the 1s bar");
+carryForward1s(agg1, 6, 1800);
+ok(agg1[agg1.length - 1].t === 6 && agg1[agg1.length - 1].carry === 1, "1s series carries forward to now");
+ok(Math.abs(cvdSlopeFromBars(agg1, 5) - 20) < 1e-9, "CVD slope over last 5 one-second bars is sum of vBuy-vSell");
+
+// Build a clean down aggregated 1s stack + slope + price below, USD CVD on the bars, patterns
+function barsDown(n, start, step, period, usdEach) {
   const out = [];
   let c = start;
+  const u = usdEach == null ? 1 : usdEach;
   for (let i = 0; i < n; i++) {
     c -= step;
     const t = 1_000_000 + i * period;
-    out.push({ t, o: c + step * 0.4, h: c + step * 0.5, l: c - step * 0.2, c, v: 1 });
+    out.push({ t, o: c + step * 0.4, h: c + step * 0.5, l: c - step * 0.2, c, v: u, vBuy: 0, vSell: u });
   }
   return out;
 }
-const b1s = barsDown(40, 60000, 8, 1); // 1s bars falling $8/s — strong down stack
-const b1m = barsDown(20, 60500, 15, 60);
-const b5 = barsDown(20, 61000, 20, 300);
+const b1s = barsDown(40, 60000, 8, 1, 25000); // 1s bars falling $8/s — strong down stack, $25k/s sell
 const askDown = 55;
 const co = chartOnlyEntry({
-  paper: true, bars1s: b1s, bars1m: b1m, bars5m: b5, bars15m: b5, bars30m: b5,
-  cvdWin: -5, cvd1m: -1.2, askUp: 40, askDown, quotesOk: true,
+  paper: true, barsAgg1s: b1s,
+  askUp: 40, askDown, quotesOk: true,
 });
-ok(co.ok && co.side === "down" && co.ask === 55, "chart-only enters Down when 1s/1m/higher MAs, push, and patterns agree, ask 55c");
-ok(!chartOnlyEntry({ ...{ paper: true, bars1s: b1s, bars1m: b1m, bars5m: b5, cvdWin: -5, cvd1m: -1.2, askUp: 40, askDown: 81, quotesOk: true } }).ok, "ask 81c is rejected (80c cap; strike gap is not used to pick a side)");
-ok(!chartOnlyEntry({ paper: false, bars1s: b1s, bars1m: b1m, cvdWin: -5, cvd1m: -1, askDown: 55, quotesOk: true }).ok, "chart-only is paper-only");
+ok(co.ok && co.side === "down" && co.ask === 55 && co.source === "aggr", "chart-only enters Down from aggregated 1s MAs, 1s-bar CVD slopes, and patterns — no Bybit 1m/higher TF required");
+ok(/source=aggr/.test(co.why), "entry reason notes source=aggr");
+ok(!chartOnlyEntry({ paper: true, barsAgg1s: b1s, askUp: 40, askDown: 81, quotesOk: true }).ok, "ask 81c is rejected (80c cap; strike gap is not used to pick a side)");
+ok(!chartOnlyEntry({ paper: false, barsAgg1s: b1s, askDown: 55, quotesOk: true }).ok, "chart-only is paper-only");
+ok(!chartOnlyEntry({ paper: true, barsAgg1s: b1s, askDown: 55, quotesOk: true, lead: { dir: 1, move: 20, ex: "Coinbase" } }).ok, "lead venue moving strongly against the signal rejects the entry");
+const coLead = chartOnlyEntry({ paper: true, barsAgg1s: b1s, askDown: 55, quotesOk: true, lead: { dir: -1, move: -12, ex: "Coinbase" } });
+ok(coLead.ok && /lead venue/.test(coLead.why), "agreeing lead venue is noted, it does not replace the aggregated signal");
+// Passing stale Bybit higher TFs must not be required or able to block
+const upHigher = barsDown(20, 50000, -15, 60, 1); // rising 1m — would have blocked the old Bybit gate
+const coIgnore = chartOnlyEntry({ paper: true, barsAgg1s: b1s, bars1m: upHigher, bars5m: upHigher, bars15m: upHigher, bars30m: upHigher, askDown: 55, quotesOk: true });
+ok(coIgnore.ok, "Bybit 1m/5m/15m/30m bars are ignored — they cannot block an aggregated 1s signal");
 
 const tpBid = lineRideTpBid(50);
-const exTp = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: tpBid, bars1s: b1s, bars1m: b1m });
+const exTp = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: tpBid, barsAgg1s: b1s });
 ok(exTp.exit && exTp.ev === "TP", "take profit fires when bid is +6c after fees");
-const exStop = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: 42, bars1s: b1s, bars1m: b1m });
+const exStop = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: 42, barsAgg1s: b1s });
 ok(exStop.exit && exStop.ev === "STOP", "stop fires at entry - 8c");
-const upBars = barsDown(40, 50000, -8, 1); // rising
-const exX = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: 51, bars1s: upBars, bars1m: upBars });
-ok(exX.exit && /1s lines crossed back|1m flipped/.test(exX.why), "exit when 1s lines cross back or 1m flips");
+const upBars = barsDown(40, 50000, -8, 1, 25000); // rising
+const exX = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: 51, barsAgg1s: upBars });
+ok(exX.exit && /aggregated 1s signal flipped/.test(exX.why), "exit when aggregated 1s MAs cross back");
+const stillDown = barsDown(40, 60000, 8, 1, 25000);
+const exCvd = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: 51, barsAgg1s: stillDown, cvdSlope5: 10000, cvdSlope30: 40000 });
+ok(exCvd.exit && /CVD/.test(exCvd.why), "exit when aggregated CVD 5s/30s slopes flip against the position");
 
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }
