@@ -1,5 +1,5 @@
 PER-TYPE OPENINGS (paper, on by default)
-The bot scans takeoff, ride, swing, flip, chart-lag, and turn every tick. Each type has its own required boxes,
+The bot scans takeoff, ride, swing, flip, chart-lag, turn, and pullback every tick. Each type has its own required boxes,
 thresholds, and cash-out rule (betTypes in config.json). The ready type with the best edge fires.
 Defaults: takeoff = futures ($10 held 10s) + 1-min momentum + 2.5s hold, exit if futures reverse $20
 against (held 3s) or momentum flips. ride = chart-shape + momentum + futures, max 75c, exit if the
@@ -191,3 +191,15 @@ You'll get a notification for every buy, sell, miss and error, plus an hourly "B
 TEST REAL TRADE
 On the page, the money line has a "test real trade" link. It buys 1 contract (under $1) and sells it right back,
 to prove buying and selling work. Costs a few cents at most.
+
+
+BRTI-PROXY (paper)
+Bybit spot is the chart for shape/direction/candles/flow. Distance-to-strike uses a BRTI-proxy (official BRTI, or Bybit minus a smoothed USD basis vs Coinbase/Kraken/Bitstamp/Gemini). The card shows Bybit, proxy, basis, and proxy gap to strike. Window closes are logged to data/settle-check.csv.
+
+A trader's note (Lean Down ~60/40 style) locks at 7:00, 4:00 and 2:00 left (CALL_7/4/2) and is scored vs settle in data/calls.csv; use the I call Up/Down buttons to log your own calls to data/manual-calls.csv. Paper can open one opposite bet while holding (oppWhileHolding, default on; cap 4.5% of bank, never above maxBetFraction x 1.5) when a strong reverse signal fires, choosing sell-and-reverse vs hold-both by EV, and can queue a next-window bet at ~2-3 min left. Pullback buys the dip in the 15m/1h trend (not the short window line). All of this is paper-only and blocked for real money.
+
+PULLBACK (paper only, blocked for real)
+Dip-buy in a higher-timeframe uptrend (mirror for down). Window swing line + 15m/1h alignment, 1m/5m dip that has not broken the line or higher-low structure, depth <= 50% of the prior leg, ATR/time P(finish with the trend) >= 40%, >= 5 min left, 25-45c ask, 1.5 payoff gate. Hold winners as BIG (scale-out/trail). Exit if the trend line breaks or the pro verdict flips against. Will not buy a dip that has barely started.
+
+SWING-LEG CLOCK (paper, advisory)
+Zigzag swings on 1m/5m/15m. Shows current leg direction, minutes and size so far, typical duration/size over the last 24h (median/p25/p75), % of typical time used, ETA to the turn, and expected lower-low/higher-high (38/50/62% fib + prior extreme). Past p75 is an advisory "turn is due"; it does not flip a clear ATR or window-line verdict.

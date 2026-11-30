@@ -239,7 +239,7 @@ const MAX_BUYS_PER_WINDOW = 2;
 //  flip, ai = lost or unproven on paper (flip 4/8 for -63c; the flip learner says 90%+ when it wins ~55%)
 //  hold     = bets purely on "model edge". Off until the page's scorecard shows the model beats Kalshi's price
 //             (100+ windows). To turn hold bets back on, add  "allowHoldBets": true  to config.json.
-const BLOCKED_SETUPS = new Set(["flip", "ai", "dip", "futures", "swing", "against", "bigmove", "oldbrain", "ride", "turn"]); // real money: existing blocklist unchanged, plus ride and turn (paper types). Chart-lag (and takeoffs) only. Old Nov 22 brain never trades real money.
+const BLOCKED_SETUPS = new Set(["flip", "ai", "dip", "futures", "swing", "against", "bigmove", "oldbrain", "ride", "turn", "pullback", "nextWindow", "opp", "opposite"]); // real money: existing blocklist unchanged, plus ride, turn, pullback, opposite-while-holding and next-window (paper types). Chart-lag (and takeoffs) only. Old Nov 22 brain never trades real money.
 const ALLOW_HOLD = CFG.allowHoldBets === true;
 async function placeBet(req) {
   if (!REAL) { log({ event: "PAPER_BET_IGNORED", side: req.side, ask: req.ask, setup: req.setup }); return { ok: false, paper: true, why: "PAPER MODE: no real orders (config.json mode is not real)" }; }
@@ -379,7 +379,8 @@ async function relayResult(res, ticker) {
   try {
     const r = await fetch(`${API}/markets/${ticker}`, { headers: { Accept: "application/json" } });
     const j = await r.json();
-    send(res, 200, { ticker, result: j.market?.result || null, status: j.market?.status || null });
+    const m = j.market || {};
+    send(res, 200, { ticker, result: m.result || null, status: m.status || null, expiration_value: m.expiration_value || m.settlement_value || null, floor_strike: m.floor_strike || null });
   } catch (e) { send(res, 502, { error: String(e) }); }
 }
 async function relayPM(res) {
@@ -401,7 +402,8 @@ const BETTYPE_DEFAULTS = {
   swing: {enabled:true,require:["strikeBox","momentum","futures"],advisory:["flow","pattern","pro"],minPayoffRatio:1,strikeMinConf:0.90,futuresMinMove:10,futuresHoldSec:10,flowMinPct:55,maxAsk:75,minEdge:3,exit:{boxBelowFloor:true,boxAgainst:true}},
   flip: {enabled:true,require:["flipLearner","momentum"],advisory:["pattern","pro"],minPayoffRatio:1,flipMinConf:0.85,maxAsk:94,minEdge:0,exit:{learnerBelow:0.85,learnerFlip:true}},
   chartLag: {enabled:true,require:["chartLead"],advisory:["pattern","pro"],minPayoffRatio:1,maxAsk:85,minEdge:6,exit:{kalshiCatchUp:true,bybitReverse:true,catchUpCents:1}},
-  turn: {enabled:true,require:["momFlip","chartTurn"],advisory:["flow5","divergence","flowConfirm","pattern","pro"],minPayoffRatio:1,bigMinPayoffRatio:1.5,shortMaxLossCents:6,chartHold:true,chartRevMove:15,chartHoldSec:2.5,flow5MinPct:55,maxAsk:85,minEdge:3,turnCooldownSec:15,turnMaxPerWindow:2,turnBigMove:40,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,shortTakeProfitCents:6,exit:{momentumFlip:true,chartTurnAgainst:true,divergenceAgainst:true}}
+  turn: {enabled:true,require:["momFlip","chartTurn"],advisory:["flow5","divergence","flowConfirm","pattern","pro"],minPayoffRatio:1,bigMinPayoffRatio:1.5,shortMaxLossCents:6,chartHold:true,chartRevMove:15,chartHoldSec:2.5,flow5MinPct:55,maxAsk:85,minEdge:3,turnCooldownSec:15,turnMaxPerWindow:2,turnBigMove:40,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,shortTakeProfitCents:6,exit:{momentumFlip:true,chartTurnAgainst:true,divergenceAgainst:true}},
+  pullback: {enabled:true,require:["pullbackSetup"],advisory:["pattern","pro","flow"],minPayoffRatio:1.5,maxAsk:45,minAsk:25,minEdge:3,minLeft:300,pullbackMaxFrac:0.5,pullbackMinP:0.40,pullbackMinTimeLeft:300,pullbackMinDipFrac:0.12,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,exit:{trendLineBreak:true,proAgainst:true}}
 };
 function mergeBetTypes(base, over) {
   const out = JSON.parse(JSON.stringify(base || {}));
@@ -416,7 +418,7 @@ function mergeBetTypes(base, over) {
   }
   return out;
 }
-const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","bybitPerp","bybitSpot","bybitChart","chartSrc","yesBid","yesAsk","noBid","noAsk","imb5","imb60","buyPct5","buyPct60","perp","lead","futHeld","mom60","divergence","divState","flowConfirm","patRun1","patRun5","patTlDir","patTlSlope","patAbove","patName","patSide","proCall","proConf","proLock","tf4h","tf1h","tf15m","tf5m","tf1m","tfAlign","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld","shTrend","shTrend1m","shTrend5m","shVsVwap","shVwap","shSwingHi","shSwingLo","shVsSwing","shNet","shRange","shEff","shWinX","shX3","shCons3","shDir"];
+const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","bybitPerp","bybitSpot","bybitChart","chartSrc","yesBid","yesAsk","noBid","noAsk","imb5","imb60","buyPct5","buyPct60","perp","lead","futHeld","mom60","divergence","divState","flowConfirm","patRun1","patRun5","patTlDir","patTlSlope","patAbove","patName","patSide","proCall","proConf","proLock","tf4h","tf1h","tf15m","tf5m","tf1m","tfAlign","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld","shTrend","shTrend1m","shTrend5m","shVsVwap","shVwap","shSwingHi","shSwingLo","shVsSwing","shNet","shRange","shEff","shWinX","shX3","shCons3","shDir","basis","proxy","usdPx","basisSrc","distProxy","legDir","legMin","legPct","legEta","noteCall","noteOdds","noteCp"];
 const FLOW_FIELDS = ["t","tk","left","btc","perp","idx","buyUsd","sellUsd","n","ya","yb","na","nb","lagSec","lagMatch","fast","strike"];
 function utcStamp(ms = Date.now()) { return new Date(ms).toISOString().slice(0, 10); }
 function appendCsv(kind, fields, row) {
@@ -435,6 +437,58 @@ function appendCsv(kind, fields, row) {
     const line = fields.map((k) => { const v = row[k]; return v == null || v === "" ? "" : String(v).replace(/[,\n\r]/g, ""); }).join(",") + "\n";
     fs.appendFileSync(file, line);
   } catch (e) { /* never let recording crash the bot */ }
+}
+
+
+const SETTLE_FIELDS = ["t","ticker","closeTs","strike","result","settleBrti","bybit","proxy","basis","basisSrc","usd","yesBid","yesAsk","proxyVsStrike","bybitVsStrike","proxyAbove","bybitAbove","officialAbove"];
+const settlePending = new Map(); // ticker -> snap
+function rememberSettleSnap(b) {
+  if (!b || !b.ticker) return;
+  const prev = settlePending.get(b.ticker) || {};
+  settlePending.set(b.ticker, Object.assign({}, prev, b, { t: b.t || Date.now() }));
+}
+function appendSettleCheck(row) {
+  appendCsv("settle-check", SETTLE_FIELDS, row);
+}
+async function flushSettleChecks() {
+  const now = Date.now();
+  for (const [ticker, snap] of settlePending) {
+    const close = snap.closeTs > 1e12 ? snap.closeTs : (snap.closeTs ? snap.closeTs * 1000 : 0);
+    if (!close || now < close + 20000) continue;
+    if (snap.logged) continue;
+    try {
+      const r = await fetch(`${API}/markets/${ticker}`, { headers: { Accept: "application/json" } });
+      const j = await r.json();
+      const m = j.market || {};
+      const result = m.result || null;
+      if (!(result === "yes" || result === "no" || m.status === "finalized" || m.status === "determined")) continue;
+      const strike = snap.strike != null ? +snap.strike : (m.floor_strike != null ? +m.floor_strike : null);
+      const settleBrti = m.expiration_value != null && m.expiration_value !== "" ? +m.expiration_value : null;
+      const bybit = snap.bybit != null ? +snap.bybit : null;
+      const proxy = snap.proxy != null ? +snap.proxy : null;
+      const officialAbove = result === "yes" ? 1 : result === "no" ? 0 : (settleBrti != null && strike != null ? (settleBrti >= strike ? 1 : 0) : null);
+      const row = {
+        t: snap.t || now, ticker, closeTs: snap.closeTs, strike,
+        result, settleBrti: Number.isFinite(settleBrti) ? settleBrti : "",
+        bybit, proxy, basis: snap.basis, basisSrc: snap.basisSrc || "", usd: snap.usd,
+        yesBid: snap.yesBid, yesAsk: snap.yesAsk,
+        proxyVsStrike: proxy != null && strike != null ? +(proxy - strike).toFixed(2) : "",
+        bybitVsStrike: bybit != null && strike != null ? +(bybit - strike).toFixed(2) : "",
+        proxyAbove: proxy != null && strike != null ? (proxy >= strike ? 1 : 0) : "",
+        bybitAbove: bybit != null && strike != null ? (bybit >= strike ? 1 : 0) : "",
+        officialAbove,
+      };
+      appendSettleCheck(row);
+      snap.logged = true;
+      settlePending.set(ticker, snap);
+      log({ event: "SETTLE_CHECK", ticker, result, strike, settleBrti, bybit, proxy, basis: snap.basis, officialAbove, proxyAbove: row.proxyAbove, bybitAbove: row.bybitAbove });
+    } catch (e) { /* retry next pass */ }
+  }
+  // drop stale
+  for (const [ticker, snap] of settlePending) {
+    const close = snap.closeTs > 1e12 ? snap.closeTs : (snap.closeTs ? snap.closeTs * 1000 : 0);
+    if (snap.logged && close && now > close + 6 * 3600 * 1000) settlePending.delete(ticker);
+  }
 }
 
 function proChartBrowserSrc() {
@@ -503,6 +557,15 @@ function startServer() {
         proLockLeftSec: CFG.proLockLeftSec ?? 420,
         minPayoffRatio: CFG.minPayoffRatio ?? 1,
         shortMaxLossCents: CFG.shortMaxLossCents ?? 6,
+        basisWindowSec: CFG.basisWindowSec ?? 180,
+        oppWhileHolding: !REAL && CFG.oppWhileHolding !== false,
+        oppMinConf: CFG.oppMinConf ?? 70,
+        oppMaxTotalFraction: CFG.oppMaxTotalFraction ?? 0.045,
+        oppCooldownSec: CFG.oppCooldownSec ?? 20,
+        oppMaxPerWindow: CFG.oppMaxPerWindow ?? 1,
+        nextWindowEnabled: !REAL && CFG.nextWindowEnabled !== false,
+        nextWindowLeftSec: CFG.nextWindowLeftSec ?? 150,
+        nextWindowMinConf: CFG.nextWindowMinConf ?? 65,
         betTypes: mergeBetTypes(BETTYPE_DEFAULTS, CFG.betTypes),
         oldBrain: !!OLD_BRAIN,
         oldBrainTrade: !!CFG.oldBrainTrade && !REAL, // never on in real-money mode
@@ -539,7 +602,7 @@ function startServer() {
       if (req.headers.origin !== ORIGIN || !(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 403, { ok: false, why: "forbidden" });
       let raw = ""; for await (const c of req) { raw += c; if (raw.length > 8000) return send(res, 413, { ok: false }); }
       let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
-      if (u.pathname === "/bot/tick") appendCsv("ticks", TICK_FIELDS, b);
+      if (u.pathname === "/bot/tick") { appendCsv("ticks", TICK_FIELDS, b); rememberSettleSnap(b); }
       else appendCsv("flow", FLOW_FIELDS, b);
       return send(res, 200, { ok: true });
     }
@@ -550,10 +613,28 @@ function startServer() {
       if (u.pathname === "/bot/gate") {
         const ev = b.event || (b.ok ? "GATE_PASS" : "GATE_BLOCK");
         log({ event: ev, kind: b.kind || b.setup || b.type, setup: b.setup || b.type || b.kind, side: b.side, ask: b.ask, why: b.why, pnl: b.pnl, peak: b.peak, exit: b.exit, mv: b.mv, types: b.types, lagCents: b.lagCents, lagSec: b.lagSec, fair: b.fair, chartSrc: b.chartSrc, votes: b.votes, dir: b.dir, turnClass: b.turnClass, ev: b.ev, left: b.left, scaledPnl: b.scaledPnl, divergence: b.divergence, divState: b.divState, flowConfirm: b.flowConfirm, strength: b.strength, hit15: b.hit15, hit30: b.hit30, hit60: b.hit60, lead: b.lead, mom60: b.mom60, patRun1: b.patRun1, patTlDir: b.patTlDir, patSide: b.patSide, proCall: b.proCall, proConf: b.proConf, proLock: b.proLock, tfAlign: b.tfAlign, pAbove: b.pAbove, alignment: b.alignment, mid: b.mid, hit: b.hit, edge: b.edge, summary: b.summary }); // trades.log + console only; no phone alert
-        if (!b.ok && ev !== "MISSED_MOVE" && ev !== "ENTRY" && ev !== "EXIT" && ev !== "TYPE_OPEN" && ev !== "REVERSAL" && ev !== "TREND" && ev !== "SCALE_OUT" && ev !== "TRAIL_EXIT" && ev !== "TP80" && ev !== "DIVERGENCE" && ev !== "DIVERGENCE_RESULT" && ev !== "PRO_VERDICT") noteSkip(b.why || "chart gate");
+        if (!b.ok && ev !== "MISSED_MOVE" && ev !== "ENTRY" && ev !== "EXIT" && ev !== "TYPE_OPEN" && ev !== "REVERSAL" && ev !== "TREND" && ev !== "SCALE_OUT" && ev !== "TRAIL_EXIT" && ev !== "TP80" && ev !== "DIVERGENCE" && ev !== "DIVERGENCE_RESULT" && ev !== "PRO_VERDICT" && ev !== "OPP_ENTRY" && ev !== "OPP_EXIT" && ev !== "NEXT_WINDOW" && ev !== "CALL" && ev !== "CALL_SCORE" && ev !== "MANUAL_CALL" && ev !== "LEAD_TIME") noteSkip(b.why || "chart gate");
       } else {
         log({ event: "PAGE_WHY", why: b.why });
       }
+      return send(res, 200, { ok: true });
+    }
+
+    if (req.method === "POST" && u.pathname === "/bot/settle-check") {
+      if (req.headers.origin !== ORIGIN || !(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 403, { ok: false, why: "forbidden" });
+      let raw = ""; for await (const c of req) { raw += c; if (raw.length > 8000) return send(res, 413, { ok: false }); }
+      let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
+      rememberSettleSnap(b);
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === "POST" && (u.pathname === "/bot/calls" || u.pathname === "/bot/manual-call")) {
+      if (req.headers.origin !== ORIGIN || !(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 403, { ok: false, why: "forbidden" });
+      let raw = ""; for await (const c of req) { raw += c; if (raw.length > 16000) return send(res, 413, { ok: false }); }
+      let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
+      const fields = ["t","ticker","closeTs","checkpoint","src","call","dir","conf","odds","pUp","pDown","price","strike","proxy","basis","pAbove","left","yesAsk","noAsk","mid","payoffOk","text","settle","hit","pnl","edge","scored","event"];
+      appendCsv(u.pathname === "/bot/manual-call" ? "manual-calls" : "calls", fields, b);
+      const ev = u.pathname === "/bot/manual-call" ? (b.event || "MANUAL_CALL") : (b.event || "CALL");
+      log({ event: ev, ticker: b.ticker, checkpoint: b.checkpoint, call: b.call, conf: b.conf, odds: b.odds, hit: b.hit, pnl: b.pnl, src: b.src, mid: b.mid });
       return send(res, 200, { ok: true });
     }
     if (req.method === "GET" && u.pathname === "/bot/oldbrain") {
@@ -589,6 +670,7 @@ function startServer() {
     send(res, 404, { error: "not found" });
   });
   srv.listen(PORT, "127.0.0.1", () => console.log(`\nBot running (${VER.short || "local"}). Open ${ORIGIN} in Chrome on this Mac and keep it open.\nKill switch: Ctrl+C here, or create a file named STOP in ${DIR}\n`));
+  setInterval(() => { flushSettleChecks().catch(() => {}); }, 15000);
 }
 
 // ---- start ----
@@ -604,7 +686,7 @@ try {
   console.log("Recording live ticks to "+path.join(DIR, "data")+" (chart + Kalshi book). Replay later with those files, not Coinbase-only history.");
   console.log("Code version: "+(VER.short || "local")+(VER.commit ? " ("+VER.commit.slice(0,12)+")" : "")+". Auto-update: double-click START.command or use Check for updates on the page. Never overwrites config, keys, notify, or data/.");
   if (OLD_BRAIN) console.log("Old brain loaded from "+(CFG.oldBrainFile)+": frozen Nov 22 nets, shown on the page"+(CFG.oldBrainTrade && !REAL ? " and allowed to paper-trade (not real money)." : ". Display only — it will not place bets unless you set oldBrainTrade true in paper mode."));
-  console.log(`v47-PLUS: in paper, confluence is ${(CFG.confluence !== false && !REAL) ? "ON" : "off"} (futures lead $${CFG.futuresMinMove ?? 10}+ held ${CFG.futuresHoldSec ?? 10}s + strike box + 1-min momentum${(CFG.flowVote !== false && !REAL) ? ` + 60s flow ${CFG.flowMinPct ?? 55}%` : ''}${(CFG.chartShapeVote !== false && !REAL) ? ' + chart-shape' : ''}; 2.5s chart hold is a separate guard). Fast futures cash-out in paper is $${CFG.futuresExitMove ?? 20} against (futuresExitMove; was $10 and chopped); then wait ${60}s before re-buying. Paper scans takeoff, ride, swing, flip, chart-lag, and turn independently (each with its own required boxes and exit rule); the ready type with the best edge fires. A detected turn can exit and flip immediately (no 60s wait), classified BIG (scale-out, trail, target +80%) or SHORT (quick cash, then wait and ride). Box/flip still need strike-chart ${(CFG.strikeMinConf ?? 0.90)*100}%+ or flip-learner ${(CFG.flipMinConf ?? 0.85)*100}%+, and positive EV after fees. Flip, futures-jump and big-move stay blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
+  console.log(`v47-PLUS: in paper, confluence is ${(CFG.confluence !== false && !REAL) ? "ON" : "off"} (futures lead $${CFG.futuresMinMove ?? 10}+ held ${CFG.futuresHoldSec ?? 10}s + strike box + 1-min momentum${(CFG.flowVote !== false && !REAL) ? ` + 60s flow ${CFG.flowMinPct ?? 55}%` : ''}${(CFG.chartShapeVote !== false && !REAL) ? ' + chart-shape' : ''}; 2.5s chart hold is a separate guard). Fast futures cash-out in paper is $${CFG.futuresExitMove ?? 20} against (futuresExitMove; was $10 and chopped); then wait ${60}s before re-buying. Paper scans takeoff, ride, swing, flip, chart-lag, turn, and pullback independently; a strong reverse signal can open one opposite paper bet while already holding (or sell-and-reverse if that has better EV), and at ~2–3 min left a next-window bet can be queued (each with its own required boxes and exit rule); the ready type with the best edge fires. A detected turn can exit and flip immediately (no 60s wait), classified BIG (scale-out, trail, target +80%) or SHORT (quick cash, then wait and ride). Box/flip still need strike-chart ${(CFG.strikeMinConf ?? 0.90)*100}%+ or flip-learner ${(CFG.flipMinConf ?? 0.85)*100}%+, and positive EV after fees. Flip, futures-jump and big-move stay blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
   console.log(`Paper copies chart-lag and chart-confirmed box/flip reads. Real money still only allows chart-lag (and takeoffs). Hold bets: 20-50c, 8c+ edge, 2+ min left.`);
   if (state.open) console.log(`NOTE: holding ${state.open.count} ${state.open.side} on ${state.open.ticker} from before.`);
   if (state.stopped) console.log(`NOTE: bot is stopped (${state.stopped}). Delete bot-state.json to reset after you add funds.`);

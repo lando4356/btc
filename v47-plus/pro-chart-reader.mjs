@@ -435,6 +435,10 @@ function proChartRead(input) {
   const run5 = runLength(bars5);
   const pats = candlePatterns(use1);
   const by = Object.fromEntries(rows.map((r) => [r.tf, r]));
+  const legs1 = swingLegTiming(use1, now, { lookHours: 24, recentN: 8 });
+  const legs5 = swingLegTiming(aggregate(use1, 300), now, { lookHours: 24, recentN: 8, minBars: 1 });
+  const legs15 = swingLegTiming(aggregate(use1, 900), now, { lookHours: 24, recentN: 8, minBars: 1 });
+  const legs = { m1: legs1, m5: legs5, m15: legs15, primary: (legs5 && legs5.current) ? legs5 : legs1 };
 
   const reasons = [];
   const invalidators = [];
@@ -490,6 +494,17 @@ function proChartRead(input) {
     reasons.push(`strong divergence + heavy flow points ${extras.divSide}`);
   }
   if (extras.shapeDir) score += 0.2 * extras.shapeDir;
+
+  const L = legs && legs.primary;
+  if (L && L.current && L.typ && L.typ.same && L.typ.same.dur) {
+    if (L.pastP75) {
+      reasons.push(`current ${L.dir > 0 ? "up" : "down"} leg is past p75 duration (${(L.elapsedMin || 0).toFixed(0)}m vs typical ${(L.typ.same.dur.med || 0).toFixed(0)}m, p75 ${(L.typ.same.dur.p75 || 0).toFixed(0)}m) — a turn is due`);
+      score += -0.25 * L.dir; // advisory only: slight fade of a late leg, does not flip a clear ATR/line read
+      invalidators.push("swing-leg clock is past p75 — this move may be late");
+    } else if (L.justStarted && L.typ.same.dur.med) {
+      reasons.push(`current ${L.dir > 0 ? "up" : "down"} leg just started (${(L.elapsedMin || 0).toFixed(0)}m, ${Math.round((L.pct || 0) * 100)}% of typical ${L.typ.same.dur.med.toFixed(0)}m) — early to fade it`);
+    }
+  }
 
   // "steadily trending low → finish under unless something else"
   const simpleTrend = (winLine && winLine.dir) || summary.favor || 0;
@@ -547,13 +562,15 @@ function proChartRead(input) {
   const conf = dir ? Math.round(confRaw * 100) : 50;
   if (!reasons.length) reasons.push("not enough candle history yet");
 
-  return {
+  const result = {
     call, dir, conf, score, reasons: reasons.slice(0, 8), invalidators,
     override, at7, left, leftMin, pAbove, alignment: summary.alignment, confSrc,
     summary: summary.text, favor: summary.favor, htfDir: summary.htfDir,
     tfs: rows, run1, run5, winLine, patterns: pats, price, strike, atr,
-    simpleTrend,
+    simpleTrend, legs,
   };
+  try { result.note = buildTraderNote(result, input); } catch (e) { result.note = null; }
+  return result;
 }
 
 function exitReasonKey(ev, how) {
@@ -602,11 +619,593 @@ function fmtExpect(e, unit) {
 }
 
 
+
+function median(arr) {
+  if (!arr || !arr.length) return null;
+  const a = arr.slice().sort((x, y) => x - y);
+  const h = a.length >> 1;
+  return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2;
+}
+
+// Live BRTI-proxy: official BRTI if present, else Bybit minus a smoothed
+// (Bybit - USD composite) basis, else the USD composite itself.
+function settleProxyFrom({ bybit, usd, brti, basisMedian }) {
+  if (brti > 0) return { px: brti, basis: bybit > 0 ? bybit - brti : null, src: "brti" };
+  if (bybit > 0 && basisMedian != null && Number.isFinite(basisMedian)) {
+    return { px: bybit - basisMedian, basis: basisMedian, src: "usd-basis" };
+  }
+  if (usd > 0) return { px: usd, basis: bybit > 0 ? bybit - usd : null, src: "usd" };
+  if (bybit > 0) return { px: bybit, basis: 0, src: "bybit-raw" };
+  if (usd > 0) return { px: usd, basis: null, src: "usd" };
+  return { px: null, basis: null, src: "none" };
+}
+
+function rollingMedianBasis(samples, now, winMs) {
+  winMs = Math.max(60000, Math.min(300000, winMs == null ? 180000 : winMs));
+  const v = (samples || []).filter((s) => s && now - s.t <= winMs && Number.isFinite(s.b)).map((s) => s.b);
+  return median(v);
+}
+
+
+function quantile(arr, q) {
+  if (!arr || !arr.length) return null;
+  const a = arr.slice().sort((x, y) => x - y);
+  const i = (a.length - 1) * q;
+  const lo = Math.floor(i), hi = Math.ceil(i);
+  if (lo === hi) return a[lo];
+  return a[lo] + (a[hi] - a[lo]) * (i - lo);
+}
+
+function legStats(legs) {
+  const durs = (legs || []).map((l) => l.durMin).filter((x) => x > 0);
+  const sizes = (legs || []).map((l) => l.size).filter((x) => x > 0);
+  return {
+    n: (legs || []).length,
+    dur: { p25: quantile(durs, 0.25), med: quantile(durs, 0.5), p75: quantile(durs, 0.75) },
+    size: { p25: quantile(sizes, 0.25), med: quantile(sizes, 0.5), p75: quantile(sizes, 0.75) },
+  };
+}
+
+// ATR-scaled zigzag. Pivots are confirmed only after a minAmp retrace.
+function zigzagSwings(bars, opts) {
+  opts = opts || {};
+  const empty = { pivots: [], legs: [], current: null, minAmp: null };
+  if (!bars || bars.length < 6) return empty;
+  const atrMult = opts.atrMult != null ? opts.atrMult : 0.75;
+  const minBars = opts.minBars != null ? opts.minBars : 2;
+  const floorAmp = opts.minAmp != null ? opts.minAmp : 15;
+  const atr0 = atrAt(bars, 14) || floorAmp;
+  let minAmp = Math.max(floorAmp, atr0 * atrMult);
+  const pivots = [];
+  let hi = bars[0].h, lo = bars[0].l, iH = 0, iL = 0, i = 1;
+  for (; i < bars.length; i++) {
+    if (bars[i].h > hi) { hi = bars[i].h; iH = i; }
+    if (bars[i].l < lo) { lo = bars[i].l; iL = i; }
+    if (hi - lo >= minAmp) break;
+  }
+  if (hi - lo < minAmp) return { ...empty, minAmp };
+  let dir, extremeI, extremeP;
+  if (iH > iL) {
+    pivots.push({ i: iL, t: bars[iL].t, p: lo, kind: "low" });
+    dir = 1; extremeI = iH; extremeP = hi;
+  } else {
+    pivots.push({ i: iH, t: bars[iH].t, p: hi, kind: "high" });
+    dir = -1; extremeI = iL; extremeP = lo;
+  }
+  for (let j = i + 1; j < bars.length; j++) {
+    if (j % 20 === 0 && j >= 16) {
+      const a = atrAt(bars.slice(0, j + 1), 14);
+      if (a) minAmp = Math.max(floorAmp, a * atrMult);
+    }
+    const b = bars[j];
+    if (dir === 1) {
+      if (b.h >= extremeP) { extremeP = b.h; extremeI = j; }
+      if (extremeP - b.l >= minAmp && (j - extremeI) >= minBars) {
+        pivots.push({ i: extremeI, t: bars[extremeI].t, p: extremeP, kind: "high" });
+        dir = -1; extremeP = b.l; extremeI = j;
+      }
+    } else {
+      if (b.l <= extremeP) { extremeP = b.l; extremeI = j; }
+      if (b.h - extremeP >= minAmp && (j - extremeI) >= minBars) {
+        pivots.push({ i: extremeI, t: bars[extremeI].t, p: extremeP, kind: "low" });
+        dir = 1; extremeP = b.h; extremeI = j;
+      }
+    }
+  }
+  const legs = [];
+  for (let k = 1; k < pivots.length; k++) {
+    const a = pivots[k - 1], b = pivots[k];
+    legs.push({ dir: b.kind === "high" ? 1 : -1, t0: a.t, p0: a.p, t1: b.t, p1: b.p, durMin: (b.t - a.t) / 60, size: Math.abs(b.p - a.p) });
+  }
+  const last = bars[bars.length - 1];
+  const lastConf = pivots[pivots.length - 1];
+  let current = null;
+  if (lastConf) {
+    const cdir = lastConf.kind === "low" ? 1 : -1;
+    current = {
+      dir: cdir,
+      from: lastConf,
+      extremeI, extremeP, extremeT: bars[extremeI] ? bars[extremeI].t : last.t,
+      elapsedMin: (last.t - lastConf.t) / 60,
+      size: Math.abs(extremeP - lastConf.p),
+      confirmed: false,
+    };
+  }
+  return { pivots, legs, current, minAmp, dir };
+}
+
+function swingLegTiming(bars, now, opts) {
+  opts = opts || {};
+  const lookH = opts.lookHours != null ? opts.lookHours : 24;
+  const recentN = opts.recentN != null ? opts.recentN : 8;
+  const tNow = now || (bars && bars.length ? bars[bars.length - 1].t : 0);
+  const seed = tNow - (lookH + 8) * 3600;
+  const cut = tNow - lookH * 3600;
+  const used = (bars || []).filter((b) => b && b.t >= seed && b.t <= tNow);
+  const zz = zigzagSwings(used, opts);
+  const windowLegs = (zz.legs || []).filter((l) => l.t1 >= cut);
+  const up = windowLegs.filter((l) => l.dir > 0);
+  const down = windowLegs.filter((l) => l.dir < 0);
+  const cur = zz.current;
+  const same = cur && cur.dir > 0 ? up : down;
+  const typ = {
+    up: legStats(up), down: legStats(down), all: legStats(windowLegs),
+    recent: legStats(windowLegs.slice(-recentN)),
+    same: legStats(same), lookH, recentN,
+  };
+  let pct = null, etaMin = null, etaLo = null, etaHi = null;
+  if (cur && typ.same && typ.same.dur && typ.same.dur.med != null) {
+    pct = typ.same.dur.med > 0 ? cur.elapsedMin / typ.same.dur.med : null;
+    etaMin = typ.same.dur.med - cur.elapsedMin;
+    etaLo = typ.same.dur.p25 != null ? typ.same.dur.p25 - cur.elapsedMin : null;
+    etaHi = typ.same.dur.p75 != null ? typ.same.dur.p75 - cur.elapsedMin : null;
+  }
+  const extreme = cur ? cur.extremeP : null;
+  const size = cur ? cur.size : 0;
+  const retrace = (f) => (extreme == null || !(size > 0) ? null : (cur.dir > 0 ? extreme - f * size : extreme + f * size));
+  const priorLow = cur && cur.dir > 0 ? cur.from.p : null;
+  const priorHigh = cur && cur.dir < 0 ? cur.from.p : null;
+  const oppStats = cur && cur.dir > 0 ? typ.down : typ.up;
+  const etaTarget = (etaMin != null && oppStats && oppStats.dur && oppStats.dur.med != null)
+    ? Math.max(0, etaMin) + oppStats.dur.med : null;
+  const pastP75 = !!(cur && typ.same && typ.same.dur && typ.same.dur.p75 != null && cur.elapsedMin >= typ.same.dur.p75);
+  const justStarted = !!(pct != null && pct < 0.3);
+  return {
+    ...zz, typ, pct, etaMin, etaLo, etaHi, etaTarget, pastP75, justStarted,
+    targets: { fib38: retrace(0.382), fib50: retrace(0.5), fib62: retrace(0.618), priorLow, priorHigh },
+    dir: cur && cur.dir, elapsedMin: cur && cur.elapsedMin, size: cur && cur.size,
+  };
+}
+
+function fmtSwingLeg(L, tf) {
+  tf = tf || "5m";
+  if (!L || !L.current) return tf + ": no swing yet";
+  const typ = L.typ && L.typ.same;
+  const fmtN = (x, d) => (x == null || !Number.isFinite(x) ? "—" : x.toFixed(d));
+  let s = `${tf}: ${L.dir > 0 ? "UP" : "DOWN"} leg ${fmtN(L.elapsedMin, 0)}m so far, ${L.dir > 0 ? "+" : "−"}$${fmtN(Math.abs(L.size || 0), 0)}`;
+  if (typ && typ.dur && typ.dur.med != null) {
+    s += ` · last ${typ.n} ${L.dir > 0 ? "up" : "down"} legs: median ${fmtN(typ.dur.med, 0)}m (p25 ${fmtN(typ.dur.p25, 0)} / p75 ${fmtN(typ.dur.p75, 0)})`;
+    if (typ.size && typ.size.med != null) s += `, size median $${fmtN(typ.size.med, 0)} (p25 $${fmtN(typ.size.p25, 0)} / p75 $${fmtN(typ.size.p75, 0)})`;
+    if (L.pct != null) s += ` · ${Math.round(L.pct * 100)}% of typical time used`;
+  }
+  if (L.etaMin != null) {
+    const eta = Math.max(0, L.etaMin), lo = Math.max(0, L.etaLo || 0), hi = Math.max(0, L.etaHi || 0);
+    s += ` · ETA to turn ~${fmtN(eta, 0)}m (${fmtN(lo, 0)}–${fmtN(hi, 0)})`;
+  }
+  const tgt = L.targets;
+  if (tgt && (tgt.fib50 || tgt.priorLow || tgt.priorHigh)) {
+    const next = L.dir > 0 ? "lower low" : "higher high";
+    const bits = [];
+    if (tgt.fib38) bits.push(`38% $${fmtN(tgt.fib38, 0)}`);
+    if (tgt.fib50) bits.push(`50% $${fmtN(tgt.fib50, 0)}`);
+    if (tgt.fib62) bits.push(`62% $${fmtN(tgt.fib62, 0)}`);
+    if (L.dir > 0 && tgt.priorLow) bits.push(`prior low $${fmtN(tgt.priorLow, 0)}`);
+    if (L.dir < 0 && tgt.priorHigh) bits.push(`prior high $${fmtN(tgt.priorHigh, 0)}`);
+    if (bits.length) s += ` · expected ${next}: ${bits.join(", ")}` + (L.etaTarget != null ? ` (ETA ~${fmtN(Math.max(0, L.etaTarget), 0)}m)` : "");
+  }
+  return s;
+}
+
+
+function sma(closes, n) {
+  if (!closes || closes.length < n) return null;
+  let s = 0;
+  for (let i = closes.length - n; i < closes.length; i++) s += closes[i];
+  return s / n;
+}
+
+function maBundle(bars) {
+  const empty = { ma5: null, ma10: null, ma20: null, pos: 0, cross: 0, text: "MAs not ready" };
+  if (!bars || bars.length < 5) return empty;
+  const c = bars.map((b) => b.c);
+  const ma5 = sma(c, 5), ma10 = sma(c, 10), ma20 = sma(c, Math.min(20, c.length));
+  let pos = 0;
+  if (ma5 != null && ma10 != null && ma20 != null) {
+    if (ma5 > ma10 && ma10 > ma20) pos = 1;
+    else if (ma5 < ma10 && ma10 < ma20) pos = -1;
+  } else if (ma5 != null && ma10 != null) pos = ma5 > ma10 ? 1 : ma5 < ma10 ? -1 : 0;
+  let cross = 0;
+  if (c.length >= 11 && ma5 != null && ma10 != null) {
+    const p5 = sma(c.slice(0, -1), 5), p10 = sma(c.slice(0, -1), 10);
+    if (p5 != null && p10 != null) {
+      if (p5 <= p10 && ma5 > ma10) cross = 1;
+      else if (p5 >= p10 && ma5 < ma10) cross = -1;
+    }
+  }
+  const fmt = (x) => (x == null ? "—" : x.toFixed(0));
+  let text = `MA5/10/20 ${fmt(ma5)}/${fmt(ma10)}/${fmt(ma20)}`;
+  if (pos > 0) text += ", stacked up";
+  else if (pos < 0) text += ", stacked down";
+  else text += ", mixed";
+  if (cross > 0) text += ", MA5 crossed above MA10";
+  if (cross < 0) text += ", MA5 crossed below MA10";
+  return { ma5, ma10, ma20, pos, cross, text };
+}
+
+function checkpointOf(left) {
+  if (left == null) return null;
+  const cps = [[420, "CALL_7"], [240, "CALL_4"], [120, "CALL_2"]];
+  for (const [sec, name] of cps) {
+    if (left <= sec + 15 && left >= sec - 90) return name;
+  }
+  return null;
+}
+
+function oddsOf(pFav) {
+  const fav = Math.max(0.5, Math.min(0.9, pFav));
+  const a = Math.round(fav * 20) * 5; // nearest 5
+  const b = 100 - a;
+  return { fav: a, other: b, text: `${a}/${b}`, pFav: fav };
+}
+
+const PULLBACK_DEFAULTS = {
+  maxFrac: 0.5,
+  minP: 0.40,
+  minLeftSec: 300,
+  minDipFrac: 0.12,
+};
+
+// Dip-buy in an HTF trend (mirror for downtrend). Pure; no DOM.
+// Trend = 15m + 1h (or 30m if 1h is not ready) alignment and EMA stack —
+// the "trending line was up" even while the 15-min window itself is dipping.
+// Structure = last zigzag swing low (higher-low) / swing high (lower-high),
+// not the short Kalshi-window LL–HH line (that line often *is* the pullback).
+function pullbackSetup(input) {
+  const empty = { ok: false, side: null, dir: 0, why: "no data", broken: false, line: null, frac: null, pFinish: null };
+  const barsIn = input && input.candles1m;
+  if (!barsIn || barsIn.length < 40) return { ...empty, why: "not enough candles" };
+  const now = input.now;
+  const closeTs = input.closeTs;
+  const strike = input.strike;
+  const price = input.price != null ? input.price : (barsIn[barsIn.length - 1] && barsIn[barsIn.length - 1].c);
+  const maxFrac = input.maxFrac != null ? input.maxFrac : PULLBACK_DEFAULTS.maxFrac;
+  const minP = input.minP != null ? input.minP : PULLBACK_DEFAULTS.minP;
+  const minLeftSec = input.minLeftSec != null ? input.minLeftSec : PULLBACK_DEFAULTS.minLeftSec;
+  const minDipFrac = input.minDipFrac != null ? input.minDipFrac : PULLBACK_DEFAULTS.minDipFrac;
+  const left = closeTs != null && now != null ? closeTs - now : (input.left != null ? input.left : null);
+  if (left != null && left < minLeftSec) return { ...empty, why: `only ${Math.round(left)}s left (needs ${minLeftSec}s)` };
+
+  const src = completedBars(barsIn.filter((b) => b && b.t <= now), now, 60);
+  if (src.length < 40) return { ...empty, why: "not enough completed 1m bars" };
+  const last = src[src.length - 1];
+  const px = price > 0 ? price : last.c;
+
+  const tfs = readAllTimeframes(src, now);
+  const by = Object.fromEntries(tfs.map((r) => [r.tf, r]));
+  const m15 = by["15m"] || {};
+  const h1 = by["1h"] || {};
+  const m30 = by["30m"] || {};
+  const m5 = by["5m"] || {};
+  const m1 = by["1m"] || {};
+  const dir = m15.dir || m15.emaStack || 0;
+  if (!dir) return { ...empty, why: "no 15m trend to buy a dip against" };
+  const h1Ready = !!(h1.ready && (h1.dir || h1.emaStack));
+  const align1h = (h1.dir === dir) || (h1.emaStack === dir);
+  const align30 = (m30.dir === dir) || (m30.emaStack === dir);
+  if (h1Ready && h1.dir && h1.dir !== dir && h1.emaStack !== dir) return { ...empty, why: `1h is not aligned with the ${dir > 0 ? "up" : "down"} 15m trend`, dir };
+  if (!h1Ready && m30.ready && (m30.dir || m30.emaStack) && !align30) return { ...empty, why: `30m is not aligned with the ${dir > 0 ? "up" : "down"} 15m trend (1h not ready)`, dir };
+  if (h1.emaStack === -dir) return { ...empty, why: `1h EMA stack is against the ${dir > 0 ? "up" : "down"} trend`, dir };
+  if (!h1.emaStack && m15.emaStack === -dir && m30.emaStack === -dir) return { ...empty, why: `EMA stack is against the ${dir > 0 ? "up" : "down"} trend on 15m/30m`, dir };
+
+  const m5bars = aggregate(src, 300);
+  const atr = atrAt(src, 14) || 20;
+  const zz = zigzagSwings(m5bars.length >= 8 ? m5bars : src, { atr, atrMult: 0.75, minAmp: 15, minBars: 1 });
+  const legs = zz.legs || [];
+  let prior = null;
+  for (let k = legs.length - 1; k >= 0; k--) {
+    if (legs[k].dir === dir) { prior = legs[k]; break; }
+  }
+  const cur = zz.current;
+  if (!prior || !(prior.size > 1)) return { ...empty, why: "no prior trend leg to measure a pullback against", dir };
+
+  const extreme = prior.p1;
+  const retrace = dir > 0 ? (extreme - Math.min(px, last.l)) : (Math.max(px, last.h) - extreme);
+  const frac = retrace / prior.size;
+  const support = prior.p0;
+  const broke = dir > 0 ? (last.c < support - 1e-9) : (last.c > support + 1e-9);
+  const wickBreak = dir > 0 ? (last.l < support - 1e-9) : (last.h > support + 1e-9);
+  if (broke) return { ...empty, why: dir > 0 ? "price closed below the last swing low (higher-low structure broke)" : "price closed above the last swing high (lower-high structure broke)", dir, broken: true, support, frac, leg: prior.size };
+
+  if (frac < minDipFrac) return { ...empty, why: `dip is only ${(frac * 100).toFixed(0)}% of the prior leg (needs a real pullback, ≥${(minDipFrac * 100).toFixed(0)}%)`, dir, frac, leg: prior.size, support };
+  if (frac > maxFrac) return { ...empty, why: `dip is ${(frac * 100).toFixed(0)}% of the prior leg (deeper than ${(maxFrac * 100).toFixed(0)}% — looks like a break)`, dir, frac, leg: prior.size, support, broken: frac > 0.8 };
+
+  const shortAgainst = (m1.dir === -dir) || (m5.dir === -dir) || (m1.runDir === -dir && m1.run >= 2) || (m5.runDir === -dir);
+  const look = src.slice(-8);
+  const net8 = look.length >= 3 ? look[look.length - 1].c - look[0].o : 0;
+  const netAgainst = dir > 0 ? net8 < 0 : net8 > 0;
+  const curAgainst = !!(cur && cur.dir === -dir);
+  if (!shortAgainst && !netAgainst && !curAgainst) return { ...empty, why: "no short-term 1m/5m dip against the trend", dir, frac, support };
+
+  let pAbove = null, pFinish = null;
+  const leftMin = left != null ? left / 60 : null;
+  if (strike != null && px > 0 && atr > 0 && leftMin > 0) {
+    pAbove = pSettleAbove(px, strike, atr, leftMin);
+    pFinish = dir > 0 ? pAbove : (pAbove == null ? null : 1 - pAbove);
+  }
+  if (minP != null && pFinish != null && pFinish < minP) {
+    return { ...empty, why: `ATR/time P(finish ${dir > 0 ? "above" : "below"} strike) ${(pFinish * 100).toFixed(0)}% is under the ${(minP * 100).toFixed(0)}% floor (dip may be too far from the strike)`, dir, frac, pFinish, pAbove, support };
+  }
+
+  const side = dir > 0 ? "up" : "down";
+  const why = `${side} pullback: 15m/1h trend ${side}, 1m/5m dipping ${(frac * 100).toFixed(0)}% of the prior $${prior.size.toFixed(0)} leg, still ${dir > 0 ? "above" : "below"} the last swing ${dir > 0 ? "low" : "high"} $${support.toFixed(0)}` + (pFinish != null ? `, P(finish ${side}) ${(pFinish * 100).toFixed(0)}%` : "") + (wickBreak ? " (wick tagged support — watch it)" : "");
+  const line = { dir, line: support, low: dir > 0 ? support : extreme, high: dir > 0 ? extreme : support, tLow: dir > 0 ? prior.t0 : prior.t1, tHigh: dir > 0 ? prior.t1 : prior.t0, slope: 0, above: dir > 0 ? (px > support ? 1 : -1) : (px < support ? 1 : -1) };
+  return { ok: true, side, dir, why, broken: false, line, frac, leg: prior.size, pFinish, pAbove, support, wickBreak, price: px, align15: true, align1h: h1Ready ? align1h : true, prior };
+}
+
+function pullbackBroken(input) {
+  const r = pullbackSetup({ ...input, minP: 0, minLeftSec: 0, minDipFrac: 0, maxFrac: 1 });
+  if (r.broken) return r.why || "trend structure broke";
+  if (input && input.dir && r.dir && r.dir !== input.dir && !r.ok) return "higher-timeframe trend flipped against the pullback";
+  if (r.support != null && input) {
+    const dir = input.dir || r.dir;
+    const bars = (input.candles1m || []).filter((b) => b && b.t <= input.now);
+    const last = bars[bars.length - 1];
+    if (last && dir > 0 && last.c < r.support) return "trend structure broke (close below the last swing low)";
+    if (last && dir < 0 && last.c > r.support) return "trend structure broke (close above the last swing high)";
+  }
+  return null;
+}
+
+// Landan-style short read: "Lean Down ~60/40" plus the seven elements.
+function buildTraderNote(r, input) {
+  input = input || {};
+  const extras = input.extras || {};
+  const price = (r && r.price) != null ? r.price : input.price;
+  const strike = (r && r.strike) != null ? r.strike : input.strike;
+  const atr = (r && r.atr) != null ? r.atr : null;
+  const leftMin = (r && r.leftMin) != null ? r.leftMin : (input.left != null ? input.left / 60 : null);
+  const left = (r && r.left) != null ? r.left : input.left;
+  const pAbove = r && r.pAbove;
+  const gap = (price != null && strike != null) ? price - strike : null;
+  const atrRange = (atr != null && leftMin > 0) ? atr * Math.sqrt(leftMin) * 0.8 : null;
+
+  const tfs = (r && r.tfs) || [];
+  const by = Object.fromEntries(tfs.map((row) => [row.tf, row]));
+  const bars1m = (input.candles1m || []).filter((b) => !input.now || b.t <= input.now);
+  const src = input.now ? completedBars(bars1m, input.now, 60) : bars1m;
+  const ma1 = maBundle(src);
+  const ma5 = maBundle(aggregate(src, 300));
+  const ma30 = maBundle(aggregate(src, 1800));
+
+  const structBits = [];
+  const win = r && r.winLine;
+  if (win && win.dir) structBits.push(`window swing line ${win.dir > 0 ? "up (low then high)" : "down (high then low)"}`);
+  const sw = src.length >= 8 ? swingsOf(src, 2) : { sl: [], sh: [] };
+  const sl = sw.sl || [], sh = sw.sh || [];
+  if (sh.length >= 2) {
+    const a = sh[sh.length - 2], b = sh[sh.length - 1];
+    if (b.p < a.p - 1e-9) structBits.push(`lower high under $${a.p.toFixed(0)}`);
+    else if (b.p > a.p + 1e-9) structBits.push(`higher high over $${a.p.toFixed(0)}`);
+  }
+  if (sl.length >= 2) {
+    const a = sl[sl.length - 2], b = sl[sl.length - 1];
+    if (b.p > a.p + 1e-9) structBits.push(`higher low above $${a.p.toFixed(0)}`);
+    else if (b.p < a.p - 1e-9) structBits.push(`lower low under $${a.p.toFixed(0)}`);
+  }
+  if (sh.length && src.length) {
+    const lastH = sh[sh.length - 1];
+    const last = src[src.length - 1];
+    if (last.h > lastH.p && last.c < lastH.p) structBits.push(`failed break / rejection at $${lastH.p.toFixed(0)}`);
+  }
+  if (sl.length && src.length) {
+    const lastL = sl[sl.length - 1];
+    const last = src[src.length - 1];
+    if (last.l < lastL.p && last.c > lastL.p) structBits.push(`failed breakdown / bounce at $${lastL.p.toFixed(0)}`);
+  }
+  const L = r && r.legs && (r.legs.primary || r.legs.m5);
+  if (L && L.current) {
+    structBits.push(`swing-leg ${L.dir > 0 ? "up" : "down"} ${ (L.elapsedMin || 0).toFixed(0)}m` + (L.pct != null ? ` (${Math.round(L.pct * 100)}% of typical)` : "") + (L.pastP75 ? ", past p75 — a turn is due" : (L.justStarted ? ", just started" : "")));
+  }
+  const struct = structBits.length ? structBits.join("; ") : "no clear structure yet";
+
+  let flowTxt = "flow not in";
+  let flowDir = 0;
+  if (extras.flow5 != null) {
+    if (extras.flow5 >= 60) { flowTxt = `heavy 5s buy ${extras.flow5.toFixed(0)}%`; flowDir = 1; }
+    else if (extras.flow5 <= 40) { flowTxt = `heavy 5s sell ${(100 - extras.flow5).toFixed(0)}%`; flowDir = -1; }
+    else flowTxt = `5s flow mixed (${extras.flow5.toFixed(0)}% buy)`;
+  }
+  if (extras.flow60 != null) {
+    flowTxt += extras.flow60 >= 55 ? `, 60s buy ${extras.flow60.toFixed(0)}%` : (extras.flow60 <= 45 ? `, 60s sell ${(100 - extras.flow60).toFixed(0)}%` : `, 60s mixed`);
+    if (extras.flow60 >= 60) flowDir = flowDir || 1;
+    if (extras.flow60 <= 40) flowDir = flowDir || -1;
+  }
+
+  // Blend: ATR/time is the anchor; structure, MAs, HTF, flow, legs tilt it.
+  let pUp = pAbove != null ? pAbove : 0.5;
+  if (r && r.dir) pUp = pUp * 0.7 + (r.dir > 0 ? (r.conf || 60) / 100 : 1 - (r.conf || 60) / 100) * 0.3;
+  if (ma1.pos) pUp += 0.03 * ma1.pos;
+  if (ma5.pos) pUp += 0.04 * ma5.pos;
+  if (ma30.pos) pUp += 0.03 * ma30.pos;
+  if (flowDir) pUp += 0.03 * flowDir;
+  if (win && win.dir) pUp += 0.03 * win.dir;
+  if (L && L.pastP75 && L.dir) pUp += -0.03 * L.dir;
+  pUp = Math.max(0.15, Math.min(0.85, pUp));
+  const dir = pUp > 0.52 ? 1 : pUp < 0.48 ? -1 : 0;
+  const pFav = dir > 0 ? pUp : dir < 0 ? (1 - pUp) : 0.5;
+  const odds = oddsOf(pFav);
+  const call = dir > 0 ? "up" : dir < 0 ? "down" : "wait";
+  const lean = dir ? (`Lean ${dir > 0 ? "Up" : "Down"} ~${odds.text}`) : `No lean, ~50/50`;
+
+  const res = dir > 0 ? (sh.length ? sh[sh.length - 1].p : (win && win.high)) : (sl.length ? sl[sl.length - 1].p : (win && win.low));
+  const sup = dir > 0 ? (sl.length ? sl[sl.length - 1].p : (win && win.low)) : (sh.length ? sh[sh.length - 1].p : (win && win.high));
+  let confirm, cancel;
+  if (dir < 0) {
+    confirm = res != null ? `lower highs under $${res.toFixed(0)} confirm` : "lower highs confirm";
+    cancel = "a push back over the strike with volume cancels";
+  } else if (dir > 0) {
+    confirm = sup != null ? `higher lows above $${sup.toFixed(0)} confirm` : "higher lows confirm";
+    cancel = "a break back under the strike with volume cancels";
+  } else {
+    confirm = "a clean break and hold of the strike with volume confirms a side";
+    cancel = "chop around the strike cancels a lean";
+  }
+
+  const yesAsk = input.yesAsk, noAsk = input.noAsk;
+  const ask = dir > 0 ? yesAsk : dir < 0 ? noAsk : null;
+  const minPay = input.minPayoffRatio != null ? input.minPayoffRatio : 1;
+  let payoff = null, payoffOk = null, payoffTxt = "Kalshi quote not in";
+  if (ask != null && ask > 0 && ask < 100) {
+    const p = ask / 100;
+    const cost = p + FEE(p);
+    const ratio = cost > 0 ? (1 - p) / cost : null; // net win / net cost? win is 1-p, cost is p+fee; ratio of payout to cost = (1)/cost - wait
+    // Payoff ratio as used on the page: dollars back if win / dollars risked, after fees.
+    const winNet = 1 - cost;
+    const payoffRatio = cost > 0 ? 1 / cost : null; // $1 settlement / total cost
+    payoff = payoffRatio;
+    payoffOk = payoffRatio != null && payoffRatio >= minPay && winNet > 0;
+    payoffTxt = `Kalshi ${dir > 0 ? "Up" : "Down"} ${ask}¢` + (payoffRatio != null ? `, payoff ${payoffRatio.toFixed(2)}x after fees` : "") + (payoffOk ? " — still worth it" : " — payoff gate fails");
+  }
+
+  const gapTxt = gap == null ? "price vs strike not in" : (`proxy is ${gap >= 0 ? "$" + gap.toFixed(0) + " above" : "$" + Math.abs(gap).toFixed(0) + " under"} the strike`);
+  const timeTxt = leftMin != null ? `${leftMin.toFixed(1)}m left` : "time left unknown";
+  const rangeTxt = atrRange != null ? `ATR range about $${atrRange.toFixed(0)}` : "ATR range n/a";
+  const pTxt = pAbove != null ? `P(finish above) ${(pAbove * 100).toFixed(0)}%` : "";
+  const maTxt = `1m ${ma1.text}; 5m ${ma5.text}; 30m ${ma30.text}`;
+
+  const sentences = [
+    lean + ".",
+    gapTxt + (timeTxt ? ` with ${timeTxt}` : "") + (rangeTxt ? `; ${rangeTxt}` : "") + (pTxt ? ` so ${pTxt}` : "") + ".",
+    "Structure: " + struct + ".",
+    "MAs: " + maTxt + ".",
+    "Flow: " + flowTxt + ".",
+    confirm + "; " + cancel + ".",
+    payoffTxt + ".",
+  ];
+  const text = sentences.join(" ");
+  return {
+    text, call, dir, conf: odds.fav, odds: odds.text, pUp, pDown: 1 - pUp,
+    gap, leftMin, atrRange, pAbove, structure: struct, mas: { m1: ma1, m5: ma5, m30: ma30 },
+    flow: flowTxt, confirm, cancel, payoff, payoffOk, payoffTxt, ask,
+    checkpoint: checkpointOf(left), price, strike,
+  };
+}
+
+function traderNote(input) {
+  const r = (input && input.pro) ? input.pro : proChartRead(input || {});
+  return r.note || buildTraderNote(r, input);
+}
+
+// Strong reverse-while-holding signal (paper). Any one of the listed triggers.
+function oppSignal(input) {
+  const empty = { ok: false, side: null, dir: 0, conf: 0, signals: [], why: "no opposite signal" };
+  const held = input && input.heldSide;
+  if (!held) return empty;
+  const heldDir = (held === "up" || held === "yes") ? 1 : -1;
+  const minConf = input.oppMinConf != null ? input.oppMinConf : 70;
+  const pro = input.pro || null;
+  const legs = input.legs || (pro && pro.legs && pro.legs.primary) || null;
+  const extras = input.extras || {};
+  const winLine = input.winLine || (pro && pro.winLine) || null;
+  const last = input.last || null;
+  const signals = [];
+  let conf = 0;
+
+  if (pro && pro.dir && pro.dir !== heldDir && (pro.conf || 0) >= minConf) {
+    signals.push(`pro reader flipped to ${(pro.call || "").toUpperCase()} ${pro.conf}%`);
+    conf = Math.max(conf, pro.conf);
+  }
+  const flowOk = extras.flowConfirm === true || extras.flowConfirm === "heavy" || extras.flowConfirm === "confirm" || (extras.flow5 != null && ((extras.divSide === "up" && extras.flow5 >= 60) || (extras.divSide === "down" && extras.flow5 <= 40)));
+  if (extras.divStrength === "strong" && extras.divSide && ((extras.divSide === "up" ? 1 : -1) !== heldDir) && flowOk) {
+    signals.push(`strong divergence + heavy flow ${extras.divSide}`);
+    conf = Math.max(conf, 75);
+  }
+  if (legs && legs.pastP75 && legs.dir === heldDir) {
+    const brk = !!(winLine && winLine.line != null && last && ((heldDir > 0 && last.c < winLine.line) || (heldDir < 0 && last.c > winLine.line)));
+    const ll = heldDir > 0 && last && legs.targets && legs.targets.priorLow != null && last.l < legs.targets.priorLow;
+    const hh = heldDir < 0 && last && legs.targets && legs.targets.priorHigh != null && last.h > legs.targets.priorHigh;
+    if (brk || ll || hh) {
+      signals.push(`swing-leg past p75 and ${brk ? "trend-line break" : (ll ? "lower low forming" : "higher high forming")}`);
+      conf = Math.max(conf, 72);
+    }
+  }
+  if (extras.turnOk && extras.turnSide && ((extras.turnSide === "up" ? 1 : -1) !== heldDir)) {
+    signals.push(`turn detector ${extras.turnSide}`);
+    conf = Math.max(conf, extras.turnConf || 70);
+  }
+  if (input.note && input.note.dir && input.note.dir !== heldDir && (input.note.conf || 0) >= minConf) {
+    signals.push(`trader's note flipped to ${input.note.call} ~${input.note.odds}`);
+    conf = Math.max(conf, input.note.conf);
+  }
+  if (!signals.length) return empty;
+  const side = heldDir > 0 ? "down" : "up";
+  return { ok: true, side, dir: -heldDir, signals, conf, why: "opposite: " + signals.join("; ") };
+}
+
+// Compare (a) sell the old side and buy the new vs (b) hold both, by net EV after fees.
+function hedgeDecision(input) {
+  const empty = { choice: null, evA: null, evB: null, why: "missing quotes" };
+  if (!input) return empty;
+  const oldCount = +input.oldCount || 0;
+  const oldEntry = (+input.oldEntry || 0) / 100;
+  const oldBid = (+input.oldBid || 0) / 100;
+  const oldCost = input.oldCost != null ? +input.oldCost : (oldCount * oldEntry + oldCount * FEE(oldEntry));
+  const newAsk = (+input.newAsk || 0) / 100;
+  const pNew = input.pNew;
+  const newCount = Math.max(0, +input.newCount || 0);
+  if (!(oldCount > 0) || !(oldBid > 0) || !(newAsk > 0 && newAsk < 1) || !(newCount > 0) || pNew == null) return empty;
+
+  const sellFee = (oldBid > 0 && oldBid < 1) ? oldCount * FEE(oldBid) : 0;
+  const sellProceeds = oldCount * oldBid - sellFee;
+  const oldPnlIfSell = sellProceeds - oldCost;
+  const newEntryFee = newCount * FEE(newAsk);
+  const newCost = newCount * newAsk + newEntryFee;
+  const evNew = newCount * (pNew * (1 - newAsk) - (1 - pNew) * newAsk) - newEntryFee;
+  const evA = oldPnlIfSell + evNew;
+
+  const oldIsUp = input.oldSide === "up" || input.oldSide === "yes";
+  const yesCount = oldIsUp ? oldCount : newCount;
+  const noCount = oldIsUp ? newCount : oldCount;
+  const yesCost = oldIsUp ? oldCost : newCost;
+  const noCost = oldIsUp ? newCost : oldCost;
+  const pnlUp = yesCount - yesCost - noCost;
+  const pnlDown = noCount - yesCost - noCost;
+  const pUp = oldIsUp ? (1 - pNew) : pNew;
+  const evB = pUp * pnlUp + (1 - pUp) * pnlDown;
+  const yesPx = oldIsUp ? oldEntry : newAsk;
+  const noPx = oldIsUp ? newAsk : oldEntry;
+  const pair = Math.min(yesCount, noCount);
+  const locked = pair > 0 && (yesPx + noPx) < 1;
+  const lockPer = locked ? (1 - yesPx - noPx) : 0;
+  const choice = evA >= evB ? "sell-and-reverse" : "hold-both";
+  const why = choice === "sell-and-reverse"
+    ? `sell old and buy new (EV $${evA.toFixed(3)} vs hold-both $${evB.toFixed(3)})`
+    : `hold both as a hedge (EV $${evB.toFixed(3)} vs sell-and-reverse $${evA.toFixed(3)})` + (locked ? `; yes+no cost < $1 locks ~$${ (lockPer * pair).toFixed(3)} on the paired contracts` : "");
+  return {
+    choice, evA, evB, pnlUp, pnlDown, worst: Math.min(pnlUp, pnlDown), best: Math.max(pnlUp, pnlDown),
+    locked, lockPer, pair, yesCount, noCount, newCost, why,
+  };
+}
+
+
 const ProChart = {
   TF_LIST, FEE, BE50, color, runLength, swingTrendLine, aggregate, completedBars,
   linregSlope, emaSeries, lastEma, rsiAt, macdAt, bollinger, atrAt, vwapAt,
   sessionStart, phi, pSettleAbove, swingsOf, hhhl, nearSR, candlePatterns,
   emaStack, readTimeframe, readAllTimeframes, traderSummary, proChartRead, exitReasonKey, bumpExpect, expectancyOf, fmtExpect,
+  median, settleProxyFrom, rollingMedianBasis, PULLBACK_DEFAULTS, pullbackSetup, pullbackBroken,
+  quantile, legStats, zigzagSwings, swingLegTiming, fmtSwingLeg,
+  sma, maBundle, checkpointOf, oddsOf, buildTraderNote, traderNote, oppSignal, hedgeDecision,
 };
 
 if (typeof globalThis !== "undefined") globalThis.ProChart = ProChart;
@@ -616,5 +1215,8 @@ export {
   linregSlope, emaSeries, lastEma, rsiAt, macdAt, bollinger, atrAt, vwapAt,
   sessionStart, phi, pSettleAbove, swingsOf, hhhl, nearSR, candlePatterns,
   emaStack, readTimeframe, readAllTimeframes, traderSummary, proChartRead, exitReasonKey, bumpExpect, expectancyOf, fmtExpect,
+  median, settleProxyFrom, rollingMedianBasis, PULLBACK_DEFAULTS, pullbackSetup, pullbackBroken,
+  quantile, legStats, zigzagSwings, swingLegTiming, fmtSwingLeg,
+  sma, maBundle, checkpointOf, oddsOf, buildTraderNote, traderNote, oppSignal, hedgeDecision,
 };
 export default ProChart;

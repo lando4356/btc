@@ -3,6 +3,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE } from "../pro-chart-reader.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(dir, "..", "config.example.json"), "utf8"));
@@ -161,5 +162,61 @@ ok(Math.abs(ev.exp-2)<1e-9 && Math.abs(ev.payoff-3)<1e-9 && ev.wr===0.4 && !ev.l
 const ev2=expectancyOf({n:40,w:32,l:8,winSum:32,lossSum:80,pnl:-48});
 ok(ev2.losing && ev2.payoff<1 && ev2.exp<0, "80% win rate with tiny wins and big losses is flagged losing (payoff < 1, negative expectancy)");
 
+
+ok(!!T.pullback, "pullback type is in config.example");
+ok(JSON.stringify(T.pullback.require) === JSON.stringify(["pullbackSetup"]), "pullback require pullbackSetup");
+ok(T.pullback.minPayoffRatio === 1.5 && T.pullback.maxAsk === 45 && T.pullback.minAsk === 25, "pullback 1.5 payoff and 25-45c ask band");
+ok(T.pullback.minLeft === 300 && T.pullback.pullbackMinTimeLeft === 300, "pullback needs 5 min left");
+ok(T.pullback.pullbackMaxFrac === 0.5 && T.pullback.pullbackMinP === 0.4, "pullback depth 50% and P floor 40%");
+ok(T.pullback.exit && T.pullback.exit.trendLineBreak && T.pullback.exit.proAgainst, "pullback exits on trend-line break or pro verdict against");
+ok(cfg.basisWindowSec === 180, "basis window default 3 minutes (clamped 1-5)");
+
+function exitWhy2(type, st) {
+  const ex = type.exit || {};
+  if (ex.trendLineBreak && st.lineBroke) return "trend line broke";
+  if (ex.proAgainst && st.proAgainst) return "pro verdict flipped against";
+  return exitWhy(type, st);
+}
+ok(exitWhy2(T.pullback, { lineBroke: true }) === "trend line broke", "pullback exits when the trend line breaks");
+ok(exitWhy2(T.pullback, { proAgainst: true }) === "pro verdict flipped against", "pullback exits when the pro verdict flips against");
+ok(exitWhy2(T.pullback, { momFlipped: true, shapeAgainst: true }) === null, "pullback does not cash out on momentum/shape alone");
+
+ok(settleProxyFrom({ brti: 100, bybit: 180 }).px === 100, "official BRTI is the settle proxy when present");
+ok(Math.abs(settleProxyFrom({ bybit: 180, usd: 100, basisMedian: 79 }).px - 101) < 1e-9, "proxy = Bybit minus smoothed basis");
+ok(rollingMedianBasis([{ t: 0, b: 10 }, { t: 1, b: 80 }, { t: 2, b: 90 }], 2, 180000) === 80, "rolling median basis uses the middle sample");
+
+const bars = [];
+let t0 = 1_700_000_000;
+for (let i = 0; i < 400; i++) {
+  const s = Math.sin(i / 20) * 120;
+  const o = 60000 + s, c = o + 2, h = Math.max(o, c) + 6, l = Math.min(o, c) - 6;
+  bars.push({ t: t0, o, h, l, c, v: 1 }); t0 += 60;
+}
+const zz = zigzagSwings(bars);
+ok(zz.legs.length >= 5, "zigzag finds multiple swing legs on a sine");
+const st = swingLegTiming(bars, bars[bars.length - 1].t, { lookHours: 24 });
+ok(st.current && st.typ && st.typ.same && st.typ.same.n >= 3, "swing-leg timing has a current leg and past same-direction stats");
+ok(st.targets && (st.targets.fib50 != null), "swing-leg timing projects a 50% fib target");
+
+
+ok(cfg.oppWhileHolding === true, "oppWhileHolding defaults on in config.example");
+ok(cfg.oppMinConf === 70 && cfg.oppMaxTotalFraction === 0.045 && cfg.oppCooldownSec === 20 && cfg.oppMaxPerWindow === 1, "opposite-while-holding caps: conf 70, 4.5% total, 20s cooldown, 1 per window");
+ok(cfg.nextWindowEnabled === true && cfg.nextWindowLeftSec === 150 && cfg.nextWindowMinConf === 65, "next-window defaults: on, 150s left, conf 65");
+
+const note = traderNote({ candles1m: bars, now: bars[bars.length-1].t+60, closeTs: bars[bars.length-1].t+60+300, strike: 60000, price: bars[bars.length-1].c, yesAsk: 40, noAsk: 40, minPayoffRatio: 1 });
+ok(note && note.text && /lean|50\/50|no lean/i.test(note.text), "trader note returns a short plain-English read");
+ok(note.odds && note.call, "trader note has a structured call and odds");
+ok(note.confirm && note.cancel, "trader note says what would confirm and cancel");
+
+const hd = hedgeDecision({ oldSide: "up", oldCount: 10, oldEntry: 40, oldBid: 35, oldCost: 10*(0.40+FEE(0.40)), newAsk: 40, newCount: 8, pNew: 0.7 });
+ok(hd && (hd.choice === "sell-and-reverse" || hd.choice === "hold-both") && hd.evA != null && hd.evB != null, "hedgeDecision returns a choice and both EVs");
+const lock = hedgeDecision({ oldSide: "up", oldCount: 5, oldEntry: 40, oldBid: 40, oldCost: 5*(0.40+FEE(0.40)), newAsk: 40, newCount: 5, pNew: 0.5 });
+ok(lock && lock.locked, "yes+no at 40c each locks a profit (cost under $1)");
+
+const sig = oppSignal({ heldSide: "up", oppMinConf: 70, pro: { dir: -1, call: "below", conf: 80 }, extras: {} });
+ok(sig.ok && sig.side === "down" && /pro reader/.test(sig.why), "oppSignal fires on a 80% pro flip against a held up");
+ok(!oppSignal({ heldSide: "up", oppMinConf: 70, pro: { dir: -1, call: "below", conf: 60 } }).ok, "oppSignal does not fire under oppMinConf");
+
 if (fail) { console.error(fail + " failed"); process.exit(1); }
+
 console.log("All bet-type default and rule checks passed.");

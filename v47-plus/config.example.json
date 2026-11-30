@@ -204,6 +204,44 @@
       "minPayoffRatio": 1,
       "bigMinPayoffRatio": 1.5,
       "shortMaxLossCents": 6
+    },
+    "pullback": {
+      "enabled": true,
+      "require": [
+        "pullbackSetup"
+      ],
+      "advisory": [
+        "pattern",
+        "pro",
+        "flow"
+      ],
+      "minPayoffRatio": 1.5,
+      "maxAsk": 45,
+      "minAsk": 25,
+      "minEdge": 3,
+      "minLeft": 300,
+      "pullbackMaxFrac": 0.5,
+      "pullbackMinP": 0.4,
+      "pullbackMinTimeLeft": 300,
+      "pullbackMinDipFrac": 0.12,
+      "bigTurnTakeProfitPct": 80,
+      "bigTurnScalePct": 50,
+      "bigTurnScaleProfitPct": 40,
+      "bigTurnNearStrike": 20,
+      "bigTurnTrailGive": 0.18,
+      "exit": {
+        "trendLineBreak": true,
+        "proAgainst": true
+      }
     }
-  }
+  },
+  "basisWindowSec": 180,
+  "oppWhileHolding": true,
+  "oppMinConf": 70,
+  "oppMaxTotalFraction": 0.045,
+  "oppCooldownSec": 20,
+  "oppMaxPerWindow": 1,
+  "nextWindowEnabled": true,
+  "nextWindowLeftSec": 150,
+  "nextWindowMinConf": 65
 }

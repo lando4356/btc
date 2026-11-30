@@ -1,0 +1,76 @@
+{
+  "src": "/workspace/candle-cache/btc-1m-coinbase.json",
+  "holdout": "2026-11-13",
+  "generatedAt": "2026-11-30T01:40:24.647Z",
+  "train": {
+    "name": "train",
+    "n": 2475,
+    "hitOpen": 1521,
+    "hitStrike": 1521,
+    "rateOpen": 0.6145454545454545,
+    "rateStrike": 0.6145454545454545,
+    "bySide": {
+      "up": {
+        "n": 1255,
+        "hit": 761
+      },
+      "down": {
+        "n": 1220,
+        "hit": 760
+      }
+    },
+    "kalshi": {
+      "n": 0
+    }
+  },
+  "oos": {
+    "name": "oos",
+    "n": 685,
+    "hitOpen": 403,
+    "hitStrike": 415,
+    "rateOpen": 0.5883211678832116,
+    "rateStrike": 0.6058394160583942,
+    "bySide": {
+      "up": {
+        "n": 272,
+        "hit": 155
+      },
+      "down": {
+        "n": 413,
+        "hit": 260
+      }
+    },
+    "kalshi": {
+      "n": 123,
+      "hit": 77,
+      "rate": 0.6260162601626016,
+      "avgEdge": 0.011780250000000004,
+      "implied": null
+    }
+  },
+  "all": {
+    "name": "all",
+    "n": 3160,
+    "hitOpen": 1924,
+    "hitStrike": 1936,
+    "rateOpen": 0.6088607594936709,
+    "rateStrike": 0.6126582278481013,
+    "bySide": {
+      "up": {
+        "n": 1527,
+        "hit": 916
+      },
+      "down": {
+        "n": 1633,
+        "hit": 1020
+      }
+    },
+    "kalshi": {
+      "n": 123,
+      "hit": 77,
+      "rate": 0.6260162601626016,
+      "avgEdge": 0.011780250000000004,
+      "implied": null
+    }
+  }
+}
