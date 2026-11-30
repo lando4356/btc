@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import os from "node:os";
 import { readVersion, checkForUpdate, updateIfNeeded } from "./update.mjs";
 import { startAggrFeeds, getAggrLiteSnapshot, applyDesktopAggrSnapshot } from "./aggr-feeds.mjs";
+import { startPracticeEngine, getUiSnapshot, practiceReset, practiceUnstop, practiceSeed } from "./practice-engine.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CFG = JSON.parse(fs.readFileSync(path.join(DIR, "config.json"), "utf8"));
@@ -581,7 +582,7 @@ function startServer() {
         practiceChartOnly: !REAL,
       };
       const forceLite = u.pathname === "/lite" || u.searchParams.get("lite") === "1";
-      const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";window.__FORCE_LITE__=" + (forceLite ? "true" : "false") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";window.__PLUSVER__=" + JSON.stringify({ short: VER.short, commit: VER.commit, branch: VER.branch, updatedAt: VER.updatedAt }) + ";</script><script>" + proChartBrowserSrc() + "</script>";
+      const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";" + (!REAL ? "window.__FORCE_THIN__=true;" : "window.__FORCE_THIN__=false;") + "window.__FORCE_LITE__=" + (forceLite ? "true" : "false") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";window.__PLUSVER__=" + JSON.stringify({ short: VER.short, commit: VER.commit, branch: VER.branch, updatedAt: VER.updatedAt }) + ";</script><script>" + proChartBrowserSrc() + "</script>";
       return send(res, 200, fs.readFileSync(PAGE, "utf8").replace("<head>", boot), "text/html;charset=utf-8");
     }
     if (req.method === "GET" && (u.pathname === "/pro-chart-reader.mjs" || u.pathname === "/pro-chart-reader.js")) {
@@ -717,8 +718,28 @@ function startServer() {
       } finally { updateBusy = false; }
     }
     if (req.method === "GET" && u.pathname === "/bot/aggr-lite") {
-      // Phone lite view polls this about once a second. No Origin lock — the page may be opened at a LAN IP.
-      return send(res, 200, getAggrLiteSnapshot());
+      // Thin main page and phone lite poll this. No Origin lock — the page may be opened at a LAN IP.
+      return send(res, 200, getUiSnapshot());
+    }
+    if (req.method === "GET" && u.pathname === "/bot/events") {
+      res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive", "Access-Control-Allow-Origin": "*" });
+      const tick = () => { try { res.write("data: " + JSON.stringify(getUiSnapshot()) + "\n\n"); } catch {} };
+      tick();
+      const iv = setInterval(tick, 250);
+      const die = () => clearInterval(iv);
+      req.on("close", die); req.on("aborted", die);
+      return;
+    }
+    if (req.method === "POST" && (u.pathname === "/bot/practice-reset" || u.pathname === "/bot/practice-unstop" || u.pathname === "/bot/practice-seed")) {
+      if (REAL) return send(res, 403, { ok: false, why: "paper only" });
+      const origin = req.headers.origin || "";
+      const okOrigin = !origin || origin === ORIGIN || origin === `http://127.0.0.1:${PORT}` || /^http:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+):\d+$/.test(origin);
+      if (!okOrigin) return send(res, 403, { ok: false, why: "forbidden" });
+      if (u.pathname === "/bot/practice-reset") return send(res, 200, practiceReset());
+      if (u.pathname === "/bot/practice-unstop") return send(res, 200, practiceUnstop());
+      let raw = ""; for await (const c of req) { raw += c; if (raw.length > 500000) return send(res, 413, { ok: false }); }
+      let b = {}; try { if (raw) b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
+      return send(res, 200, practiceSeed(b));
     }
     if (req.method === "POST" && u.pathname === "/bot/aggr-lite") {
       const origin = req.headers.origin || "";
@@ -743,10 +764,17 @@ function startServer() {
     return urls;
   }
   try { startAggrFeeds(); } catch (e) { console.log("aggr feeds failed to start: " + (e && e.message || e)); }
+  if (!REAL) {
+    try { startPracticeEngine({ paper: true, dir: DIR, apiBase: API, intervalMs: 1000 }); } catch (e) { console.log("practice engine failed to start: " + (e && e.message || e)); }
+  }
   srv.listen(PORT, "0.0.0.0", () => {
     const phone = lanLiteUrls();
-    console.log(`\nBot running (${VER.short || "local"}). Open ${ORIGIN} in Chrome on this Mac and keep it open (desktop page drives paper trades).`);
-    console.log(`Phone lite view (display only): ${ORIGIN}/lite` + (phone.length ? ` or on the same Wi-Fi ${phone.join(" · ")}` : " (this Mac has no LAN address I can see)"));
+    console.log(`\nBot running (${VER.short || "local"}). Open ${ORIGIN} in Chrome — the page is a live view only.`);
+    if (!REAL) {
+      console.log("Paper trades run on this Mac even if you close the browser tab.");
+      console.log("Entries are watch-only by default (signals are logged, no new paper bets) after a losing live forward test.");
+    }
+    console.log(`Phone lite view: ${ORIGIN}/lite` + (phone.length ? ` or on the same Wi-Fi ${phone.join(" · ")}` : " (this Mac has no LAN address I can see)"));
     console.log(`Kill switch: Ctrl+C here, or create a file named STOP in ${DIR}\n`);
   });
   setInterval(() => { flushSettleChecks().catch(() => {}); }, 15000);

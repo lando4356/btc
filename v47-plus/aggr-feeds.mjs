@@ -6,7 +6,7 @@ import tls from "node:tls";
 import net from "node:net";
 import { randomBytes } from "node:crypto";
 import {
-  AGGR_MARKETS, marketOf, tradeNotionalUsd,
+  AGGR_MARKETS, marketSocketStatus, marketOf, tradeNotionalUsd,
   applyAggTradeTo1s, markLiqOn1s, carryForward1s, cvdSlopeFromBars,
   aggFlowSnapshot, sumBigPrints, sumLiqs, tfMaRead, venueLead, tapeTier,
   BIG_PRINT_TIERS, LIQ_TIERS, CHART_ONLY,
@@ -123,9 +123,10 @@ function openWsLite(url, handlers) {
   };
   const opts = { host: u.hostname, port, servername: u.hostname, rejectUnauthorized: true };
   sock = isTls ? tls.connect(opts, onConnect) : net.connect({ host: u.hostname, port }, onConnect);
-  sock.setTimeout(25000);
+  sock.setTimeout(90000);
   sock.on("timeout", () => { try { sock.destroy(); } catch (e) {} });
   sock.on("data", (chunk) => {
+    try { sock.setTimeout(90000); } catch (e) {}
     if (closed) return;
     buf = Buffer.concat([buf, chunk]);
     if (!opened) {
@@ -189,21 +190,43 @@ function openWs(url, handlers) {
   return openWsLite(url, handlers);
 }
 
-function connectFeed(name, url, sub, onmsg) {
+function connectFeed(name, url, sub, onmsg, opts) {
+  opts = opts || {};
+  const urls = Array.isArray(url) ? url.slice() : [url];
+  let urlIx = 0;
+  let pingTimer = null;
   const boot = () => {
-    const api = openWs(url, {
+    if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+    const u = urls[Math.min(urlIx, urls.length - 1)];
+    const api = openWs(u, {
       onopen(ws) {
-        markConn(name, true, "live");
+        markConn(name, true, urlIx > 0 ? (opts.fallbackWhy || "fallback live") : "live");
         if (Array.isArray(sub)) sub.forEach((s) => { try { ws.send(s); } catch (e) {} });
         else if (sub) { try { ws.send(sub); } catch (e) {} }
+        if (opts.onopen) { try { opts.onopen(ws); } catch (e) {} }
+        if (opts.ping) {
+          pingTimer = setInterval(() => {
+            try {
+              if (typeof opts.ping === "function") opts.ping(ws);
+              else ws.send(opts.ping);
+            } catch (e) {}
+          }, opts.pingMs || 15000);
+        }
       },
       onmessage(text, ws) {
         let m;
         try { m = JSON.parse(text); } catch (e) { return; }
+        if (opts.onraw && opts.onraw(m, ws)) return;
         try { onmsg(m, ws); } catch (e) {}
       },
-      onclose() { markConn(name, false, "closed"); setTimeout(boot, 10000); },
-      onerror() { markConn(name, false, "error"); },
+      onclose() {
+        if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        const traded = !!flowLive[name];
+        markConn(name, false, (!traded && opts.failWhy) ? opts.failWhy : "closed");
+        if (urlIx < urls.length - 1 && !traded) { urlIx++; setTimeout(boot, 800); return; }
+        setTimeout(boot, 10000);
+      },
+      onerror() { markConn(name, false, opts.failWhy || "error"); },
     });
     return api;
   };
@@ -291,9 +314,11 @@ function buildServerSnapshot() {
   let n = 0;
   const live = [];
   for (const m of markets) {
-    const ok = !!(liveAt[m.id] && now - liveAt[m.id] < 8000);
-    if (ok) n++;
-    live.push({ id: m.id, label: m.label, ok });
+    const st = marketSocketStatus(m.id, aggrConn, liveAt, now);
+    if (st.up) n++;
+    let label = m.label;
+    if (m.id === "BINANCE:btcusdt" && /Binance\.US/.test(st.why || st.note || "")) label = "Binance.US spot";
+    live.push({ id: m.id, label, ok: st.up, state: st.state, note: st.note });
   }
   return {
     ok: true,
@@ -314,14 +339,29 @@ function buildServerSnapshot() {
     },
     big,
     liq,
-    tape: bigTape.slice(0, 8).map(tapeRow),
-    liqs: liqTape.slice(0, 8).map(tapeRow),
+    tape: bigTape.slice(0, 30).map(tapeRow),
+    liqs: liqTape.slice(0, 30).map(tapeRow),
     lag: { fastest: lead, leadMove, map: feedLag },
     chartOnly: lastDesktop && lastDesktop.chartOnly || null,
   };
 }
 
+export function getBars1s() {
+  carryForward1s(bars1s, Date.now() / 1000, 1800);
+  return bars1s;
+}
+export function getProxyPx(now = Date.now()) {
+  const fresh = (id, maxAge = 8000) => {
+    const e = venuePx[id];
+    return e && e.p > 0 && now - e.t <= maxAge ? e.p : null;
+  };
+  const vals = [fresh("COINBASE:BTC-USD"), fresh("BITSTAMP:btcusd")].filter((x) => x > 0);
+  if (vals.length) return vals.reduce((a, b) => a + b, 0) / vals.length;
+  const last = bars1s.length ? bars1s[bars1s.length - 1] : null;
+  return last && last.c > 0 ? last.c : null;
+}
 export function getAggrLiteSnapshot() {
+
   const server = buildServerSnapshot();
   const desk = lastDesktop;
   const now = Date.now();
@@ -345,15 +385,18 @@ export function startAggrFeeds() {
   const bitfinexChan = {};
   const bitfinexSym = { "tBTCUSD": "BITFINEX:BTCUSD", "tBTCUST": "BITFINEX:BTCUST", "tBTCF0:USTF0": "BITFINEX:BTCF0:USTF0" };
 
-  connectFeed("BINANCE:btcusdt", "wss://stream.binance.com:9443/ws/btcusdt@aggTrade", null, (m) => {
+  connectFeed("BINANCE:btcusdt", [
+    "wss://stream.binance.com:9443/ws/btcusdt@aggTrade",
+    "wss://stream.binance.us:9443/ws/btcusdt@aggTrade",
+  ], null, (m) => {
     if (m.e === "aggTrade") ingest("BINANCE:btcusdt", +m.q, !m.m, +m.p, m.T || m.E);
-  });
+  }, { fallbackWhy: "Binance.US (binance.com blocked)", failWhy: "binance.com often geo-blocked in the US" });
   connectFeed("BINANCE_FUTURES:btcusdt", "wss://fstream.binance.com/ws/btcusdt@aggTrade", null, (m) => {
     if (m.e === "aggTrade") ingest("BINANCE_FUTURES:btcusdt", +m.q, !m.m, +m.p, m.T || m.E);
-  });
+  }, { failWhy: "binance.com USDT-M often geo-blocked in the US (no Binance.US futures)" });
   connectFeed("BINANCE_FUTURES:btcusd_perp", "wss://dstream.binance.com/ws/btcusd_perp@aggTrade", null, (m) => {
     if (m.e === "aggTrade") ingest("BINANCE_FUTURES:btcusd_perp", +m.q, !m.m, +m.p, m.T || m.E);
-  });
+  }, { failWhy: "binance.com COIN-M often geo-blocked in the US (no Binance.US futures)" });
   connectFeed("BYBIT:BTCUSDT", "wss://stream.bybit.com/v5/public/linear", { op: "subscribe", args: ["publicTrade.BTCUSDT"] }, (m) => {
     if (m.data && String(m.topic).startsWith("publicTrade")) m.data.forEach((d) => ingest("BYBIT:BTCUSDT", +d.v, d.S === "Buy", +d.p, d.T));
   });
@@ -366,14 +409,14 @@ export function startAggrFeeds() {
     const id = inst === "BTC-USD-SWAP" ? "OKEX:BTC-USD-SWAP" : inst === "BTC-USDT-SWAP" ? "OKEX:BTC-USDT-SWAP" : null;
     if (!id) return;
     m.data.forEach((d) => ingest(id, +d.sz, d.side === "buy", +d.px, d.ts));
-  });
+  }, { ping: { op: "ping" }, pingMs: 15000 });
   connectFeed("BitMEX", "wss://ws.bitmex.com/realtime", { op: "subscribe", args: ["trade:XBTUSD", "trade:XBTUSDT"] }, (m) => {
     if (!(m && m.table === "trade" && Array.isArray(m.data))) return;
     m.data.forEach((d) => {
       const id = d.symbol === "XBTUSDT" ? "BITMEX:XBTUSDT" : d.symbol === "XBTUSD" ? "BITMEX:XBTUSD" : null; if (!id) return;
       ingest(id, +d.size, String(d.side) === "Buy", +d.price, d.timestamp, +(d.foreignNotional || 0));
     });
-  });
+  }, { ping: { op: "ping" }, pingMs: 15000 });
   connectFeed("Deribit perp", "wss://www.deribit.com/ws/api/v2", { jsonrpc: "2.0", id: 2, method: "public/subscribe", params: { channels: ["trades.BTC-PERPETUAL.raw"] } }, (m) => {
     const rows = m && m.params && m.params.data; if (!Array.isArray(rows)) return;
     rows.forEach((d) => {
@@ -381,12 +424,20 @@ export function startAggrFeeds() {
       ingest("DERIBIT:BTC-PERPETUAL", usd, buy, +d.price, d.timestamp || d.date, usd);
       if (d.liquidation) recordLiq("DERIBIT:BTC-PERPETUAL", usd, buy, +d.price, d.timestamp || d.date, usd);
     });
+  }, {
+    onopen(ws) { try { ws.send({ jsonrpc: "2.0", id: 1, method: "public/set_heartbeat", params: { interval: 30 } }); } catch (e) {} },
+    onraw(m, ws) {
+      if (m && m.method === "heartbeat" && m.params && m.params.type === "test_request") {
+        try { ws.send({ jsonrpc: "2.0", id: m.id || 0, method: "public/test", params: {} }); } catch (e) {}
+        return true;
+      }
+      return false;
+    },
   });
-  connectFeed("COINBASE:BTC-USD", "wss://ws-feed.exchange.coinbase.com", { type: "subscribe", product_ids: ["BTC-USD"], channels: ["matches"] }, (m) => {
-    if (m.type === "match") ingest("COINBASE:BTC-USD", +m.size, m.side === "sell", +m.price, m.time);
-  });
-  connectFeed("COINBASE:BTC-USDT", "wss://ws-feed.exchange.coinbase.com", { type: "subscribe", product_ids: ["BTC-USDT"], channels: ["matches"] }, (m) => {
-    if (m.type === "match") ingest("COINBASE:BTC-USDT", +m.size, m.side === "sell", +m.price, m.time);
+  connectFeed("COINBASE", "wss://ws-feed.exchange.coinbase.com", { type: "subscribe", product_ids: ["BTC-USD", "BTC-USDT"], channels: ["matches"] }, (m) => {
+    if (m.type !== "match") return;
+    const id = m.product_id === "BTC-USDT" ? "COINBASE:BTC-USDT" : m.product_id === "BTC-USD" ? "COINBASE:BTC-USD" : null;
+    if (id) ingest(id, +m.size, m.side === "sell", +m.price, m.time);
   });
   connectFeed("BITSTAMP:btcusd", "wss://ws.bitstamp.net", { event: "bts:subscribe", data: { channel: "live_trades_btcusd" } }, (m) => {
     if (m.event !== "trade") return;
@@ -443,11 +494,14 @@ export function startAggrFeeds() {
 }
 
 function startBitfinex(bitfinexChan, bitfinexSym) {
+  let pingTimer = null;
   const boot = () => {
+    if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
     openWs("wss://api-pub.bitfinex.com/ws/2", {
       onopen(ws) {
         markConn("Bitfinex", true, "live");
         ["tBTCUSD", "tBTCUST", "tBTCF0:USTF0"].forEach((s) => ws.send({ event: "subscribe", channel: "trades", symbol: s }));
+        pingTimer = setInterval(() => { try { ws.send({ event: "ping" }); } catch (e) {} }, 15000);
       },
       onmessage(text) {
         let m; try { m = JSON.parse(text); } catch (e) { return; }
@@ -457,7 +511,7 @@ function startBitfinex(bitfinexChan, bitfinexSym) {
           const a = +m[2][2]; ingest(id, Math.abs(a), a > 0, +m[2][3], m[2][1]);
         }
       },
-      onclose() { markConn("Bitfinex", false, "closed"); setTimeout(boot, 10000); },
+      onclose() { if (pingTimer) { clearInterval(pingTimer); pingTimer = null; } markConn("Bitfinex", false, "closed"); setTimeout(boot, 10000); },
       onerror() { markConn("Bitfinex", false, "error"); },
     });
   };

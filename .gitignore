@@ -16,3 +16,4 @@ v47-plus/data/flow-*.csv
 v47-plus/code-backup-*/
 v47-plus/.restart-after-update
 
+v47-plus/data/practice-state.json

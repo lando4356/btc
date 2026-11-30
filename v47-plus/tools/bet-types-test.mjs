@@ -3,11 +3,12 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot, sma, applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal, chartOnlyEntry, chartOnlyExit, lineRideTpBid, tfMaRead, chartRideState, CHART_ONLY, AGGR_MARKETS, marketOf, tradeNotionalUsd, sumFlowUsd, applyAggTradeTo5s, applyAggTradeTo1s, markLiqOn5s, markLiqOn1s, carryForward5s, carryForward1s, cvdSlopeFromBars, venueLead, leadVenueMove, BIG_PRINT_USD, BIG_IMBALANCE_USD, LIQ_MIN_USD } from "../pro-chart-reader.mjs";
+import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents, LAG_CATCH, lagCatchEntry, lagCatchExit, lagHtfTrend, setPracticeEntriesEnabled, CHART_DIV, chartDivEntry, strikeReachable, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot, sma, applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal, chartOnlyEntry, chartOnlyExit, lineRideTpBid, tfMaRead, chartRideState, CHART_ONLY, AGGR_MARKETS, marketOf, tradeNotionalUsd, sumFlowUsd, applyAggTradeTo5s, applyAggTradeTo1s, markLiqOn5s, markLiqOn1s, carryForward5s, carryForward1s, cvdSlopeFromBars, venueLead, leadVenueMove, BIG_PRINT_USD, BIG_IMBALANCE_USD, LIQ_MIN_USD } from "../pro-chart-reader.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(dir, "..", "config.example.json"), "utf8"));
 const T = cfg.betTypes;
+setPracticeEntriesEnabled(true);
 let fail = 0;
 function ok(c, msg) { if (!c) { console.error("FAIL", msg); fail++; } else console.log("ok", msg); }
 
@@ -344,7 +345,7 @@ ok(vsDown.diff === -10 && /below/.test(vsDown.text), "price vs MA reports below 
 
 
 ok(cfg.practiceOtherModes === false, "other modes default off in config.example");
-ok(CHART_ONLY.maxAsk === 50 && CHART_ONLY.tpNetCents === 0 && CHART_ONLY.stopCents === 15 && CHART_ONLY.cooldownSec === 30 && CHART_ONLY.trailGiveCents === 10 && CHART_ONLY.trailArmCents === 4 && CHART_ONLY.settleHoldSec === 30, "chart-only ride: ask cap 50c, no fixed TP, 10c trail after +4c, 15c hard stop, hold to settle in last 30s");
+ok(CHART_ONLY.maxAsk === 50 && CHART_ONLY.tpNetCents === 0 && CHART_ONLY.stopCents === 15 && CHART_ONLY.minHoldSec === 60 && CHART_ONLY.turnConfirmSec === 8 && CHART_ONLY.turnMinUsd === 0 && CHART_ONLY.entryMa[0] === 5 && CHART_ONLY.exitMa[0] === 5, "chart-only ride: 50c cap, no fixed TP, 15c hard stop, 60s min hold, 8s confirmed turn");
 
 ok(AGGR_MARKETS.length === 16, "aggr.trade layout has 16 markets");
 ok(marketOf("Binance futures") && marketOf("Binance futures").id === "BINANCE_FUTURES:btcusdt", "old 'Binance futures' alias maps to the linear perp id");
@@ -464,7 +465,7 @@ function barsDown(n, start, step, period, usdEach) {
   }
   return out;
 }
-const b1s = barsDown(40, 60000, 8, 1, 25000); // 1s bars falling $8/s — strong down stack, $25k/s sell
+const b1s = barsDown(150, 60000, 8, 1, 25000); // 150s falling $8/s — strong down trend for 30/60/120 MAs
 const askDown = 45;
 const co = chartOnlyEntry({
   paper: true, barsAgg1s: b1s,
@@ -481,24 +482,96 @@ const upHigher = barsDown(20, 50000, -15, 60, 1);
 const coIgnore = chartOnlyEntry({ paper: true, barsAgg1s: b1s, bars1m: upHigher, bars5m: upHigher, bars15m: upHigher, bars30m: upHigher, askDown: 45, quotesOk: true });
 ok(coIgnore.ok, "Bybit 1m/5m/15m/30m bars are ignored — they cannot block an aggregated 1s signal");
 
-const stillDown = barsDown(40, 60000, 8, 1, 25000);
-const exStop = chartOnlyExit({ pos: { side: "down", entry: 50, peak: 50 }, bid: 35, barsAgg1s: stillDown });
-ok(exStop.exit && exStop.ev === "STOP", "hard disaster stop fires at entry - 15c");
-const exNoScratch = chartOnlyExit({ pos: { side: "down", entry: 40, peak: 41 }, bid: 39, barsAgg1s: stillDown });
+const stillDown = barsDown(150, 60000, 8, 1, 25000);
+const now = 1_000_000_000;
+const justIn = { side: "down", entry: 40, peak: 50, t: now - 20_000, entryPx: 59000 };
+const longIn = { side: "down", entry: 40, peak: 70, t: now - 120_000, entryPx: 59000 };
+const exStop = chartOnlyExit({ pos: { side: "down", entry: 50, peak: 50, t: now - 5_000 }, bid: 35, barsAgg1s: stillDown, now });
+ok(exStop.exit && exStop.ev === "STOP", "hard disaster stop fires at entry - 15c even before the minimum hold");
+const exNoScratch = chartOnlyExit({ pos: justIn, bid: 39, barsAgg1s: stillDown, now });
 ok(!exNoScratch.exit, "no fixed small take-profit — a small bid pop does not force an exit");
-const upBarsSellCvd = barsDown(40, 50000, -8, 1, 25000); // rising MAs, but still vSell (CVD still down)
-const exMaOnly = chartOnlyExit({ pos: { side: "down", entry: 40, peak: 50 }, bid: 48, barsAgg1s: upBarsSellCvd });
+const upTrend = barsDown(150, 50000, -8, 1, 25000); // rising $8/s
+const upBarsSellCvd = upTrend; // still vSell, CVD with a down position
+const exMaOnly = chartOnlyExit({ pos: { ...longIn, peak: 50 }, bid: 48, barsAgg1s: upBarsSellCvd, now });
 ok(!exMaOnly.exit, "MA flip alone does not exit a ride while CVD is still with the position");
-const upBarsBuy = barsDown(40, 50000, -8, 1, 25000).map((b) => Object.assign({}, b, { vBuy: b.v, vSell: 0 }));
-const exBoth = chartOnlyExit({ pos: { side: "down", entry: 40, peak: 50 }, bid: 48, barsAgg1s: upBarsBuy });
-ok(exBoth.exit && exBoth.ev === "EXIT" && /MAs and CVD/.test(exBoth.why), "exit when aggregated 1s MAs and CVD 5s/30s both flip against the ride");
-const exTrail = chartOnlyExit({ pos: { side: "down", entry: 40, peak: 70 }, bid: 60, barsAgg1s: stillDown });
-ok(exTrail.exit && exTrail.ev === "TRAIL", "trail exit when bid gives back 10c from peak after the ride is armed");
-const exHold = chartOnlyExit({ pos: { side: "down", entry: 40, peak: 70 }, bid: 68, left: 20, barsAgg1s: stillDown });
+const upBarsBuy = upTrend.map((b) => Object.assign({}, b, { vBuy: b.v, vSell: 0 }));
+const exEarlyTurn = chartOnlyExit({ pos: { ...longIn, t: now - 20_000, entryPx: 50000 }, bid: 48, barsAgg1s: upBarsBuy, now });
+ok(!exEarlyTurn.exit, "chart-turn is blocked until the minimum hold (60s+) even if the short-term chart has flipped");
+const exNoMove = chartOnlyExit({ pos: { ...longIn, peak: 50, entryPx: upBarsBuy[upBarsBuy.length-1].c - 2 }, bid: 48, barsAgg1s: upBarsBuy, now, cfg: { turnMinUsd: 15 } });
+ok(!exNoMove.exit, "chart-turn requires a meaningful price move against the entry, not a $2 wiggle");
+const exBoth = chartOnlyExit({ pos: { ...longIn, peak: 50, entryPx: 50000 }, bid: 48, barsAgg1s: upBarsBuy, now });
+ok(exBoth.exit && exBoth.ev === "EXIT" && /turned/.test(exBoth.why), "exit after min hold when slower MAs+CVD stay flipped and price has moved against entry");
+const exTrailEarly = chartOnlyExit({ pos: { ...longIn, t: now - 20_000 }, bid: 60, barsAgg1s: stillDown, now });
+ok(!exTrailEarly.exit, "trail is also blocked until the minimum hold; only the 15c hard stop can exit early");
+const exTrail = chartOnlyExit({ pos: longIn, bid: 60, barsAgg1s: stillDown, now });
+ok(exTrail.exit && exTrail.ev === "TRAIL", "trail exit after the minimum hold when bid gives back 10c from peak");
+const exHold = chartOnlyExit({ pos: longIn, bid: 68, left: 20, barsAgg1s: stillDown, now });
 ok(!exHold.exit && exHold.holdToSettle, "still pushing in the last 30s: hold to settlement instead of trailing out");
-const exTrailArmed = chartOnlyExit({ pos: { side: "up", entry: 40, peak: 43 }, bid: 41, barsAgg1s: stillDown, cvdSlope5: 1, cvdSlope30: 1 });
+const exTrailArmed = chartOnlyExit({ pos: { side: "up", entry: 40, peak: 43, t: now - 120_000, entryPx: upBarsBuy[upBarsBuy.length-1].c }, bid: 41, barsAgg1s: upBarsBuy, now });
 ok(!exTrailArmed.exit, "trail does not arm until peak is at least 4c above entry");
 
+
+const lgTooEarly = lateGapPracticeEntry({ left: 240, gap: -112, ask: 90, paper: true });
+ok(!lgTooEarly.ok && /3 minutes/.test(lgTooEarly.why||''), "late-gap does not enter before the last 3 minutes (5-min window lost money on the recorder)");
+
+ok(LAG_CATCH.moveUsd === 30 && LAG_CATCH.winSec === 3 && LAG_CATCH.stopCents === 0 && LAG_CATCH.htfMa[0] === 30 && LAG_CATCH.htfMa[2] === 120 && LAG_CATCH.htfConfirmSec === 20 && !LAG_CATCH.tpCents, "lag catch-up: $30 in 3s, no price stop, exit only on a sustained 30/60/120s trend reversal, otherwise hold to settlement");
+function jumpBars(n, start, step, buyUsd) {
+  const out = [];
+  let t = 1_700_000_000, px = start;
+  for (let i = 0; i < n; i++) {
+    const buy = step > 0;
+    out.push({ t, o: px, h: px + Math.abs(step), l: px - 1, c: px + step, v: buyUsd, vBuy: buy ? buyUsd : 0, vSell: buy ? 0 : buyUsd });
+    px += step; t += 1;
+  }
+  return out;
+}
+const upJump = jumpBars(10, 58000, 12, 30000); // $12/s → $36 in 3s, buy burst $90k
+const lagOk = lagCatchEntry({ paper: true, barsAgg1s: upJump, askUp: 40, askDown: 60, midNow: 40, midPrev: 40, left: 400 });
+ok(lagOk.ok && lagOk.side === "up" && /lag catch-up/.test(lagOk.why), "lag catch-up buys Up when BTC jumps $30+ in 3s with a buy burst and Kalshi has not moved");
+ok(!lagCatchEntry({ paper: true, barsAgg1s: upJump, askUp: 40, askDown: 60, midNow: 48, midPrev: 40, left: 400 }).ok, "lag catch-up stands down when Kalshi already repriced");
+const noBurst = jumpBars(10, 58000, 12, 1000);
+ok(!lagCatchEntry({ paper: true, barsAgg1s: noBurst, askUp: 40, askDown: 60, midNow: 40, midPrev: 40, left: 400 }).ok, "lag catch-up requires a CVD burst, not a thin spike");
+ok(!lagCatchEntry({ paper: false, barsAgg1s: upJump, askUp: 40, askDown: 60, midNow: 40, midPrev: 40, left: 400 }).ok, "lag catch-up is paper-only");
+const nowL = 2_000_000_000;
+const lagPosEarly = { side: "up", entry: 40, t: nowL - 8_000, entryPx: 58000 };
+ok(!lagCatchExit({ pos: lagPosEarly, bid: 48, now: nowL, barsAgg1s: upJump }).exit, "lag catch-up does not take a quick +8c — it holds the push");
+ok(!lagCatchExit({ pos: lagPosEarly, bid: 24, now: nowL, barsAgg1s: upJump }).exit, "no price stop: a −16c dip is not an exit if the trend is still up");
+ok(!lagCatchExit({ pos: lagPosEarly, bid: 1, now: nowL, barsAgg1s: upJump, cfg: { holdToSettleOnly: true } }).exit, "pure hold-to-settle never exits early, even at a 1c bid");
+// Long uptrend, then a short pullback that makes a new low but does not flip 30/60/120
+const htfUpTrend = jumpBars(150, 58000, 2, 30000); // +$2/s for 150s
+const pullback = htfUpTrend.concat(jumpBars(15, 58000+150*2, -3, 20000)); // new lows, MAs still up
+const lagPosHeld = { side: "up", entry: 40, t: nowL - 200_000, entryPx: 58000 };
+ok(!lagCatchExit({ pos: lagPosHeld, bid: 20, now: nowL, barsAgg1s: pullback }).exit, "a pullback / new low is held while the 30/60/120s trend is still up");
+// Genuine reversal: long uptrend then a long downtrend that flips the 30/60/120 stack for 20s
+const upThenRev = jumpBars(80, 58000, 3, 30000).concat(jumpBars(90, 58000+80*3, -3, 40000));
+const exRev = lagCatchExit({ pos: lagPosHeld, bid: 20, now: nowL, barsAgg1s: upThenRev });
+ok(exRev.exit && exRev.ev === "EXIT" && /trend reversed/.test(exRev.why), "exit only when the 30/60/120s aggregated trend has reversed and stayed reversed for 20s");
+ok(!lagCatchExit({ pos: lagPosHeld, bid: 20, now: nowL, barsAgg1s: upThenRev, cfg: { holdToSettleOnly: true } }).exit, "pure hold-to-settle does not take the trend-reversal exit either");
+ok(!lagCatchExit({ pos: lagPosHeld, bid: 55, now: nowL, left: 20, barsAgg1s: htfUpTrend }).exit && lagCatchExit({ pos: lagPosHeld, bid: 55, now: nowL, left: 20, barsAgg1s: htfUpTrend }).holdToSettle, "if the higher-timeframe trend is intact, hold to settlement");
+
+ok(CHART_DIV.pushUsd === 20 && CHART_DIV.pushSec === 30 && CHART_DIV.maxAsk === 50 && CHART_DIV.needMa === true && CHART_DIV.hardGap === 400, "chart divergence: $20/30s sustained push, cheap ask ≤50c, MAs required, never fade a $400 late gap");
+ok(strikeReachable({ px: 60000, strike: 59900, side: "up", left: 120, vel: 1, vol1s: 2 }).ok, "already above the strike is reachable for Up");
+ok(!strikeReachable({ px: 59600, strike: 60000, side: "up", left: 120, vel: 0.2, vol1s: 1 }).ok, "a $400 Up gap with 2 minutes left is rejected");
+ok(!strikeReachable({ px: 60400, strike: 60000, side: "down", left: 90, vel: 0.5, vol1s: 2 }).ok, "a $400 Down gap late is rejected");
+const easy = strikeReachable({ px: 59950, strike: 60000, side: "up", left: 180, vel: 1, vol1s: 2 });
+ok(easy.ok && easy.needed === 50, "a $50 gap with ~$1/s push and 3 minutes left is within reach");
+// clear up-push bars ($1.2/s for 40s, buy burst, stacked MAs) ending well below strike would be rejected; above/near strike + cheap Up ask should pass
+function trendBars(n, start, step, buyUsd) {
+  const out = [];
+  let t = 1_700_000_000, px = start;
+  for (let i = 0; i < n; i++) {
+    const buy = step > 0;
+    out.push({ t, o: px, h: px + Math.abs(step), l: px - 1, c: px + step, v: buyUsd, vBuy: buy ? buyUsd : 0, vSell: buy ? 0 : buyUsd });
+    px += step; t += 1;
+  }
+  return out;
+}
+const upClear = trendBars(50, 59900, 1.2, 20000); // $1.2/s, $36/30s, CVD $600k
+const divOk = chartDivEntry({ paper: true, barsAgg1s: upClear, askUp: 28, askDown: 73, left: 400, px: 59900 + 50*1.2, strike: 59980 });
+ok(divOk.ok && divOk.side === "up" && /divergence/.test(divOk.why), "divergence buys cheap Up when the 1s chart+CVD are clearly pushing up and the strike is in reach");
+ok(!chartDivEntry({ paper: true, barsAgg1s: upClear, askUp: 28, askDown: 73, left: 120, px: 59600, strike: 60000 }).ok, "divergence will not buy Up into a $400 gap with 2 minutes left");
+ok(!chartDivEntry({ paper: true, barsAgg1s: upClear, askUp: 70, askDown: 31, left: 400, px: 59960, strike: 59980 }).ok, "divergence stands down when Kalshi has already priced the chart side (ask 70c)");
+ok(!chartDivEntry({ paper: false, barsAgg1s: upClear, askUp: 28, askDown: 73, left: 400, px: 59960, strike: 59980 }).ok, "chart divergence is paper-only");
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }
 

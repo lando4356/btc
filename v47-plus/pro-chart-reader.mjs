@@ -1389,9 +1389,12 @@ function lateGapPracticeEntry(args = {}) {
   const already = !!args.alreadyEntered;
   const no = (why) => ({ ok: false, why, side: null, edge: null, hit: null, feeC: null, gap, left, ask, band: null });
   if (!paper) return no("paper only");
+  if (args.entriesEnabled === false || (args.cfg && args.cfg.entriesEnabled === false) || (args.entriesEnabled == null && !(args.cfg && args.cfg.entriesEnabled != null) && !practiceEntriesEnabled())) return no("watch only: entries disabled");
   if (already) return no("already entered this window");
   if (standDown) return no("stand-down is active");
-  if (!(left >= 0) || left > PRACTICE_LATE_SEC) return no("not in the last 5 minutes");
+  // Recorder: entries in minutes 5–3 lost money. Default is the last 3 minutes only (full hit-rate).
+  const leftMax = args.maxLeft != null ? +args.maxLeft : PRACTICE_FULL_SEC;
+  if (!(left >= 0) || left > leftMax) return no("not in the last " + Math.round(leftMax / 60) + " minutes");
   if (gap == null || Math.abs(gap) < PRACTICE_GAP_MIN) return no("gap under $40");
   if (!quotesOk) return no("Kalshi prices missing or stale");
   if (!(ask > 0) || ask >= 100) return no("ask unusable");
@@ -1411,6 +1414,314 @@ function lateGapPracticeEntry(args = {}) {
   };
 }
 
+
+// Master switch for live paper entries. Set false to watch/log signals without betting.
+let PRACTICE_ENTRIES_ENABLED = false; // shipped watch-only after a losing live forward test
+function setPracticeEntriesEnabled(on) { PRACTICE_ENTRIES_ENABLED = !!on; return PRACTICE_ENTRIES_ENABLED; }
+function practiceEntriesEnabled() { return PRACTICE_ENTRIES_ENABLED !== false; }
+
+const LAG_CATCH = {
+  moveUsd: 30,
+  winSec: 3,
+  cvdMinUsd: 50000,
+  midLagMax: 2,
+  maxAsk: 85,
+  minAsk: 8,
+  minLeft: 90,
+  minHoldSec: 0,
+  revConfirmSec: 8,
+  revUsd: 25,
+  stopCents: 0,          // no price stop — hold through pullbacks / new lows
+  htfMa: [30, 60, 120],  // 1s aggregated MAs: higher-timeframe trend
+  htfConfirmSec: 20,     // stack must stay reversed this many seconds
+  settleHoldSec: 30,
+  cooldownSec: 10,
+  holdToSettleOnly: false,
+};
+
+/**
+ * Buy the move side when the aggregated 1s feed jumps hard and Kalshi has not repriced yet.
+ * Paper only. Confirmed by a same-direction CVD burst. Hold while the chart keeps pushing; no quick take-profit.
+ */
+function lagCatchEntry(args = {}) {
+  const cfg = Object.assign({}, LAG_CATCH, (args && args.cfg) || {});
+  const no = (why) => ({ ok: false, why, side: null, ask: null, move: null, cvd: null, midWith: null, mode: "lagCatch" });
+  if (args.paper !== true) return no("paper only");
+  if (args.entriesEnabled === false || (args.cfg && args.cfg.entriesEnabled === false) || (args.entriesEnabled == null && args.cfg && args.cfg.entriesEnabled == null && !practiceEntriesEnabled())) return no("watch only: entries disabled");
+  if (args.open) return no("already holding");
+  if (args.cooldownLeft > 0) return no("lag catch-up cooldown");
+  const left = args.left;
+  if (left != null && isFinite(+left) && +left < cfg.minLeft) return no("not enough time left for a lag catch-up");
+  const bars = args.barsAgg1s || args.bars1s || [];
+  const win = cfg.winSec || 3;
+  if (!bars.length || bars.length < win + 1) return no("not enough aggregated 1s bars");
+  const cur = bars[bars.length - 1];
+  const prev = bars[bars.length - 1 - win];
+  if (!cur || !prev || !(cur.c > 0) || !(prev.c > 0)) return no("1s bars not ready");
+  const move = cur.c - prev.c;
+  if (!(Math.abs(move) >= cfg.moveUsd)) return no("no hard $" + cfg.moveUsd + "+ jump in " + win + "s");
+  let cvd = 0;
+  for (let i = bars.length - win; i < bars.length; i++) {
+    const b = bars[i];
+    if (!b) continue;
+    cvd += (b.vBuy || 0) - (b.vSell || 0);
+  }
+  const dir = move > 0 ? 1 : -1;
+  if (dir > 0 && cvd < cfg.cvdMinUsd) return no("jump not confirmed by a buy burst");
+  if (dir < 0 && cvd > -cfg.cvdMinUsd) return no("jump not confirmed by a sell burst");
+  const side = dir > 0 ? "up" : "down";
+  const ask = side === "up" ? args.askUp : args.askDown;
+  if (ask == null || !isFinite(+ask)) return no("Kalshi ask missing");
+  if (ask < cfg.minAsk || ask > cfg.maxAsk) return no("ask " + ask + "c is outside " + cfg.minAsk + "–" + cfg.maxAsk + "c");
+  const midNow = args.midNow, midPrev = args.midPrev;
+  let midWith = null;
+  if (midNow != null && midPrev != null && isFinite(+midNow) && isFinite(+midPrev)) {
+    midWith = dir > 0 ? (+midNow - +midPrev) : (+midPrev - +midNow);
+  }
+  if (midWith != null && midWith > cfg.midLagMax) return no("Kalshi already caught up (" + midWith.toFixed(1) + "c)");
+  return {
+    ok: true, side, ask, move, cvd, midWith, feeC: practiceFeeCents(ask),
+    mode: "lagCatch", source: "aggr",
+    entryPx: cur.c,
+    why: "lag catch-up: BTC " + (move >= 0 ? "+" : "−") + "$" + Math.abs(move).toFixed(0) + " in " + win + "s, Kalshi still lagging, " + side + " ask " + ask + "c — holding the push",
+  };
+}
+
+function lagWindowFromBars(bars, n) {
+  n = n > 0 ? n : 8;
+  if (!bars || bars.length < n + 1) return null;
+  const cur = bars[bars.length - 1];
+  const prev = bars[bars.length - 1 - n];
+  if (!cur || !prev || !(cur.c > 0) || !(prev.c > 0)) return null;
+  let cvd = 0;
+  for (let i = bars.length - n; i < bars.length; i++) {
+    const b = bars[i];
+    if (!b) continue;
+    cvd += (b.vBuy || 0) - (b.vSell || 0);
+  }
+  return { move: cur.c - prev.c, cvd, px: cur.c };
+}
+
+function lagPushState(bars, side, entryPx, cfg) {
+  cfg = cfg || LAG_CATCH;
+  const n = cfg.revConfirmSec || 8;
+  const need = cfg.revUsd || 25;
+  const want = side === "up" ? 1 : -1;
+  const st = lagWindowFromBars(bars, n);
+  if (!st) return { ready: false, pushing: false, reversed: false };
+  const fromEntry = entryPx > 0 ? st.px - entryPx : 0;
+  const stillFromEntry = want > 0 ? fromEntry > -(need * 0.5) : fromEntry < (need * 0.5);
+  const moveWith = want > 0 ? st.move > 0 : st.move < 0;
+  const cvdWith = want > 0 ? st.cvd > 0 : st.cvd < 0;
+  const againstAt = (slice) => {
+    if (!slice) return false;
+    const ma = want > 0 ? slice.move <= -need : slice.move >= need;
+    const ca = want > 0 ? slice.cvd < 0 : slice.cvd > 0;
+    return !!(ma && ca);
+  };
+  let sustained = againstAt(st);
+  if (sustained && n > 1) {
+    for (let i = 1; i < n; i++) {
+      const sl = lagWindowFromBars(i === 0 ? bars : bars.slice(0, bars.length - i), n);
+      if (!againstAt(sl)) { sustained = false; break; }
+    }
+  }
+  const pushing = (moveWith && cvdWith) || (stillFromEntry && (moveWith || cvdWith));
+  return { ready: true, pushing, reversed: sustained, move: st.move, cvd: st.cvd, px: st.px };
+}
+
+function lagHtfTrend(bars, side, cfg) {
+  cfg = cfg || LAG_CATCH;
+  const mas = (cfg.htfMa && cfg.htfMa.length >= 3) ? cfg.htfMa : [30, 60, 120];
+  const a = mas[0], b = mas[1], c = mas[2];
+  const confirm = cfg.htfConfirmSec != null ? +cfg.htfConfirmSec : 20;
+  const want = (side === "up" || side === "yes") ? 1 : -1;
+  const empty = { ready: false, reversed: false, stack: 0, withTrend: false, confirm, want };
+  if (!bars || bars.length < c) return empty;
+  const closes = [];
+  for (const x of bars) { if (x && x.c > 0) closes.push(x.c); }
+  if (closes.length < c) return empty;
+  function stackAt(end) {
+    if (end < c) return 0;
+    const sl = closes.slice(0, end);
+    const m1 = sma(sl, a), m2 = sma(sl, b), m3 = sma(sl, c);
+    if (m1 == null || m2 == null || m3 == null) return 0;
+    if (m1 > m2 && m2 > m3) return 1;
+    if (m1 < m2 && m2 < m3) return -1;
+    return 0;
+  }
+  const stack = stackAt(closes.length);
+  let against = 0;
+  const need = Math.max(1, confirm);
+  if (closes.length >= c + need - 1) {
+    against = need;
+    for (let off = 0; off < need; off++) {
+      if (stackAt(closes.length - off) !== -want) { against = 0; break; }
+    }
+  }
+  return { ready: true, reversed: against >= need, stack, withTrend: stack === want, confirm: need, want };
+}
+
+function lagCatchExit(args = {}) {
+  const cfg = Object.assign({}, LAG_CATCH, (args && args.cfg) || {});
+  const P = args.pos;
+  if (!P) return { exit: false };
+  const now = args.now || Date.now();
+  const held = P.t ? (now - P.t) / 1000 : 0;
+  const bars = args.barsAgg1s || args.bars1s || [];
+  const side = (P.side === "yes" || P.side === "up") ? "up" : "down";
+  // No price stop. Pullbacks and new lows are not exits.
+  if (cfg.holdToSettleOnly) {
+    return { exit: false, holdToSettle: true, held, why: "holding to settlement (no early exit)" };
+  }
+  const htf = lagHtfTrend(bars, side, cfg);
+  if (htf.reversed) {
+    return { exit: true, ev: "EXIT", why: "lag catch-up: " + (cfg.htfMa || [30, 60, 120]).join("/") + "s aggregated trend reversed and stayed reversed for " + (htf.confirm || 20) + "s", htf };
+  }
+  return { exit: false, holdToSettle: true, held, htf, why: htf.withTrend
+    ? "holding through pullbacks — higher-timeframe trend still intact, ride to settlement"
+    : "holding to settlement (no sustained higher-timeframe reversal yet)" };
+}
+
+const CHART_DIV = {
+  pushUsd: 20,
+  pushSec: 30,
+  confirmSec: 8,
+  cvdMinUsd: 80000,
+  needMa: true,
+  maxAsk: 50,
+  minAsk: 5,
+  minLeft: 90,
+  cooldownSec: 15,
+  reachZ: 2,
+  reachVolSec: 60,
+  hardGap: 400,
+  hardGapLeft: 180,
+};
+
+function stdevOf(arr) {
+  if (!arr || arr.length < 2) return null;
+  let s = 0, s2 = 0, n = 0;
+  for (const x of arr) { s += x; s2 += x * x; n++; }
+  const m = s / n;
+  return Math.sqrt(Math.max(0, s2 / n - m * m));
+}
+
+function vol1sFromBars(bars, look) {
+  look = look > 0 ? look : 60;
+  if (!bars || bars.length < 3) return null;
+  const diffs = [];
+  const start = Math.max(1, bars.length - look);
+  for (let i = start; i < bars.length; i++) {
+    const a = bars[i - 1] && bars[i - 1].c, b = bars[i] && bars[i].c;
+    if (a > 0 && b > 0) diffs.push(b - a);
+  }
+  return stdevOf(diffs);
+}
+
+/**
+ * Can price plausibly finish on `side` of the strike in the time left?
+ * Reach ≈ (push velocity × time left) + z × (1s vol) × sqrt(time left).
+ * Always reject a $400+ adverse gap in the last 3 minutes.
+ */
+function strikeReachable(args = {}) {
+  const cfg = Object.assign({}, CHART_DIV, (args && args.cfg) || {});
+  const px = +args.px, strike = +args.strike, left = +args.left;
+  const side = (args.side === "down" || args.side === "no") ? "down" : "up";
+  const extra = { side, px, strike, left, needed: null, reach: null, vel: null, sigma: null };
+  const no = (why, more) => Object.assign({ ok: false, why }, extra, more || {});
+  if (!(px > 0) || !(strike > 0)) return no("price or strike missing");
+  if (!(left >= 0) || !isFinite(left)) return no("time left missing");
+  const needed = side === "up" ? (strike - px) : (px - strike);
+  extra.needed = needed;
+  if (!(needed > 0)) return Object.assign({ ok: true, why: "already on the winning side of the strike", reach: 0 }, extra, { needed });
+  const hardGap = cfg.hardGap != null ? +cfg.hardGap : 400;
+  const hardLeft = cfg.hardGapLeft != null ? +cfg.hardGapLeft : 180;
+  if (needed >= hardGap && left <= hardLeft) {
+    return no("gap $" + needed.toFixed(0) + " is too large to close with " + Math.round(left) + "s left — never fade a huge late gap", { needed, reach: 0 });
+  }
+  const vel = Math.max(0, +args.vel || 0);
+  const sigma = Math.max(0, args.vol1s != null ? +args.vol1s : 0);
+  const z = cfg.reachZ != null ? +cfg.reachZ : 2;
+  const reach = vel * left + z * sigma * Math.sqrt(left);
+  extra.vel = vel; extra.sigma = sigma; extra.reach = reach;
+  if (needed > reach) {
+    return no("need $" + needed.toFixed(0) + " in " + Math.round(left) + "s but the push/vol only reach ~$" + reach.toFixed(0), { needed, reach, vel, sigma });
+  }
+  return Object.assign({ ok: true, why: "gap $" + needed.toFixed(0) + " is within reach (~$" + reach.toFixed(0) + " in " + Math.round(left) + "s)" }, extra);
+}
+
+function chartDivPush(bars, cfg) {
+  cfg = cfg || CHART_DIV;
+  const pushSec = cfg.pushSec || 30;
+  const need = cfg.pushUsd || 20;
+  const confirm = cfg.confirmSec || 8;
+  const cvdMin = cfg.cvdMinUsd != null ? +cfg.cvdMinUsd : 80000;
+  function at(slice) {
+    if (!slice || slice.length < pushSec + 1) return null;
+    const cur = slice[slice.length - 1];
+    const prev = slice[slice.length - 1 - pushSec];
+    if (!cur || !prev || !(cur.c > 0) || !(prev.c > 0)) return null;
+    let cvd = 0;
+    for (let i = slice.length - pushSec; i < slice.length; i++) {
+      const b = slice[i];
+      if (b) cvd += (b.vBuy || 0) - (b.vSell || 0);
+    }
+    const move = cur.c - prev.c;
+    if (Math.abs(move) < need) return null;
+    const dir = move > 0 ? 1 : -1;
+    if (dir > 0 && cvd < cvdMin) return null;
+    if (dir < 0 && cvd > -cvdMin) return null;
+    if (cfg.needMa !== false) {
+      const r = tfMaRead(slice, 3, [5, 10, 20]);
+      if (!r.ready || r.stack !== dir || r.slope !== dir || r.vsAll !== dir) return null;
+    }
+    return { dir, move, cvd, px: cur.c };
+  }
+  const nowP = at(bars);
+  if (!nowP) return null;
+  for (let i = 1; i < confirm; i++) {
+    const p = at(bars.slice(0, bars.length - i));
+    if (!p || p.dir !== nowP.dir) return null;
+  }
+  return nowP;
+}
+
+/**
+ * Buy the cheap chart-side contract when Kalshi still favors the other side
+ * but the aggregated 1s chart + CVD have a clear, sustained push — only if
+ * price can plausibly cross the strike in the time left. Paper only. Same
+ * long-hold exit as lag catch-up (sustained reversal or hold to settle).
+ */
+function chartDivEntry(args = {}) {
+  const cfg = Object.assign({}, CHART_DIV, (args && args.cfg) || {});
+  const no = (why) => ({ ok: false, why, side: null, ask: null, move: null, cvd: null, mode: "chartDiv" });
+  if (args.paper !== true) return no("paper only");
+  if (args.entriesEnabled === false || (cfg.entriesEnabled === false) || (args.entriesEnabled == null && cfg.entriesEnabled == null && !practiceEntriesEnabled())) return no("watch only: entries disabled");
+  if (args.open) return no("already holding");
+  if (args.cooldownLeft > 0) return no("chart-divergence cooldown");
+  const left = args.left;
+  if (left != null && isFinite(+left) && +left < (cfg.minLeft || 90)) return no("not enough time left");
+  const bars = args.barsAgg1s || args.bars1s || [];
+  const sig = chartDivPush(bars, cfg);
+  if (!sig) return no("no clear sustained 1s chart+CVD push");
+  const side = sig.dir > 0 ? "up" : "down";
+  const ask = side === "up" ? args.askUp : args.askDown;
+  if (ask == null || !isFinite(+ask)) return no("Kalshi ask missing");
+  if (ask < cfg.minAsk || ask > cfg.maxAsk) return no("Kalshi is not cheap on the chart side (ask " + ask + "c, need ≤" + cfg.maxAsk + "c)");
+  const px = args.px > 0 ? +args.px : sig.px;
+  const strike = +args.strike;
+  const vel = Math.abs(sig.move) / (cfg.pushSec || 30);
+  const vol1s = vol1sFromBars(bars, cfg.reachVolSec || 60);
+  const reach = strikeReachable({ px, strike, side, left, vel, vol1s, cfg });
+  if (!reach.ok) return no(reach.why);
+  return {
+    ok: true, side, ask, move: sig.move, cvd: sig.cvd, entryPx: sig.px,
+    needed: reach.needed, reach: reach.reach, feeC: practiceFeeCents(ask),
+    mode: "chartDiv", source: "aggr",
+    why: "chart divergence: 1s chart+CVD pushing " + side + " but Kalshi still cheap at " + ask + "c · " + reach.why,
+  };
+}
 
 // ---------- display-only window / 1-min taker flow (CVD) ----------
 // Not used for betting. Prefer a single Bybit spot stream; never sum "Bybit" and
@@ -1507,6 +1818,41 @@ for (const m of AGGR_MARKETS) {
 }
 // Keep the old group list as id+alias groups so pickAggFlowNames still de-dupes.
 const AGG_FLOW_GROUPS = AGGR_MARKETS.map((m) => [m.id].concat(m.aliases || []));
+const AGGR_SOCKET_MARKETS = {
+  "BINANCE:btcusdt": ["BINANCE:btcusdt"],
+  "BINANCE_FUTURES:btcusdt": ["BINANCE_FUTURES:btcusdt"],
+  "BINANCE_FUTURES:btcusd_perp": ["BINANCE_FUTURES:btcusd_perp"],
+  "BYBIT:BTCUSDT": ["BYBIT:BTCUSDT"],
+  "BYBIT:BTCUSD": ["BYBIT:BTCUSD"],
+  "OKEX swaps": ["OKEX:BTC-USD-SWAP", "OKEX:BTC-USDT-SWAP"],
+  "Bitfinex": ["BITFINEX:BTCUSD", "BITFINEX:BTCUST", "BITFINEX:BTCF0:USTF0"],
+  "BitMEX": ["BITMEX:XBTUSD", "BITMEX:XBTUSDT"],
+  "Deribit perp": ["DERIBIT:BTC-PERPETUAL"],
+  "COINBASE": ["COINBASE:BTC-USD", "COINBASE:BTC-USDT"],
+  "BITSTAMP:btcusd": ["BITSTAMP:btcusd"],
+};
+function marketSocketStatus(mId, aggrConn, flowLive, now) {
+  now = now || Date.now();
+  const last = (flowLive && flowLive[mId]) || 0;
+  const age = last ? now - last : Infinity;
+  let sock = null;
+  for (const name of Object.keys(AGGR_SOCKET_MARKETS)) {
+    if (AGGR_SOCKET_MARKETS[name].indexOf(mId) >= 0) { sock = aggrConn && aggrConn[name]; break; }
+  }
+  const sockUp = !!(sock && sock.ok);
+  const why = (sock && sock.why) || "";
+  let state, note;
+  if (age < 30000) { state = "live"; note = (why && why !== "live") ? why : ""; }
+  else if (sockUp || age < 180000) { state = "quiet"; note = sockUp ? ((why && why !== "live") ? why : "socket up, no recent print") : "last print under 3m"; }
+  else {
+    state = "down";
+    note = why || "no socket";
+    if (String(mId).indexOf("BINANCE_FUTURES") === 0) note = (note ? note + " — " : "") + "binance.com futures are often geo-blocked in the US (no Binance.US futures feed)";
+  }
+  const up = state === "live" || state === "quiet";
+  return { state, sockUp, age, why, note, up };
+}
+
 const BIG_PRINT_BTC = 1.5;
 const BIG_PRINT_USD = 100000;
 const BIG_PRINT_TIERS = [100000, 250000, 1000000];
@@ -1978,7 +2324,13 @@ const CHART_ONLY = {
   trailGiveCents: 10,
   trailArmCents: 4,
   settleHoldSec: 30,
+  minHoldSec: 60,
+  turnConfirmSec: 8,
+  turnMinUsd: 0,
+  entryMa: [5, 10, 20],
+  exitMa: [5, 10, 20],
   slopeLookback1s: 3,
+  slopeLookbackTrend: 15,
   chopMaSpread: 8,
   chopRangeBars: 20,
   chopRangeMin: 10,
@@ -1986,6 +2338,8 @@ const CHART_ONLY = {
   chopVolMinUsd: 20000,
   momSec: 8,
   momMin: 0.5,
+  trendSec: 0,
+  trendMinUsd: 0,
   leadMin: 5,
   source: "aggr",
   patternRun: 3,
@@ -1998,17 +2352,18 @@ const CHART_ONLY = {
   liqLookSec: 30,
 };
 
-function tfMaRead(bars, lookback) {
+function tfMaRead(bars, lookback, periods) {
   lookback = lookback > 0 ? lookback : 3;
-  const empty = { ma5: null, ma10: null, ma20: null, sl5: null, sl10: null, sl20: null, stack: 0, slope: 0, vs: 0, vsAll: 0, price: null, n: 0, ready: false };
+  const per = (periods && periods.length === 3) ? periods : [5, 10, 20];
+  const empty = { ma5: null, ma10: null, ma20: null, sl5: null, sl10: null, sl20: null, stack: 0, slope: 0, vs: 0, vsAll: 0, price: null, n: 0, ready: false, periods: per };
   if (!bars || !bars.length) return empty;
   const closes = bars.map((b) => b.c);
   const last = bars[bars.length - 1];
-  const ma5 = sma(closes, 5), ma10 = sma(closes, 10), ma20 = sma(closes, 20);
+  const ma5 = sma(closes, per[0]), ma10 = sma(closes, per[1]), ma20 = sma(closes, per[2]);
   let sl5 = null, sl10 = null, sl20 = null;
-  if (closes.length >= 5 + lookback) {
+  if (closes.length >= per[0] + lookback) {
     const prev = closes.slice(0, -lookback);
-    const p5 = sma(prev, 5), p10 = sma(prev, 10), p20 = sma(prev, 20);
+    const p5 = sma(prev, per[0]), p10 = sma(prev, per[1]), p20 = sma(prev, per[2]);
     if (ma5 != null && p5 != null) sl5 = ma5 - p5;
     if (ma10 != null && p10 != null) sl10 = ma10 - p10;
     if (ma20 != null && p20 != null) sl20 = ma20 - p20;
@@ -2117,16 +2472,25 @@ function chartOnlyEntry(args) {
   if (args.cooldownLeft > 0) return { ok: false, why: `chart-only cooldown ${Math.ceil(args.cooldownLeft)}s` };
   // Signals come only from the 16-venue aggregated 1s tape (Bybit is one venue, not a separate gate).
   const bars = args.barsAgg1s || args.bars1s || [];
-  const r1s = tfMaRead(bars, cfg.slopeLookback1s || 3);
+  const entryMa = cfg.entryMa && cfg.entryMa.length === 3 ? cfg.entryMa : [5, 10, 20];
+  const look = entryMa[0] >= 30 ? (cfg.slopeLookbackTrend || 15) : (cfg.slopeLookback1s || 3);
+  const r1s = tfMaRead(bars, look, entryMa);
   if (!r1s.ready || r1s.ma20 == null || r1s.slope === 0 || r1s.vsAll === 0 || r1s.stack === 0) {
-    return { ok: false, why: "aggregated 1s MAs not stacked, sloping, and with price on the right side" };
+    return { ok: false, why: "aggregated trend MAs not stacked, sloping, and with price on the right side" };
   }
   if (r1s.stack !== r1s.slope || r1s.stack !== r1s.vsAll) {
-    return { ok: false, why: "aggregated 1s stack, slope, and price do not agree" };
+    return { ok: false, why: "aggregated trend stack, slope, and price do not agree" };
   }
   const side = r1s.stack > 0 ? "up" : "down";
   const chop = lineRideChop(bars, r1s, cfg);
   if (chop.chop) return { ok: false, why: chop.why, chop: true };
+  const trendSec = cfg.trendSec != null ? +cfg.trendSec : 0;
+  const trendMin = cfg.trendMinUsd != null ? +cfg.trendMinUsd : 0;
+  if (trendSec > 0 && trendMin > 0) {
+    const tr = momentum1s(bars, trendSec, trendMin);
+    const want = side === "up" ? 1 : -1;
+    if (tr.dir !== want) return { ok: false, why: `trend over ${trendSec}s is not strong enough (need $${trendMin}+ with the side)`, chop: true };
+  }
   const mom = momentum1s(bars, cfg.momSec, cfg.momMin);
   let slope5 = args.cvdSlope5, slope30 = args.cvdSlope30;
   const hasBarCvd = bars && bars.slice(-30).some((b) => ((b.vBuy || 0) + (b.vSell || 0)) > 0);
@@ -2158,20 +2522,41 @@ function chartOnlyEntry(args) {
     why: `chart only ${side}: aggr 1s MAs stacked and sloping, CVD 5s/30s agree, pattern ${pats[0].name}` + (push.boost ? `, ${push.boostWhy}` : "") + (leadBoost ? `, lead venue ${lead.ex || ""} agrees` : "") + " (source=aggr)",
     pats: pats.map((p) => p.name),
     push: { cvdWin: push.cvdWin, cvd1m: push.cvd1m, slope5, slope30, mom: mom.move, boost: push.boost || !!leadBoost, big: push.big, liq: push.liq, lead },
-    r1s, lead, source: "aggr", mode: "chartOnly",
+    r1s, lead, source: "aggr", mode: "chartOnly", entryPx: r1s.price,
   };
 }
 
 function chartRideState(bars, side, args, cfg) {
-  const slope5 = args && args.cvdSlope5 != null ? +args.cvdSlope5 : cvdSlopeFromBars(bars, 5);
-  const slope30 = args && args.cvdSlope30 != null ? +args.cvdSlope30 : cvdSlopeFromBars(bars, 30);
-  const r1s = tfMaRead(bars, (cfg && cfg.slopeLookback1s) || 3);
+  cfg = cfg || CHART_ONLY;
+  const exitMa = cfg.exitMa && cfg.exitMa.length === 3 ? cfg.exitMa : [5, 10, 20];
+  const look = exitMa[0] >= 30 ? (cfg.slopeLookbackTrend || 15) : (cfg.slopeLookback1s || 3);
+  // Always compute CVD from the bar slice so a sustained-turn check can look back second by second.
+  const cvdFast = cvdSlopeFromBars(bars, exitMa[0] >= 30 ? 30 : 5);
+  const cvdSlow = cvdSlopeFromBars(bars, exitMa[0] >= 30 ? 60 : 30);
+  const r1s = tfMaRead(bars, look, exitMa);
   const want = side === "up" ? 1 : -1;
   const maOk = !!(r1s.ready && r1s.stack === want && r1s.slope === want && r1s.vsAll === want);
   const maFlipped = !!(r1s.ready && r1s.ma5 != null && r1s.ma10 != null && (side === "down" ? (r1s.ma5 >= r1s.ma10 || r1s.stack !== -1) : (r1s.ma5 <= r1s.ma10 || r1s.stack !== 1)));
-  const cvdOk = want > 0 ? (slope5 > 0 && slope30 > 0) : (slope5 < 0 && slope30 < 0);
-  const cvdFlipped = want > 0 ? (slope5 < 0 && slope30 < 0) : (slope5 > 0 && slope30 > 0);
-  return { r1s, slope5, slope30, maOk, maFlipped, cvdOk, cvdFlipped, pushing: !!(maOk && cvdOk), turned: !!(maFlipped && cvdFlipped) };
+  const cvdOk = want > 0 ? (cvdFast > 0 && cvdSlow > 0) : (cvdFast < 0 && cvdSlow < 0);
+  const cvdFlipped = want > 0 ? (cvdFast < 0 && cvdSlow < 0) : (cvdFast > 0 && cvdSlow > 0);
+  return { r1s, slope5: cvdFast, slope30: cvdSlow, maOk, maFlipped, cvdOk, cvdFlipped, pushing: !!(maOk && cvdOk), turned: !!(maFlipped && cvdFlipped) };
+}
+
+function chartTurnSustained(bars, side, cfg, n) {
+  n = n > 0 ? n : 1;
+  if (!bars || bars.length < n + 5) return false;
+  for (let i = 0; i < n; i++) {
+    const slice = i === 0 ? bars : bars.slice(0, bars.length - i);
+    const st = chartRideState(slice, side, null, cfg);
+    if (!st.turned) return false;
+  }
+  return true;
+}
+
+function heldSec(P, now) {
+  const opened = P && P.t ? +P.t : 0;
+  if (!opened) return null;
+  return ((now || Date.now()) - opened) / 1000;
 }
 
 function chartOnlyExit(args) {
@@ -2183,16 +2568,22 @@ function chartOnlyExit(args) {
   const bars = args.barsAgg1s || args.bars1s || [];
   const ride = chartRideState(bars, side, args, cfg);
   const left = args.left;
+  const now = args.now || Date.now();
+  const held = heldSec(P, now);
+  const minHold = cfg.minHoldSec != null ? +cfg.minHoldSec : 0;
   const settleHold = cfg.settleHoldSec != null ? +cfg.settleHoldSec : 30;
-  // Hard disaster stop first — always, even near expiry.
+  // Hard disaster stop first — the only exit allowed before the minimum hold.
   if (bid != null && isFinite(+bid) && bid <= P.entry - (cfg.stopCents || 15)) {
     return { exit: true, ev: "STOP", why: `chart only: hard stop, bid ${bid}c is ${bid - P.entry}¢ from entry` };
+  }
+  if (minHold > 0 && (held == null || held < minHold)) {
+    return { exit: false, held, why: `chart only: holding (min ${minHold}s, ${held == null ? "timer starting" : held.toFixed(0) + "s in"})` };
   }
   // Still strongly pushing near the end: ride to settlement instead of trailing out.
   if (left != null && isFinite(+left) && +left >= 0 && +left <= settleHold && ride.pushing) {
     return { exit: false, holdToSettle: true, why: "chart only: still pushing, holding to settlement" };
   }
-  // Trail off peak bid once the ride is armed (peak is at least trailArm cents above entry).
+  // Trail off peak bid once the ride is armed — only after the minimum hold.
   if (bid != null && isFinite(+bid)) {
     const peak = Math.max(+P.peak || 0, +bid, +P.entry || 0);
     const arm = cfg.trailArmCents != null ? +cfg.trailArmCents : 6;
@@ -2201,11 +2592,18 @@ function chartOnlyExit(args) {
       return { exit: true, ev: "TRAIL", why: `chart only: trailed off peak ${peak}c, bid ${bid}c gave back ${ (peak-bid).toFixed(0) }¢ (trail ${give}¢)` };
     }
   }
-  // Chart turn: 1s MAs flipped AND CVD 5s/30s slopes flipped against. Either one alone is not enough — we are riding.
-  if (ride.turned) {
-    return { exit: true, ev: "EXIT", why: "chart only: aggregated 1s chart turned (MAs and CVD 5s/30s both flipped)" };
+  // Chart turn only when slower MAs + CVD have been against for turnConfirmSec, and the aggregated price has moved meaningfully against the entry.
+  const confirm = cfg.turnConfirmSec != null ? +cfg.turnConfirmSec : 1;
+  const needUsd = cfg.turnMinUsd != null ? +cfg.turnMinUsd : 0;
+  const entryPx = P.entryPx != null ? +P.entryPx : (args.entryPx != null ? +args.entryPx : null);
+  const px = ride.r1s && ride.r1s.price;
+  const want = side === "up" ? 1 : -1;
+  const movedAgainst = !(needUsd > 0) || (entryPx > 0 && px > 0 && ((want > 0 && px <= entryPx - needUsd) || (want < 0 && px >= entryPx + needUsd)));
+  const sustained = confirm <= 1 ? ride.turned : chartTurnSustained(bars, side, cfg, confirm);
+  if (sustained && movedAgainst) {
+    return { exit: true, ev: "EXIT", why: `chart only: trend turned and held against for ${confirm}s` + (needUsd > 0 ? `, price moved $${needUsd}+ against entry` : "") };
   }
-  return { exit: false };
+  return { exit: false, held };
 }
 
 // Back-compat aliases used by the page and tests
@@ -2224,10 +2622,12 @@ const ProChart = {
   lateBandConf, strikeChartConf, lateWeight, heavyBarCrossingStrike, lateWindowCall, mayCallAgainstGap,
   PRACTICE_GAP_BANDS, PRACTICE_GAP_MIN, PRACTICE_LATE_SEC, PRACTICE_FULL_SEC, PRACTICE_MIN_EDGE_CENTS,
   practiceFeeCents, practiceGapBand, practiceGapHitRate, lateGapPracticeEntry,
+  LAG_CATCH, lagCatchEntry, lagCatchExit, lagPushState, lagHtfTrend, PRACTICE_ENTRIES_ENABLED, practiceEntriesEnabled, setPracticeEntriesEnabled,
+  CHART_DIV, chartDivEntry, chartDivPush, strikeReachable, vol1sFromBars,
   FLOW_FRESH_MS, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot,
   applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m,
-  AGGR_MARKETS, AGGR_BY_ID, AGG_FLOW_GROUPS, BIG_PRINT_BTC, BIG_PRINT_USD, BIG_PRINT_TIERS, BIG_IMBALANCE_USD, LIQ_MIN_USD, LIQ_TIERS, marketOf, tradeNotionalUsd, pickAggFlowNames, splitSpotPerp, sumFlowUsd, aggFlowSnapshot, sumBigPrints, sumLiqs, tapeTier, pushSignal, applyAggTradeToBars, applyAggTradeTo1s, applyAggTradeTo5s, markLiqOnBars, markLiqOn1s, markLiqOn5s, carryForwardAgg, carryForward1s, carryForward5s, cvdSlopeFromBars, venueLead, leadVenueMove,
-  CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartRideState, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
+  AGGR_MARKETS, AGGR_SOCKET_MARKETS, marketSocketStatus, AGGR_BY_ID, AGG_FLOW_GROUPS, BIG_PRINT_BTC, BIG_PRINT_USD, BIG_PRINT_TIERS, BIG_IMBALANCE_USD, LIQ_MIN_USD, LIQ_TIERS, marketOf, tradeNotionalUsd, pickAggFlowNames, splitSpotPerp, sumFlowUsd, aggFlowSnapshot, sumBigPrints, sumLiqs, tapeTier, pushSignal, applyAggTradeToBars, applyAggTradeTo1s, applyAggTradeTo5s, markLiqOnBars, markLiqOn1s, markLiqOn5s, carryForwardAgg, carryForward1s, carryForward5s, cvdSlopeFromBars, venueLead, leadVenueMove,
+  CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartRideState, chartTurnSustained, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
 };
 
 if (typeof globalThis !== "undefined") globalThis.ProChart = ProChart;
@@ -2244,9 +2644,11 @@ export {
   lateBandConf, strikeChartConf, lateWeight, heavyBarCrossingStrike, lateWindowCall, mayCallAgainstGap,
   PRACTICE_GAP_BANDS, PRACTICE_GAP_MIN, PRACTICE_LATE_SEC, PRACTICE_FULL_SEC, PRACTICE_MIN_EDGE_CENTS,
   practiceFeeCents, practiceGapBand, practiceGapHitRate, lateGapPracticeEntry,
+  LAG_CATCH, lagCatchEntry, lagCatchExit, lagPushState, lagHtfTrend, PRACTICE_ENTRIES_ENABLED, practiceEntriesEnabled, setPracticeEntriesEnabled,
+  CHART_DIV, chartDivEntry, chartDivPush, strikeReachable, vol1sFromBars,
   FLOW_FRESH_MS, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot,
   applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m,
-  AGGR_MARKETS, AGGR_BY_ID, AGG_FLOW_GROUPS, BIG_PRINT_BTC, BIG_PRINT_USD, BIG_PRINT_TIERS, BIG_IMBALANCE_USD, LIQ_MIN_USD, LIQ_TIERS, marketOf, tradeNotionalUsd, pickAggFlowNames, splitSpotPerp, sumFlowUsd, aggFlowSnapshot, sumBigPrints, sumLiqs, tapeTier, pushSignal, applyAggTradeToBars, applyAggTradeTo1s, applyAggTradeTo5s, markLiqOnBars, markLiqOn1s, markLiqOn5s, carryForwardAgg, carryForward1s, carryForward5s, cvdSlopeFromBars, venueLead, leadVenueMove,
-  CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartRideState, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
+  AGGR_MARKETS, AGGR_SOCKET_MARKETS, marketSocketStatus, AGGR_BY_ID, AGG_FLOW_GROUPS, BIG_PRINT_BTC, BIG_PRINT_USD, BIG_PRINT_TIERS, BIG_IMBALANCE_USD, LIQ_MIN_USD, LIQ_TIERS, marketOf, tradeNotionalUsd, pickAggFlowNames, splitSpotPerp, sumFlowUsd, aggFlowSnapshot, sumBigPrints, sumLiqs, tapeTier, pushSignal, applyAggTradeToBars, applyAggTradeTo1s, applyAggTradeTo5s, markLiqOnBars, markLiqOn1s, markLiqOn5s, carryForwardAgg, carryForward1s, carryForward5s, cvdSlopeFromBars, venueLead, leadVenueMove,
+  CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartRideState, chartTurnSustained, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
 };
 export default ProChart;
