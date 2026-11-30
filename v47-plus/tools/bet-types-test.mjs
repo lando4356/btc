@@ -3,7 +3,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot, sma, applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal, chartOnlyEntry, chartOnlyExit, lineRideTpBid, tfMaRead, CHART_ONLY } from "../pro-chart-reader.mjs";
+import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot, sma, applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal, chartOnlyEntry, chartOnlyExit, lineRideTpBid, tfMaRead, CHART_ONLY, AGGR_MARKETS, marketOf, tradeNotionalUsd, sumFlowUsd, applyAggTradeTo5s, markLiqOn5s, carryForward5s, venueLead, BIG_PRINT_USD, BIG_IMBALANCE_USD, LIQ_MIN_USD } from "../pro-chart-reader.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(dir, "..", "config.example.json"), "utf8"));
@@ -346,40 +346,97 @@ ok(vsDown.diff === -10 && /below/.test(vsDown.text), "price vs MA reports below 
 ok(cfg.practiceOtherModes === false, "other modes default off in config.example");
 ok(CHART_ONLY.maxAsk === 80 && CHART_ONLY.tpNetCents === 6 && CHART_ONLY.stopCents === 8 && CHART_ONLY.cooldownSec === 30, "chart-only caps: ask 80c, +6c TP after fees, -8c stop, 30s cooldown");
 
-const liveAgg = { Bybit: 1000, "Bybit spot": 1000, Binance: 1000, "Binance futures": 1000, "Binance.US": 1000, Coinbase: 1000, OKX: 1000, "Bybit futures": 1000, "OKX futures": 1000 };
-const aggNames = pickAggFlowNames(liveAgg, 1000, 5000);
-ok(aggNames.names.includes("Bybit") && !aggNames.names.includes("Bybit spot"), "aggregated CVD does not double-count Bybit and Bybit spot");
-ok(!aggNames.names.includes("Binance.US"), "Binance.US is not in the aggregated set (would overlap Binance)");
-ok(aggNames.names.includes("Binance") && aggNames.names.includes("Binance futures") && aggNames.names.includes("Coinbase") && aggNames.names.includes("OKX") && aggNames.names.includes("OKX futures") && aggNames.names.includes("Bybit futures"), "agg set is Bybit+Binance+Coinbase+OKX spot and perp");
+ok(AGGR_MARKETS.length === 16, "aggr.trade layout has 16 markets");
+ok(marketOf("Binance futures") && marketOf("Binance futures").id === "BINANCE_FUTURES:btcusdt", "old 'Binance futures' alias maps to the linear perp id");
+ok(marketOf("Bybit") == null, "Bybit spot is not an alias of Bybit linear, so it is not double-counted in agg CVD");
+ok(Math.abs(tradeNotionalUsd({ ex: "BINANCE_FUTURES:btcusd_perp", sz: 10, px: 60000 }) - 1000) < 1e-9, "Binance COIN-M notional is contracts × $100, not × price");
+ok(Math.abs(tradeNotionalUsd({ ex: "BYBIT:BTCUSD", sz: 5000, px: 60000 }) - 5000) < 1e-9, "Bybit inverse notional is already USD");
+ok(Math.abs(tradeNotionalUsd({ ex: "OKEX:BTC-USD-SWAP", sz: 2, px: 60000 }) - 200) < 1e-9, "OKX USD-SWAP notional is contracts × $100");
+ok(Math.abs(tradeNotionalUsd({ ex: "OKEX:BTC-USDT-SWAP", sz: 10, px: 60000 }) - 6000) < 1e-9, "OKX USDT-SWAP notional is contracts × 0.01 BTC × price");
+ok(Math.abs(tradeNotionalUsd({ ex: "BITMEX:XBTUSD", sz: 100, px: 60000 }) - 100) < 1e-9, "BitMEX XBTUSD notional is $1 per contract");
+ok(Math.abs(tradeNotionalUsd({ ex: "BITMEX:XBTUSDT", sz: 1_000_000, px: 60000 }) - 60000) < 1e-9, "BitMEX XBTUSDT notional is size × 0.000001 BTC × price");
+ok(Math.abs(tradeNotionalUsd({ ex: "DERIBIT:BTC-PERPETUAL", sz: 1500, px: 60000 }) - 1500) < 1e-9, "Deribit inverse amount is already USD");
+ok(Math.abs(tradeNotionalUsd({ ex: "BINANCE:btcusdt", sz: 0.5, px: 60000 }) - 30000) < 1e-9, "linear/spot notional is size × price");
+
+const liveAll = {};
+for (const m of AGGR_MARKETS) liveAll[m.id] = 1000;
+liveAll["Bybit"] = 1000;
+liveAll["Bybit spot"] = 1000;
+liveAll["Bybit futures"] = 1000;
+liveAll["Binance.US"] = 1000;
+liveAll["OKX"] = 1000;
+const aggNames = pickAggFlowNames(liveAll, 1000, 5000);
+ok(aggNames.n === 16 && aggNames.total === 16, "all 16 layout markets are selected when live");
+ok(aggNames.names.includes("BYBIT:BTCUSDT") && !aggNames.names.includes("Bybit") && !aggNames.names.includes("Bybit futures"), "aliases collapse to one id; Bybit spot is excluded");
+ok(!aggNames.names.includes("Binance.US") && !aggNames.names.includes("OKX"), "Binance.US and OKX spot are not in the 16-market set");
 
 const flAgg = [
-  { t: 1000, sz: 2, buy: true, ex: "Bybit" },
-  { t: 1000, sz: 2, buy: true, ex: "Bybit spot" },
-  { t: 1100, sz: 1, buy: false, ex: "Binance" },
-  { t: 1200, sz: 2, buy: true, ex: "Coinbase" },
+  { t: 1000, sz: 2, buy: true, ex: "Bybit futures", px: 100, usd: 200 }, // alias of BYBIT:BTCUSDT
+  { t: 1000, sz: 9, buy: true, ex: "Bybit", px: 100, usd: 900 }, // spot, must not count
+  { t: 1100, sz: 1, buy: false, ex: "BINANCE:btcusdt", px: 100, usd: 100 },
+  { t: 1200, sz: 2, buy: true, ex: "COINBASE:BTC-USD", px: 100, usd: 200 },
 ];
-const ags = aggFlowSnapshot({ trades: flAgg, liveAt: { Bybit: 1200, "Bybit spot": 1200, Binance: 1200, Coinbase: 1200 }, now: 1200, winStart: 0 });
-ok(Math.abs(ags.win.cvd - 3) < 1e-9, "agg CVD uses Bybit once plus Binance and Coinbase (2-1+2=3), not 2x Bybit");
+const liveFew = { "BYBIT:BTCUSDT": 1200, "Bybit futures": 1200, Bybit: 1200, "BINANCE:btcusdt": 1200, "COINBASE:BTC-USD": 1200 };
+const ags = aggFlowSnapshot({ trades: flAgg, liveAt: liveFew, now: 1200, winStart: 0 });
+ok(Math.abs(ags.win.cvd - 300) < 1e-9, "agg USD CVD counts Bybit linear (via alias) + Binance + Coinbase (200-100+200=300), not Bybit spot");
+ok(ags.spot && Math.abs(ags.spot.cvd - 100) < 1e-9 && ags.perp && Math.abs(ags.perp.cvd - 200) < 1e-9, "spot vs perp CVD are split (Coinbase 200 + Binance spot -100, Bybit linear +200)");
+ok(ags.slope5 && ags.slope30 && ags.unit === "usd", "snapshot includes 5s/30s USD CVD slopes");
 
-const bigs = sumBigPrints([
+const bigsBtc = sumBigPrints([
   { t: 1000, sz: 2, buy: true, ex: "Bybit" },
   { t: 1100, sz: 0.4, buy: true, ex: "Bybit" },
   { t: 1200, sz: 1.6, buy: false, ex: "Binance" },
 ], 0, 2000, ["Bybit", "Binance"], 1.5);
-ok(bigs.n === 2 && bigs.nBuy === 1 && bigs.nSell === 1 && Math.abs(bigs.cvd - 0.4) < 1e-9, "big prints count only trades >= 1.5 BTC");
+ok(bigsBtc.n === 2 && bigsBtc.nBuy === 1 && bigsBtc.nSell === 1 && Math.abs(bigsBtc.cvd - 0.4) < 1e-9, "legacy big prints still count only trades >= 1.5 BTC when minSz is in BTC");
 
-const liq = sumLiqs([
+const bigsUsd = sumBigPrints([
+  { t: 1000, usd: 400000, buy: true, ex: "BYBIT:BTCUSDT" },
+  { t: 1100, usd: 80000, buy: true, ex: "BYBIT:BTCUSDT" },
+  { t: 1200, usd: 150000, buy: false, ex: "BINANCE:btcusdt" },
+], 0, 2000, ["BYBIT:BTCUSDT", "BINANCE:btcusdt"], 100000);
+ok(bigsUsd.n === 2 && bigsUsd.nBuy === 1 && bigsUsd.nSell === 1 && Math.abs(bigsUsd.cvd - 250000) < 1e-9 && bigsUsd.imbalance === true, "USD big prints count >= $100k and flag imbalance at $250k net");
+
+const liqBtc = sumLiqs([
   { t: 1000, sz: 3, buy: false, ex: "Bybit futures" },
   { t: 1100, sz: 1, buy: true, ex: "Binance futures" },
-], 0, 2000);
-ok(liq.n === 2 && liq.dir === -1 && Math.abs(liq.cvd - (-2)) < 1e-9, "liq spike: sell (long liq) minus buy (short squeeze)");
+], 0, 2000, 1);
+ok(liqBtc.n === 2 && liqBtc.dir === -1 && Math.abs(liqBtc.cvd - (-2)) < 1e-9, "legacy liq spike: sell (long liq) minus buy (short squeeze) in BTC");
+
+const liqUsd = sumLiqs([
+  { t: 1000, usd: 200000, buy: false, ex: "BYBIT:BTCUSDT" },
+  { t: 1100, usd: 40000, buy: true, ex: "BINANCE_FUTURES:btcusdt" },
+  { t: 1200, usd: 80000, buy: true, ex: "BITMEX:XBTUSD" },
+], 0, 2000, 50000);
+ok(liqUsd.n === 2 && liqUsd.dir === -1 && Math.abs(liqUsd.cvd - (-120000)) < 1e-9, "USD liqs ignore prints under $50k; sell (longs liquidated) minus buy (shorts squeezed)");
 
 const psOk = pushSignal({ side: "down", cvdWin: -4, cvd1m: -1, mom: { dir: -1, move: -8 } });
-ok(psOk.ok, "push agrees when agg CVD and 1s momentum are both down");
+ok(psOk.ok, "push agrees when agg CVD and 1s momentum are both down (legacy window/1-min path)");
 const psOpp = pushSignal({ side: "down", cvdWin: -4, cvd1m: -1, mom: { dir: -1, move: -8 }, big: { n: 2, dir: 1, cvd: 5 } });
 ok(!psOpp.ok, "push is rejected when big prints oppose the side");
 const psBoost = pushSignal({ side: "down", cvdWin: -4, cvd1m: -1, mom: { dir: -1, move: -8 }, liq: { n: 1, dir: -1, cvd: -3 } });
 ok(psBoost.ok && psBoost.boost, "agreeing liquidation spike boosts the push, it does not replace CVD");
+const psSlope = pushSignal({ side: "up", cvdSlope5: 80000, cvdSlope30: 400000, mom: { dir: 1, move: 6 } });
+ok(psSlope.ok, "push agrees when 5s and 30s USD CVD slopes and 1s momentum are all up");
+const psSlopeNo = pushSignal({ side: "up", cvdSlope5: 80000, cvdSlope30: -1000, mom: { dir: 1, move: 6 } });
+ok(!psSlopeNo.ok, "push is rejected when 30s CVD slope disagrees");
+const psImb = pushSignal({ side: "up", cvdSlope5: 1, cvdSlope30: 1, mom: { dir: 1, move: 6 }, big: { n: 3, dir: -1, cvd: 300000 } });
+ok(!psImb.ok, "push is rejected when last-30s big-trade imbalance of $250k+ opposes the side");
+const psLiqUp = pushSignal({ side: "up", cvdSlope5: 1, cvdSlope30: 1, mom: { dir: 1, move: 6 }, liq: { n: 1, dir: 1, cvd: 80000 } });
+ok(psLiqUp.ok && /shorts liquidated/.test(psLiqUp.boostWhy), "shorts liquidated boost an Up push");
+
+const bars5 = [];
+applyAggTradeTo5s(bars5, { t: 10_000, p: 100, usd: 50, buy: true, ex: "BINANCE:btcusdt" }, 50);
+applyAggTradeTo5s(bars5, { t: 12_000, p: 102, usd: 25, buy: false, ex: "BINANCE:btcusdt" }, 50);
+ok(bars5.length === 1 && bars5[0].t === 10 && bars5[0].o === 100 && bars5[0].c === 102 && bars5[0].v === 75 && bars5[0].vBuy === 50 && bars5[0].vSell === 25, "5s agg bar buckets 10s and 12s into the t=10 bar with USD buy/sell volume");
+applyAggTradeTo5s(bars5, { t: 21_000, p: 101, usd: 10, buy: true, ex: "BINANCE:btcusdt" }, 50);
+ok(bars5.length === 3 && bars5[1].carry === 1 && bars5[1].c === 102 && bars5[2].t === 20, "empty 5s buckets carry the prior close");
+markLiqOn5s(bars5, { t: 21_000, usd: 80000, buy: true, px: 101, ex: "BYBIT:BTCUSDT" }, 50);
+ok(bars5[2].liqUsd === 80000 && bars5[2].liqBuy === 80000, "liquidation markers attach to the 5s bar");
+carryForward5s(bars5, 30, 50);
+ok(bars5[bars5.length - 1].t === 30 && bars5[bars5.length - 1].carry === 1, "5s series carries forward to now");
+
+const lead = venueLead({ Binance: { last: 40, t: 1000, n: 3 }, Coinbase: { last: 12, t: 1000, n: 3 }, stale: { last: 1, t: 0, n: 1 } }, 1000, 500);
+ok(lead && lead.ex === "Coinbase" && lead.lag === 12, "venue lead is the fresh feed with the lowest lag");
 
 // Build a clean down 1s stack + slope + price below, 1m below MA5/10, patterns, flow
 function barsDown(n, start, step, period) {

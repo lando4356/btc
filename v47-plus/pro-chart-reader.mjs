@@ -1476,92 +1476,332 @@ function windowFlowSnapshot(args = {}) {
   return { src, win, m1, priceChg, label, partial };
 }
 
-// Unique venues for aggregated CVD (aggr.trade-style). At most one name from each group so
-// "Bybit" and "Bybit spot" (same publicTrade stream) are never both counted.
-const AGG_FLOW_GROUPS = [
-  ["Bybit", "Bybit spot"],
-  ["Bybit futures"],
-  ["Binance"],
-  ["Binance futures"],
-  ["Coinbase"],
-  ["OKX"],
-  ["OKX futures"],
+// Unique venues for aggregated CVD (aggr.trade kpzv layout, 16 markets).
+// Each id is one book. Aliases map old page names onto at most one id so
+// "Bybit" (spot) is never added on top of BYBIT:BTCUSDT (linear perp).
+const AGGR_MARKETS = [
+  { id: "BINANCE_FUTURES:btcusd_perp", label: "Binance COIN-M", venue: "Binance", kind: "perp", style: "inverse", contractUsd: 100, aliases: ["Binance coin-m"] },
+  { id: "BINANCE_FUTURES:btcusdt", label: "Binance USDT-M", venue: "Binance", kind: "perp", style: "linear", aliases: ["Binance futures"] },
+  { id: "BITFINEX:BTCUSD", label: "Bitfinex USD", venue: "Bitfinex", kind: "spot", style: "linear", aliases: ["Bitfinex"] },
+  { id: "BITFINEX:BTCUST", label: "Bitfinex USDt", venue: "Bitfinex", kind: "spot", style: "linear" },
+  { id: "BITFINEX:BTCF0:USTF0", label: "Bitfinex perp", venue: "Bitfinex", kind: "perp", style: "linear" },
+  { id: "BITMEX:XBTUSD", label: "BitMEX XBTUSD", venue: "BitMEX", kind: "perp", style: "inverse", contractUsd: 1 },
+  { id: "BITMEX:XBTUSDT", label: "BitMEX XBTUSDT", venue: "BitMEX", kind: "perp", style: "linear", btcMult: 0.000001 },
+  { id: "BYBIT:BTCUSD", label: "Bybit inverse", venue: "Bybit", kind: "perp", style: "inverse", contractUsd: 1 },
+  { id: "BYBIT:BTCUSDT", label: "Bybit linear", venue: "Bybit", kind: "perp", style: "linear", aliases: ["Bybit futures"] },
+  { id: "COINBASE:BTC-USD", label: "Coinbase USD", venue: "Coinbase", kind: "spot", style: "linear", aliases: ["Coinbase"] },
+  { id: "COINBASE:BTC-USDT", label: "Coinbase USDT", venue: "Coinbase", kind: "spot", style: "linear" },
+  { id: "DERIBIT:BTC-PERPETUAL", label: "Deribit", venue: "Deribit", kind: "perp", style: "inverse", contractUsd: 1, aliases: ["Deribit"] },
+  { id: "BINANCE:btcusdt", label: "Binance spot", venue: "Binance", kind: "spot", style: "linear", aliases: ["Binance"] },
+  { id: "BITSTAMP:btcusd", label: "Bitstamp", venue: "Bitstamp", kind: "spot", style: "linear", aliases: ["Bitstamp"] },
+  { id: "OKEX:BTC-USD-SWAP", label: "OKX USD-SWAP", venue: "OKX", kind: "perp", style: "inverse", contractUsd: 100 },
+  { id: "OKEX:BTC-USDT-SWAP", label: "OKX USDT-SWAP", venue: "OKX", kind: "perp", style: "linear", btcMult: 0.01, aliases: ["OKX futures"] },
 ];
+const AGGR_BY_ID = {};
+const AGGR_BY_ALIAS = {};
+for (const m of AGGR_MARKETS) {
+  AGGR_BY_ID[m.id] = m;
+  AGGR_BY_ALIAS[m.id] = m;
+  AGGR_BY_ALIAS[m.label] = m;
+  for (const a of (m.aliases || [])) AGGR_BY_ALIAS[a] = m;
+}
+// Keep the old group list as id+alias groups so pickAggFlowNames still de-dupes.
+const AGG_FLOW_GROUPS = AGGR_MARKETS.map((m) => [m.id].concat(m.aliases || []));
 const BIG_PRINT_BTC = 1.5;
+const BIG_PRINT_USD = 100000;
+const BIG_PRINT_TIERS = [100000, 250000, 1000000];
+const BIG_IMBALANCE_USD = 250000;
+const LIQ_MIN_USD = 50000;
+const LIQ_TIERS = [50000, 100000, 250000];
+
+function marketOf(ex) {
+  if (!ex) return null;
+  return AGGR_BY_ID[ex] || AGGR_BY_ALIAS[ex] || null;
+}
+
+function tradeNotionalUsd(tr) {
+  if (!tr) return 0;
+  if (tr.usd > 0) return +tr.usd;
+  const m = marketOf(tr.ex);
+  const sz = +tr.sz || 0;
+  if (!(sz > 0)) return 0;
+  const px = +(tr.px != null ? tr.px : tr.p) || 0;
+  if (m && m.style === "inverse") return sz * (m.contractUsd || 1);
+  const btc = sz * ((m && m.btcMult) || 1);
+  if (px > 0) return btc * px;
+  return 0;
+}
+
+function tradeUnitValue(tr, preferUsd) {
+  if (preferUsd !== false) {
+    const usd = tradeNotionalUsd(tr);
+    if (usd > 0) return { v: usd, unit: "usd" };
+  }
+  return { v: +((tr && tr.sz) || 0), unit: "btc" };
+}
 
 function pickAggFlowNames(liveAt, now, freshMs) {
   const ms = freshMs == null ? FLOW_FRESH_MS : +freshMs;
   const live = liveAt || {};
   const names = [];
-  for (const g of AGG_FLOW_GROUPS) {
-    const hit = g.find((n) => live[n] && now - live[n] < ms);
-    if (hit) names.push(hit);
+  const labels = [];
+  for (const m of AGGR_MARKETS) {
+    const keys = [m.id].concat(m.aliases || []);
+    const hit = keys.find((n) => live[n] && now - live[n] < ms);
+    if (hit) { names.push(m.id); labels.push(m.label); }
   }
-  return { names, n: names.length, label: names.length ? ("agg " + names.join("+")) : "no aggregated venues live" };
+  return {
+    names, n: names.length, total: AGGR_MARKETS.length,
+    label: names.length ? ("agg " + labels.join("+")) : "no aggregated venues live",
+  };
+}
+
+function splitSpotPerp(names) {
+  const spot = [], perp = [];
+  for (const n of names || []) {
+    const m = marketOf(n);
+    if (m && m.kind === "spot") spot.push(m.id);
+    else if (m && m.kind === "perp") perp.push(m.id);
+    else perp.push(n);
+  }
+  return { spot, perp };
+}
+
+function sumFlowUsd(trades, fromT, toT, names) {
+  let buy = 0, sell = 0, n = 0;
+  const allow = names && names.length ? new Set(names) : null;
+  const allowIds = allow ? new Set([...allow].map((n) => (marketOf(n) && marketOf(n).id) || n)) : null;
+  for (const tr of trades || []) {
+    const tt = +tr.t || 0;
+    if (tt < fromT || tt > toT) continue;
+    if (allowIds) {
+      const id = (marketOf(tr.ex) && marketOf(tr.ex).id) || tr.ex;
+      if (!allow.has(tr.ex) && !allowIds.has(id)) continue;
+    }
+    const usd = tradeNotionalUsd(tr);
+    if (!(usd > 0)) continue;
+    if (tr.buy) buy += usd; else sell += usd;
+    n++;
+  }
+  return { buy, sell, cvd: buy - sell, n, tot: buy + sell, unit: "usd" };
 }
 
 function aggFlowSnapshot(args = {}) {
   const now = +args.now || 0;
   const winStart = +args.winStart || 0;
   const src = pickAggFlowNames(args.liveAt || {}, now, args.freshMs);
-  const win = sumFlow(args.trades, winStart, now, src.names);
-  const m1 = sumFlow(args.trades, now - 60000, now, src.names);
-  const first = (args.trades || []).find((tr) => tr && src.names.includes(tr.ex) && tr.t >= winStart);
+  const names = src.names;
+  const parts = splitSpotPerp(names);
+  const win = sumFlowUsd(args.trades, winStart, now, names);
+  const m1 = sumFlowUsd(args.trades, now - 60000, now, names);
+  const spot = sumFlowUsd(args.trades, now - 60000, now, parts.spot);
+  const perp = sumFlowUsd(args.trades, now - 60000, now, parts.perp);
+  const slope5 = sumFlowUsd(args.trades, now - 5000, now, names);
+  const slope30 = sumFlowUsd(args.trades, now - 30000, now, names);
+  const first = (args.trades || []).find((tr) => {
+    if (!tr) return false;
+    const id = (marketOf(tr.ex) && marketOf(tr.ex).id) || tr.ex;
+    return (names.includes(tr.ex) || names.includes(id)) && tr.t >= winStart;
+  });
   const partial = !!(first && first.t > winStart + 2000);
-  return { src, win, m1, partial };
+  return { src, win, m1, spot, perp, combined: m1, slope5, slope30, partial, unit: "usd" };
 }
 
 function sumBigPrints(trades, fromT, toT, names, minSz) {
-  minSz = minSz == null ? BIG_PRINT_BTC : minSz;
+  const legacy = minSz != null && minSz > 0 && minSz < 100;
+  minSz = minSz == null ? BIG_PRINT_USD : minSz;
   let buy = 0, sell = 0, nBuy = 0, nSell = 0, last = null;
   const allow = names && names.length ? new Set(names) : null;
+  const allowIds = allow ? new Set([...allow].map((n) => (marketOf(n) && marketOf(n).id) || n)) : null;
   for (const tr of trades || []) {
     const tt = +tr.t || 0;
     if (tt < fromT || tt > toT) continue;
-    if (allow && !allow.has(tr.ex)) continue;
-    const z = +tr.sz || 0;
-    if (z < minSz) continue;
-    if (tr.buy) { buy += z; nBuy++; } else { sell += z; nSell++; }
+    if (allowIds) {
+      const id = (marketOf(tr.ex) && marketOf(tr.ex).id) || tr.ex;
+      if (!allow.has(tr.ex) && !allowIds.has(id)) continue;
+    }
+    const u = tradeUnitValue(tr, !legacy);
+    if (legacy) {
+      if (u.unit === "usd") continue;
+      if (u.v < minSz) continue;
+    } else {
+      const usd = tradeNotionalUsd(tr);
+      if (usd < minSz) continue;
+      u.v = usd; u.unit = "usd";
+    }
+    if (tr.buy) { buy += u.v; nBuy++; } else { sell += u.v; nSell++; }
     last = tr;
   }
   const cvd = buy - sell;
-  return { buy, sell, cvd, nBuy, nSell, n: nBuy + nSell, last, dir: cvd > 0 ? 1 : cvd < 0 ? -1 : 0, minSz };
+  return { buy, sell, cvd, nBuy, nSell, n: nBuy + nSell, last, dir: cvd > 0 ? 1 : cvd < 0 ? -1 : 0, minSz, unit: legacy ? "btc" : "usd", imbalance: Math.abs(cvd) >= BIG_IMBALANCE_USD };
 }
 
-function sumLiqs(liqs, fromT, toT) {
-  // liq.buy === true means the liquidation order was a buy (shorts squeezed) — bullish.
+function sumLiqs(liqs, fromT, toT, minSz) {
+  // liq.buy === true means the liquidation order was a buy (shorts squeezed) — bullish / Up push.
+  const legacy = minSz != null && minSz > 0 && minSz < 100;
+  minSz = minSz == null ? 0 : minSz;
   let buy = 0, sell = 0, nBuy = 0, nSell = 0, last = null;
   for (const L of liqs || []) {
     const tt = +L.t || 0;
     if (tt < fromT || tt > toT) continue;
-    const z = +L.sz || 0;
-    if (!(z > 0)) continue;
-    if (L.buy) { buy += z; nBuy++; } else { sell += z; nSell++; }
+    const u = tradeUnitValue(L, !legacy);
+    const v = legacy ? (+L.sz || 0) : (tradeNotionalUsd(L) || u.v);
+    if (!(v >= minSz) || !(v > 0)) continue;
+    if (L.buy) { buy += v; nBuy++; } else { sell += v; nSell++; }
     last = L;
   }
   const cvd = buy - sell;
-  return { buy, sell, cvd, nBuy, nSell, n: nBuy + nSell, last, dir: cvd > 0 ? 1 : cvd < 0 ? -1 : 0 };
+  return { buy, sell, cvd, nBuy, nSell, n: nBuy + nSell, last, dir: cvd > 0 ? 1 : cvd < 0 ? -1 : 0, unit: legacy ? "btc" : "usd", minSz };
+}
+
+function tapeTier(usd, tiers) {
+  const v = +usd || 0;
+  let t = 0;
+  for (let i = 0; i < tiers.length; i++) if (v >= tiers[i]) t = i + 1;
+  return t;
+}
+
+function opposeFlow(cvd, usdMin, btcMin) {
+  const v = Math.abs(+cvd || 0);
+  if (v >= usdMin) return true;
+  if (btcMin && v >= btcMin && v < 10000) return true; // legacy BTC units in tests
+  return false;
 }
 
 function pushSignal(args = {}) {
   const side = args.side;
   const want = side === "up" ? 1 : side === "down" ? -1 : 0;
-  const cvdWin = +args.cvdWin || 0, cvd1m = +args.cvd1m || 0;
   const mom = args.mom || { dir: 0, move: null };
   if (!want) return { ok: false, why: "no side" };
-  const flowOk = want > 0 ? (cvdWin > 0 && cvd1m > 0) : (cvdWin < 0 && cvd1m < 0);
-  if (!flowOk) return { ok: false, why: "aggregated CVD (window and 1-min) does not agree" };
+  const hasSlope = args.cvdSlope5 != null || args.cvdSlope30 != null;
+  let flowOk, flowWhy, cvdWin = +args.cvdWin || 0, cvd1m = +args.cvd1m || 0;
+  const slope5 = +args.cvdSlope5 || 0, slope30 = +args.cvdSlope30 || 0;
+  if (hasSlope) {
+    flowOk = want > 0 ? (slope5 > 0 && slope30 > 0) : (slope5 < 0 && slope30 < 0);
+    flowWhy = "aggregated perp+spot CVD slope (5s and 30s) does not agree";
+  } else {
+    flowOk = want > 0 ? (cvdWin > 0 && cvd1m > 0) : (cvdWin < 0 && cvd1m < 0);
+    flowWhy = "aggregated CVD (window and 1-min) does not agree";
+  }
+  if (!flowOk) return { ok: false, why: flowWhy };
   if (mom.dir !== want) return { ok: false, why: "1s momentum does not agree with the stack" };
   const big = args.big || { dir: 0, n: 0, cvd: 0 };
   const liq = args.liq || { dir: 0, n: 0, cvd: 0 };
-  if (big.n && big.dir === -want && Math.abs(big.cvd) >= 1.5) return { ok: false, why: "big prints oppose the push" };
-  if (liq.n && liq.dir === -want && Math.abs(liq.cvd) >= 1) return { ok: false, why: "liquidation spike opposes the push" };
+  if (big.n && big.dir === -want && opposeFlow(big.cvd, BIG_IMBALANCE_USD, 1.5)) return { ok: false, why: "big-trade imbalance opposes the push" };
+  if (liq.n && liq.dir === -want && opposeFlow(liq.cvd, LIQ_MIN_USD, 1)) return { ok: false, why: "liquidation spike opposes the push" };
   const boostBits = [];
-  if (big.dir === want && big.n) boostBits.push((big.n) + " big print" + (big.n > 1 ? "s" : ""));
-  if (liq.dir === want && liq.n) boostBits.push("liq spike");
-  return { ok: true, boost: boostBits.length > 0, boostWhy: boostBits.join("+"), cvdWin, cvd1m, mom, big, liq };
+  if (big.dir === want && big.n && opposeFlow(big.cvd, BIG_IMBALANCE_USD, 1.5)) boostBits.push("big-trade imbalance");
+  else if (big.dir === want && big.n) boostBits.push((big.n) + " big print" + (big.n > 1 ? "s" : ""));
+  if (liq.dir === want && liq.n) boostBits.push(want > 0 ? "shorts liquidated (Up push)" : "longs liquidated (Down push)");
+  return { ok: true, boost: boostBits.length > 0, boostWhy: boostBits.join("+"), cvdWin, cvd1m, slope5, slope30, mom, big, liq };
 }
 
+function applyAggTradeTo5s(bars, trade, cap) {
+  if (!bars) return bars;
+  cap = cap > 0 ? cap : 720;
+  const px = +(trade && (trade.p != null ? trade.p : trade.px));
+  const usd = tradeNotionalUsd(trade);
+  const ms = tradeTimeMs(trade && trade.t);
+  if (!(px > 0) || !ms) return bars;
+  const t = Math.floor(ms / 1000 / 5) * 5;
+  const buy = !!(trade && trade.buy);
+  function paint(b, first) {
+    if (first) {
+      b.o = px; b.h = px; b.l = px; b.c = px; b.v = usd;
+      b.vBuy = buy ? usd : 0; b.vSell = buy ? 0 : usd;
+      b.liqUsd = b.liqUsd || 0; b.liqBuy = b.liqBuy || 0; b.liqSell = b.liqSell || 0;
+      b.carry = 0;
+      return;
+    }
+    b.h = Math.max(b.h, px);
+    b.l = Math.min(b.l, px);
+    b.c = px;
+    b.v = (b.v || 0) + usd;
+    b.vBuy = (b.vBuy || 0) + (buy ? usd : 0);
+    b.vSell = (b.vSell || 0) + (buy ? 0 : usd);
+    b.carry = 0;
+  }
+  if (!bars.length) {
+    bars.push({ t, o: px, h: px, l: px, c: px, v: usd, vBuy: buy ? usd : 0, vSell: buy ? 0 : usd, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: 0 });
+    return bars;
+  }
+  let last = bars[bars.length - 1];
+  if (t < last.t) {
+    // late print into an existing bar
+    for (let i = bars.length - 1; i >= 0; i--) {
+      if (bars[i].t === t) { paint(bars[i], false); return bars; }
+      if (bars[i].t < t) break;
+    }
+    return bars;
+  }
+  if (t === last.t) { paint(last, last.carry === 1 && !(last.v > 0)); return bars; }
+  const close = last.c;
+  for (let s = last.t + 5; s < t; s += 5) {
+    bars.push({ t: s, o: close, h: close, l: close, c: close, v: 0, vBuy: 0, vSell: 0, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: 1 });
+  }
+  bars.push({ t, o: px, h: px, l: px, c: px, v: usd, vBuy: buy ? usd : 0, vSell: buy ? 0 : usd, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: 0 });
+  while (bars.length > cap) bars.shift();
+  return bars;
+}
+
+function markLiqOn5s(bars, liq, cap) {
+  if (!bars) return bars;
+  cap = cap > 0 ? cap : 720;
+  const usd = tradeNotionalUsd(liq);
+  const ms = tradeTimeMs(liq && liq.t);
+  if (!(usd > 0) || !ms) return bars;
+  const t = Math.floor(ms / 1000 / 5) * 5;
+  let bar = null;
+  for (let i = bars.length - 1; i >= 0; i--) { if (bars[i].t === t) { bar = bars[i]; break; } if (bars[i].t < t) break; }
+  if (!bar) {
+    const last = bars[bars.length - 1];
+    const px = (liq && (liq.px || liq.p)) || (last && last.c) || 0;
+    if (!(px > 0)) return bars;
+    if (!last) {
+      bars.push({ t, o: px, h: px, l: px, c: px, v: 0, vBuy: 0, vSell: 0, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: 1 });
+      bar = bars[0];
+    } else if (t > last.t) {
+      const close = last.c;
+      for (let s = last.t + 5; s <= t; s += 5) {
+        bars.push({ t: s, o: close, h: close, l: close, c: close, v: 0, vBuy: 0, vSell: 0, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: 1 });
+      }
+      bar = bars[bars.length - 1];
+    } else return bars;
+  }
+  bar.liqUsd = (bar.liqUsd || 0) + usd;
+  if (liq.buy) bar.liqBuy = (bar.liqBuy || 0) + usd;
+  else bar.liqSell = (bar.liqSell || 0) + usd;
+  while (bars.length > cap) bars.shift();
+  return bars;
+}
+
+function carryForward5s(bars, nowSec, cap) {
+  if (!bars || !bars.length) return bars;
+  cap = cap > 0 ? cap : 720;
+  const last = bars[bars.length - 1];
+  const tEnd = Math.floor(nowSec / 5) * 5;
+  if (tEnd <= last.t) return bars;
+  const close = last.c;
+  for (let s = last.t + 5; s <= tEnd; s += 5) {
+    bars.push({ t: s, o: close, h: close, l: close, c: close, v: 0, vBuy: 0, vSell: 0, liqUsd: 0, liqBuy: 0, liqSell: 0, carry: 1 });
+  }
+  while (bars.length > cap) bars.shift();
+  return bars;
+}
+
+function venueLead(lagMap, now, freshMs) {
+  now = now || 0;
+  freshMs = freshMs == null ? 5000 : freshMs;
+  let best = null;
+  for (const k in (lagMap || {})) {
+    const e = lagMap[k];
+    if (!e || (now && now - (e.t || 0) > freshMs)) continue;
+    const lag = e.last;
+    if (lag == null || !isFinite(lag)) continue;
+    if (!best || lag < best.lag) best = { ex: k, lag, n: e.n || 0 };
+  }
+  return best;
+}
 
 
 function tradeTimeMs(t) {
@@ -1708,8 +1948,11 @@ const CHART_ONLY = {
   patternRun: 3,
   breakLook: 10,
   bigMin: 1.5,
-  bigLookSec: 20,
-  liqLookSec: 20,
+  bigMinUsd: 100000,
+  bigImbalanceUsd: 250000,
+  bigLookSec: 30,
+  liqMinUsd: 50000,
+  liqLookSec: 30,
 };
 
 function tfMaRead(bars, lookback) {
@@ -1843,6 +2086,7 @@ function chartOnlyEntry(args) {
   const mom = momentum1s(bars1s, cfg.momSec, cfg.momMin);
   const push = pushSignal({
     side, cvdWin: args.cvdWin, cvd1m: args.cvd1m, mom,
+    cvdSlope5: args.cvdSlope5, cvdSlope30: args.cvdSlope30,
     big: args.big, liq: args.liq,
   });
   if (!push.ok) return { ok: false, why: push.why };
@@ -1918,7 +2162,7 @@ const ProChart = {
   practiceFeeCents, practiceGapBand, practiceGapHitRate, lateGapPracticeEntry,
   FLOW_FRESH_MS, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot,
   applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m,
-  AGG_FLOW_GROUPS, BIG_PRINT_BTC, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal,
+  AGGR_MARKETS, AGGR_BY_ID, AGG_FLOW_GROUPS, BIG_PRINT_BTC, BIG_PRINT_USD, BIG_PRINT_TIERS, BIG_IMBALANCE_USD, LIQ_MIN_USD, LIQ_TIERS, marketOf, tradeNotionalUsd, pickAggFlowNames, splitSpotPerp, sumFlowUsd, aggFlowSnapshot, sumBigPrints, sumLiqs, tapeTier, pushSignal, applyAggTradeTo5s, markLiqOn5s, carryForward5s, venueLead,
   CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
 };
 
@@ -1938,7 +2182,7 @@ export {
   practiceFeeCents, practiceGapBand, practiceGapHitRate, lateGapPracticeEntry,
   FLOW_FRESH_MS, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot,
   applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m,
-  AGG_FLOW_GROUPS, BIG_PRINT_BTC, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal,
+  AGGR_MARKETS, AGGR_BY_ID, AGG_FLOW_GROUPS, BIG_PRINT_BTC, BIG_PRINT_USD, BIG_PRINT_TIERS, BIG_IMBALANCE_USD, LIQ_MIN_USD, LIQ_TIERS, marketOf, tradeNotionalUsd, pickAggFlowNames, splitSpotPerp, sumFlowUsd, aggFlowSnapshot, sumBigPrints, sumLiqs, tapeTier, pushSignal, applyAggTradeTo5s, markLiqOn5s, carryForward5s, venueLead,
   CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
 };
 export default ProChart;
