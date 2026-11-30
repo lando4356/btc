@@ -1,5 +1,5 @@
 PER-TYPE OPENINGS (paper, on by default)
-The bot scans takeoff, ride, swing, flip, and chart-lag every tick. Each type has its own required boxes,
+The bot scans takeoff, ride, swing, flip, chart-lag, and turn every tick. Each type has its own required boxes,
 thresholds, and cash-out rule (betTypes in config.json). The ready type with the best edge fires.
 Defaults: takeoff = futures ($10 held 10s) + 1-min momentum + 2.5s hold, exit if futures reverse $20
 against (held 3s) or momentum flips. ride = chart-shape + momentum + futures, max 75c, exit if the
@@ -10,7 +10,18 @@ Bybit momentum has held and Kalshi has not yet repriced (fair vs ask, edge after
 bets in Bybit's direction and exits when Kalshi catches up or Bybit reverses. Lag cents and seconds
 are logged, shown on the card, and averaged in per-type stats. If Bybit is down, the chart falls back
 to the composite and the card says so. Real money keeps the composite chart and does not turn the
-Bybit-lag default on. Shared safety (warm-up, chop, edge after fees, one position, 60s wait after a
+Bybit-lag default on.
+turn (paper only): when 1-min momentum and the Bybit chart agree the move is
+reversing, exit the open paper bet if it is on the old side and immediately
+buy the new side (skip the 60s wait; 15s cooldown, max 2 flips per window).
+A BIG turn ($40+ sustained, futures+momentum+chart agree, not choppy) scales
+out 50% at +40% profit or when within $20 of the strike in profit (full cash
+if only 1-2 contracts), trails the rest (give back 18% of peak, never below
+breakeven), targets +80%, and exits if it reverses near the strike. A SHORT
+turn cashes a small profit (4c after fees) or the first reversal, then waits
+for a sustained one-way move and rides it to the top. SCALE_OUT / TRAIL_EXIT
+/ TP80 and BIG/SHORT are logged and shown on the card. turn is blocked for
+real money. Shared safety (warm-up, chop, edge after fees, one position, 60s wait after a
 cash-out) and the global sell-at-90c / stop / give-back rules stay as the backstop.
 The PLUS card shows each type's met/missing boxes, the active chart source, labels every bet with its
 type, and keeps per-type stats (n, win rate, P&L, avg give-back from peak, chart-lag averages). It also

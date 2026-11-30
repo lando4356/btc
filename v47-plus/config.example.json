@@ -36,6 +36,18 @@
   "chartRevMove": 15,
   "trendMinMove": 25,
   "trendMaxRetrace": 12,
+  "turnSkipWait": true,
+  "turnCooldownSec": 15,
+  "turnMaxPerWindow": 2,
+  "turnBigMove": 40,
+  "bigTurnTakeProfitPct": 80,
+  "bigTurnScalePct": 50,
+  "bigTurnScaleProfitPct": 40,
+  "bigTurnNearStrike": 20,
+  "bigTurnTrailGive": 0.18,
+  "shortTakeProfitCents": 4,
+  "waitDirMinMove": 20,
+  "waitDirMaxRetrace": 10,
   "betTypes": {
     "takeoff": {
       "enabled": true,
@@ -71,7 +83,9 @@
       "exit": {
         "chartShapeBreak": true,
         "momentumFlip": true,
-        "shapeBreakHoldSec": 3
+        "shapeBreakHoldSec": 3,
+        "flow5AndChartTurn": true,
+        "sellAt90NearExpiry": true
       }
     },
     "swing": {
@@ -122,6 +136,35 @@
         "kalshiCatchUp": true,
         "bybitReverse": true,
         "catchUpCents": 1
+      }
+    },
+    "turn": {
+      "enabled": true,
+      "require": [
+        "momFlip",
+        "chartTurn"
+      ],
+      "advisory": [
+        "flow5"
+      ],
+      "chartHold": true,
+      "chartRevMove": 15,
+      "chartHoldSec": 2.5,
+      "flow5MinPct": 55,
+      "maxAsk": 85,
+      "minEdge": 3,
+      "turnCooldownSec": 15,
+      "turnMaxPerWindow": 2,
+      "turnBigMove": 40,
+      "bigTurnTakeProfitPct": 80,
+      "bigTurnScalePct": 50,
+      "bigTurnScaleProfitPct": 40,
+      "bigTurnNearStrike": 20,
+      "bigTurnTrailGive": 0.18,
+      "shortTakeProfitCents": 4,
+      "exit": {
+        "momentumFlip": true,
+        "chartTurnAgainst": true
       }
     }
   }

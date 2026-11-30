@@ -18,6 +18,7 @@ ok(T.takeoff.exit.momentumFlip === true, "takeoff exit: momentum flip");
 ok(JSON.stringify(T.ride.require) === JSON.stringify(["chartShape", "momentum", "futures"]), "ride require shape+momentum+futures");
 ok(T.ride.maxAsk === 75, "ride maxAsk 75");
 ok(T.ride.exit && T.ride.exit.chartShapeBreak && T.ride.exit.momentumFlip, "ride exit: shape break or momentum flip");
+ok(T.ride.exit.flow5AndChartTurn && T.ride.exit.sellAt90NearExpiry, "ride also exits on 5s flow+chart turn, or 90c near expiry");
 ok(JSON.stringify(T.swing.require) === JSON.stringify(["strikeBox", "momentum", "futures"]), "swing require box+momentum+futures");
 ok(JSON.stringify(T.swing.advisory) === JSON.stringify(["flow"]), "swing flow is advisory");
 ok(T.swing.strikeMinConf === 0.9, "swing box floor 90%");
@@ -29,6 +30,15 @@ ok(JSON.stringify(T.chartLag.require) === JSON.stringify(["chartLead"]), "chartL
 ok(T.chartLag.exit && T.chartLag.exit.kalshiCatchUp === true && T.chartLag.exit.bybitReverse === true, "chartLag exits when Kalshi catches up or Bybit reverses");
 ok(cfg.chartSource === "bybit", "paper default chartSource is bybit");
 ok(cfg.chartRevMove === 15, "chartRevMove default $15");
+ok(JSON.stringify(T.turn.require) === JSON.stringify(["momFlip", "chartTurn"]), "turn require momFlip+chartTurn");
+ok(JSON.stringify(T.turn.advisory) === JSON.stringify(["flow5"]), "turn 5s flow is advisory");
+ok(cfg.turnSkipWait === true, "turnSkipWait skips the 60s rebuy wait");
+ok(cfg.turnCooldownSec === 15 && cfg.turnMaxPerWindow === 2, "turn cooldown 15s and max 2 per window");
+ok(cfg.turnBigMove === 40, "BIG turn needs a $40+ sustained move");
+ok(cfg.bigTurnTakeProfitPct === 80 && cfg.bigTurnScalePct === 50 && cfg.bigTurnScaleProfitPct === 40, "BIG scale 50% at +40%, target +80%");
+ok(cfg.bigTurnNearStrike === 20 && cfg.bigTurnTrailGive === 0.18, "BIG near-strike $20 and trail give-back 18%");
+ok(cfg.shortTakeProfitCents === 4, "SHORT take-profit 4c after fees");
+ok(T.turn.exit && T.turn.exit.momentumFlip && T.turn.exit.chartTurnAgainst, "turn type-exit: momentum flip or chart turn against");
 
 // advisory must not be treated as a missing required box
 function missingOf(type, boxes) {
@@ -83,6 +93,30 @@ ok(exitWhy(T.flip, { learner: 0.6, learnerFlipped: false }) === "learner dropped
 ok(exitWhy(T.chartLag, { momFlipped: true, shapeAgainst: true }) === null, "chartLag does not cash out on shape/momentum alone");
 ok(exitWhy(T.chartLag, { caughtUp: true }) === "Kalshi caught up", "chartLag exits when Kalshi converges to fair");
 ok(exitWhy(T.chartLag, { bybitRev: true }) === "Bybit reversed", "chartLag exits when Bybit reverses");
+
+ok(exitWhy(T.turn, { momFlipped: true }) === "momentum flipped", "turn type-exit on 1-min momentum flip (SHORT path)");
+
+function isBigTurn(st) {
+  return !!(st.net >= (st.need || 40) && st.agree && st.sustained && !st.choppy);
+}
+function scaleAction(st) {
+  if (st.profitPct >= (st.tp || 80)) return "TP80";
+  if (st.near && st.reverse) return "TRAIL_EXIT";
+  if (!st.scaled && (st.profitPct >= (st.scaleNeed || 40) || (st.near && st.inProfit))) return st.count <= 2 ? "SCALE_OUT_FULL" : "SCALE_OUT";
+  if (st.scaled && st.pnl != null && st.peakPnl > 0 && st.pnl <= Math.max(0, st.peakPnl * (1 - (st.trail || 0.18))) && st.pnl >= 0) return "TRAIL_EXIT";
+  return null;
+}
+ok(isBigTurn({ net: 55, agree: true, sustained: true, choppy: false }), "BIG when $40+ move, signals agree, sustained, not choppy");
+ok(!isBigTurn({ net: 20, agree: true, sustained: true, choppy: false }), "SHORT when the net move is small");
+ok(!isBigTurn({ net: 55, agree: false, sustained: true, choppy: false }), "SHORT when futures/momentum/chart disagree");
+ok(!isBigTurn({ net: 55, agree: true, sustained: true, choppy: true }), "SHORT when the tape is choppy");
+ok(scaleAction({ profitPct: 85, count: 6 }) === "TP80", "BIG remaining cashes at +80%");
+ok(scaleAction({ profitPct: 42, count: 6, scaled: false }) === "SCALE_OUT", "BIG scales 50% at +40% when size allows a split");
+ok(scaleAction({ profitPct: 42, count: 2, scaled: false }) === "SCALE_OUT_FULL", "BIG 1-2 contracts cash fully at the scale trigger");
+ok(scaleAction({ profitPct: 10, near: true, inProfit: true, count: 8, scaled: false }) === "SCALE_OUT", "BIG scales near the strike while in profit");
+ok(scaleAction({ scaled: true, pnl: 0.5, peakPnl: 2, trail: 0.18 }) === "TRAIL_EXIT", "BIG trail exits after giving back ~18% of peak, still above breakeven");
+ok(scaleAction({ scaled: true, pnl: -0.1, peakPnl: 2, trail: 0.18 }) === null, "BIG trail will not sell below breakeven after scale-out");
+ok(scaleAction({ near: true, reverse: true, profitPct: 20, scaled: true }) === "TRAIL_EXIT", "BIG remaining exits if the turn reverses near the strike");
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }
 console.log("All bet-type default and rule checks passed.");

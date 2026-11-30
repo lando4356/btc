@@ -1127,19 +1127,22 @@ function paMode(v){PA.mode=v;paSave()}
 //  7) futures-jump and big-move stay OFF unless paper confluence holds (all three votes). Dips, swings, against-chart, and AI stay off. They stay blocked for real money.
 //  8) chart confirmation for strike-box / flip-learner entries: momentum over chartMomSec must point the bet's way, that direction must have held chartHoldSec, no reversal in chartRevSec, and the existing chop cap (chopN crosses in chopSec).
 //  9) confidence floors: strike chart (flip watch / touch chance) only at strikeMinConf (90%); flip learner ("big flip") only at flipMinConf (85%). A bet also needs positive EV after fees (confidence in cents minus ask minus fee > 0), so 90% sure at a 95¢ ask is skipped.
-const TYPE_NAMES=['takeoff','ride','swing','flip','chartLag'];
-const TYPE_LABEL={takeoff:'takeoff',ride:'ride',swing:'swing',flip:'flip',chartLag:'chart-lag'};
+const TYPE_NAMES=['takeoff','ride','swing','flip','chartLag','turn'];
+const TYPE_LABEL={takeoff:'takeoff',ride:'ride',swing:'swing',flip:'flip',chartLag:'chart-lag',turn:'turn'};
 const BETTYPE0={
  takeoff:{enabled:true,require:['futures','momentum'],advisory:[],chartHold:true,futuresMinMove:10,futuresHoldSec:10,maxAsk:85,minEdge:5,minLeft:60,
   exit:{futuresReverse:true,futuresExitMove:20,futuresReverseHoldSec:3,momentumFlip:true}},
  ride:{enabled:true,require:['chartShape','momentum','futures'],advisory:[],futuresMinMove:10,futuresHoldSec:10,maxAsk:75,minEdge:3,minLeft:60,
-  exit:{chartShapeBreak:true,momentumFlip:true,shapeBreakHoldSec:3}},
+  exit:{chartShapeBreak:true,momentumFlip:true,shapeBreakHoldSec:3,flow5AndChartTurn:true,sellAt90NearExpiry:true}},
  swing:{enabled:true,require:['strikeBox','momentum','futures'],advisory:['flow'],strikeMinConf:0.90,futuresMinMove:10,futuresHoldSec:10,flowMinPct:55,maxAsk:75,minEdge:3,minLeft:60,
   exit:{boxBelowFloor:true,boxAgainst:true}},
  flip:{enabled:true,require:['flipLearner','momentum'],advisory:[],flipMinConf:0.85,maxAsk:94,minEdge:0,minLeft:45,
   exit:{learnerBelow:0.85,learnerFlip:true}},
  chartLag:{enabled:true,require:['chartLead'],advisory:[],maxAsk:85,minEdge:6,minLeft:90,
-  exit:{kalshiCatchUp:true,bybitReverse:true,catchUpCents:1}}
+  exit:{kalshiCatchUp:true,bybitReverse:true,catchUpCents:1}},
+ turn:{enabled:true,require:['momFlip','chartTurn'],advisory:['flow5'],chartHold:true,chartRevMove:15,chartHoldSec:2.5,flow5MinPct:55,maxAsk:85,minEdge:3,minLeft:60,turnCooldownSec:15,turnMaxPerWindow:2,
+  turnBigMove:40,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,shortTakeProfitCents:4,
+  exit:{momentumFlip:true,chartTurnAgainst:true}}
 };
 function mergeBetTypes(base,over){
  const out=JSON.parse(JSON.stringify(base||{}));
@@ -1156,21 +1159,21 @@ function mergeBetTypes(base,over){
 }
 const PLUS0={on:true,confirmSec:5,clearUsd:5,clearZ:0.5,chopN:3,chopSec:180,minEdge:3,avoidLo:46,avoidHi:56,avoidNeedEdge:8,holdExit:true,lockBid:95,sellOverpay:5,warmSec:120,maxVel:50,off:{dip:true},
  chartGate:true,chartMomSec:4,chartHoldSec:2.5,chartRevSec:5,chartMinMove:1,strikeMinConf:0.90,flipMinConf:0.85,
- confluence:true,futuresMinMove:10,futuresHoldSec:10,flowVote:true,flowMinPct:55,chartShapeVote:true,futuresExitMove:20,chartSource:'bybit',chartRevMove:15,trendMinMove:25,trendMaxRetrace:12,trendMinSec:60,trendMaxSec:180,betTypes:null};
+ confluence:true,futuresMinMove:10,futuresHoldSec:10,flowVote:true,flowMinPct:55,chartShapeVote:true,futuresExitMove:20,chartSource:'bybit',chartRevMove:15,trendMinMove:25,trendMaxRetrace:12,trendMinSec:60,trendMaxSec:180,turnSkipWait:true,turnCooldownSec:15,turnMaxPerWindow:2,turnFlipMaxAgeSec:30,turnBigMove:40,bigTurnTakeProfitPct:80,bigTurnScalePct:50,bigTurnScaleProfitPct:40,bigTurnNearStrike:20,bigTurnTrailGive:0.18,shortTakeProfitCents:4,waitDirMinMove:20,waitDirMaxRetrace:10,waitDirMinSec:30,waitDirMaxSec:60,betTypes:null};
 // defaults <- config.json (injected as __PLUSCFG__) <- this browser's saved PLUS card
 // New keys missing from an older saved card keep the defaults (confluence on in paper).
 let PLUS=Object.assign({},PLUS0);
 try{if(window.__PLUSCFG__)PLUS=Object.assign(PLUS,window.__PLUSCFG__)}catch(e){}
 try{const q=JSON.parse(localStorage.getItem('btcPlus')||'null');if(q)PLUS=Object.assign(PLUS,q)}catch(e){}
 try{const saved=JSON.parse(localStorage.getItem('btcPlus')||'null')||{};
- ['confluence','futuresMinMove','futuresHoldSec','flowVote','flowMinPct','chartShapeVote','futuresExitMove','chartSource','chartRevMove','trendMinMove','trendMaxRetrace','trendMinSec','trendMaxSec'].forEach(k=>{
+ ['confluence','futuresMinMove','futuresHoldSec','flowVote','flowMinPct','chartShapeVote','futuresExitMove','chartSource','chartRevMove','trendMinMove','trendMaxRetrace','trendMinSec','trendMaxSec','turnSkipWait','turnCooldownSec','turnMaxPerWindow','turnFlipMaxAgeSec','turnBigMove','bigTurnTakeProfitPct','bigTurnScalePct','bigTurnScaleProfitPct','bigTurnNearStrike','bigTurnTrailGive','shortTakeProfitCents','waitDirMinMove','waitDirMaxRetrace','waitDirMinSec','waitDirMaxSec'].forEach(k=>{
   if(saved[k]==null){if(window.__PLUSCFG__&&window.__PLUSCFG__[k]!=null)PLUS[k]=window.__PLUSCFG__[k];else if(PLUS[k]==null)PLUS[k]=PLUS0[k]}})}catch(e){}
 try{const savedBT=(JSON.parse(localStorage.getItem('btcPlus')||'null')||{}).betTypes;const inj=window.__PLUSCFG__&&window.__PLUSCFG__.betTypes;
  PLUS.betTypes=mergeBetTypes(BETTYPE0,mergeBetTypes(inj||{},savedBT||{}))}catch(e){try{PLUS.betTypes=mergeBetTypes(BETTYPE0,window.__PLUSCFG__&&window.__PLUSCFG__.betTypes)}catch(x){PLUS.betTypes=mergeBetTypes(BETTYPE0,null)}}
-if(window.__PAPER__===false){PLUS.confluence=false;PLUS.flowVote=false;PLUS.chartShapeVote=false;PLUS.chartSource='composite'} // real money: no paper scanner, no Bybit chart-lag default
+if(window.__PAPER__===false){PLUS.confluence=false;PLUS.flowVote=false;PLUS.chartShapeVote=false;PLUS.chartSource='composite';PLUS.turnSkipWait=false} // real money: no paper scanner, no Bybit chart-lag default, no turn skip-wait
 try{const cl=PLUS.betTypes&&PLUS.betTypes.chartLag;if(cl&&cl.exit&&cl.exit.existing&&!cl.exit.kalshiCatchUp){cl.exit={kalshiCatchUp:true,bybitReverse:true,catchUpCents:1}}}catch(e){}
 function plusSave(){try{localStorage.setItem('btcPlus',JSON.stringify(PLUS))}catch(e){}}
-let PX={t0:Date.now(),win:null,sign:0,lastCross:0,crosses:[],price:null,S:null,blocks:{},passed:0,last:'—',mom:null,momDir:0,momSince:0,lastRev:0,flatSince:0,skips:[],futLead:null,futDir:0,futSince:0,mom60:null,mom60Dir:0};
+let PX={t0:Date.now(),win:null,sign:0,lastCross:0,crosses:[],price:null,S:null,blocks:{},passed:0,last:'—',mom:null,momDir:0,momSince:0,lastRev:0,flatSince:0,skips:[],futLead:null,futDir:0,futSince:0,mom60:null,mom60Dir:0,mom60From:0,mom60FlipAt:0,chartPrior:0,chartTurnDir:0,chartTurnAt:0,chartTurnMv:0,turnLast:0,turnN:0,turnWin:null};
 function chartSrc(){if(wantBybitChart()&&bybitFresh()&&BYBIT.hist.length>20)return BYBIT.hist;return (typeof idxHist!=='undefined'&&idxHist.length>20)?idxHist:hist}
 function chartMove(now,sec){
  const src=chartSrc();if(!src||!src.length)return null;
@@ -1183,12 +1186,30 @@ function plusTrack(price,useS,now){
  const mom=chartMove(now,PLUS.chartMomSec||4),minM=PLUS.chartMinMove??1;
  PX.mom=mom;
  const dir=(mom==null||!Number.isFinite(mom))?0:(mom>minM?1:mom<-minM?-1:0);
- if(dir&&dir!==PX.momDir){if(PX.momDir)PX.lastRev=now;PX.momDir=dir;PX.momSince=now;PX.flatSince=0}
+ if(dir&&dir!==PX.momDir){if(PX.momDir){PX.lastRev=now;PX.chartPrior=PX.momDir}PX.momDir=dir;PX.momSince=now;PX.flatSince=0}
  else if(dir&&dir===PX.momDir)PX.flatSince=0;
  else if(!dir&&PX.momDir){if(!PX.flatSince)PX.flatSince=now;if(now-PX.flatSince>(PLUS.chartHoldSec||2.5)*1000){PX.momDir=0;PX.momSince=0}}
  const m60=chartMove(now,60),min60=PLUS.momMinMove??1;
  PX.mom60=m60;
- PX.mom60Dir=(m60==null||!Number.isFinite(m60))?0:(m60>min60?1:m60<-min60?-1:0);
+ const dir60=(m60==null||!Number.isFinite(m60))?0:(m60>min60?1:m60<-min60?-1:0);
+ if(dir60&&PX.mom60Dir&&dir60!==PX.mom60Dir){PX.mom60From=PX.mom60Dir;PX.mom60FlipAt=now}
+ PX.mom60Dir=dir60;
+ try{
+  const src=chartSrc();
+  if(src&&src.length>20){
+   const last=src[src.length-1];
+   if(last&&now-last.t<=3000){
+    const a10=src.find(h=>h.t>=now-10000);
+    const mv10=a10&&last.t-a10.t>=6000?last.p-a10.p:null;
+    const needT=PLUS.chartRevMove??15;
+    const prior=PX.chartPrior||PX.mom60From||0;
+    if(mv10!=null&&Math.abs(mv10)>=needT){
+     const nd=Math.sign(mv10);
+     if((prior&&nd!==prior)||(!prior&&PX.lastRev&&now-PX.lastRev<15000&&PX.momDir===nd)){PX.chartTurnDir=nd;PX.chartTurnAt=now;PX.chartTurnMv=mv10}
+    }
+   }
+  }
+ }catch(e){}
  try{trackFlow(now)}catch(e){}
  try{trackShape(price,useS,now)}catch(e){}
  let lead=null;try{lead=perpLead(now,price)}catch(e){}
@@ -1466,6 +1487,61 @@ function flowVote(side,now,th){
  if(dirPct>=need)return{vote:'agree',txt:`${txt} (${dirPct.toFixed(0)}% ${dirLab} for ${side})`,why:`flow ${dirPct.toFixed(0)}% ${dirLab} over 60s (needs ${need}% for ${side})`,buyPct:f.buyPct,dirPct};
  return{vote:'disagree',txt,why:`flow ${dirPct.toFixed(0)}% ${dirLab} over 60s (needs ${need}% for ${side})`,buyPct:f.buyPct,dirPct};
 }
+function flow5Vote(side,now,th){
+ const need=th&&th.flow5MinPct!=null?th.flow5MinPct:(PLUS.flow5MinPct??55),f=flowShare(now,5000);
+ if(f.buyPct==null)return{vote:'nodata',txt:'5s flow: no data',why:'5s flow: no buy/sell prints',buyPct:null,dirPct:null};
+ const dirPct=side==='down'?f.sellPct:side==='up'?f.buyPct:Math.max(f.buyPct,f.sellPct);
+ const dirLab=side==='down'?'sell':'buy';
+ const txt=`5s flow ${f.buyPct.toFixed(0)}% buy / ${f.sellPct.toFixed(0)}% sell`;
+ if(!side)return{vote:dirPct>=need?'agree':'disagree',txt,why:txt,buyPct:f.buyPct,dirPct,side:f.buyPct>=need?'up':f.sellPct>=need?'down':null};
+ if(dirPct>=need)return{vote:'agree',txt:`${txt} (${dirPct.toFixed(0)}% ${dirLab} for ${side})`,why:`5s flow ${dirPct.toFixed(0)}% ${dirLab} (needs ${need}% for ${side})`,buyPct:f.buyPct,dirPct};
+ return{vote:'disagree',txt,why:`5s flow ${dirPct.toFixed(0)}% ${dirLab} (needs ${need}% for ${side})`,buyPct:f.buyPct,dirPct};
+}
+function momFlipVote(side,now,th){
+ const m=PX.mom60,dir=PX.mom60Dir,minM=th&&th.momMinMove!=null?th.momMinMove:(PLUS.momMinMove??1);
+ const maxAge=th&&th.turnFlipMaxAgeSec!=null?th.turnFlipMaxAgeSec:(PLUS.turnFlipMaxAgeSec??30);
+ if(m==null||!Number.isFinite(m))return{vote:'nodata',txt:'1-min momentum flip: no data',why:'1-min momentum flip: no data'};
+ const from=PX.mom60From||0,at=PX.mom60FlipAt||0,age=at?(now-at)/1000:null;
+ const sd=dir>0?'up':dir<0?'down':null;
+ const txt=`1-min momentum ${m>=0?'+':'-'}$${Math.abs(m).toFixed(0)}`+(from?` (flipped from ${from>0?'up':'down'}${age!=null?' '+age.toFixed(1)+'s ago':''})`:'');
+ if(!dir)return{vote:'disagree',txt,why:`${txt} (flat, needs a $${minM}+ move over 60s to the other side)`};
+ if(!from||from===dir)return{vote:'disagree',txt,why:'1-min momentum has not flipped from the other side',side:sd};
+ if(age==null||age>maxAge)return{vote:'disagree',txt,why:`1-min momentum flip is ${age==null?'missing':age.toFixed(0)+'s old'} (needs a flip within ${maxAge}s)`,side:sd};
+ if(side&&sd!==side)return{vote:'disagree',txt,why:`${txt} points ${sd}, not ${side}`,side:sd};
+ return{vote:'agree',txt,why:txt,side:sd};
+}
+function chartTurnVote(side,now,th){
+ const need=th&&th.chartRevMove!=null?th.chartRevMove:(PLUS.chartRevMove??15);
+ const holdNeed=th&&th.chartHoldSec!=null?th.chartHoldSec:(PLUS.chartHoldSec??2.5);
+ const maxAge=th&&th.turnFlipMaxAgeSec!=null?th.turnFlipMaxAgeSec:(PLUS.turnFlipMaxAgeSec??30);
+ const src=chartSrc(),srcName=typeof chartSourceActive==='function'?chartSourceActive():'chart';
+ if(!src||src.length<40)return{vote:'nodata',txt:srcName+' turn: not enough chart',why:'chart turn: not enough history'};
+ const last=src[src.length-1];
+ if(!last||now-last.t>3000)return{vote:'nodata',txt:srcName+' turn: chart not fresh',why:'chart turn: chart not fresh'};
+ const a10=src.find(h=>h.t>=now-10000);
+ const mv10=a10&&last.t-a10.t>=6000?last.p-a10.p:null;
+ let turnDir=0,turnMv=mv10,turnAt=0;
+ const prior=PX.chartPrior||PX.mom60From||0;
+ if(mv10!=null&&Math.abs(mv10)>=need){
+  const nd=Math.sign(mv10);
+  if(!prior||nd!==prior){turnDir=nd;turnAt=now;turnMv=mv10}
+ }
+ if((!turnDir)&&PX.chartTurnDir&&PX.chartTurnAt&&now-PX.chartTurnAt<=maxAge*1000){turnDir=PX.chartTurnDir;turnAt=PX.chartTurnAt;turnMv=PX.chartTurnMv}
+ const held=PX.momDir&&PX.momSince?(now-PX.momSince)/1000:0;
+ const shSide=turnDir>0?'up':turnDir<0?'down':(side||null);
+ let sh={vote:'nodata',txt:'chart-shape: no data'};
+ try{sh=shapeVote(shSide,now,th)}catch(e){}
+ const age=turnAt?(now-turnAt)/1000:null;
+ const txt=`${srcName} turn ${turnMv!=null?(turnMv>=0?'+':'-')+'$'+Math.abs(turnMv).toFixed(0):'—'}${age!=null?' '+age.toFixed(1)+'s ago':''}, held ${held.toFixed(1)}/${holdNeed}s · ${sh.txt||'shape'}`;
+ if(!turnDir)return{vote:'disagree',txt,why:`${srcName} has not made a $${need}+ turn against the prior direction`};
+ const sd=turnDir>0?'up':'down';
+ if(side&&sd!==side)return{vote:'disagree',txt,why:txt+' (other side)',side:sd,mv:turnMv};
+ const miss=[];
+ if(!(PX.momDir===turnDir&&held>=holdNeed))miss.push(`short-horizon chart has not held ${holdNeed}s with ${sd}`);
+ if(sh.vote!=='agree')miss.push(sh.why||'chart-shape does not agree with the new direction');
+ if(miss.length)return{vote:'disagree',txt,why:miss[0],side:sd,mv:turnMv};
+ return{vote:'agree',txt,why:txt,side:sd,mv:turnMv};
+}
 function typeKey(s){if(s==='rocket')return'takeoff';if(s==='chartlag'||s==='chart-lag')return'chartLag';return s}
 function typeCfg(name){
  name=typeKey(name);
@@ -1548,12 +1624,16 @@ function evalSig(s,side,now,t,left){
  if(s==='chartShape')return shapeVote(side,now,t);
  if(s==='flipLearner')return learnerVote(side,now,t);
  if(s==='chartLead')return chartLeadVote(side,now,t,left);
+ if(s==='momFlip')return momFlipVote(side,now,t);
+ if(s==='chartTurn')return chartTurnVote(side,now,t);
+ if(s==='flow5')return flow5Vote(side,now,t);
  return{vote:'nodata',txt:s+': unknown',why:s+' is not a known signal'};
 }
 function typeSideGuess(name,now,t,left){
  if(name==='flip'){const v=learnerVote(null,now,t);return v.side||null}
  if(name==='swing'){const v=boxVote(null,now,t);return v.side||null}
  if(name==='chartLag'){const v=chartLeadVote(null,now,t,left);return v.side||null}
+ if(name==='turn'){const v=chartTurnVote(null,now,t);return v.side||(PX.mom60Dir? (PX.mom60Dir>0?'up':'down'):null)}
  if(name==='ride'&&PX.shape&&PX.shape.dir)return PX.shape.dir>0?'up':'down';
  if(PX.mom60Dir)return PX.mom60Dir>0?'up':'down';
  if(PX.futDir)return PX.futDir>0?'up':'down';
@@ -1580,7 +1660,7 @@ function evalType(name,now,left){
   boxes.chartHold=h;
   if(h.vote!=='agree')missing.push(h.why);
  }
- const useSide=side||(boxes.chartLead&&boxes.chartLead.side)||(boxes.flipLearner&&boxes.flipLearner.side)||(boxes.strikeBox&&boxes.strikeBox.side)||null;
+ const useSide=side||(boxes.chartTurn&&boxes.chartTurn.side)||(boxes.momFlip&&boxes.momFlip.side)||(boxes.chartLead&&boxes.chartLead.side)||(boxes.flipLearner&&boxes.flipLearner.side)||(boxes.strikeBox&&boxes.strikeBox.side)||null;
  let ask=null,fair=null,edge=null;
  let lagCents=null,lagSec=null,lagSrc=null;
  if(name==='chartLag'&&boxes.chartLead&&boxes.chartLead.opp){
@@ -1603,15 +1683,20 @@ function evalType(name,now,left){
  if(ask!=null&&t.maxAsk!=null&&ask>t.maxAsk)missing.push(`ask ${ask}¢ is over this type's ${t.maxAsk}¢ cap`);
  if(edge!=null&&t.minEdge!=null&&edge<t.minEdge)missing.push(`edge ${edge.toFixed(1)}¢ after fees (needs ${t.minEdge}¢)`);
  if(edge==null&&name!=='flip')missing.push('no model edge yet');
+ if(name==='turn'){const lim=turnLimitWhy(now);if(lim)missing.push(lim)}
+ let turnClass=null,turnClassWhy=null;
+ if(name==='turn'&&useSide){try{const c=classifyTurn(useSide,now);turnClass=c.cls;turnClassWhy=c.why}catch(e){}}
  const ok=missing.length===0&&!!useSide&&ask!=null&&(edge!=null);
  const lagBit=ok&&lagCents!=null?`, lag ${(+lagCents).toFixed(1)}¢`+(lagSec!=null?` / ${(+lagSec).toFixed(1)}s`:''):'';
- return{name,lab,enabled:true,ok,side:useSide,ask,edge,fair,lagCents,lagSec,lagSrc,boxes,missing,why:ok?lab+' ready on '+useSide+' @'+(ask)+'¢, edge '+(edge!=null?edge.toFixed(1)+'¢':'')+lagBit:(lab+': '+(missing[0]||'waiting'))};
+ const classBit=turnClass?` [${turnClass}]`:'';
+ return{name,lab,enabled:true,ok,side:useSide,ask,edge,fair,lagCents,lagSec,lagSrc,turnClass,turnClassWhy,boxes,missing,why:ok?lab+' ready on '+useSide+' @'+(ask)+'¢, edge '+(edge!=null?edge.toFixed(1)+'¢':'')+lagBit+classBit:(lab+': '+(missing[0]||'waiting'))};
 }
 function scanBetTypes(now,left){
  const rows=TYPE_NAMES.map(n=>evalType(n,now,left));
  PX.types=rows;
  const opens=rows.filter(r=>r.ok).sort((a,b)=>(b.edge||0)-(a.edge||0));
- return{rows,best:opens[0]||null};
+ const turn=rows.find(r=>r.name==='turn'&&r.ok)||null;
+ return{rows,best:turn||opens[0]||null,turn};
 }
 function plusSafety(side,ask,now,left,kind){
  if(!PLUS.on)return true;
@@ -1628,7 +1713,195 @@ function plusSafety(side,ask,now,left,kind){
   if(d<need)return no('too close to strike',`only $${d.toFixed(1)} past the strike (needs $${need.toFixed(1)})`)}
  return true;
 }
-function noteBetPlaced(t,kind){PX.lastBetT=t||Date.now();PX.lastBet=kind||PX.lastBet||'';}
+function noteBetPlaced(t,kind){
+ PX.lastBetT=t||Date.now();PX.lastBet=kind||PX.lastBet||'';
+ if(typeKey(kind)==='turn'){
+  const ts=t||Date.now();
+  try{if(typeof curWin==='function'&&PX.turnWin!==curWin()){PX.turnWin=curWin();PX.turnN=0}}catch(e){}
+  if(!PX.turnLast||ts-PX.turnLast>1500){PX.turnN=(PX.turnN||0)+1;PX.turnLast=ts}
+ }
+}
+function turnLimitWhy(now){
+ const t=typeCfg('turn');
+ const cd=t.turnCooldownSec??(PLUS.turnCooldownSec??15);
+ const max=t.turnMaxPerWindow??(PLUS.turnMaxPerWindow??2);
+ try{if(typeof curWin==='function'&&PX.turnWin!==curWin()){PX.turnWin=curWin();PX.turnN=0}}catch(e){}
+ if(PX.turnLast&&now-PX.turnLast<cd*1000)return `turn cooldown ${Math.ceil((cd*1000-(now-PX.turnLast))/1000)}s (needs ${cd}s)`;
+ if((PX.turnN||0)>=max)return `already ${PX.turnN} turn flips this window (max ${max})`;
+ return null;
+}
+function classifyTurn(side,now){
+ const t=typeCfg('turn');
+ const need=t.turnBigMove??(PLUS.turnBigMove??40);
+ const src=chartSrc();
+ const last=src&&src.length?src[src.length-1]:null;
+ let net=null,mae=null,windowSec=0;
+ if(last&&now-last.t<=3000){
+  for(const sec of [120,90,60]){
+   const a=src.find(h=>h.t>=now-sec*1000);
+   if(!a||last.t-a.t<sec*1000*0.7)continue;
+   net=last.p-a.p;windowSec=sec;
+   let ext=a.p,m=0;
+   for(let i=0;i<src.length;i+=3){
+    if(src[i].t<a.t)continue;
+    const x=src[i].p;
+    if(net>=0){if(x>ext)ext=x;m=Math.max(m,ext-x)}else{if(x<ext)ext=x;m=Math.max(m,x-ext)}
+   }
+   mae=m;break;
+  }
+ }
+ const want=side==='up'?1:side==='down'?-1:0;
+ const momOk=!!(want&&PX.mom60Dir===want),futOk=!!(want&&PX.futDir===want),chartOk=!!(want&&PX.momDir===want);
+ const agree=momOk&&futOk&&chartOk;
+ const choppy=(PX.crosses&&PX.crosses.length>=(PLUS.chopN||3)-1)||(PX.lastRev&&now-PX.lastRev<8000);
+ const bigMove=net!=null&&Math.abs(net)>=need&&(!want||Math.sign(net)===want);
+ const sustained=mae!=null&&mae<=Math.max(12,Math.abs(net||0)*0.35);
+ const isBig=!!(bigMove&&agree&&sustained&&!choppy);
+ let why;
+ if(isBig)why=`BIG: $${(+net).toFixed(0)} over ${windowSec}s, futures+momentum+chart agree, retrace $${(+mae).toFixed(0)}`;
+ else{
+  const bits=[];
+  if(choppy)bits.push('choppy');
+  if(!bigMove)bits.push(net==null?'no net move':`only $${Math.abs(net).toFixed(0)} over ${windowSec||'?'}s (needs $${need}+ sustained)`);
+  if(bigMove&&!agree)bits.push('futures/momentum/chart do not all agree');
+  if(bigMove&&agree&&!sustained)bits.push(`retrace $${(mae||0).toFixed(0)} is too wide`);
+  why='SHORT: '+(bits.join(', ')||'small or choppy turn');
+ }
+ return{cls:isBig?'BIG':'SHORT',net,mae,windowSec,agree,choppy,why};
+}
+function directionReady(now){
+ const minM=PLUS.waitDirMinMove??20,maxR=PLUS.waitDirMaxRetrace??10;
+ const lo=PLUS.waitDirMinSec??30,hi=PLUS.waitDirMaxSec??60;
+ const src=chartSrc();
+ const last=src&&src.length?src[src.length-1]:null;
+ if(!last||now-last.t>3000)return{ok:false,why:'chart not fresh'};
+ for(const sec of [hi,lo]){
+  const a=src.find(h=>h.t>=now-sec*1000);
+  if(!a||last.t-a.t<sec*1000*0.7)continue;
+  const net=last.p-a.p;
+  if(Math.abs(net)<minM)continue;
+  let ext=a.p,mae=0;
+  for(let i=0;i<src.length;i+=3){
+   if(src[i].t<a.t)continue;
+   const x=src[i].p;
+   if(net>=0){if(x>ext)ext=x;mae=Math.max(mae,ext-x)}else{if(x<ext)ext=x;mae=Math.max(mae,x-ext)}
+  }
+  if(mae>maxR)continue;
+  const side=net>0?'up':'down';
+  const mom=momVote(side,now),fut=futVote(side,now),sh=shapeVote(side,now);
+  const chartOk=sh.vote==='agree'||PX.momDir===(net>0?1:-1);
+  if(mom.vote!=='agree'||fut.vote!=='agree'||!chartOk)return{ok:false,why:`move $${net.toFixed(0)} over ${sec}s but `+[mom,fut,sh].filter(v=>v.vote!=='agree').map(v=>v.why||'chart').join(' · '),side};
+  return{ok:true,side,net,mae,sec,why:`sustained ${side} $${net.toFixed(0)} over ${sec}s, retrace $${mae.toFixed(0)}, momentum+futures+chart agree`};
+ }
+ return{ok:false,why:'no sustained one-direction move yet'};
+}
+function startWaitForDir(now){
+ if(!paperBetTypes())return;
+ let win=0;try{win=typeof curWin==='function'?curWin():0}catch(e){}
+ PX.waitForDir={t:now||Date.now(),win,why:'waiting for a sustained one-direction move after a SHORT turn'};
+ PX.last='Waiting for a sustained direction after a SHORT turn cash-out — then ride it';
+}
+function clearWaitIfWindow(now){
+ if(!PX.waitForDir)return;
+ try{if(typeof curWin==='function'&&PX.waitForDir.win!==curWin())PX.waitForDir=null}catch(e){}
+}
+function posPnlAt(P,px){
+ if(!(P&&P.count>0&&px!=null))return null;
+ const proceeds=P.count*px/100-(px>0&&px<100?pFee(P.count,px):0);
+ return +(proceeds-P.cost).toFixed(4);
+}
+function bigTurnReversal(P,now){
+ const posSide=P.side==='yes'||P.side==='up'?'up':'down';
+ const opp=posSide==='up'?'down':'up';
+ const t=typeCfg('turn');
+ let mom={vote:'disagree'},f5={vote:'disagree'},ct={vote:'disagree'};
+ try{mom=momVote(opp,now,t)}catch(e){}
+ try{f5=flow5Vote(opp,now,t)}catch(e){}
+ try{ct=chartTurnVote(opp,now,t)}catch(e){}
+ return mom.vote==='agree'&&f5.vote==='agree'&&ct.vote==='agree';
+}
+function shortReversalTick(P,now){
+ const posSide=P.side==='yes'||P.side==='up'?'up':'down';
+ const want=posSide==='up'?1:-1;
+ if(PX.momDir&&PX.momDir!==want)return true;
+ if(PX.mom60Dir&&PX.mom60Dir!==want)return true;
+ const t=typeCfg('turn');
+ let ct={vote:'disagree'},f5={vote:'disagree'};
+ try{ct=chartTurnVote(posSide==='up'?'down':'up',now,t)}catch(e){}
+ try{f5=flow5Vote(posSide==='up'?'down':'up',now,t)}catch(e){}
+ return ct.vote==='agree'||f5.vote==='agree';
+}
+function paperClassExitWhy(P,bid,now){
+ if(!P||bid==null)return null;
+ const cls=P.turnClass;
+ const left=P.close?(P.close-now)/1000:(K&&K.close?(K.close-now)/1000:0);
+ const pnl=posPnlAt(P,bid);
+ if(pnl==null)return null;
+ const profitPct=P.cost>0?(pnl/P.cost)*100:0;
+ const inProfit=pnl>0;
+ const price=PX.price,strike=PX.S;
+ const nearD=(typeCfg('turn').bigTurnNearStrike??(PLUS.bigTurnNearStrike??20));
+ const near=price!=null&&strike!=null&&Math.abs(price-strike)<=nearD;
+ if(bid>(P.peak||0))P.peak=bid;
+ const peakPnl=posPnlAt(P,P.peak);
+ if(peakPnl!=null)P.peakPnl=Math.max(P.peakPnl||0,peakPnl);
+ if(cls==='BIG'){
+  const tt=typeCfg('turn');
+  const scaleNeed=tt.bigTurnScaleProfitPct??(PLUS.bigTurnScaleProfitPct??40);
+  const tp=tt.bigTurnTakeProfitPct??(PLUS.bigTurnTakeProfitPct??80);
+  const trail=tt.bigTurnTrailGive??(PLUS.bigTurnTrailGive??0.18);
+  const frac=tt.bigTurnScalePct??(PLUS.bigTurnScalePct??50);
+  if(profitPct>=tp)return{why:`BIG turn: took profit +${profitPct.toFixed(0)}% (target ${tp}%)`,ev:'TP80',all:true};
+  if(near&&bigTurnReversal(P,now))return{why:`BIG turn: reversed near the strike (chart + momentum + 5s flow, $${Math.abs(price-strike).toFixed(0)} away)`,ev:'TRAIL_EXIT',all:true};
+  if(!P.scaled&&(profitPct>=scaleNeed||(near&&inProfit))){
+   const nSell=P.count<=2?P.count:Math.max(1,Math.floor(P.count*frac/100));
+   const reason=profitPct>=scaleNeed?`BIG turn: scale-out at +${profitPct.toFixed(0)}% (trigger ${scaleNeed}%)`:`BIG turn: scale-out near strike ($${Math.abs(price-strike).toFixed(0)} away, in profit)`;
+   return{why:reason,ev:'SCALE_OUT',nSell,all:nSell>=P.count};
+  }
+  if(P.scaled&&(P.peakPnl||0)>0){
+   const stop=Math.max(0,(P.peakPnl||0)*(1-trail));
+   if(pnl<=stop&&pnl>=0)return{why:`BIG turn: trail exit, gave back ${((1-pnl/P.peakPnl)*100).toFixed(0)}% of peak profit (never below breakeven)`,ev:'TRAIL_EXIT',all:true};
+  }
+  return{skipGeneric:true};
+ }
+ if(cls==='SHORT'){
+  const need=typeCfg('turn').shortTakeProfitCents??(PLUS.shortTakeProfitCents??4);
+  const per=P.count?(pnl/P.count)*100:0;
+  if(per>=need)return{why:`SHORT turn: took profit ${per.toFixed(1)}¢ after fees`,ev:'EXIT',all:true,thenWait:true};
+  if(shortReversalTick(P,now))return{why:'SHORT turn: first reversal tick',ev:'EXIT',all:true,thenWait:true};
+  return{skipGeneric:true};
+ }
+ if(P.holdToTop||P.rideFromWait){
+  const needL=PLUS.rideNearExpirySec??60;
+  if(left<=needL&&bid>=(PCFG.sellAt||90))return{why:`ride: sold at ${(PCFG.sellAt||90)}c+ near expiry (${Math.round(left)}s left)`,ev:'EXIT',all:true};
+ }
+ return null;
+}
+function applyPaperClassExit(P,x){
+ if(!x||!x.why)return false;
+ if(x.all||!x.nSell||x.nSell>=P.count){if(typeof pSell==='function')pSell(x.why,x.ev,x)}
+ else if(typeof pSellPartial==='function')pSellPartial(x.nSell,x.why,x.ev);
+ if(x.thenWait)startWaitForDir(Date.now());
+ return true;
+}
+function paperOpenSide(){
+ if(typeof PB!=='undefined'&&PB&&PB.open)return (PB.open.side==='yes'||PB.open.side==='up')?'up':'down';
+ if(typeof BOT!=='undefined'&&BOT.st&&BOT.st.open){
+  const s=BOT.st.open.side||BOT.st.open.token;if(s==='yes'||s==='up')return'up';if(s==='no'||s==='down')return'down';
+ }
+ if(typeof AT!=='undefined'&&AT&&AT.sellAt==null)return (AT.side==='yes'||AT.side==='up')?'up':'down';
+ return null;
+}
+function exitOpenForTurn(why){
+ let did=false;
+ if(typeof PB!=='undefined'&&PB&&PB.open&&typeof pSell==='function'){const r=pSell(why);if(r&&r.ok)did=true}
+ if(typeof AT!=='undefined'&&AT&&AT.sellAt==null&&typeof closeAT==='function'&&K){
+  const side=(AT.side==='yes'||AT.side==='up')?'up':'down';
+  const bid=side==='up'?K.yb:K.nb;
+  if(bid!=null){closeAT(bid,why);did=true}
+ }
+ return did;
+}
 function typeSetupName(name){return name==='chartLag'?'chartlag':name}
 function typeFire(best,now,left){
  if(!best||!best.ok)return false;
@@ -1636,13 +1909,14 @@ function typeFire(best,now,left){
  const setup=typeSetupName(best.name);
  const kind=best.name==='flip'?'flip':(best.name==='takeoff'?'rocket':'box');
  const edge=best.edge!=null?+(best.edge/100).toFixed(4):0;
- PX.passed++;PX.last=`allowed ${best.lab} ${best.side} @${best.ask}¢ (edge ${(best.edge||0).toFixed(1)}¢)`;
+ PX.passed++;PX.last=`allowed ${best.lab}${best.turnClass?' ['+best.turnClass+']':''} ${best.side} @${best.ask}¢ (edge ${(best.edge||0).toFixed(1)}¢)`;
  plusLogGate(true,setup,best.side,best.ask,PX.last,'TYPE_OPEN');
- const body={side:best.side,ask:best.ask,edge,kind:'box',setup,maxAsk:typeCfg(best.name).maxAsk,why:best.why,type:best.name,lagCents:best.lagCents,lagSec:best.lagSec,fair:best.fair,chartSrc:best.lagSrc};
+ const skipWait=!!(best.skipWait||(best.name==='turn'&&PLUS.turnSkipWait!==false&&window.__PAPER__===true)||best.rideFromWait);
+ const body={side:best.side,ask:best.ask,edge,kind:'box',setup,maxAsk:typeCfg(best.name).maxAsk,why:best.why,type:best.name,lagCents:best.lagCents,lagSec:best.lagSec,fair:best.fair,chartSrc:best.lagSrc,skipWait,turnClass:best.turnClass,turnClassWhy:best.turnClassWhy,rideFromWait:!!best.rideFromWait,holdToTop:!!(best.holdToTop||best.rideFromWait)};
  try{if(best.lagCents!=null)typeStatLag(best.name,best.lagCents,best.lagSec)}catch(e){}
  if(typeof paOpen==='function'&&paOpen()&&typeof AT!=='undefined'&&!AT){
   const knd=best.name==='takeoff'?'rocket':(best.name==='flip'?'flip':best.name);
-  AT={side:best.side,kind:knd,peak:best.ask,entry:best.ask,win:typeof curWin==='function'?curWin():0,s:PX.S,t:now,sellAt:null,cnt:typeof paCount==='function'?paCount(best.ask):1,tgt:Math.ceil(best.ask+8),stop:Math.floor(best.ask-6)};
+  AT={side:best.side,kind:knd,peak:best.ask,entry:best.ask,win:typeof curWin==='function'?curWin():0,s:PX.S,t:now,sellAt:null,cnt:typeof paCount==='function'?paCount(best.ask):1,tgt:Math.ceil(best.ask+8),stop:Math.floor(best.ask-6),turnClass:best.turnClass,holdToTop:!!(best.holdToTop||best.rideFromWait),rideFromWait:!!best.rideFromWait};
   try{setPos(AT.side);entry=best.ask;if($('entryP'))$('entryP').value=best.ask;if(typeof saveAT==='function')saveAT()}catch(e){}
   noteBetPlaced(now,setup);
  }
@@ -1666,19 +1940,48 @@ function typeBusy(){
  if(typeof BOT!=='undefined'&&BOT.st&&BOT.st.open)return'the bot is already holding';
  return null;
 }
+function tryTurnEntry(turn,now,left){
+ if(!turn||!turn.ok||!turn.side)return false;
+ if(now-typeLastFire<500)return false;
+ const held=paperOpenSide();
+ if(held&&held===turn.side)return false;
+ const why=turn.why||('turn: 1-min momentum and chart flipped to '+turn.side);
+ if(held&&held!==turn.side)exitOpenForTurn(why);
+ if(typeBusy())return false;
+ turn.skipWait=true;
+ return typeFire(turn,now,left);
+}
 function typeTick(now,left,Kf){
  if(!paperBetTypes()){PX.types=null;return}
  plusTrack(PX.price||((hist&&hist.length)?hist[hist.length-1].p:null),PX.S||(K&&K.strike)||(typeof strike!=='undefined'?strike:null),now);
  const scan=scanBetTypes(now,left);
  try{missedMoveTick(now,PX.price)}catch(e){}
  if(!Kf||!K||!hist||!hist.length)return;
+ const canFire=(typeof BOT!=='undefined'&&BOT.on)||(typeof paOpen==='function'&&paOpen());
+ try{clearWaitIfWindow(now)}catch(e){}
+ if(PX.waitForDir){
+  if(canFire&&!typeBusy()){
+   let d={ok:false};try{d=directionReady(now)}catch(e){}
+   if(d&&!d.ok&&d.why)PX.last='Wait for direction: '+d.why;
+   const row=evalType('ride',now,left);
+   if(d&&d.ok&&row.ok&&row.side===d.side){
+    row.skipWait=true;row.rideFromWait=true;row.holdToTop=true;row.why='ride: '+d.why+' (after SHORT turn)';
+    if(typeFire(row,now,left)){PX.waitForDir=null;typeLastFire=now;return}
+   }
+  }
+  return;
+ }
+ if(canFire&&scan.turn&&scan.turn.ok){
+  if(tryTurnEntry(scan.turn,now,left)){typeLastFire=now;return}
+ }
  const busy=typeBusy();
- if(scan.best&&!busy&&now-typeLastFire>=2000&&( (typeof BOT!=='undefined'&&BOT.on) || (typeof paOpen==='function'&&paOpen()) )){
+ if(scan.best&&!busy&&now-typeLastFire>=2000&&canFire){
   if(typeFire(scan.best,now,left))typeLastFire=now;
  }
 }
 function typeExitWhy(P,now){
  if(!P)return null;
+ if(P.turnClass==='BIG')return null; // BIG scale / trail / TP80 / near-strike reverse are owned by paperClassExitWhy
  const name=typeKey(P.setup||P.kind);
  const t=typeCfg(name),ex=t.exit||{};
  if(ex.existing||!Object.keys(ex).length)return null;
@@ -1697,6 +2000,19 @@ function typeExitWhy(P,now){
  }
  if(ex.momentumFlip){
   if(PX.mom60Dir&&PX.mom60Dir!==want)return `${TYPE_LABEL[name]||name}: 1-min momentum flipped to ${PX.mom60Dir>0?'up':'down'}`;
+ }
+ if(ex.chartTurnAgainst){
+  const opp=posSide==='up'?'down':'up';
+  let v={vote:'disagree'};
+  try{v=chartTurnVote(opp,now,t)}catch(e){}
+  if(v.vote==='agree')return `${TYPE_LABEL[name]||name}: chart turned to ${opp}`+(v.mv!=null?` ($${(+v.mv).toFixed(0)} )`:'');
+ }
+ if(ex.flow5AndChartTurn||P.holdToTop||P.rideFromWait){
+  const opp=posSide==='up'?'down':'up';
+  let f5={vote:'disagree'},ct={vote:'disagree'};
+  try{f5=flow5Vote(opp,now,t)}catch(e){}
+  try{ct=chartTurnVote(opp,now,t)}catch(e){}
+  if(f5.vote==='agree'&&ct.vote==='agree')return `${TYPE_LABEL[name]||name}: trend broke (5s flow + chart turn to ${opp})`;
  }
  if(ex.chartShapeBreak){
   const s=PX.shape,hold=ex.shapeBreakHoldSec??3;
@@ -1740,8 +2056,18 @@ function typeExitTick(now){
  if(!paperBetTypes())return;
  const P=(typeof PB!=='undefined'&&PB&&PB.open)?PB.open:null;
  if(!P)return;
+ const bid=K&&K.tk===P.ticker?(P.side==='yes'||P.side==='up'?K.yb:K.nb):null;
+ if(bid!=null&&typeof paperClassExitWhy==='function'){
+  if(bid>(P.peak||0))P.peak=bid;
+  const x=paperClassExitWhy(P,bid,now);
+  if(x&&x.why){applyPaperClassExit(P,x);return}
+  if(x&&x.skipGeneric&&P.turnClass==='BIG')return;
+ }
  const why=typeExitWhy(P,now);
- if(why&&typeof pSell==='function')pSell(why);
+ if(why&&typeof pSell==='function'){
+  pSell(why);
+  if(P.turnClass==='SHORT')startWaitForDir(now);
+ }
 }
 
 let TYPE_STATS={};
@@ -1755,6 +2081,12 @@ function typeStatAdd(t){
  if(t.peak!=null&&t.exit!=null&&Number.isFinite(+t.peak)&&Number.isFinite(+t.exit)){s.give+=Math.max(0,(+t.peak)-(+t.exit));s.giveN++}
  if(t.lagCents!=null&&Number.isFinite(+t.lagCents)){s.lagC=(s.lagC||0)+(+t.lagCents);s.lagN=(s.lagN||0)+1}
  if(t.lagSec!=null&&Number.isFinite(+t.lagSec)){s.lagS=(s.lagS||0)+(+t.lagSec);s.lagSN=(s.lagSN||0)+1}
+ if(t.turnClass==='BIG'||t.turnClass==='SHORT'){
+  const k=t.turnClass==='BIG'?'big':'short';
+  s[k+'N']=(s[k+'N']||0)+1;if(t.pnl>0)s[k+'W']=(s[k+'W']||0)+1;s[k+'Pnl']=(s[k+'Pnl']||0)+(+t.pnl||0);
+ }
+ if(t.ev==='TP80')s.tp80=(s.tp80||0)+1;
+ if(t.ev==='TRAIL_EXIT')s.trail=(s.trail||0)+1;
  typeStatsSave();
 }
 function typeStatLag(name,lagC,lagS){
@@ -1870,12 +2202,13 @@ function revStatsHtml(){
  return `Reversals ${REV.n} · trends ${REV.trendN}. ${bits.join(' · ')}`+(REV.lastRev?'<br>Last reversal: '+REV.lastRev:'')+(REV.lastTrend?'<br>Last trend: '+REV.lastTrend:'');
 }
 function typeStatsHtml(){
- const keys=TYPE_NAMES.filter(k=>TYPE_STATS[k]&&(TYPE_STATS[k].n||TYPE_STATS[k].lagN));
+ const keys=TYPE_NAMES.filter(k=>TYPE_STATS[k]&&(TYPE_STATS[k].n||TYPE_STATS[k].lagN||TYPE_STATS[k].scaleN||TYPE_STATS[k].bigN||TYPE_STATS[k].shortN));
  if(!keys.length)return 'Per-type record: no paper trades of these types yet.';
  return 'Per-type record (paper): '+keys.map(k=>{
   const s=TYPE_STATS[k],wr=s.n?Math.round(100*s.w/s.n):0,g=s.giveN?s.give/s.giveN:null;
   const lag=(s.lagN?`, avg lag ${(s.lagC/s.lagN).toFixed(1)}¢`:'')+(s.lagSN?` / ${(s.lagS/s.lagSN).toFixed(1)}s`:'');
-  return `${TYPE_LABEL[k]||k}: ${s.n} trade${s.n===1?'':'s'}, ${s.w} won (${wr}%), ${s.pnl>=0?'+':''}${(s.pnl||0).toFixed(2)}¢${g!=null?`, avg give-back ${g.toFixed(1)}¢ from peak`:''}${lag}`;
+  const cls=(s.bigN?`, BIG ${s.bigW||0}/${s.bigN}`:'')+(s.shortN?`, SHORT ${s.shortW||0}/${s.shortN}`:'')+(s.scaleN?`, ${s.scaleN} scale-out`:'')+(s.tp80?`, ${s.tp80}× TP80`:'')+(s.trail?`, ${s.trail}× trail`:'');
+  return `${TYPE_LABEL[k]||k}: ${s.n} trade${s.n===1?'':'s'}, ${s.w} won (${wr}%), ${s.pnl>=0?'+':''}${(s.pnl||0).toFixed(2)}¢${g!=null?`, avg give-back ${g.toFixed(1)}¢ from peak`:''}${lag}${cls}`;
  }).join(' · ');
 }
 
@@ -1939,7 +2272,8 @@ function typeRowsHtml(now){
    parts.push(`<span style="color:${col}">${b.txt||s} (${b.advisory?'advisory, ':''}${voteMark(b.vote)})</span>`);
   }
   const lag=r.lagCents!=null?` · lag ${(+r.lagCents).toFixed(0)}¢`+(r.lagSec!=null?` / ${(+r.lagSec).toFixed(1)}s`:''):'';
-  const miss=r.ok?'READY'+(r.side?' for '+r.side:'')+(r.ask!=null?' @'+r.ask+'¢':'')+lag:('waiting'+(r.missing&&r.missing[0]?' — '+r.missing[0]:''));
+  const cls=r.turnClass?` · <b>${r.turnClass}</b>`+(r.turnClassWhy?` <span class="s">${r.turnClassWhy}</span>`:''):'';
+  const miss=r.ok?'READY'+(r.side?' for '+r.side:'')+(r.ask!=null?' @'+r.ask+'¢':'')+lag+cls:('waiting'+(r.missing&&r.missing[0]?' — '+r.missing[0]:''));
   return `<b>${r.lab}</b> — ${miss} · `+parts.join(' · ');
  };
  const busy=typeBusy();
@@ -1992,8 +2326,9 @@ function plusPaint(now){
   paperBetTypes()?(`Live signals:<br>${vLine(cv.mom)}<br>${vLine(cv.fut)}<br>${vLine(cv.box)}${flowLine}${shapeLineHtml}${scoreLine}`):
   (`Confluence ${cv.ok?'READY':'waiting'}${ref?' for '+ref:''}:<br>${vLine(cv.mom)}<br>${vLine(cv.fut)}<br>${vLine(cv.box)}${flowLine}${shapeLineHtml}${scoreLine}`);
  const typeBlock=paperBetTypes()?`<br>${typeRowsHtml(now)}`:'';
+ const waitLine=PX.waitForDir?`<br><b>Waiting for a sustained direction</b> after a SHORT turn (${Math.round((now-PX.waitForDir.t)/1000)}s) — will ride the next one-way move.`:'';
  const skips=PX.skips&&PX.skips.length?`<br>Skipped bets: ${PX.skips.slice(0,8).join(' · ')}`:'';
- el.innerHTML=`${srcLine}<br>Last strike cross: ${since==null?'none this window':since+'s ago'} · crosses in last ${PLUS.chopSec/60} min: ${PX.crosses.length}/${PLUS.chopN} (chop limit)<br>${momTxt}<br>${confTxt}${typeBlock}<br>${typeof revStatsHtml==='function'?revStatsHtml()+'<br>':''}Needs: ${PLUS.warmSec}s warm-up · ${PLUS.confirmSec}s since a cross · $${PLUS.clearUsd}+ past the strike · edge after fees · and the type's own boxes<br>Entries allowed: ${PX.passed} · blocked: ${Object.entries(PX.blocks).map(([k,n])=>n+'× '+k).join(', ')||'0'}<br>Last decision: ${PX.last}${skips}`;
+ el.innerHTML=`${srcLine}<br>Last strike cross: ${since==null?'none this window':since+'s ago'} · crosses in last ${PLUS.chopSec/60} min: ${PX.crosses.length}/${PLUS.chopN} (chop limit)<br>${momTxt}<br>${confTxt}${typeBlock}${waitLine}<br>${typeof revStatsHtml==='function'?revStatsHtml()+'<br>':''}Needs: ${PLUS.warmSec}s warm-up · ${PLUS.confirmSec}s since a cross · $${PLUS.clearUsd}+ past the strike · edge after fees · and the type's own boxes<br>Entries allowed: ${PX.passed} · blocked: ${Object.entries(PX.blocks).map(([k,n])=>n+'× '+k).join(', ')||'0'}<br>Last decision: ${PX.last}${skips}`;
 }
 let lastGateKey='',lastGatePost=0;
 function plusLogGate(ok,kind,side,ask,why,event){
@@ -2079,12 +2414,14 @@ function pBet(req){
  const side=req.side==='up'?'yes':req.side==='down'?'no':null;if(!side)return{ok:false,why:'bad side'};
  const kind=req.kind==='penny'?'penny':req.kind==='lottery'?'lottery':(req.kind==='box'||req.kind==='rocket')?'box':'hold',R=PRULES[kind],SIDE=kind==='lottery'||kind==='penny';
  if(kind==='box'&&PCFG.block.includes(req.setup)){
-  const typeAllow=paperBetTypes()&&['swing','takeoff','ride','flip','chartlag','chartLag','rocket'].includes(req.setup);
+  const typeAllow=paperBetTypes()&&['swing','takeoff','ride','flip','chartlag','chartLag','rocket','turn'].includes(req.setup);
   const confAllow=paperConfluence()&&(req.setup==='futures'||req.setup==='bigmove');
   if(!typeAllow&&!confAllow)return{ok:false,why:`${req.setup} trades are off (same as the Mac bot)`}}
  if(PB.stopped)return{ok:false,why:'stopped: '+PB.stopped};
  if(kind==='lottery')return{ok:false,why:'long shots are off'};
- if(!SIDE&&PB.lastExit&&Date.now()-PB.lastExit<(PCFG.wait||60)*1000)return{ok:false,why:`waiting ${PCFG.wait||60}s after a cash-out before re-buying (chop filter)`};
+ const setupK=typeKey(req.setup||req.type||req.kind);
+ const skipWait=paperBetTypes()&&req.skipWait&&window.__PAPER__===true&&((setupK==='turn'&&PLUS.turnSkipWait!==false)||(setupK==='ride'&&req.rideFromWait));
+ if(!SIDE&&PB.lastExit&&Date.now()-PB.lastExit<(PCFG.wait||60)*1000&&!skipWait)return{ok:false,why:`waiting ${PCFG.wait||60}s after a cash-out before re-buying (chop filter)`};
  if(!(Number(req.edge)>=R.minEdge))return{ok:false,why:`edge under ${R.minEdge*100} cents`};
  if(!K||!K.tk||!K.close)return{ok:false,why:'no open market'};
  if(!SIDE&&PB.open)return{ok:false,why:'already holding a position'};
@@ -2106,16 +2443,31 @@ function pBet(req){
  while(count>0&&count*ask/100+pFee(count,ask)>PB.bank)count--;
  if(count<1)return{ok:false,why:'practice bank too low'};
  const cost=count*ask/100+pFee(count,ask);PB.bank-=cost;
- const P={ticker:K.tk,side,count,entry:ask,cost,t:Date.now(),kind,setup:req.setup||kind,close:K.close,peak:0,lagCents:req.lagCents,lagSec:req.lagSec,fair:req.fair,chartSrc:req.chartSrc};
+ const P={ticker:K.tk,side,count,entry:ask,cost,t:Date.now(),kind,setup:req.setup||kind,close:K.close,peak:0,lagCents:req.lagCents,lagSec:req.lagSec,fair:req.fair,chartSrc:req.chartSrc,
+  turnClass:req.turnClass,turnClassWhy:req.turnClassWhy,rideFromWait:!!req.rideFromWait,holdToTop:!!(req.holdToTop||req.rideFromWait),origCount:count,origCost:cost,scaled:false,scaledPnl:0};
  if(kind==='penny'){PB.pen=P;W.pen=true}else{PB.open=P;W.buys++}
- pSave();try{noteBetPlaced(Date.now(),req.setup||kind);logTypeEvent('ENTRY',req.setup||kind,req.side,ask,req.why||('opened '+(req.setup||kind)),{filled:count,count,lagCents:req.lagCents,lagSec:req.lagSec,fair:req.fair,chartSrc:req.chartSrc})}catch(e){}
- return{ok:true,filled:count,count,ask,side:req.side,kind:req.setup||kind,type:req.setup||kind,practice:true}}
-function pClose(P,px,how){const proceeds=P.count*px/100-(px>0&&px<100?pFee(P.count,px):0);PB.bank+=proceeds;
- const rec={t:Date.now(),ticker:P.ticker,setup:P.setup,side:P.side==='yes'?'Up':'Down',count:P.count,entry:P.entry,exit:px,peak:P.peak,pnl:+(proceeds-P.cost).toFixed(2),how};
- pRecord(rec);try{typeStatAdd(rec);logTypeEvent('EXIT',P.setup||P.kind,rec.side,px,how||'sold',{pnl:rec.pnl,peak:P.peak,exit:px,entry:P.entry})}catch(e){}}
-function pSell(why){const P=PB.open;if(!P)return{ok:false,why:'no open position'};
+ pSave();try{noteBetPlaced(Date.now(),req.setup||kind);logTypeEvent('ENTRY',req.setup||kind,req.side,ask,req.why||('opened '+(req.setup||kind)),{filled:count,count,lagCents:req.lagCents,lagSec:req.lagSec,fair:req.fair,chartSrc:req.chartSrc,turnClass:req.turnClass,turnClassWhy:req.turnClassWhy,rideFromWait:!!req.rideFromWait})}catch(e){}
+ return{ok:true,filled:count,count,ask,side:req.side,kind:req.setup||kind,type:req.setup||kind,turnClass:req.turnClass,practice:true}}
+function pClose(P,px,how,ev){const proceeds=P.count*px/100-(px>0&&px<100?pFee(P.count,px):0);PB.bank+=proceeds;
+ const pnl=+(proceeds-P.cost+(P.scaledPnl||0)).toFixed(2);
+ const rec={t:Date.now(),ticker:P.ticker,setup:P.setup,side:P.side==='yes'?'Up':'Down',count:P.origCount||P.count,entry:P.entry,exit:px,peak:P.peak,pnl,how,turnClass:P.turnClass,ev:ev||'EXIT',scaledPnl:P.scaledPnl||0};
+ pRecord(rec);try{typeStatAdd(rec);logTypeEvent(ev||'EXIT',P.setup||P.kind,rec.side,px,how||'sold',{pnl:rec.pnl,peak:P.peak,exit:px,entry:P.entry,turnClass:P.turnClass,ev:ev||'EXIT',scaledPnl:P.scaledPnl||0})}catch(e){}}
+function pSell(why,ev,extra){const P=PB.open;if(!P)return{ok:false,why:'no open position'};
  const bid=P.side==='yes'?K.yb:K.nb;if(bid==null||!K||K.tk!==P.ticker)return{ok:false,why:'no buyers right now'};
- PB.open=null;PB.lastExit=Date.now();pClose(P,bid,why||'sold');return{ok:true,sold:P.count,price:bid,remaining:0,practice:true}}
+ PB.open=null;PB.lastExit=Date.now();pClose(P,bid,why||'sold',ev);if(extra&&extra.thenWait)startWaitForDir(Date.now());return{ok:true,sold:P.count,price:bid,remaining:0,practice:true}}
+function pSellPartial(nSell,why,ev){
+ const P=PB.open;if(!P)return{ok:false,why:'no open position'};
+ if(!(nSell>=1)||nSell>=P.count)return pSell(why,ev);
+ const bid=P.side==='yes'?K.yb:K.nb;if(bid==null||!K||K.tk!==P.ticker)return{ok:false,why:'no buyers right now'};
+ const proceeds=nSell*bid/100-(bid>0&&bid<100?pFee(nSell,bid):0);
+ const costPart=P.cost*(nSell/P.count);
+ const pnl=+(proceeds-costPart).toFixed(2);
+ PB.bank+=proceeds;P.count-=nSell;P.cost=+(P.cost-costPart).toFixed(4);P.scaled=true;P.scaledPnl=+( (P.scaledPnl||0)+pnl ).toFixed(2);P.scalePx=bid;
+ const rem=posPnlAt(P,P.peak||bid);if(rem!=null)P.peakPnl=rem;
+ pSave();
+ try{const s=typeStat(P.setup||'turn');s.scaleN=(s.scaleN||0)+1;s.scalePnl=(s.scalePnl||0)+pnl;typeStatsSave();
+  logTypeEvent('SCALE_OUT',P.setup||P.kind,P.side==='yes'?'up':'down',bid,why,{pnl,left:P.count,turnClass:P.turnClass,ev:'SCALE_OUT'})}catch(e){}
+ return{ok:true,sold:nSell,price:bid,remaining:P.count,practice:true}}
 function pStatus(){return{on:true,practice:true,open:PB.open,stopped:PB.stopped,balance:PB.bank,streak:PB.streak}}
 async function pSettle(){for(const s of PB.settle.slice()){if(Date.now()<s.close+20000)continue;
   try{const j=await (await fetch('/kr?ticker='+encodeURIComponent(s.P.ticker),{cache:'no-store'})).json();
@@ -2124,11 +2476,16 @@ async function pSettle(){for(const s of PB.settle.slice()){if(Date.now()<s.close
 setInterval(()=>{if(!PRACTICE||!K||!K.tk)return;
  for(const k of ['open','pen']){const P=PB[k];if(P&&P.ticker!==K.tk){PB[k]=null;PB.settle.push({P,close:P.close});pSave()}}
  const P=PB.open;if(P&&P.ticker===K.tk){const bid=P.side==='yes'?K.yb:K.nb;if(bid!=null){
-  if(bid>(P.peak||0))P.peak=bid;const doubled=(P.peak||0)>=Math.min(89,P.entry*PCFG.dbl),px=Math.max(1,bid-1);
+  if(bid>(P.peak||0))P.peak=bid;
+  const now=Date.now();
+  const cls=typeof paperClassExitWhy==='function'?paperClassExitWhy(P,bid,now):null;
+  if(cls&&cls.why){applyPaperClassExit(P,cls);pSettle();pDraw();return}
+  if(cls&&cls.skipGeneric){pSettle();pDraw();return}
+  const doubled=(P.peak||0)>=Math.min(89,P.entry*PCFG.dbl),px=Math.max(1,bid-1);
   const tpHit=PCFG.tp>0&&px*P.count/100-pFee(P.count,px)>=P.cost*(1+PCFG.tp/100);
-  const typeWhy=(typeof typeExitWhy==='function')?typeExitWhy(P,Date.now()):null;
+  const typeWhy=(typeof typeExitWhy==='function')?typeExitWhy(P,now):null;
   const why=typeWhy||(bid>=PCFG.sellAt?'sold at 90c+':tpHit?`took profit (+${PCFG.tp}%)`:(doubled&&bid<=P.peak-PCFG.give)?`cashed out at 2x+ (top ${P.peak}c)`:null);
-  if(why)pSell(why)}}
+  if(why){pSell(why);if(P.turnClass==='SHORT')startWaitForDir(now)}}}
  pSettle();pDraw()},2000);
 setInterval(()=>{try{typeExitTick(Date.now())}catch(e){}},200);
 function pDraw(){if(!PRACTICE)return;let el=document.getElementById('pracBox');
@@ -2138,7 +2495,7 @@ function pDraw(){if(!PRACTICE)return;let el=document.getElementById('pracBox');
  const O=PB.open,pen=PB.pen,bid=O&&K&&K.tk===O.ticker?(O.side==='yes'?K.yb:K.nb):null;
  el.innerHTML=`<b>🧪 Practice bot</b> (fake money, same rules as the Mac bot) · bank <b>$${PB.bank.toFixed(2)}</b> · ${w}W ${l}L · net <b style="color:${net>=0?'#5d5':'#e55'}">${net>=0?'+':''}$${net.toFixed(2)}</b>`+
   (PB.stopped?` · <b style="color:#e55">stopped: ${PB.stopped}</b> <button onclick="pUnstop()">restart</button>`:'')+
-  `<br>${O?`Holding ${O.count} ${O.side==='yes'?'Up':'Down'} @ ${O.entry}¢ (${O.setup})${bid!=null?` · now ${bid}¢`:''}`:'No open bet'}${pen?` · penny: ${pen.count} ${pen.side==='yes'?'Up':'Down'} @ ${pen.entry}¢`:''}${PB.settle.length?` · ${PB.settle.length} waiting on Kalshi's result`:''}`+
+  `<br>${O?`Holding ${O.count} ${O.side==='yes'?'Up':'Down'} @ ${O.entry}¢ (${O.setup}${O.turnClass?' '+O.turnClass:''}${O.scaled?' scaled':''}${O.rideFromWait?' ride-after-short':''})${bid!=null?` · now ${bid}¢`:''}`:'No open bet'}${pen?` · penny: ${pen.count} ${pen.side==='yes'?'Up':'Down'} @ ${pen.entry}¢`:''}${PB.settle.length?` · ${PB.settle.length} waiting on Kalshi's result`:''}`+
   `<br><small>${Object.entries(by).map(([k,s])=>`${k}: ${s.w}/${s.n} won, ${s.p>=0?'+':''}$${s.p.toFixed(2)}`).join(' · ')||'no trades yet'}</small>`+
   `<details><summary>Last trades</summary><small>${T.slice(0,25).map(t=>`${new Date(t.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} ${t.setup} ${t.side} ${t.count}@${t.entry}¢→${t.exit}¢ <b style="color:${t.pnl>0?'#5d5':'#e55'}">${t.pnl>0?'+':''}$${t.pnl.toFixed(2)}</b> ${t.how}`).join('<br>')}</small></details>`+
   `<small>Only bets while this page is open. </small><button onclick="pReset()">reset to $${PCFG.start}</button>`}
