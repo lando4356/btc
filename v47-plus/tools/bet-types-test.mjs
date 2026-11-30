@@ -3,7 +3,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE } from "../pro-chart-reader.mjs";
+import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf } from "../pro-chart-reader.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(dir, "..", "config.example.json"), "utf8"));
@@ -216,6 +216,39 @@ ok(lock && lock.locked, "yes+no at 40c each locks a profit (cost under $1)");
 const sig = oppSignal({ heldSide: "up", oppMinConf: 70, pro: { dir: -1, call: "below", conf: 80 }, extras: {} });
 ok(sig.ok && sig.side === "down" && /pro reader/.test(sig.why), "oppSignal fires on a 80% pro flip against a held up");
 ok(!oppSignal({ heldSide: "up", oppMinConf: 70, pro: { dir: -1, call: "below", conf: 60 } }).ok, "oppSignal does not fire under oppMinConf");
+
+
+const sc = strikeChartConf(0.46);
+ok(Math.abs(sc.touchHeuristic - 0.92) < 1e-9, "old touch heuristic doubled 46% to 92%");
+ok(Math.abs(sc.tradeConf - 0.46) < 1e-9, "trade confidence stays at P(finish other side), not 92%");
+
+const late20 = lateWindowCall({ left: 20, gap: 80, midUp: 0.54, paper: true, modelP: 0.20 });
+ok(late20.active && late20.dir > 0 && late20.pUp > 0.5, "gap +$80 at 20s left must not produce Down");
+ok(late20.pUp >= 0.80, "gap +$80 at 20s left is a high-confidence Up from the $80-150 band");
+ok(late20.lockDir > 0, "gap +$80 late locks direction to Up");
+
+const late300 = lateWindowCall({ left: 300, gap: 80, midUp: 0.54, paper: true, modelP: 0.20 });
+ok(late300.active && late300.dir > 0 && late300.pUp > 0.5, "gap +$80 at 5 min left is still Up (Down only if the gap shrinks under $20)");
+ok(late300.lockDir > 0, "direction lock is already on at 5 min for a $80 gap");
+
+const late300small = lateWindowCall({ left: 300, gap: 10, midUp: 0.46, paper: true, modelP: 0.20 });
+ok(late300small.active && late300small.lockDir === 0, "at 5 min, |gap| under $20 does not lock direction, so Down is allowed");
+ok(late300small.pUp < 0.5, "gap +$10 at 5 min can stay Down when the model/market lean Down");
+
+const stand = lateWindowCall({ left: 90, gap: 10, heavyCross: true, paper: true, modelP: 0.9, midUp: 0.55 });
+ok(stand.standDown, "small gap + heavy 1m cross stands down");
+ok(stand.conf != null && stand.conf <= 0.60 && !stand.lockDir, "stand-down is not a high-confidence call");
+
+ok(!lateWindowCall({ left: 20, gap: 80, paper: false, modelP: 0.2 }).active, "late-window override is paper-only");
+
+const hx = [];
+for (let i = 0; i < 30; i++) hx.push({ t: 1000 + i * 60, o: 100, h: 110, l: 90, c: 105, v: 10 });
+hx.push({ t: 1000 + 30 * 60, o: 100, h: 130, l: 80, c: 120, v: 30 });
+ok(heavyBarCrossingStrike(hx, 100, 1000 + 30 * 60 + 10), "heavy 1m bar crossing the strike is detected");
+ok(!heavyBarCrossingStrike(hx, 200, 1000 + 30 * 60 + 10), "a heavy bar that does not reach the strike is not a cross");
+ok(lateBandConf(80).conf === 0.97, "$80 gap uses the $80-150 band (97%)");
+ok(lateBandConf(79).conf === 0.87, "$79 gap uses the $40-80 band (87%)");
+
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }
 

@@ -1198,6 +1198,145 @@ function hedgeDecision(input) {
 }
 
 
+
+// ---------- late-window proxy-gap call (paper) ----------
+// OOS hit rates at 3 min left (BRTI-proxy / Coinbase USD distance to strike):
+//   <$20 57%, $20-40 82%, $40-80 87%, $80-150 97%, >$150 99%.
+// Trend / MA / pattern / learner votes must not flip the displayed call against
+// a gap of $20+ in the last 5 minutes (full weight at 3 min).
+const LATE_GAP_BANDS = [
+  { lo: 0, hi: 20, conf: 0.57, label: "<$20" },
+  { lo: 20, hi: 40, conf: 0.82, label: "$20-40" },
+  { lo: 40, hi: 80, conf: 0.87, label: "$40-80" },
+  { lo: 80, hi: 150, conf: 0.97, label: "$80-150" },
+  { lo: 150, hi: Infinity, conf: 0.99, label: ">$150" },
+];
+const LATE_GAP_FULL_SEC = 180;   // 3 min: full confidence weight
+const LATE_GAP_START_SEC = 300;  // 5 min: direction lock starts, conf scales in
+const LATE_GAP_LOCK = 20;        // dollars: votes cannot flip against the gap
+const LATE_STAND_GAP = 20;
+
+function lateBandConf(absGap) {
+  const g = Math.abs(+absGap || 0);
+  for (const b of LATE_GAP_BANDS) {
+    if (g >= b.lo && g < b.hi) return b;
+  }
+  return LATE_GAP_BANDS[LATE_GAP_BANDS.length - 1];
+}
+
+/**
+ * The old "strike chart N%" used min(1, 2 * P(settlement finishes on the other
+ * side)) as a touch heuristic, then treated that number as confidence for
+ * buying the opposite side. Doubling a 46% finish-Down probability produced
+ * "strike chart 92%" / BUY DOWN while price was still above the strike.
+ * Trade confidence is P(finish other side), never the doubled touch number.
+ */
+function strikeChartConf(pFinishOther) {
+  const p = Math.max(0, Math.min(1, +pFinishOther || 0));
+  return {
+    pFinishOther: p,
+    touchHeuristic: Math.min(1, 2 * p),
+    tradeConf: p,
+  };
+}
+
+function lateWeight(left) {
+  const t = +left;
+  if (!(t >= 0) || t > LATE_GAP_START_SEC) return 0;
+  if (t <= LATE_GAP_FULL_SEC) return 1;
+  return (LATE_GAP_START_SEC - t) / (LATE_GAP_START_SEC - LATE_GAP_FULL_SEC);
+}
+
+/**
+ * Last completed (or still-forming) 1-minute bar is heavy vs the recent
+ * median volume and its range crosses the strike (pass strike in the same
+ * price space as the bars, e.g. strike + USDT-USD basis on a Bybit chart).
+ */
+function heavyBarCrossingStrike(bars, strike, nowSec) {
+  if (!bars || bars.length < 6 || !(strike > 0)) return false;
+  const toSec = (t) => (t > 1e12 ? t / 1000 : +t);
+  const now = nowSec == null ? null : toSec(nowSec);
+  const last = bars[bars.length - 1];
+  const forming = now != null && (now - toSec(last.t) < 60);
+  const vols = bars.slice(-21, -1).map((b) => +b.v || 0).filter((v) => v > 0);
+  if (!vols.length) return false;
+  const med = vols.slice().sort((a, b) => a - b)[Math.floor(vols.length / 2)];
+  if (!(med > 0)) return false;
+  const cands = forming && bars.length >= 2 ? [bars[bars.length - 1], bars[bars.length - 2]] : [last];
+  for (const bar of cands) {
+    const heavy = (+bar.v || 0) >= 1.5 * med;
+    const lo = bar.l != null ? +bar.l : (bar.low != null ? +bar.low : null);
+    const hi = bar.h != null ? +bar.h : (bar.high != null ? +bar.high : null);
+    if (heavy && lo != null && hi != null && lo < strike && strike < hi) return true;
+  }
+  return false;
+}
+
+function fmtGapDollars(gap) {
+  if (!(isFinite(gap))) return "—";
+  const sign = gap >= 0 ? "+" : "−";
+  return sign + "$" + Math.abs(gap).toFixed(0);
+}
+
+/**
+ * Paper late-window call. Direction follows proxy-strike gap from 5 min left
+ * whenever |gap| >= $20. Confidence scales from the 5-min mark to full
+ * empirical-band weight at 3 min, lightly blended with Kalshi's mid.
+ *
+ * @param {{left:number, gap:number, midUp?:number|null, heavyCross?:boolean, paper?:boolean, modelP?:number|null}} args
+ *   gap = proxy − strike (positive → Up)
+ */
+function lateWindowCall(args = {}) {
+  const paper = args.paper !== false;
+  const left = +args.left;
+  const gap = args.gap == null || !isFinite(+args.gap) ? null : +args.gap;
+  const midUp = args.midUp == null || !isFinite(+args.midUp) ? null : +args.midUp;
+  const heavyCross = !!args.heavyCross;
+  const modelP = args.modelP == null || !isFinite(+args.modelP) ? null : +args.modelP;
+  const empty = { active: false, weight: 0, pUp: modelP, dir: 0, conf: null, band: null, gap, standDown: false, lockDir: 0, why: "" };
+  if (!paper || gap == null || !(left >= 0) || left > LATE_GAP_START_SEC) return empty;
+
+  const abs = Math.abs(gap);
+  const gapDir = gap > 0 ? 1 : gap < 0 ? -1 : 0;
+  const band = lateBandConf(abs);
+  const w = lateWeight(left);
+  const standDown = !!(heavyCross && abs < LATE_STAND_GAP);
+  const lockDir = (!standDown && abs >= LATE_GAP_LOCK && gapDir) ? gapDir : 0;
+  const pBand = gapDir > 0 ? band.conf : gapDir < 0 ? (1 - band.conf) : 0.5;
+
+  let pMarket = pBand;
+  let blendNote = "";
+  if (midUp != null) {
+    const wk = standDown ? 0.50 : (abs >= LATE_GAP_LOCK ? 0.25 : 0.45);
+    pMarket = (1 - wk) * pBand + wk * midUp;
+    if (Math.abs(pBand - midUp) >= 0.20) {
+      blendNote = " Empirical band " + Math.round(pBand * 100) + "% vs Kalshi mid " + Math.round(midUp * 100) + "¢ — the market is much less sure; this is not a 90%+ strike-chart call.";
+    }
+  }
+
+  let pUp = pMarket;
+  if (standDown) {
+    pUp = midUp != null ? (0.7 * 0.5 + 0.3 * midUp) : 0.5;
+    pUp = Math.max(0.40, Math.min(0.60, pUp));
+  }
+  if (w < 1 && modelP != null) pUp = (1 - w) * modelP + w * pUp;
+  if (lockDir > 0) pUp = Math.max(pUp, 0.51);
+  if (lockDir < 0) pUp = Math.min(pUp, 0.49);
+
+  const dir = pUp > 0.5 ? 1 : pUp < 0.5 ? -1 : 0;
+  const conf = Math.max(pUp, 1 - pUp);
+  const why = standDown
+    ? ("Stand down: proxy gap " + fmtGapDollars(gap) + " is under $20 and a heavy 1-min bar is crossing the strike. No high-confidence call.")
+    : ("Proxy gap " + fmtGapDollars(gap) + " vs strike · 3-min band " + band.label + " ≈ " + Math.round(band.conf * 100) + "% " + (gapDir > 0 ? "Up" : gapDir < 0 ? "Down" : "even") + blendNote);
+  return { active: true, weight: w, pUp, dir, conf, band, gap, standDown, lockDir, why, pBand, midUp };
+}
+
+function mayCallAgainstGap(gap, side) {
+  if (gap == null || !isFinite(gap) || Math.abs(gap) < LATE_GAP_LOCK) return true;
+  const want = gap > 0 ? "up" : "down";
+  return side === want;
+}
+
 const ProChart = {
   TF_LIST, FEE, BE50, color, runLength, swingTrendLine, aggregate, completedBars,
   linregSlope, emaSeries, lastEma, rsiAt, macdAt, bollinger, atrAt, vwapAt,
@@ -1206,6 +1345,8 @@ const ProChart = {
   median, settleProxyFrom, rollingMedianBasis, PULLBACK_DEFAULTS, pullbackSetup, pullbackBroken,
   quantile, legStats, zigzagSwings, swingLegTiming, fmtSwingLeg,
   sma, maBundle, checkpointOf, oddsOf, buildTraderNote, traderNote, oppSignal, hedgeDecision,
+  LATE_GAP_BANDS, LATE_GAP_FULL_SEC, LATE_GAP_START_SEC, LATE_GAP_LOCK, LATE_STAND_GAP,
+  lateBandConf, strikeChartConf, lateWeight, heavyBarCrossingStrike, lateWindowCall, mayCallAgainstGap,
 };
 
 if (typeof globalThis !== "undefined") globalThis.ProChart = ProChart;
@@ -1218,5 +1359,7 @@ export {
   median, settleProxyFrom, rollingMedianBasis, PULLBACK_DEFAULTS, pullbackSetup, pullbackBroken,
   quantile, legStats, zigzagSwings, swingLegTiming, fmtSwingLeg,
   sma, maBundle, checkpointOf, oddsOf, buildTraderNote, traderNote, oppSignal, hedgeDecision,
+  LATE_GAP_BANDS, LATE_GAP_FULL_SEC, LATE_GAP_START_SEC, LATE_GAP_LOCK, LATE_STAND_GAP,
+  lateBandConf, strikeChartConf, lateWeight, heavyBarCrossingStrike, lateWindowCall, mayCallAgainstGap,
 };
 export default ProChart;

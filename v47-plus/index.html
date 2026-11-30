@@ -537,16 +537,26 @@ function flipWatch(price,useS,left,now,Kf){
  if(useS==null)return set('—',mu,'Enter the strike (or connect the relay).');
  if(left<45)return set('TOO LATE',mu,'Under 45s left.');
  const d0=price-useS;
- const touch=Math.min(1,2*settleFlip(price,useS,left,now)),tp=Math.round(touch*100); // knows the clock: shrinks as time runs out and the 60s average locks in
+ const pFlip=settleFlip(price,useS,left,now);
+ const sc=(typeof ProChart!=='undefined'&&ProChart.strikeChartConf)?ProChart.strikeChartConf(pFlip):{pFinishOther:pFlip,touchHeuristic:Math.min(1,2*pFlip),tradeConf:pFlip};
+ const paper=window.__PAPER__===true;
+ const finishPct=Math.round(sc.pFinishOther*100),touchPct=Math.round(sc.touchHeuristic*100);
+ // Paper: trade confidence is P(finish other side), never the doubled "touch" number (2*46% was shown as strike chart 92%).
+ const tp=paper?finishPct:touchPct;
  const side=d0<0?'up':'down',dir=side==='up'?1:-1;
- fwPct={tp,side,t:now};
+ fwPct={tp,side,t:now,finish:finishPct,touch:touchPct};
  const p10=hist.find(x=>x.t>=now-10000),p45=hist.find(x=>x.t>=now-45000);
  const m10=p10?price-p10.p:0,m45=p45?price-p45.p:0,th=price*0.00002;
  const a=m10*dir>th&&m45*dir<=th*2; // short move toward the strike after drifting away or flat
  const b=imbW(now,5000)*dir>0.2&&imbW(now,50000)*dir<0.1; // fast flow turning toward strike while the longer flow lags
- const c=touch>=0.4;
+ const c=(paper?sc.tradeConf:sc.touchHeuristic)>=0.4;
  const nm=side==='up'?'Up':'Down',gap=Math.abs(d0).toFixed(0);
- const why=`Price is $${gap} ${side==='up'?'below':'above'} the strike. Chance it touches the strike again before the end: ${tp}%.<br>Momentum turning toward strike: ${a?'<b>yes</b>':'no'} · Flow turning: ${b?'<b>yes</b>':'no'}`;
+ const why=`Price is $${gap} ${side==='up'?'below':'above'} the strike. Chance the settlement finishes on the other side: ${finishPct}%.`+(touchPct!==finishPct?` A "touch" heuristic of ${touchPct}% is not the chance it settles ${nm}.`:` Chance it touches the strike again: ${touchPct}%.`)+`<br>Momentum turning toward strike: ${a?'<b>yes</b>':'no'} · Flow turning: ${b?'<b>yes</b>':'no'}`;
+ if(paper&&left<=300&&Math.abs(d0)>=20){
+  fwPct={tp:finishPct,side,t:now,finish:finishPct,touch:touchPct,blocked:1};
+  const hold=d0>0?'above':'below',holdNm=d0>0?'Up':'Down';
+  return set('GAP HOLDS: '+holdNm.toUpperCase(),d0>0?'var(--g)':'var(--r)',`Price is $${gap} ${hold} the strike with ${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')} left. Late calls follow the proxy gap, not a fade. P(finish ${nm}) is ${finishPct}%, not a ${touchPct}% strike-chart buy.`);
+ }
  if(c&&(a||b)){
   const ask=Kf?(side==='up'?K.ya:K.na):null;
   fwNow={side,t:now,tp};
@@ -604,7 +614,7 @@ function learner(price,useS,left,now,gap){
  if(left<30)return set('TOO LATE',mu,'Under 30s left.',st);
  const f=feats(price,useS,left,now);let pl=sgm(dotp(MW,f.x));
  // time running out: the learner can never read higher than what the clock still allows
- const tcap=left<=150?Math.min(1,2*settleFlip(price,useS,left,now)):1;if(pl>tcap)pl=tcap;
+ const tcap=left<=150?Math.min(1,(window.__PAPER__===true?1:2)*settleFlip(price,useS,left,now)):1;if(pl>tcap)pl=tcap;
  // 2) take a sample every 5s. Its question is "does price cross before min(2 min, the end of THIS window)?"
  //    so it also learns the last 2 minutes, where time is running out, instead of only ever looking 2 minutes ahead
  if(now-lastS>=5000&&left>=35&&Math.abs(price-useS)>0){
@@ -613,7 +623,7 @@ function learner(price,useS,left,now,gap){
  const nm=f.dir>0?'UP':'DOWN',side=f.dir>0?'below':'above';
  const line=`Price is $${Math.abs(price-useS).toFixed(0)} ${side} the strike.<br>Learned chance it crosses ${f.h>=HZ/1000?'within 2 min':'before this window ends ('+Math.round(f.h)+'s left)'}: <b>${(pl*100).toFixed(0)}%</b> (plain formula: ${(f.pb*100).toFixed(0)}%)`+(tcap<1?`<br>⏱ Time running out: the clock allows at most ${Math.round(tcap*100)}% now.`:'');
  const R2=RES.slice(-200),brr=R2.reduce((a,r)=>a+r.y,0)/(R2.length||1),beats=n>=MINN&&(R2.reduce((a,r)=>a+(r.pl-r.y)**2,0)/n<Math.min(R2.reduce((a,r)=>a+(r.pb-r.y)**2,0)/n,brr*(1-brr)));
- flNow={dir:f.dir,pl,ok:n>=MINN&&beats,t:now};
+ flNow={dir:f.dir,pl,ok:n>=MINN&&beats,t:now};if(window.__PAPER__===true&&left<=300&&Math.abs(price-useS)>=20){flNow.ok=false;flNow.blocked=1}
  if(n<MINN)return set('LEARNING '+n+'/'+MINN,mu,line+'<br>Not enough scored samples to trust. Leave the page open.',st);
  if(!beats)return set('NOT PROVEN YET',mu,line+'<br>So far the learning hasn\'t beaten both the plain formula and simply guessing the average flip rate. Don\'t trust it yet.',st);
  if(pl>=0.6)return set('BIG FLIP LIKELY: '+nm,f.dir>0?'var(--g)':'var(--r)',line+'<br>Check the cheap side\'s price before buying, and remember spread and fees.',st);
@@ -1161,7 +1171,7 @@ function renderGuide(){
 }
 setTimeout(cbStudy,3000);setInterval(cbStudy,6*3600e3);setInterval(cbRefresh,60e3);
 // ---------- ONE BOX: blends everything into a single Up/Down call ----------
-let fwPct=null,flNow=null,fwNow=null,oneP=null,oneWin=null,oneLog=[],onePend=null,onePrevAvg=null,armed=false,actx=null,wake=null,lastGood=false;
+let fwPct=null,flNow=null,fwNow=null,lateNow=null,oneP=null,oneWin=null,oneLog=[],onePend=null,onePrevAvg=null,armed=false,actx=null,wake=null,lastGood=false;
 try{oneLog=JSON.parse(localStorage.getItem('btcOne')||'[]')}catch(e){}
 // tap the box: turn on beep alerts + keep the screen awake
 async function armBox(e){
@@ -3978,11 +3988,32 @@ function oneBox(now,left,Kf,price,useS,p,avg){
  const mid=Kf&&K.ya!=null&&K.yb!=null&&K.ya-K.yb<=15?(K.ya+K.yb)/200:null;
  q=scCall(left,q,mid,now,price);
  q=left<=0?q:Math.min(0.99,Math.max(0.01,q));
- oneP=oneP==null?q:oneP*0.5+q*0.5; // lighter smoothing (was 0.8/0.2) so the call keeps up with fast moves
+ // Paper late-window: after scorecard/learner blend, the proxy gap still owns the displayed call.
+ try{
+  if(window.__PAPER__===true&&typeof ProChart!=='undefined'&&ProChart.lateWindowCall&&useS!=null){
+   const gap=(PX&&PX.distToStrike!=null)?PX.distToStrike:(price-useS);
+   const sChart=(typeof useSettleProxy==='function'&&useSettleProxy()&&PX&&PX.basis!=null)?useS+PX.basis:useS;
+   const heavy=ProChart.heavyBarCrossingStrike?ProChart.heavyBarCrossingStrike(typeof getCandles1m==='function'?getCandles1m():[],sChart,now/1000):false;
+   lateNow=ProChart.lateWindowCall({left,gap,midUp:mid,heavyCross:heavy,paper:true,modelP:q});
+   if(lateNow&&lateNow.active) q=lateNow.pUp;
+  }
+ }catch(e){}
+ q=left<=0?q:Math.min(0.99,Math.max(0.01,q));
+ if(lateNow&&lateNow.active&&lateNow.weight>=1) oneP=q;
+ else oneP=oneP==null?q:oneP*0.5+q*0.5; // lighter smoothing (was 0.8/0.2) so the call keeps up with fast moves
+ if(lateNow&&lateNow.lockDir>0)oneP=Math.max(oneP,0.51);
+ if(lateNow&&lateNow.lockDir<0)oneP=Math.min(oneP,0.49);
+ if(lateNow&&lateNow.standDown)oneP=Math.max(0.40,Math.min(0.60,oneP));
  const up=oneP>=0.5,conf=Math.round((up?oneP:1-oneP)*100);
- box.className='ob '+(up?'up':'dn');
- $('oa').textContent=up?'▲':'▼';$('oc').textContent=up?'UP':'DOWN';
- $('of').textContent=conf<58?`${conf}% · weak lean`:conf>=80?`${conf}% · strong`:`${conf}% sure`;
+ const gapTxt=(lateNow&&lateNow.gap!=null)?` · proxy ${lateNow.gap>=0?'+':'−'}$${Math.abs(lateNow.gap).toFixed(0)}`:'';
+ if(lateNow&&lateNow.standDown){
+  box.className='ob wt';$('oa').textContent='•';$('oc').textContent='STAND DOWN';
+  $('of').textContent=`proxy ${lateNow.gap>=0?'+':'−'}$${Math.abs(lateNow.gap).toFixed(0)} · heavy 1m bar crossing strike`;
+ }else{
+  box.className='ob '+(up?'up':'dn');
+  $('oa').textContent=up?'▲':'▼';$('oc').textContent=up?'UP':'DOWN';
+  $('of').textContent=(conf<58?`${conf}% · weak lean`:conf>=80?`${conf}% · strong`:`${conf}% sure`)+gapTxt;
+ }
  // ---------- swing finder: only buy a dip the model thinks went too far, once BTC turns back ----------
  // rule (dip / target / stop) comes from the scalp lab: its best rule once it has 10+ fake trades in profit
  const best=SR.filter(r=>r.n>=10&&r.pnl>0).sort((x,y)=>y.pnl/y.n-x.pnl/x.n)[0];
@@ -3995,8 +4026,12 @@ function oneBox(now,left,Kf,price,useS,p,avg){
   const strikeNeed=PLUS.strikeMinConf??0.90,flipNeed=PLUS.flipMinConf??0.85;
   const evOk=(conf,ask)=>{if(!(conf>0)||ask==null)return false;const feeC=Math.ceil(0.07*(ask/100)*(1-ask/100)*100-1e-9);return conf*100-ask-feeC>0};
   const quote=(sd)=>{const a1=sd==='up'?K.ya:K.na,b1=sd==='up'?K.yb:K.nb;return (a1!=null&&b1!=null&&a1>=5&&a1<=94&&a1-b1<=3)?{ask:a1,bid:b1}:null};
-  const flOk=flNow&&flNow.ok&&now-flNow.t<3000&&flNow.pl>=flipNeed,fwOk=fwPct&&now-fwPct.t<3000&&fwPct.tp>=strikeNeed*100;
-  const flSd=flOk?(flNow.dir>0?'up':'down'):null,fwSd=fwOk?fwPct.side:null;
+  const flOk=flNow&&flNow.ok&&now-flNow.t<3000&&flNow.pl>=flipNeed&&!(fwPct&&fwPct.blocked),fwOk=fwPct&&now-fwPct.t<3000&&fwPct.tp>=strikeNeed*100&&!fwPct.blocked;
+  let flSd=flOk?(flNow.dir>0?'up':'down'):null,fwSd=fwOk?fwPct.side:null;
+  if(window.__PAPER__===true&&lateNow&&lateNow.lockDir){
+   const want=lateNow.lockDir>0?'up':'down';
+   if(flSd&&flSd!==want)flSd=null;if(fwSd&&fwSd!==want)fwSd=null;
+  }
   let pick=null;
   if(flSd){const q=quote(flSd);if(q&&evOk(flNow.pl,q.ask))pick={side:flSd,ask:q.ask,conf:flNow.pl,src:'learner',edge:+((flNow.pl*100-q.ask-Math.ceil(0.07*(q.ask/100)*(1-q.ask/100)*100-1e-9))/100).toFixed(4),kind:'flip',why:`flip learner ${Math.round(flNow.pl*100)}%`}}
   if(!pick&&fwSd){const q=quote(fwSd);if(q&&evOk(fwPct.tp/100,q.ask))pick={side:fwSd,ask:q.ask,conf:fwPct.tp/100,src:'watch',edge:+((fwPct.tp-q.ask-Math.ceil(0.07*(q.ask/100)*(1-q.ask/100)*100-1e-9))/100).toFixed(4),kind:'flip',why:`strike chart ${fwPct.tp}%`}}
@@ -4034,6 +4069,8 @@ function oneBox(now,left,Kf,price,useS,p,avg){
    }
   }
  }
+ if(window.__PAPER__===true&&setup&&lateNow&&lateNow.standDown)setup=null;
+ if(window.__PAPER__===true&&setup&&lateNow&&lateNow.lockDir){const want=lateNow.lockDir>0?'up':'down';if(setup.side!==want)setup=null}
  let t;
  if(setup){
   const nm=setup.side==='up'?'Up':'Down';
@@ -4047,6 +4084,7 @@ function oneBox(now,left,Kf,price,useS,p,avg){
  }
  else if(!Kf)t='Needs Kalshi live prices to find swings';
  else t=aiOn?'🧠 AI watching for a swing…':`Watching for a swing or takeoff… (dips: buys ${RD}¢+, sells +${RT}¢)`;
+ if(lateNow&&lateNow.active&&lateNow.why)t=(t?t+' · ':'')+lateNow.why;
  $('ot').textContent=t;
  const good=!!setup;if(good&&!lastGood&&armed){beep(880);setTimeout(()=>beep(1100),200)}lastGood=good;
  // auto buy: the setup has to hold for 2 seconds
@@ -4198,6 +4236,17 @@ function update(){
   p=left<=0?(avg>=useS?1:0):Math.min(0.99,Math.max(0.01,tcdf4(d/sd))); // never claim certainty: sudden jumps happen
   $('mp').textContent=(p*100).toFixed(1)+'%';$('mp').className='v '+(p>=.5?'g':'r');
  }
+ lateNow=null;
+ try{
+  if(window.__PAPER__===true&&typeof ProChart!=='undefined'&&ProChart.lateWindowCall&&useS!=null&&p!=null){
+   const mid=Kf&&K.ya!=null&&K.yb!=null&&K.ya-K.yb<=15?(K.ya+K.yb)/200:null;
+   const gap=(PX&&PX.distToStrike!=null)?PX.distToStrike:((modelPx||price)-useS);
+   const sChart=(typeof useSettleProxy==='function'&&useSettleProxy()&&PX&&PX.basis!=null)?useS+PX.basis:useS;
+   const heavy=ProChart.heavyBarCrossingStrike?ProChart.heavyBarCrossingStrike(typeof getCandles1m==='function'?getCandles1m():[],sChart,now/1000):false;
+   lateNow=ProChart.lateWindowCall({left,gap,midUp:mid,heavyCross:heavy,paper:true,modelP:p});
+   if(lateNow&&lateNow.active) p=lateNow.pUp;
+  }
+ }catch(e){lateNow=null}
  if(Kf){$('kst').textContent='Connected: '+K.tk;$('kpx').innerHTML=(K.strike?`Kalshi target: $${K.strike.toLocaleString()} (used automatically unless you type one)<br>`:'')+`Up: bid ${K.yb}¢ / ask ${K.ya}¢ &nbsp;|&nbsp; Down: bid ${K.nb}¢ / ask ${K.na}¢`}
  signalUI(p,left,useS,now-lastT>15000,Kf);
  try{plusTrack(price,useS,now)}catch(e){}
