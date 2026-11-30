@@ -1,6 +1,6 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Sun, 29 Nov 2026 18:27:27 GMT_
+_Updated Mon, 30 Nov 2026 00:12:43 GMT_
 
 ## 🔍 Evidence checks: NOT PROVEN yet
 
@@ -66,4 +66,4 @@ _Updated Sun, 29 Nov 2026 18:27:27 GMT_
 | 11-26 22:28 | Bounce rule | Down | 30¢ → 13¢ | loser exit | $-1.78 |
 | 11-26 21:50 | Dip buys | Up | 63¢ → 73¢ | profit (rode to 78c, came off the top) | $0.27 |
 
-**Patterns the finder has proven:** none yet · days of data recorded: 4
+**Patterns the finder has proven:** none yet · days of data recorded: 5
