@@ -3,7 +3,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot, sma, applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal, chartOnlyEntry, chartOnlyExit, lineRideTpBid, tfMaRead, CHART_ONLY, AGGR_MARKETS, marketOf, tradeNotionalUsd, sumFlowUsd, applyAggTradeTo5s, applyAggTradeTo1s, markLiqOn5s, markLiqOn1s, carryForward5s, carryForward1s, cvdSlopeFromBars, venueLead, leadVenueMove, BIG_PRINT_USD, BIG_IMBALANCE_USD, LIQ_MIN_USD } from "../pro-chart-reader.mjs";
+import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot, sma, applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal, chartOnlyEntry, chartOnlyExit, lineRideTpBid, tfMaRead, chartRideState, CHART_ONLY, AGGR_MARKETS, marketOf, tradeNotionalUsd, sumFlowUsd, applyAggTradeTo5s, applyAggTradeTo1s, markLiqOn5s, markLiqOn1s, carryForward5s, carryForward1s, cvdSlopeFromBars, venueLead, leadVenueMove, BIG_PRINT_USD, BIG_IMBALANCE_USD, LIQ_MIN_USD } from "../pro-chart-reader.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(dir, "..", "config.example.json"), "utf8"));
@@ -344,7 +344,7 @@ ok(vsDown.diff === -10 && /below/.test(vsDown.text), "price vs MA reports below 
 
 
 ok(cfg.practiceOtherModes === false, "other modes default off in config.example");
-ok(CHART_ONLY.maxAsk === 80 && CHART_ONLY.tpNetCents === 6 && CHART_ONLY.stopCents === 8 && CHART_ONLY.cooldownSec === 30, "chart-only caps: ask 80c, +6c TP after fees, -8c stop, 30s cooldown");
+ok(CHART_ONLY.maxAsk === 50 && CHART_ONLY.tpNetCents === 0 && CHART_ONLY.stopCents === 15 && CHART_ONLY.cooldownSec === 30 && CHART_ONLY.trailGiveCents === 10 && CHART_ONLY.trailArmCents === 4 && CHART_ONLY.settleHoldSec === 30, "chart-only ride: ask cap 50c, no fixed TP, 10c trail after +4c, 15c hard stop, hold to settle in last 30s");
 
 ok(AGGR_MARKETS.length === 16, "aggr.trade layout has 16 markets");
 ok(marketOf("Binance futures") && marketOf("Binance futures").id === "BINANCE_FUTURES:btcusdt", "old 'Binance futures' alias maps to the linear perp id");
@@ -465,34 +465,39 @@ function barsDown(n, start, step, period, usdEach) {
   return out;
 }
 const b1s = barsDown(40, 60000, 8, 1, 25000); // 1s bars falling $8/s — strong down stack, $25k/s sell
-const askDown = 55;
+const askDown = 45;
 const co = chartOnlyEntry({
   paper: true, barsAgg1s: b1s,
   askUp: 40, askDown, quotesOk: true,
 });
-ok(co.ok && co.side === "down" && co.ask === 55 && co.source === "aggr", "chart-only enters Down from aggregated 1s MAs, 1s-bar CVD slopes, and patterns — no Bybit 1m/higher TF required");
+ok(co.ok && co.side === "down" && co.ask === 45 && co.source === "aggr", "chart-only enters Down from aggregated 1s MAs, 1s-bar CVD slopes, and patterns — no Bybit 1m/higher TF required");
 ok(/source=aggr/.test(co.why), "entry reason notes source=aggr");
-ok(!chartOnlyEntry({ paper: true, barsAgg1s: b1s, askUp: 40, askDown: 81, quotesOk: true }).ok, "ask 81c is rejected (80c cap; strike gap is not used to pick a side)");
-ok(!chartOnlyEntry({ paper: false, barsAgg1s: b1s, askDown: 55, quotesOk: true }).ok, "chart-only is paper-only");
-ok(!chartOnlyEntry({ paper: true, barsAgg1s: b1s, askDown: 55, quotesOk: true, lead: { dir: 1, move: 20, ex: "Coinbase" } }).ok, "lead venue moving strongly against the signal rejects the entry");
-const coLead = chartOnlyEntry({ paper: true, barsAgg1s: b1s, askDown: 55, quotesOk: true, lead: { dir: -1, move: -12, ex: "Coinbase" } });
+ok(!chartOnlyEntry({ paper: true, barsAgg1s: b1s, askUp: 40, askDown: 51, quotesOk: true }).ok, "ask 51c is rejected (50c low-ask cap; strike gap is not used to pick a side)");
+ok(!chartOnlyEntry({ paper: false, barsAgg1s: b1s, askDown: 45, quotesOk: true }).ok, "chart-only is paper-only");
+ok(!chartOnlyEntry({ paper: true, barsAgg1s: b1s, askDown: 45, quotesOk: true, lead: { dir: 1, move: 20, ex: "Coinbase" } }).ok, "lead venue moving strongly against the signal rejects the entry");
+const coLead = chartOnlyEntry({ paper: true, barsAgg1s: b1s, askDown: 45, quotesOk: true, lead: { dir: -1, move: -12, ex: "Coinbase" } });
 ok(coLead.ok && /lead venue/.test(coLead.why), "agreeing lead venue is noted, it does not replace the aggregated signal");
-// Passing stale Bybit higher TFs must not be required or able to block
-const upHigher = barsDown(20, 50000, -15, 60, 1); // rising 1m — would have blocked the old Bybit gate
-const coIgnore = chartOnlyEntry({ paper: true, barsAgg1s: b1s, bars1m: upHigher, bars5m: upHigher, bars15m: upHigher, bars30m: upHigher, askDown: 55, quotesOk: true });
+const upHigher = barsDown(20, 50000, -15, 60, 1);
+const coIgnore = chartOnlyEntry({ paper: true, barsAgg1s: b1s, bars1m: upHigher, bars5m: upHigher, bars15m: upHigher, bars30m: upHigher, askDown: 45, quotesOk: true });
 ok(coIgnore.ok, "Bybit 1m/5m/15m/30m bars are ignored — they cannot block an aggregated 1s signal");
 
-const tpBid = lineRideTpBid(50);
-const exTp = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: tpBid, barsAgg1s: b1s });
-ok(exTp.exit && exTp.ev === "TP", "take profit fires when bid is +6c after fees");
-const exStop = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: 42, barsAgg1s: b1s });
-ok(exStop.exit && exStop.ev === "STOP", "stop fires at entry - 8c");
-const upBars = barsDown(40, 50000, -8, 1, 25000); // rising
-const exX = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: 51, barsAgg1s: upBars });
-ok(exX.exit && /aggregated 1s signal flipped/.test(exX.why), "exit when aggregated 1s MAs cross back");
 const stillDown = barsDown(40, 60000, 8, 1, 25000);
-const exCvd = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: 51, barsAgg1s: stillDown, cvdSlope5: 10000, cvdSlope30: 40000 });
-ok(exCvd.exit && /CVD/.test(exCvd.why), "exit when aggregated CVD 5s/30s slopes flip against the position");
+const exStop = chartOnlyExit({ pos: { side: "down", entry: 50, peak: 50 }, bid: 35, barsAgg1s: stillDown });
+ok(exStop.exit && exStop.ev === "STOP", "hard disaster stop fires at entry - 15c");
+const exNoScratch = chartOnlyExit({ pos: { side: "down", entry: 40, peak: 41 }, bid: 39, barsAgg1s: stillDown });
+ok(!exNoScratch.exit, "no fixed small take-profit — a small bid pop does not force an exit");
+const upBarsSellCvd = barsDown(40, 50000, -8, 1, 25000); // rising MAs, but still vSell (CVD still down)
+const exMaOnly = chartOnlyExit({ pos: { side: "down", entry: 40, peak: 50 }, bid: 48, barsAgg1s: upBarsSellCvd });
+ok(!exMaOnly.exit, "MA flip alone does not exit a ride while CVD is still with the position");
+const upBarsBuy = barsDown(40, 50000, -8, 1, 25000).map((b) => Object.assign({}, b, { vBuy: b.v, vSell: 0 }));
+const exBoth = chartOnlyExit({ pos: { side: "down", entry: 40, peak: 50 }, bid: 48, barsAgg1s: upBarsBuy });
+ok(exBoth.exit && exBoth.ev === "EXIT" && /MAs and CVD/.test(exBoth.why), "exit when aggregated 1s MAs and CVD 5s/30s both flip against the ride");
+const exTrail = chartOnlyExit({ pos: { side: "down", entry: 40, peak: 70 }, bid: 60, barsAgg1s: stillDown });
+ok(exTrail.exit && exTrail.ev === "TRAIL", "trail exit when bid gives back 10c from peak after the ride is armed");
+const exHold = chartOnlyExit({ pos: { side: "down", entry: 40, peak: 70 }, bid: 68, left: 20, barsAgg1s: stillDown });
+ok(!exHold.exit && exHold.holdToSettle, "still pushing in the last 30s: hold to settlement instead of trailing out");
+const exTrailArmed = chartOnlyExit({ pos: { side: "up", entry: 40, peak: 43 }, bid: 41, barsAgg1s: stillDown, cvdSlope5: 1, cvdSlope30: 1 });
+ok(!exTrailArmed.exit, "trail does not arm until peak is at least 4c above entry");
 
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }

@@ -1971,10 +1971,13 @@ function pickCandles1m(args) {
 
 
 const CHART_ONLY = {
-  maxAsk: 80,
-  tpNetCents: 6,
-  stopCents: 8,
+  maxAsk: 50,
+  tpNetCents: 0,
+  stopCents: 15,
   cooldownSec: 30,
+  trailGiveCents: 10,
+  trailArmCents: 4,
+  settleHoldSec: 30,
   slopeLookback1s: 3,
   chopMaSpread: 8,
   chopRangeBars: 20,
@@ -2159,34 +2162,48 @@ function chartOnlyEntry(args) {
   };
 }
 
+function chartRideState(bars, side, args, cfg) {
+  const slope5 = args && args.cvdSlope5 != null ? +args.cvdSlope5 : cvdSlopeFromBars(bars, 5);
+  const slope30 = args && args.cvdSlope30 != null ? +args.cvdSlope30 : cvdSlopeFromBars(bars, 30);
+  const r1s = tfMaRead(bars, (cfg && cfg.slopeLookback1s) || 3);
+  const want = side === "up" ? 1 : -1;
+  const maOk = !!(r1s.ready && r1s.stack === want && r1s.slope === want && r1s.vsAll === want);
+  const maFlipped = !!(r1s.ready && r1s.ma5 != null && r1s.ma10 != null && (side === "down" ? (r1s.ma5 >= r1s.ma10 || r1s.stack !== -1) : (r1s.ma5 <= r1s.ma10 || r1s.stack !== 1)));
+  const cvdOk = want > 0 ? (slope5 > 0 && slope30 > 0) : (slope5 < 0 && slope30 < 0);
+  const cvdFlipped = want > 0 ? (slope5 < 0 && slope30 < 0) : (slope5 > 0 && slope30 > 0);
+  return { r1s, slope5, slope30, maOk, maFlipped, cvdOk, cvdFlipped, pushing: !!(maOk && cvdOk), turned: !!(maFlipped && cvdFlipped) };
+}
+
 function chartOnlyExit(args) {
   const cfg = Object.assign({}, CHART_ONLY, (args && args.cfg) || {});
   const P = args && args.pos;
   if (!P) return { exit: false };
   const bid = args.bid;
   const side = (P.side === "yes" || P.side === "up") ? "up" : "down";
-  if (bid != null && isFinite(+bid)) {
-    const entryFee = practiceFeeCents(P.entry);
-    const exitFee = bid > 0 && bid < 100 ? practiceFeeCents(bid) : 0;
-    const netCents = (bid - exitFee) - (P.entry + entryFee);
-    if (netCents >= (cfg.tpNetCents || 6)) {
-      return { exit: true, ev: "TP", why: `chart only: take profit, bid ${bid}c is +${netCents.toFixed(1)}¢ after fees (target +${cfg.tpNetCents}¢)` };
-    }
-    if (bid <= P.entry - (cfg.stopCents || 8)) {
-      return { exit: true, ev: "STOP", why: `chart only: stop, bid ${bid}c is ${bid - P.entry}¢ from entry` };
-    }
-  }
   const bars = args.barsAgg1s || args.bars1s || [];
-  const r1s = tfMaRead(bars, cfg.slopeLookback1s || 3);
-  const want = side === "up" ? 1 : -1;
-  if (r1s.ready && r1s.ma5 != null && r1s.ma10 != null) {
-    const crossBack = side === "down" ? (r1s.ma5 >= r1s.ma10 || r1s.stack !== -1) : (r1s.ma5 <= r1s.ma10 || r1s.stack !== 1);
-    if (crossBack) return { exit: true, ev: "EXIT", why: "chart only: aggregated 1s signal flipped (MAs crossed back)" };
+  const ride = chartRideState(bars, side, args, cfg);
+  const left = args.left;
+  const settleHold = cfg.settleHoldSec != null ? +cfg.settleHoldSec : 30;
+  // Hard disaster stop first — always, even near expiry.
+  if (bid != null && isFinite(+bid) && bid <= P.entry - (cfg.stopCents || 15)) {
+    return { exit: true, ev: "STOP", why: `chart only: hard stop, bid ${bid}c is ${bid - P.entry}¢ from entry` };
   }
-  const slope5 = args.cvdSlope5 != null ? +args.cvdSlope5 : cvdSlopeFromBars(bars, 5);
-  const slope30 = args.cvdSlope30 != null ? +args.cvdSlope30 : cvdSlopeFromBars(bars, 30);
-  if ((slope5 && slope30) && ((want > 0 && slope5 < 0 && slope30 < 0) || (want < 0 && slope5 > 0 && slope30 > 0))) {
-    return { exit: true, ev: "EXIT", why: "chart only: aggregated CVD 5s/30s slopes flipped against the position" };
+  // Still strongly pushing near the end: ride to settlement instead of trailing out.
+  if (left != null && isFinite(+left) && +left >= 0 && +left <= settleHold && ride.pushing) {
+    return { exit: false, holdToSettle: true, why: "chart only: still pushing, holding to settlement" };
+  }
+  // Trail off peak bid once the ride is armed (peak is at least trailArm cents above entry).
+  if (bid != null && isFinite(+bid)) {
+    const peak = Math.max(+P.peak || 0, +bid, +P.entry || 0);
+    const arm = cfg.trailArmCents != null ? +cfg.trailArmCents : 6;
+    const give = cfg.trailGiveCents != null ? +cfg.trailGiveCents : 8;
+    if (give > 0 && peak >= (P.entry || 0) + arm && bid <= peak - give) {
+      return { exit: true, ev: "TRAIL", why: `chart only: trailed off peak ${peak}c, bid ${bid}c gave back ${ (peak-bid).toFixed(0) }¢ (trail ${give}¢)` };
+    }
+  }
+  // Chart turn: 1s MAs flipped AND CVD 5s/30s slopes flipped against. Either one alone is not enough — we are riding.
+  if (ride.turned) {
+    return { exit: true, ev: "EXIT", why: "chart only: aggregated 1s chart turned (MAs and CVD 5s/30s both flipped)" };
   }
   return { exit: false };
 }
@@ -2210,7 +2227,7 @@ const ProChart = {
   FLOW_FRESH_MS, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot,
   applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m,
   AGGR_MARKETS, AGGR_BY_ID, AGG_FLOW_GROUPS, BIG_PRINT_BTC, BIG_PRINT_USD, BIG_PRINT_TIERS, BIG_IMBALANCE_USD, LIQ_MIN_USD, LIQ_TIERS, marketOf, tradeNotionalUsd, pickAggFlowNames, splitSpotPerp, sumFlowUsd, aggFlowSnapshot, sumBigPrints, sumLiqs, tapeTier, pushSignal, applyAggTradeToBars, applyAggTradeTo1s, applyAggTradeTo5s, markLiqOnBars, markLiqOn1s, markLiqOn5s, carryForwardAgg, carryForward1s, carryForward5s, cvdSlopeFromBars, venueLead, leadVenueMove,
-  CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
+  CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartRideState, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
 };
 
 if (typeof globalThis !== "undefined") globalThis.ProChart = ProChart;
@@ -2230,6 +2247,6 @@ export {
   FLOW_FRESH_MS, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot,
   applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m,
   AGGR_MARKETS, AGGR_BY_ID, AGG_FLOW_GROUPS, BIG_PRINT_BTC, BIG_PRINT_USD, BIG_PRINT_TIERS, BIG_IMBALANCE_USD, LIQ_MIN_USD, LIQ_TIERS, marketOf, tradeNotionalUsd, pickAggFlowNames, splitSpotPerp, sumFlowUsd, aggFlowSnapshot, sumBigPrints, sumLiqs, tapeTier, pushSignal, applyAggTradeToBars, applyAggTradeTo1s, applyAggTradeTo5s, markLiqOnBars, markLiqOn1s, markLiqOn5s, carryForwardAgg, carryForward1s, carryForward5s, cvdSlopeFromBars, venueLead, leadVenueMove,
-  CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
+  CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartRideState, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
 };
 export default ProChart;

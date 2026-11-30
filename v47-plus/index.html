@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BTC vs Kalshi 15-Min Radar</title>
+<title>BTC chart-only · 16-venue 1s</title>
 <style>
 :root{--bg:#0b0f17;--card:#141b29;--tx:#e8edf5;--mu:#8795ab;--g:#22c55e;--r:#ef4444}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif;padding:14px;max-width:760px;margin:auto}
@@ -18,6 +18,22 @@ html.lite #liteBanner{display:block!important}
 html.lite #aggr5s,html.lite #aggr1s{height:110px}
 html.lite .tape{height:140px}
 html.lite body{padding:8px;max-width:720px}
+#scoreboard{margin:0 auto 8px;max-width:720px;background:#0e1420;border:1px solid #2a3550;border-radius:12px;padding:12px 14px}
+#scoreboard .sbGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#scoreboard .v{font-size:28px;font-weight:800;margin:0}
+#lastTrade{margin-top:10px;padding:8px 10px;border-radius:8px;background:#0b0f17;border:1px solid #2a3550;font-size:14px;line-height:1.4}
+#lastTrade.flashWin{animation:flashWin .9s ease}
+#lastTrade.flashLoss{animation:flashLoss .9s ease}
+@keyframes flashWin{0%{background:#14532d;box-shadow:0 0 24px #22c55e}100%{background:#0b0f17;box-shadow:none}}
+@keyframes flashLoss{0%{background:#7f1d1d;box-shadow:0 0 24px #ef4444}100%{background:#0b0f17;box-shadow:none}}
+#sbOpen{margin-top:8px}
+#marketCard,#tradeCard{margin:8px auto;max-width:720px;background:#0e1420;border:1px solid #2a3550;border-radius:12px;padding:10px 12px}
+#marketCard .mGrid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-top:8px}
+#tradeList{margin-top:8px;max-height:280px;overflow:auto}
+#tradeList .row{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #1a2233;font:12px ui-monospace,Menlo,monospace}
+html.lite #scoreboard .v{font-size:22px}
+@media(max-width:560px){#scoreboard .sbGrid,#marketCard .mGrid{grid-template-columns:1fr 1fr}}
+
 #aggrTapes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .tape{height:230px;overflow:auto;background:#0b0f17;border:1px solid #2a3550;border-radius:8px;padding:6px 8px;font:11px ui-monospace,Menlo,monospace}
 .tape .row{display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-bottom:1px solid #1a2233;align-items:baseline}
@@ -48,13 +64,19 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
 #proPanel th{color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em;font-size:10px}
 #proPanel .up{color:var(--g)}#proPanel .dn{color:var(--r)}#proPanel .sw{color:var(--mu)}
 </style></head><body>
-<div id="ovWrap" style="margin:8px auto;max-width:720px;background:#0e1420;border:1px solid #2a3550;border-radius:12px;padding:8px">
- <div style="display:flex;justify-content:space-between;font:12px system-ui;color:#9fb0c8;margin-bottom:4px">
-  <span><b style="color:#f7931a">━ BTC live</b> · <b style="color:#ffffff">━ 11-exchange index</b> · <span style="color:#8a94a8">┅ target</span></span><span id="ovInfo"></span><span id="ovLag" style="color:#ffd166"></span><span><b style="color:#4da3ff">━ Kalshi Up ¢</b></span></div>
- <canvas id="ovC" style="width:100%;height:200px;display:block"></canvas>
+<div id="scoreboard">
+ <div class="l">Paper chart-only · America/Chicago</div>
+ <div class="sbGrid" style="margin-top:6px">
+  <div><div class="l">Wins</div><div id="sbWins" class="v g">0</div></div>
+  <div><div class="l">Losses</div><div id="sbLosses" class="v r">0</div></div>
+  <div><div class="l">Win %</div><div id="sbWinPct" class="v">—</div></div>
+  <div><div class="l">Today's P&amp;L</div><div id="sbPnl" class="v">$0.00</div></div>
+ </div>
+ <div id="lastTrade" class="s">No trades yet</div>
+ <div id="sbOpen" class="s">No open position</div>
 </div>
 <div id="flowPanel" style="margin:8px auto;max-width:720px;background:#0e1420;border:1px solid #2a3550;border-radius:12px;padding:10px 12px">
- <div class="l">Aggr.trade-style flow (16 markets · USD notional · 1s candles · paper chart-only signal)</div>
+ <div class="l">16-venue aggregated 1s chart · USD notional · paper buy/sell signal</div>
  <div id="liteBanner" class="s" style="display:none;margin-top:4px;line-height:1.45">Phone lite view — display only, polled about once a second. Paper trades run on the Mac desktop page. Add ?full=1 for the full page.</div>
  <div id="flowLabel" style="font-size:18px;font-weight:700;margin-top:6px;color:var(--mu)">Waiting for trades…</div>
  <div id="aggr1sMa" class="s" style="margin-top:4px">MA5 — · MA10 — · MA20 —</div>
@@ -97,124 +119,26 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
   <div class="s" id="aggSrc" style="margin-top:6px">venues: —</div>
   <div id="feedLag" class="s" style="margin-top:4px">feed lag: —</div>
  </div>
- <div style="border-top:1px solid #2a3550;margin-top:8px;padding-top:8px">
-  <div class="l">Bybit single-exchange tape (BTC size · not used for the aggregated push)</div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px">
-   <div>
-    <div class="l">Flow since window start</div>
-    <div id="flowWinCvd" class="v" style="font-size:18px">—</div>
-    <div class="bar"><div id="flowWinBar"></div></div>
-    <div class="s" id="flowWinTot">buy — · sell —</div>
-   </div>
-   <div>
-    <div class="l">1-min flow</div>
-    <div id="flow1mCvd" class="v" style="font-size:18px">—</div>
-    <div class="bar"><div id="flow1mBar"></div></div>
-    <div class="s" id="flow1mTot">buy — · sell —</div>
-   </div>
-  </div>
-  <canvas id="flowSpark" width="720" height="64" style="width:100%;height:64px;display:block;margin-top:8px"></canvas>
-  <div class="s" id="flowSrc" style="margin-top:4px">source: —</div>
+</div>
+<div id="marketCard">
+ <div class="l">Kalshi market (needed to buy and sell)</div>
+ <div id="kTicker" style="font-size:16px;font-weight:700;margin-top:4px">—</div>
+ <div class="mGrid">
+  <div><div class="l">Strike</div><div id="kStrike" class="v" style="font-size:22px">—</div></div>
+  <div><div class="l">Time left</div><div id="kLeft" class="v" style="font-size:22px">—</div></div>
+  <div><div class="l">Up ask</div><div id="kUp" class="v g" style="font-size:22px">—</div><div class="s" id="kUpBid">bid —</div></div>
+  <div><div class="l">Down ask</div><div id="kDown" class="v r" style="font-size:22px">—</div><div class="s" id="kDownBid">bid —</div></div>
  </div>
+ <div id="chartOnlyStatus" class="s" style="margin-top:8px">chart-only: seeding…</div>
+ <div id="kst" class="s" style="margin-top:4px">Connecting to Kalshi…</div>
+ <input id="relay" type="hidden">
 </div>
-<div id="one"><div class="ob wt" id="ob1" onclick="armBox(event)">
- <div class="oa" id="oa">•</div><div class="oc" id="oc">…</div>
- <div class="of" id="of">Getting data</div><div class="ot" id="ot"></div>
- <div class="obr"><i id="obar"></i></div><div class="ol" id="ol">--:-- left</div>
- <div class="ol" id="orec" style="margin-top:4px"></div>
- <div class="ol" id="lrn" style="margin-top:6px"></div>
- <div class="ol" id="score" style="margin-top:6px;line-height:1.5"></div>
- <div style="margin-top:6px"><button class="clr" onclick="event.stopPropagation();scCopy()">Copy scorecard</button> <button class="clr" onclick="brainCopy()">Copy brain (backup)</button> <button class="clr" onclick="brainPaste()">Paste brain (restore)</button></div>
- <div class="os" id="os">connecting</div>
- <button class="od" id="oundo" style="display:none;margin-right:14px" onclick="event.stopPropagation();undoAuto()">I didn't buy</button><button class="od" onclick="event.stopPropagation();var f=document.getElementById('full');f.hidden=!f.hidden">details</button>
-</div></div>
-<div id="bybitChartPanel" style="max-width:720px;margin:8px auto;background:#0e1420;border:1px solid #2a3550;border-radius:12px;padding:10px 12px">
- <div class="l">Bybit 1-second chart (primary short-term · display only · not used to bet)</div>
- <div id="bybit1sTrend" style="font-size:18px;font-weight:700;margin-top:6px;color:var(--mu)">Seeding 1s candles from Bybit trades…</div>
- <div id="bybit1sOhlc" class="s" style="margin-top:4px">O — · H — · L — · C — · Vol —</div>
- <div id="bybit1sMa" style="margin-top:4px">MA5 — · MA10 — · MA20 —</div>
- <div id="bybit1sVs" class="s">price vs MA5/10/20: —</div>
- <div id="bybit1sSrc" class="s" style="margin-top:4px">source: —</div>
- <div id="chartOnlyStatus" class="s" style="margin-top:6px">chart-only: seeding…</div>
- <div style="border-top:1px solid #2a3550;margin-top:10px;padding-top:8px">
-  <div class="l">Bybit 1m (secondary · MA5/10/20 = 5/10/20 minutes)</div>
-  <div id="bybit1mTrend" style="font-size:15px;font-weight:700;margin-top:4px;color:var(--mu)">Seeding 1m candles…</div>
-  <div id="bybit1mOhlc" class="s" style="margin-top:4px">O — · H — · L — · C — · Vol —</div>
-  <div id="bybit1mMa">MA5 — · MA10 — · MA20 —</div>
-  <div id="bybit1mVs" class="s">price vs MA5/10/20: —</div>
-  <div id="bybit1mSrc" class="s" style="margin-top:4px">source: —</div>
+<div id="tradeCard">
+ <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+  <div class="l">Live paper trades</div>
+  <div class="s">bank <b id="sbBank">$20.00</b> · <button class="clr" onclick="pReset()">reset</button></div>
  </div>
-</div>
-<div id="proPanel"><div class="l">Pro chart reader · Bybit spot BTCUSDT</div><div class="s" id="proPanelBody" style="margin-top:6px">Seeding chart history…</div></div>
-<div id="full" hidden>
-<h1>₿ BTC vs Kalshi 15-Min Radar <span style="font-size:12px;color:#8aa">v47.5 PLUS</span></h1>
-<div class="sub" id="status">Connecting…</div>
-<div class="grid">
- <div class="card full"><div class="l">📐 Chart study guide (what it knows + how each pattern did the last 3 days)</div><div class="s" id="guide" style="line-height:1.55;margin-top:6px">Studying…</div></div>
- <div class="card full" style="border:1px solid #f7931a"><div class="l">Decision (one call, steady)</div>
-  <div class="v" id="dec" style="font-size:34px">—</div><div class="s" id="dec2" style="line-height:1.55">—</div>
-  <div class="s" id="dec3" style="margin-top:6px"></div></div>
- <div class="card"><div class="l" id="pxLab">BTC (Bybit / BRTI-proxy)</div><div class="v" id="px">—</div><div class="s" id="chg">—</div></div>
- <div class="card"><div class="l">Time left in window</div><div class="v" id="tl">—</div><div class="s" id="src">—</div></div>
- <div class="card"><div class="l">Strike (price to beat)</div><div class="v" id="strike">—</div><div class="s" id="dist">—</div></div>
- <div class="card"><div class="l">Model P(finish above strike)</div><div class="v" id="mp">—</div><div class="s" id="mom">—</div></div>
- <div class="card full"><div class="l">Enter from Kalshi app</div>
-  <input id="mS" type="number" inputmode="decimal" placeholder="Strike (price to beat) $" oninput="setManual()">
-  <div class="s">Type the "target" from the Kalshi app. Clears itself when the 15-min window ends.</div></div>
- <div class="card full"><div class="l">Kalshi live prices (optional relay)</div>
-  <input id="relay" type="url" placeholder="Paste your relay URL (workers.dev)">
-  <div class="s" id="kst" style="margin-top:6px">Not connected. Without it, strike is typed by hand and signals can't use Kalshi's price.</div>
-  <div class="s" id="kpx" style="margin-top:4px;line-height:1.6"></div></div>
- <div class="card full"><div class="l">Signal (rough guide, not advice)</div>
-  <div class="v" id="sig">—</div><div class="s" id="sig2" style="line-height:1.5">—</div>
-  <div class="pos" style="margin-top:10px"><span class="s">My position: </span><button id="p0" onclick="setPos(null)">None</button><button id="pu" onclick="setPos('up')">Up</button><button id="pd" onclick="setPos('down')">Down</button></div>
-  <input id="entryP" type="number" inputmode="decimal" placeholder="Price you paid (¢), if holding" oninput="setEntry()"></div>
- <div class="card full"><div class="l">Scalp lab (fake-money test of scalping rules on live Kalshi prices)</div>
-  <div class="v" id="sc">—</div><div class="s" id="sc2" style="line-height:1.6">—</div></div>
- <div class="card full"><div class="l">Options flow (Deribit big trades) and what it has done to price</div>
-  <div class="v" id="op">—</div><div class="s" id="op2" style="line-height:1.5">—</div>
-  <div class="s" id="opst" style="margin-top:6px"></div></div>
- <div class="card full"><div class="l">Paper account: fake $30 trying to reach $500 (picks its own bet sizes, re-bets profits)</div>
-  <div class="v" id="pa">—</div><div class="s" id="pa2" style="line-height:1.5">—</div>
-  <div style="margin-top:6px"><label style="display:block;margin-bottom:6px"><input type="checkbox" id="pah85" onchange="PA.hold85=this.checked;paSave()"> Hold every bet until it is worth 85¢+ (no cashing out for cents)</label><button class="clr" style="margin-bottom:8px" onclick="paFewer()">⚡ Fewer, bigger bets (preset: hold to the end, 25%, flip gate on, needs an 8¢ edge)</button><br><label style="display:block;margin-bottom:6px"><input type="checkbox" id="pasafe" onchange="PA.safe=this.checked;paSave()"> Drop to 25% bets once the account doubles (protects the win)</label><label style="display:block;margin-bottom:6px"><input type="checkbox" id="pagate" onchange="paGate(this.checked)"> Only trade when BOTH flip readings are 70%+ (and point the same way as the trade)</label><div id="pagst" class="s" style="margin-bottom:6px"></div>Mode: <select id="pamode" onchange="paMode(this.value)" style="background:#141b29;color:#e8edf5;border:1px solid #2a3550;border-radius:8px;padding:4px"><option value="scalp">Scalp (small wins)</option><option value="hold">Hold to the end (double or nothing)</option></select><br>Bet size per trade: <select id="pafrac" onchange="paFrac(this.value)" style="background:#141b29;color:#e8edf5;border:1px solid #2a3550;border-radius:8px;padding:4px"><option value="0.1">10% of account</option><option value="0.25">25% (big)</option><option value="0.5">50% (huge)</option><option value="1">100% (all-in)</option></select> <button class="clr" onclick="if(confirm('Reset the paper account to $30?'))paReset()">Reset paper account</button></div></div>
- <div class="card full"><div class="l">Polymarket 15-min BTC vs Kalshi: who follows the real price closer? (read-only comparison)</div>
-  <div class="v" id="pm">—</div><div class="s" id="pm2" style="line-height:1.5">—</div>
-  <div class="s" id="pmst" style="margin-top:6px"></div></div>
- <div class="card full"><div class="l">Order book: resting orders near the price (Coinbase)</div>
-  <div class="v" id="ob">—</div><div class="s" id="ob2" style="line-height:1.5">—</div>
-  <div class="s" id="obst" style="margin-top:6px"></div></div>
- <div class="card full"><div class="l">Flow check: is the buying or selling being absorbed?</div>
-  <div class="v" id="ab">—</div><div class="s" id="ab2" style="line-height:1.5">—</div>
-  <div class="s" id="abst" style="margin-top:6px"></div></div>
- <div class="card full"><div class="l">Kalshi lag alert (exchanges moved, Kalshi hasn't yet)</div>
-  <div class="v" id="lag">—</div><div class="s" id="lag2" style="line-height:1.5">—</div>
-  <div class="s" id="lagst" style="margin-top:6px"></div></div>
- <div class="card full"><div class="l">Flip watch (price about to cross the strike?)</div>
-  <div class="v" id="flip">—</div><div class="s" id="flip2" style="line-height:1.5">—</div>
-  <div class="s" id="flipst" style="margin-top:6px"></div></div>
- <div class="card full"><div class="l">Flip learner (teaches itself from what it sees)</div>
-  <div class="v" id="fl">—</div><div class="s" id="fl2" style="line-height:1.5">—</div>
-  <div class="s" id="fl3" style="margin-top:6px;line-height:1.5"></div>
-  <button class="clr" style="margin-top:8px" onclick="clearModel()">Reset learner</button> <button class="clr" style="margin-top:8px" onclick="if(confirm('Wipe the AI brain?'))resetAI()">Reset AI</button></div>
- <div class="card full"><div class="card full" id="plusCard"><div class="l">v47-PLUS entry &amp; exit upgrades (model, charts, strike box and flip learner are unchanged)</div>
-  <div class="s" id="plusst" style="line-height:1.55;margin-top:4px">—</div>
-  <label style="display:block;margin-top:6px;font-size:13px"><input type="checkbox" id="pluson" onchange="PLUS.on=this.checked;plusSave()"> Use the PLUS rules (uncheck = exactly v47.5 behaviour)</label>
-  <label style="display:block;margin-top:4px;font-size:13px"><input type="checkbox" id="plusconf" onchange="PLUS.confluence=this.checked;plusSave()"> Use the per-type paper scanner (each type has its own required boxes)</label>
-  <div id="typeToggles" style="margin-top:6px;font-size:13px;line-height:1.6"></div>
-  <div class="s" style="margin-top:6px;opacity:.85">In paper the bot scans takeoff, ride, swing, flip, chart-lag, turn, and pullback on every tick. Each type has its own required signals and its own cash-out rule (configured under betTypes in config.json, and toggleable below). Shared safety still applies: warm-up, chop cap, edge after fees, one position, and a 60s wait after any cash-out. Global sell-at-90c / stop / give-back rules remain the backstop. The ready type with the best edge fires, labeled on the card and in trades.log (ENTRY / EXIT). A missed-move line is logged when BTC runs $100+ in 5 minutes with no bet, including which boxes each type was missing. Flow and chart-shape are recorded and self-scored; they only block a type if that type lists them as required. Real-money rules and the blocked list are unchanged (chart-lag and takeoffs only; flip, swing, ride and the rest stay blocked for real). Fast futures cash-out in paper still needs a $20 move against (futuresExitMove), then 60s before re-buying.</div></div>
- <div class="card full"><canvas id="c" width="720" height="190"></canvas>
-  <canvas id="flowSpark2" width="720" height="64" style="width:100%;height:64px;display:block;margin-top:8px"></canvas>
-  <div class="s" id="flowSpark2cap" style="margin-top:4px">CVD this window (same as the live flow panel)</div></div>
- <div class="card full"><div class="l">Real-time taker flow, all exchanges (last <span id="fw">5</span>s)</div>
-  <div class="fwb"><button id="b5" onclick="setFW(5)">5s</button><button id="b15" onclick="setFW(15)">15s</button><button id="b50" onclick="setFW(50)">50s</button></div>
-  <div class="s" style="margin-top:8px"><span class="g" id="bv">0</span> BTC bought &nbsp;|&nbsp; <span class="r" id="sv">0</span> BTC sold &nbsp;|&nbsp; <span id="imb">—</span></div>
-  <div class="bar"><div id="ib"></div></div>
-  <div class="s" id="exf" style="margin-top:8px;line-height:1.6"></div></div>
- <div class="card full"><div class="l">Track record (saved on this phone)</div>
-  <div class="s" id="trk" style="margin-top:6px;line-height:1.6">Logs the model's call once per window (when you've entered the strike and ≤5 min remain), then scores it.</div>
-  <button class="clr" style="margin-top:8px" onclick="clearLog()">Clear log</button></div>
-</div>
-<div class="note">Feeds: Coinbase, Kraken, Bitstamp, Gemini. Composite = average of fresh prices; the 60s average approximates how these markets settle (confirm in Kalshi's rules). Model: fat-tailed (Student-t) distribution, volatility from recent trades and the last 30 one-minute candles, plus a small order-flow nudge. For fun only, not financial advice; it will be wrong often.</div>
+ <div id="tradeList" class="s">No trades yet</div>
 </div>
 <script>
 (function(){
@@ -223,6 +147,7 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
   var mobile=/Mobi|Android|iPhone|iPad|iPod|Mobile/i.test(ua);
   window.__LITE__=window.__FORCE_LITE__===true||q.get('lite')==='1'||(mobile&&q.get('full')!=='1');
   if(window.__LITE__)document.documentElement.classList.add('lite');
+  window.__CHART_ONLY_PAGE__=true;
 })();
 const $=id=>document.getElementById(id);
 const W15=15*60000;let curWin=()=>Math.floor(Date.now()/W15)*W15;
@@ -232,13 +157,13 @@ let LOG=[];try{LOG=JSON.parse(localStorage.getItem('btcLog')||'[]')}catch(e){}
 let K=null,Kt=0,Kauto=false,entry=null;
 let pos=null,posWin=null;
 function setEntry(){const v=parseFloat($('entryP').value);entry=isNaN(v)?null:v}
-function setPos(v){pos=v;posWin=curWin();if(!v){entry=null;try{$('entryP').value=''}catch(e){}}['p0','pu','pd'].forEach(id=>$(id).classList.toggle('on',(id==='p0'&&!v)||(id==='pu'&&v==='up')||(id==='pd'&&v==='down')))}
+function setPos(v){pos=v;posWin=curWin();if(!v){entry=null;try{if($('entryP'))$('entryP').value=''}catch(e){}}['p0','pu','pd'].forEach(id=>{const el=$(id);if(el)el.classList.toggle('on',(id==='p0'&&!v)||(id==='pu'&&v==='up')||(id==='pd'&&v==='down'))})}
 let pending=null,loggedWin=null,lastAvg=null,lastAvgT=0;
 const fmt=n=>n==null?'—':'$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 // Student-t (4 dof) CDF, rescaled so the std-dev matches: fatter tails than a normal
 function tcdf4(z){const t=z*Math.SQRT2,q=1+t*t/4,x=t/Math.sqrt(q);return .5+.375*x*(1-(t*t/q)/12)}
 
-function setFW(n){FW=n*1000;$('fw').textContent=n;[5,15,50].forEach(k=>$('b'+k).classList.toggle('on',k===n))}
+function setFW(n){FW=n*1000;const fw=$('fw');if(fw)fw.textContent=n;[5,15,50].forEach(k=>{const b=$('b'+k);if(b)b.classList.toggle('on',k===n)})}
 function setManual(){const v=parseFloat($('mS').value);manual={s:isNaN(v)?null:v,win:curWin()}}
 function clearLog(){LOG=[];try{localStorage.removeItem('btcLog')}catch(e){}}
 function saveLog(){try{localStorage.setItem('btcLog',JSON.stringify(LOG.slice(-300)))}catch(e){}}
@@ -441,6 +366,13 @@ function startFlowFeeds(){
  });
  flowFeed('COINBASE:BTC-USDT','wss://ws-feed.exchange.coinbase.com',{type:'subscribe',product_ids:['BTC-USDT'],channels:['matches']},m=>{
   if(m.type==='match')ingestAggr('COINBASE:BTC-USDT',+m.size,m.side==='sell',+m.price,m.time);
+ });
+ flowFeed('COINBASE:BTC-USD','wss://ws-feed.exchange.coinbase.com',{type:'subscribe',product_ids:['BTC-USD'],channels:['matches']},m=>{
+  if(m.type==='match')ingestAggr('COINBASE:BTC-USD',+m.size,m.side==='sell',+m.price,m.time);
+ });
+ flowFeed('BITSTAMP:btcusd','wss://ws.bitstamp.net',{event:'bts:subscribe',data:{channel:'live_trades_btcusd'}},m=>{
+  if(m.event!=='trade')return;const d=typeof m.data==='string'?JSON.parse(m.data):m.data;
+  ingestAggr('BITSTAMP:btcusd',+d.amount,+d.type===0,+d.price,d.timestamp||d.microtimestamp);
  });
  flowFeed('Crypto.com','wss://stream.crypto.com/exchange/v1/market',{id:1,method:'subscribe',params:{channels:['trade.BTC_USD']}},(m,ws)=>{
   if(m.method==='public/heartbeat'){ws.send(JSON.stringify({id:m.id,method:'public/respond-heartbeat'}));return}
@@ -697,8 +629,8 @@ async function backfill(){
 // v47.1: says exactly why Kalshi isn't connected, and switches to this page's own relay if a saved URL keeps failing
 let kFails=0,kWhy='';
 async function pollK(){
- const u=$('relay').value.trim();
- if(!u){kWhy='no relay URL';$('kst').textContent='Kalshi not connected: no relay URL. Open the page from the bot (http://localhost:8787) or your pages.dev site, or paste a relay URL.';return}
+ const rel=$('relay');const u=rel?rel.value.trim():'';
+ if(!u){kWhy='no relay URL';const kst=$('kst');if(kst)kst.textContent='Kalshi not connected: no relay URL.';return}
  let why='';
  try{
   const r=await fetch(u,{cache:'no-store'});const txt=await r.text();let m=null;try{m=JSON.parse(txt)}catch(e){}
@@ -710,15 +642,33 @@ async function pollK(){
   K={strike:+m.floor_strike,close:Date.parse(m.close_time),yb:g('yes_bid'),ya:g('yes_ask'),nb:g('no_bid'),na:g('no_ask'),tk:m.ticker};Kt=Date.now();
   try{localStorage.setItem('btcRelay',u)}catch(e){}
   kFails=0;kWhy='';
+  try{paintKalshiMarket()}catch(e){}
  }catch(e){
   why=e&&e.message&&!/^Failed to fetch|NetworkError|Load failed/i.test(e.message)?e.message:`couldn't reach ${u} (offline, wrong URL, or the relay is down)`;
   kFails++;const own=location.origin+'/k';
-  if(kFails>=3&&u!==own&&/^(localhost|127\.0\.0\.1)$|\.(workers|pages)\.dev$/.test(location.hostname)){$('relay').value=own;why+=` · switched to this page's own relay (${own})`;kFails=0}
-  K=null;kWhy=why;$('kst').textContent='Kalshi not connected: '+why;
+  const rel=$('relay');
+  if(kFails>=3&&rel&&u!==own&&/^(localhost|127\.0\.0\.1)$|\.(workers|pages)\.dev$/.test(location.hostname)){rel.value=own;why+=` · switched to this page's own relay (${own})`;kFails=0}
+  K=null;kWhy=why;const kst=$('kst');if(kst)kst.textContent='Kalshi not connected: '+why;
  }
 }
-try{$('relay').value=localStorage.getItem('btcRelay')||''}catch(e){}
-if(!$('relay').value&&(/(workers|pages)\.dev$/.test(location.hostname)||true))$('relay').value=location.origin+'/k';
+function paintKalshiMarket(){
+ const fmtUsd=n=>n==null?'—':'$'+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+ const fmtC=c=>c==null?'—':(+c).toFixed(0)+'¢';
+ const left=K&&K.close?(K.close-Date.now())/1000:null;
+ const mm=left==null?'—':(left<0?'settling':(Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')));
+ const el=id=>$('k'+id);
+ if($('kTicker'))$('kTicker').textContent=K&&K.tk?K.tk:'Waiting for the Kalshi market…';
+ if($('kStrike'))$('kStrike').textContent=K&&K.strike?fmtUsd(K.strike):'—';
+ if($('kLeft')){$('kLeft').textContent=mm;$('kLeft').style.color=(left!=null&&left<60)?'var(--r)':''}
+ if($('kUp'))$('kUp').textContent=fmtC(K&&K.ya);
+ if($('kDown'))$('kDown').textContent=fmtC(K&&K.na);
+ if($('kUpBid'))$('kUpBid').textContent='bid '+fmtC(K&&K.yb);
+ if($('kDownBid'))$('kDownBid').textContent='bid '+fmtC(K&&K.nb);
+ const kst=$('kst');
+ if(kst&&K&&K.tk)kst.textContent='Live Kalshi book · closes '+new Date(K.close).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'})+' America/Chicago';
+}
+try{if($('relay'))$('relay').value=localStorage.getItem('btcRelay')||''}catch(e){}
+if($('relay')&&!$('relay').value&&(/(workers|pages)\.dev$/.test(location.hostname)||true))$('relay').value=location.origin+'/k';
 // ---------- math ----------
 function avg60(now){
  const a=new Array(60).fill(null);
@@ -2499,6 +2449,7 @@ function typeFire(best,now,left){
  if(!best||!best.ok)return false;
  const isLateGap=typeKey(best.name)==='lateGap';
  const isChartOnly=typeKey(best.name)==='chartOnly';
+ if(!isChartOnly)return false;
  if(!isLateGap&&!isChartOnly&&!plusSafety(best.side,best.ask,now,left,best.name))return false;
  const setup=typeSetupName(best.name);
  const kind=best.name==='flip'?'flip':(best.name==='takeoff'?'rocket':'box');
@@ -2528,10 +2479,7 @@ function logTypeEvent(ev,setup,side,ask,why,extra){
 }
 let typeLastFire=0;
 function typeBusy(){
- if(typeof AT!=='undefined'&&AT)return'the box is already in a trade';
- if(typeof pos!=='undefined'&&pos)return'a manual position is set';
  if(typeof PB!=='undefined'&&PB&&PB.open)return'the practice bot is already holding';
- if(typeof BOT!=='undefined'&&BOT.st&&BOT.st.open)return'the bot is already holding';
  return null;
 }
 function tryTurnEntry(turn,now,left){
@@ -2551,7 +2499,8 @@ function tryTurnEntry(turn,now,left){
  return typeFire(turn,now,left);
 }
 
-function otherModesOn(){
+function otherModesOn(){return false}
+function _otherModesWas(){
  try{if(localStorage.getItem('practiceOtherModes')==='1')return true;if(localStorage.getItem('practiceOtherModes')==='0')return false;}catch(e){}
  return !!(window.__PLUSCFG__&&window.__PLUSCFG__.practiceOtherModes);
 }
@@ -2654,6 +2603,12 @@ function refreshAggPushLive(){
   if(typeof paintBybitCharts==='function')paintBybitCharts();
  }catch(e){}
 }
+function chartOnlyExitArgs(P,bid,now){
+ const bars=typeof agg1sBars==='function'?agg1sBars():(typeof AGGR_1S!=='undefined'?AGGR_1S:[]);
+ const left=P&&P.close?(P.close-now)/1000:(typeof K!=='undefined'&&K&&K.close?(K.close-now)/1000:null);
+ if(P&&bid!=null)P.peak=Math.max(+P.peak||0,+P.entry||0,+bid||0);
+ return {pos:P,bid,now,left,barsAgg1s:bars,bars1s:bars,cvdSlope5:(typeof ProChart!=='undefined'&&ProChart.cvdSlopeFromBars)?ProChart.cvdSlopeFromBars(bars,5):null,cvdSlope30:(typeof ProChart!=='undefined'&&ProChart.cvdSlopeFromBars)?ProChart.cvdSlopeFromBars(bars,30):null};
+}
 function runChartOnlyTick(){
  if(window.__LITE__)return;
  try{
@@ -2664,8 +2619,7 @@ function runChartOnlyTick(){
   if(P&&typeKey(P.setup||P.kind)==='chartOnly'){
    const bid=(K&&K.tk===P.ticker)?(P.side==='yes'?K.yb:K.nb):null;
    if(bid!=null&&typeof ProChart!=='undefined'&&ProChart.chartOnlyExit){
-    const bars=agg1sBars();
-    const x=ProChart.chartOnlyExit({pos:P,bid,barsAgg1s:bars,bars1s:bars,cvdSlope5:ProChart.cvdSlopeFromBars?ProChart.cvdSlopeFromBars(bars,5):null,cvdSlope30:ProChart.cvdSlopeFromBars?ProChart.cvdSlopeFromBars(bars,30):null});
+    const x=ProChart.chartOnlyExit(chartOnlyExitArgs(P,bid,now));
     if(x&&x.exit&&typeof pSell==='function'){
      const r=pSell(x.why,x.ev,{P});
      if(r&&r.ok){try{logChartOnly('EXIT',{side:P.side,entry:P.entry,exit:bid,why:x.why,ev:x.ev,source:'aggr'})}catch(e){}}
@@ -2689,6 +2643,7 @@ function scheduleChartOnlyTick(){
 }
 
 function tryLateGapEntry(now,left,Kf){
+ return false;
  if(window.__PAPER__!==true)return false;
  if(typeof ProChart==='undefined'||!ProChart.lateGapPracticeEntry)return false;
  if(!Kf||!K)return false;
@@ -2715,8 +2670,7 @@ function typeTick(now,left,Kf){
  // Paper practice bot default: chart-only (line ride + patterns + push). Other modes (late-gap, etc.) stay off unless the toggle is on.
  if(window.__PAPER__===true){
   if(canFire&&now-typeLastFire>=500){
-   if(typeof otherModesOn==='function'&&otherModesOn()&&typeof tryLateGapEntry==='function'&&tryLateGapEntry(now,left,Kf))typeLastFire=now;
-   else if(typeof tryChartOnlyEntry==='function'&&tryChartOnlyEntry(now,left,Kf))typeLastFire=now;
+   if(typeof tryChartOnlyEntry==='function'&&tryChartOnlyEntry(now,left,Kf))typeLastFire=now;
   }
   return;
  }
@@ -2824,6 +2778,7 @@ function typeExitWhy(P,now){
  return null;
 }
 function typeExitTick(now){
+ if(window.__CHART_ONLY_PAGE__)return;
  if(!paperBetTypes())return;
  const legs=typeof pOpenLegs==='function'?pOpenLegs():((typeof PB!=='undefined'&&PB&&PB.open)?[PB.open]:[]);
  for(const P of legs){
@@ -3827,7 +3782,7 @@ let BOT={on:false,st:null,sent:{},res:null};
 // +30%, double-up exit (2x then 8c back from the top), wait 60s after any cash-out before re-buying, $1 last-minute penny bets that ride
 // to the close, stop after 5 losses in a row. Buys fill at the live ask, sells at the live bid, Kalshi fees included.
 const PRACTICE=!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||window.__PAPER__===true; // v47-PLUS: the Mac bot sets __PAPER__ unless config.json says real money
-const PRACTICE_RULES_VER='chart-only-v3';
+const PRACTICE_RULES_VER='chart-only-v4';
 const PCFG={start:20,maxFrac:.25,maxContracts:200,maxRisk:5,holdMax:2,minBuy:10,maxBuy:40,sellAt:90,tp:0,dbl:2,give:8,wait:60,stopAfter:5,penny:1,
  block:['ai','dip','futures','swing','against','bigmove']}; // v47-PLUS: flip box-reads are allowed in PAPER when the chart gate agrees; real money still blocks them in kalshi-bot.mjs. Other losers stay off.
 const PRULES={box:{minEdge:-1,minPrice:10,maxPrice:85,minLeft:60},hold:{minEdge:.08,minPrice:20,maxPrice:50,minLeft:120},
@@ -3861,7 +3816,7 @@ function pBet(req){
  const setupK0=typeKey(req.setup||req.type||req.kind);
  const isLateGap=setupK0==='lateGap';
  const isChartOnly=setupK0==='chartOnly';
- if(window.__PAPER__===true&&!isChartOnly&&!(typeof otherModesOn==='function'&&otherModesOn()&&isLateGap))return{ok:false,why:'practice bot is chart-only (other modes are off)'};
+ if(!isChartOnly)return{ok:false,why:'practice bot only takes aggregated 1s chart-only rides'};
  if(kind==='box'&&PCFG.block.includes(req.setup)){
   const typeAllow=paperBetTypes()&&['swing','takeoff','ride','flip','chartlag','chartLag','rocket','turn','pullback','nextWindow','opp','opposite','lateGap','chartOnly','lineRide'].includes(req.setup);
   const confAllow=paperConfluence()&&(req.setup==='futures'||req.setup==='bigmove');
@@ -3904,7 +3859,7 @@ function pBet(req){
  const ask=side==='yes'?K.ya:K.na;if(ask==null)return{ok:false,why:'no sellers right now'};
  const highFlip=req.setup==='flip';
  const typeMax=req.maxAsk!=null?+req.maxAsk:(isLateGap?97:(paperBetTypes()&&req.setup&&typeCfg(typeKey(req.setup)).maxAsk));
- const cap=isChartOnly?80:(isLateGap?97:(highFlip?94:(typeMax>0?typeMax:R.maxPrice)));
+ const cap=isChartOnly?((typeof ProChart!=='undefined'&&ProChart.CHART_ONLY&&ProChart.CHART_ONLY.maxAsk)||50):(isLateGap?97:(highFlip?94:(typeMax>0?typeMax:R.maxPrice)));
  if(ask<(isChartOnly||isLateGap||highFlip?5:R.minPrice)||ask>cap)return{ok:false,why:`price ${ask}c outside ${isChartOnly||isLateGap||highFlip?5:(R.minPrice)}-${cap}c`};
  if(!SIDE&&!highFlip&&!isLateGap&&!(typeMax>0)&&ask>PCFG.maxBuy)return{ok:false,why:`price ${ask}c is over the ${PCFG.maxBuy}c limit`};
  if(!SIDE&&!highFlip&&!isLateGap&&!isChartOnly&&ask<PCFG.minBuy)return{ok:false,why:`price ${ask}c is under the ${PCFG.minBuy}c minimum`};
@@ -3962,49 +3917,87 @@ setInterval(()=>{if(!PRACTICE||!K||!K.tk)return;
  for(const P of (typeof pOpenLegs==='function'?pOpenLegs():(PB.open?[PB.open]:[]))){
   if(P&&P.ticker===K.tk){const bid=P.side==='yes'?K.yb:K.nb;if(bid!=null){
   if(bid>(P.peak||0))P.peak=bid;
+  const isCO=typeKey(P.setup||P.kind)==='chartOnly';
+  if(isCO){
+   if(typeof ProChart!=='undefined'&&ProChart.chartOnlyExit){
+    const x=ProChart.chartOnlyExit(chartOnlyExitArgs(P,bid,now));
+    if(x&&x.exit){pSell(x.why,x.ev,{P});continue}
+   }
+   continue;
+  }
   const cls=typeof paperClassExitWhy==='function'?paperClassExitWhy(P,bid,now):null;
   if(cls&&cls.why){applyPaperClassExit(P,cls);continue}
   if(cls&&cls.skipGeneric)continue;
   const doubled=(P.peak||0)>=Math.min(89,P.entry*PCFG.dbl),px=Math.max(1,bid-1);
   const tpHit=PCFG.tp>0&&px*P.count/100-pFee(P.count,px)>=P.cost*(1+PCFG.tp/100);
   const holdLate=typeKey(P.setup||P.kind)==='lateGap';
-  const isCO=typeKey(P.setup||P.kind)==='chartOnly';
-  if(isCO){
-   if(typeof ProChart!=='undefined'&&ProChart.chartOnlyExit){
-    const bars=typeof agg1sBars==='function'?agg1sBars():(typeof AGGR_1S!=='undefined'?AGGR_1S:[]);
-    const x=ProChart.chartOnlyExit({pos:P,bid,barsAgg1s:bars,bars1s:bars,cvdSlope5:ProChart.cvdSlopeFromBars?ProChart.cvdSlopeFromBars(bars,5):null,cvdSlope30:ProChart.cvdSlopeFromBars?ProChart.cvdSlopeFromBars(bars,30):null});
-    if(x&&x.exit){pSell(x.why,x.ev,{P});continue}
-   }
-   continue;
-  }
   const typeWhy=holdLate?null:((typeof typeExitWhy==='function')?typeExitWhy(P,now):null);
   const why=holdLate?null:(typeWhy||(bid>=PCFG.sellAt?'sold at 90c+':tpHit?`took profit (+${PCFG.tp}%)`:(doubled&&bid<=P.peak-PCFG.give)?`cashed out at 2x+ (top ${P.peak}c)`:null));
   if(why){pSell(why,null,{P});if(P.turnClass==='SHORT')startWaitForDir(now)}}}
  }
  pSettle();pDraw()},2000);
 setInterval(()=>{try{typeExitTick(Date.now())}catch(e){}},200);
-function pDraw(){if(!PRACTICE)return;let el=document.getElementById('pracBox');
- if(!el){el=document.createElement('div');el.id='pracBox';el.style.cssText='margin:6px;padding:8px 10px;border:1px solid #3a3;border-radius:10px;background:#0d1a0d;color:#cfe;font:13px/1.4 -apple-system,system-ui,sans-serif';document.body.prepend(el)}
- const T=PB.trades,isCO=(t)=>typeKey(t.setup)==='chartOnly';
- const CO=T.filter(isCO),LG=T.filter(t=>!isCO(t));
- const sum=(arr)=>{const w=arr.filter(t=>t.pnl>0).length,l=arr.length-w,net=arr.reduce((a,t)=>a+t.pnl,0);return{w,l,n:arr.length,net}};
- const co=sum(CO),lg=sum(LG),all=sum(T);
- const O=PB.open,opp=PB.opp,pen=PB.pen,bid=O&&K&&K.tk===O.ticker?(O.side==='yes'?K.yb:K.nb):null,obid=opp&&K&&K.tk===opp.ticker?(opp.side==='yes'?K.yb:K.nb):null;
- const gapEdge=(x)=>((x&&x.gap!=null)?` gap ${x.gap>=0?'+':'−'}$${Math.abs(x.gap).toFixed(0)}`:'')+((x&&x.edgeCents!=null)?` edge ${(+x.edgeCents).toFixed(1)}¢`:'');
- const setupLab=(s)=>TYPE_LABEL[typeKey(s)]||s||'';
- const holdLine=O?`Holding ${O.count} ${O.side==='yes'?'Up':'Down'} @ ${O.entry}¢ (${setupLab(O.setup)}${gapEdge(O)}${O.turnClass?' '+O.turnClass:''}${O.scaled?' scaled':''}${O.rideFromWait?' ride-after-short':''})${bid!=null?` · now ${bid}¢`:''}`:'No open bet';
- const oppLine=opp?` · OPPOSITE ${opp.count} ${opp.side==='yes'?'Up':'Down'} @ ${opp.entry}¢ (${opp.setup})${obid!=null?` · now ${obid}¢`:''}`+(typeof hedgeLineHtml==='function'?hedgeLineHtml():''):'';
- const other=typeof otherModesOn==='function'&&otherModesOn();
- const coLine=`<div style="margin-top:6px;padding:6px 8px;border:1px solid #2a5a3a;border-radius:8px;background:#0a1610"><b>Chart-only</b> (paper · tick-by-tick) · ${co.n?`${co.w}W ${co.l}L · net <b style="color:${co.net>=0?'#5d5':'#e55'}">${co.net>=0?'+':''}$${co.net.toFixed(2)}</b>`:'no trades yet'}`+(PB.chartStopped?` · <b style="color:#e55">stopped: ${PB.chartStopped}</b> <button onclick="PB.chartStopped=null;PB.chartStreak=0;pSave();pDraw()">restart chart-only</button>`:'')+`</div>`;
- const lgLine=other||lg.n?`<div class="s" style="margin-top:4px">Other modes ${other?'on':'off'} (late-gap, etc.): ${lg.n?`${lg.w}W ${lg.l}L · net ${lg.net>=0?'+':''}$${lg.net.toFixed(2)}`:'no trades'}</div>`:'';
- el.innerHTML=`<b>🧪 Practice bot</b> (fake money · chart-only by default) · bank <b>$${PB.bank.toFixed(2)}</b>`+
-  (PB.stopped?` · <b style="color:#e55">stopped: ${PB.stopped}</b> <button onclick="pUnstop()">restart</button>`:'')+
-  coLine+
-  `<br>${holdLine}${oppLine}${pen?` · penny: ${pen.count} ${pen.side==='yes'?'Up':'Down'} @ ${pen.entry}¢`:''}${PB.settle.length?` · ${PB.settle.length} waiting on Kalshi's result`:''}`+
-  lgLine+
-  `<label class="s" style="display:block;margin-top:6px"><input type="checkbox" ${other?'checked':''} onchange="setOtherModes(this.checked)"> Other modes: ${other?'on':'off'} <span class="s">(late-gap and older practice entries; default off)</span></label>`+
-  `<details><summary>Last trades</summary><small>${T.slice(0,25).map(t=>`${new Date(t.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} ${setupLab(t.setup)}${gapEdge(t)} ${t.side} ${t.count}@${t.entry}¢→${t.exit}¢ <b style="color:${t.pnl>0?'#5d5':'#e55'}">${t.pnl>0?'+':''}$${t.pnl.toFixed(2)}</b> ${t.how}`).join('<br>')||'none'}</small></details>`+
-  `<small>Only bets while this desktop page is open. Chart-only reads the 16-venue 1-second aggregated candles (MAs, pattern, trend, and CVD 5s/30s slopes), not Bybit MAs. Strike gap is not used to pick a side (only the 80¢ ask cap). Phone lite is display-only. </small><button onclick="pReset()">reset to $${PCFG.start}</button>`}
+function chicagoDayKey(t){return new Date(t).toLocaleDateString('en-CA',{timeZone:'America/Chicago'})}
+function paperScore(){
+ const T=(typeof PB!=='undefined'&&PB&&PB.trades)||[];
+ const CO=T.filter(t=>(typeof typeKey==='function'?typeKey(t.setup):t.setup)==='chartOnly');
+ const day=chicagoDayKey(Date.now());
+ const today=CO.filter(t=>chicagoDayKey(t.t)===day);
+ const w=today.filter(t=>t.pnl>0).length,l=today.length-w,net=today.reduce((a,t)=>a+(+t.pnl||0),0);
+ const last=CO[0]||null;
+ const O=typeof PB!=='undefined'&&PB&&PB.open;
+ const bid=O&&typeof K!=='undefined'&&K&&K.tk===O.ticker?(O.side==='yes'?K.yb:K.nb):null;
+ return {w,l,n:today.length,net,wr:today.length?Math.round(100*w/today.length):null,last,open:O,bid,bank:typeof PB!=='undefined'&&PB?PB.bank:null,stopped:PB&&PB.chartStopped,recent:CO.slice(0,30)};
+}
+let _lastFlashT=0;
+function paintScoreboard(sc){
+ if(!sc)return;
+ const setTxt=(id,v,cls)=>{const el=$(id);if(!el)return;el.textContent=v;if(cls!=null)el.className=cls};
+ setTxt('sbWins',String(sc.w||0),'v g');
+ setTxt('sbLosses',String(sc.l||0),'v r');
+ setTxt('sbWinPct',sc.wr==null?'—':(sc.wr+'%'),'v');
+ const pnlEl=$('sbPnl');
+ if(pnlEl){pnlEl.textContent=((sc.net||0)>=0?'+':'')+'$'+Number(sc.net||0).toFixed(2);pnlEl.className='v '+(sc.net>0?'g':sc.net<0?'r':'')}
+ const bank=$('sbBank');if(bank&&sc.bank!=null)bank.textContent='$'+Number(sc.bank).toFixed(2);
+ const lastEl=$('lastTrade');
+ if(lastEl){
+  if(!sc.last)lastEl.textContent='No trades yet today';
+  else{
+   const t=sc.last;
+   const when=new Date(t.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:'America/Chicago'});
+   lastEl.innerHTML='Last: <b class="'+(t.pnl>0?'g':'r')+'">'+(t.pnl>0?'WIN':'LOSS')+' '+(t.pnl>=0?'+':'')+'$'+Number(t.pnl).toFixed(2)+'</b> · '+t.side+' '+t.entry+'¢→'+t.exit+'¢ · '+when+' America/Chicago'+(t.how?(' · '+t.how):'')+(t.ev?(' · '+t.ev):'');
+   if(t.t!==_lastFlashT&&_lastFlashT!==0){
+    lastEl.classList.remove('flashWin','flashLoss');
+    void lastEl.offsetWidth;
+    lastEl.classList.add(t.pnl>0?'flashWin':'flashLoss');
+   }
+   if(t.t!==_lastFlashT)_lastFlashT=t.t;
+  }
+ }
+ const openEl=$('sbOpen');
+ if(openEl){
+  if(sc.stopped)openEl.innerHTML='<b class="r">Stopped: '+sc.stopped+'</b> <button class="clr" onclick="PB.chartStopped=null;PB.chartStreak=0;pSave();pDraw()">restart</button>';
+  else if(!sc.open)openEl.textContent='No open position · waiting for a low ask (≤50¢) when the 1s chart is pushing';
+  else{
+   const O=sc.open,side=(O.side==='yes'||O.side==='up')?'Up':'Down';
+   const now=sc.bid!=null?(' · now '+sc.bid+'¢'):'';
+   const peak=O.peak?(' · peak '+O.peak+'¢'):'';
+   const left=O.close?Math.max(0,(O.close-Date.now())/1000):null;
+   const mm=left==null?'':(' · '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' left');
+   openEl.innerHTML='Riding <b class="'+(side==='Up'?'g':'r')+'">'+side+'</b> · '+(O.count||1)+' @ '+O.entry+'¢'+now+peak+mm;
+  }
+ }
+ const list=$('tradeList');
+ if(list){
+  const rec=sc.recent||[];
+  if(!rec.length)list.textContent='No chart-only trades yet';
+  else list.innerHTML=rec.map(t=>{
+   const when=new Date(t.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:'America/Chicago'});
+   return '<div class="row"><span>'+when+' · '+t.side+' '+t.entry+'¢→'+t.exit+'¢'+(t.ev?(' · '+t.ev):'')+'</span><span class="'+(t.pnl>0?'g':'r')+'"><b>'+(t.pnl>=0?'+':'')+'$'+Number(t.pnl).toFixed(2)+'</b></span></div>';
+  }).join('');
+ }
+}
+function pDraw(){if(!PRACTICE)return;paintScoreboard(paperScore())}
 function pReset(){if(confirm('Reset the practice bot to $'+PCFG.start+' and clear its trades?')){PB=pNew();pSave();pDraw()}}
 function pUnstop(){PB.stopped=null;PB.streak=0;pSave();pDraw()}
 if(PRACTICE){const _f=window.fetch.bind(window);
@@ -4779,7 +4772,7 @@ function settleCheckTick(now,useS,snap,left,Kf){
 }
 
 // ---------- main loop ----------
-function update(){
+function update(){if(window.__CHART_ONLY_PAGE__){try{paintKalshiMarket()}catch(e){}return;}
  const now=Date.now();trades=trades.filter(t=>t.t>now-60000);hist=hist.filter(h=>h.t>now-1200000);
  const price=composite();
  const snap=typeof settleSnap==='function'?settleSnap(now,price):null;
@@ -5048,7 +5041,7 @@ function paintBybitMaSide(prefix,p,src,unit){
  if(srcEl)srcEl.textContent='source: '+(src||p.src||'—')+(p.ready?'':' · MA20 needs 20 '+unit+' candles')+' · display only, not used to bet';
  return p;
 }
-function paintBybitCharts(){
+function paintBybitCharts(){if(window.__CHART_ONLY_PAGE__)return;
  try{
   if(typeof ProChart==='undefined'||!ProChart.bybitMaPanel)return;
   const now=Date.now();
@@ -5287,7 +5280,7 @@ function postAggrLite(){
   liq:typeof flowLastLiq!=='undefined'?flowLastLiq:null,
   tape:(typeof bigTapeHist!=='undefined'?bigTapeHist:[]).slice(0,8).map(r=>({t:r.t,ex:r.ex,usd:r.usd,buy:!!r.buy,px:r.px||r.p,tier:r.tier||0})),
   liqs:(typeof liqTapeHist!=='undefined'?liqTapeHist:[]).slice(0,8).map(r=>({t:r.t,ex:r.ex,usd:r.usd,buy:!!r.buy,px:r.px||r.p,tier:r.tier||0})),
-  chartOnly:{text:st?st.textContent:'',paper:window.__PAPER__===true}
+  chartOnly:{text:st?st.textContent:'',paper:window.__PAPER__===true,score:typeof paperScore==='function'?paperScore():null}
  };
  fetch('/bot/aggr-lite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{});
 }
@@ -5340,6 +5333,7 @@ function applyAggrLiteSnap(j){
  }
  const st=$('chartOnlyLiteStatus')||$('chartOnlyStatus');
  if(st&&j.chartOnly&&j.chartOnly.text)st.textContent=j.chartOnly.text;
+ if(j.chartOnly&&j.chartOnly.score){try{paintScoreboard(j.chartOnly.score)}catch(e){}}
  try{drawAggr1s()}catch(e){}
 }
 function startLiteView(){
@@ -5347,12 +5341,20 @@ function startLiteView(){
  poll();setInterval(poll,1000);
 }
 if(window.__LITE__){
- setFW(5);setPos(null);
+ try{setFW(5)}catch(e){}
+ try{setPos(null)}catch(e){}
  startLiteView();
+ setInterval(pollK,1000);
+ setInterval(()=>{try{paintKalshiMarket()}catch(e){}},1000);
+ try{pollK()}catch(e){}
 }else{
  setInterval(flowTick,1000);
- setInterval(paintBybitCharts,250);
- try{paintBybitCharts()}catch(e){}
- setFW(5);setPos(null);try{startFeeds()}catch(e){}try{startFlowFeeds()}catch(e){}try{startLiqFeeds()}catch(e){}try{quoteFeeds()}catch(e){}try{perpFeed()}catch(e){}try{bybitChartFeed()}catch(e){}try{bookFeed()}catch(e){}try{optFeed()}catch(e){}backfill();setInterval(backfill,60e3);setInterval(update,500);setInterval(pollK,1000);
+ try{setFW(5)}catch(e){}
+ try{setPos(null)}catch(e){}
+ try{startFlowFeeds()}catch(e){}
+ try{startLiqFeeds()}catch(e){}
+ setInterval(pollK,1000);
+ setInterval(()=>{try{paintKalshiMarket();if(typeof pDraw==='function')pDraw()}catch(e){}},1000);
+ try{pollK()}catch(e){}
 }
 </script></body></html>
