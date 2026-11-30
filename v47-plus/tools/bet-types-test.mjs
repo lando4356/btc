@@ -3,7 +3,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot } from "../pro-chart-reader.mjs";
+import { settleProxyFrom, rollingMedianBasis, pullbackSetup, zigzagSwings, swingLegTiming, traderNote, oppSignal, hedgeDecision, FEE, lateWindowCall, strikeChartConf, heavyBarCrossingStrike, lateBandConf, lateGapPracticeEntry, practiceGapHitRate, practiceFeeCents, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot, sma, applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal, chartOnlyEntry, chartOnlyExit, lineRideTpBid, tfMaRead, CHART_ONLY } from "../pro-chart-reader.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(fs.readFileSync(path.join(dir, "..", "config.example.json"), "utf8"));
@@ -297,6 +297,121 @@ const snap = windowFlowSnapshot({
 ok(snap.src.key === "Bybit" && Math.abs(snap.win.cvd - 1.5) < 1e-9, "window snapshot uses Bybit only and the window CVD");
 const reset = sumFlow(fl, 3500, 5000, ["Bybit"]);
 ok(reset.n === 0 && reset.cvd === 0, "flow resets: trades before the new window start are ignored");
+
+
+
+
+const tA = { t: 10_000, p: 100, v: 1 }, tB = { t: 10_400, p: 102, v: 2 }, tC = { t: 13_000, p: 101, v: 0.5 };
+const bars1s = build1sFromTrades([tA, tB, tC], 15_000);
+ok(bars1s.length === 6 && bars1s[0].t === 10 && bars1s[5].t === 15, "1s builder makes a bar per second from 10s through now=15s");
+ok(bars1s[0].o === 100 && bars1s[0].h === 102 && bars1s[0].l === 100 && bars1s[0].c === 102 && bars1s[0].v === 3, "two trades in the same second become one OHLCV bar");
+ok(bars1s[1].c === 102 && bars1s[1].v === 0 && bars1s[1].carry === 1, "empty seconds carry the previous close with volume 0");
+ok(bars1s[2].c === 102 && bars1s[2].carry === 1, "the gap before the next trade is carried, not skipped");
+ok(bars1s[3].t === 13 && bars1s[3].o === 101 && bars1s[3].c === 101 && bars1s[3].v === 0.5 && !bars1s[3].carry, "a later trade opens a new 1s candle at the trade price");
+ok(bars1s[4].carry === 1 && bars1s[5].carry === 1 && bars1s[5].c === 101, "carry-forward fills through the current second");
+
+const live = [];
+applyTradeToBars(live, { t: 20_000, p: 50, v: 1 }, 1, 100);
+carryForwardTo(live, 22.4, 1, 100);
+ok(live.length === 3 && live[2].t === 22 && live[2].c === 50 && live[2].carry === 1, "carryForwardTo fills completed and current empty seconds");
+applyTradeToBars(live, { t: 22_100, p: 51, v: 2 }, 1, 100);
+ok(live[2].o === 51 && live[2].c === 51 && live[2].v === 2 && !live[2].carry, "first trade in a carried second resets the open to that trade");
+
+const closes = [1, 2, 3, 4, 5, 6];
+ok(sma(closes, 5) === 4, "SMA5 of 1..6 is the mean of 2..6");
+ok(sma(closes, 20) == null, "SMA20 is null until 20 closes exist (Bybit-style)");
+
+const maBars = [];
+for (let i = 0; i < 20; i++) maBars.push({ t: 100 + i, o: 10 + i, h: 10 + i, l: 10 + i, c: 10 + i, v: 1 });
+const pan = bybitMaPanel(maBars, 119, { periodSec: 1, src: "Bybit publicTrade.BTCUSDT" });
+ok(pan.ready && pan.ma5 === 27 && pan.ma10 === 24.5 && pan.ma20 === 19.5, "1s MA5/10/20 are simple averages of the last 5/10/20 closes");
+ok(pan.vs5.diff === (29 - 27) && /above/.test(pan.vs5.text), "price vs MA5 is close minus MA5");
+ok(pan.stack === 1 && pan.dir === 1, "MA5>MA10>MA20 is stacked up");
+ok(bybitMaPanel(maBars.slice(-10), 119, { periodSec: 1 }).ma20 == null, "MA20 stays blank on a 10-bar seed");
+
+const byb = [];
+for (let i = 0; i < 8; i++) byb.push({ t: i * 60, o: 1, h: 1, l: 1, c: 1, v: 1 });
+const cb = [];
+for (let i = 0; i < 40; i++) cb.push({ t: i * 60, o: 9, h: 9, l: 9, c: 9, v: 1 });
+const pick1m = pickCandles1m({ bybitKlines: byb, proBars: cb, proSrc: "coinbase spot", coinbase: cb });
+ok(pick1m.src === "bybit spot" && pick1m.fallback === false && pick1m.bars === byb, "1m series prefers Bybit even when Coinbase has more bars");
+const pickFb = pickCandles1m({ bybitKlines: [], proBars: cb, proSrc: "coinbase spot", coinbase: cb });
+ok(pickFb.fallback && pickFb.src === "coinbase spot", "1m series falls back to Coinbase and labels it when Bybit is empty");
+
+const vsDown = priceVsMa(90, 100);
+ok(vsDown.diff === -10 && /below/.test(vsDown.text), "price vs MA reports below when the close is under the average");
+
+
+
+ok(cfg.practiceOtherModes === false, "other modes default off in config.example");
+ok(CHART_ONLY.maxAsk === 80 && CHART_ONLY.tpNetCents === 6 && CHART_ONLY.stopCents === 8 && CHART_ONLY.cooldownSec === 30, "chart-only caps: ask 80c, +6c TP after fees, -8c stop, 30s cooldown");
+
+const liveAgg = { Bybit: 1000, "Bybit spot": 1000, Binance: 1000, "Binance futures": 1000, "Binance.US": 1000, Coinbase: 1000, OKX: 1000, "Bybit futures": 1000, "OKX futures": 1000 };
+const aggNames = pickAggFlowNames(liveAgg, 1000, 5000);
+ok(aggNames.names.includes("Bybit") && !aggNames.names.includes("Bybit spot"), "aggregated CVD does not double-count Bybit and Bybit spot");
+ok(!aggNames.names.includes("Binance.US"), "Binance.US is not in the aggregated set (would overlap Binance)");
+ok(aggNames.names.includes("Binance") && aggNames.names.includes("Binance futures") && aggNames.names.includes("Coinbase") && aggNames.names.includes("OKX") && aggNames.names.includes("OKX futures") && aggNames.names.includes("Bybit futures"), "agg set is Bybit+Binance+Coinbase+OKX spot and perp");
+
+const flAgg = [
+  { t: 1000, sz: 2, buy: true, ex: "Bybit" },
+  { t: 1000, sz: 2, buy: true, ex: "Bybit spot" },
+  { t: 1100, sz: 1, buy: false, ex: "Binance" },
+  { t: 1200, sz: 2, buy: true, ex: "Coinbase" },
+];
+const ags = aggFlowSnapshot({ trades: flAgg, liveAt: { Bybit: 1200, "Bybit spot": 1200, Binance: 1200, Coinbase: 1200 }, now: 1200, winStart: 0 });
+ok(Math.abs(ags.win.cvd - 3) < 1e-9, "agg CVD uses Bybit once plus Binance and Coinbase (2-1+2=3), not 2x Bybit");
+
+const bigs = sumBigPrints([
+  { t: 1000, sz: 2, buy: true, ex: "Bybit" },
+  { t: 1100, sz: 0.4, buy: true, ex: "Bybit" },
+  { t: 1200, sz: 1.6, buy: false, ex: "Binance" },
+], 0, 2000, ["Bybit", "Binance"], 1.5);
+ok(bigs.n === 2 && bigs.nBuy === 1 && bigs.nSell === 1 && Math.abs(bigs.cvd - 0.4) < 1e-9, "big prints count only trades >= 1.5 BTC");
+
+const liq = sumLiqs([
+  { t: 1000, sz: 3, buy: false, ex: "Bybit futures" },
+  { t: 1100, sz: 1, buy: true, ex: "Binance futures" },
+], 0, 2000);
+ok(liq.n === 2 && liq.dir === -1 && Math.abs(liq.cvd - (-2)) < 1e-9, "liq spike: sell (long liq) minus buy (short squeeze)");
+
+const psOk = pushSignal({ side: "down", cvdWin: -4, cvd1m: -1, mom: { dir: -1, move: -8 } });
+ok(psOk.ok, "push agrees when agg CVD and 1s momentum are both down");
+const psOpp = pushSignal({ side: "down", cvdWin: -4, cvd1m: -1, mom: { dir: -1, move: -8 }, big: { n: 2, dir: 1, cvd: 5 } });
+ok(!psOpp.ok, "push is rejected when big prints oppose the side");
+const psBoost = pushSignal({ side: "down", cvdWin: -4, cvd1m: -1, mom: { dir: -1, move: -8 }, liq: { n: 1, dir: -1, cvd: -3 } });
+ok(psBoost.ok && psBoost.boost, "agreeing liquidation spike boosts the push, it does not replace CVD");
+
+// Build a clean down 1s stack + slope + price below, 1m below MA5/10, patterns, flow
+function barsDown(n, start, step, period) {
+  const out = [];
+  let c = start;
+  for (let i = 0; i < n; i++) {
+    c -= step;
+    const t = 1_000_000 + i * period;
+    out.push({ t, o: c + step * 0.4, h: c + step * 0.5, l: c - step * 0.2, c, v: 1 });
+  }
+  return out;
+}
+const b1s = barsDown(40, 60000, 8, 1); // 1s bars falling $8/s — strong down stack
+const b1m = barsDown(20, 60500, 15, 60);
+const b5 = barsDown(20, 61000, 20, 300);
+const askDown = 55;
+const co = chartOnlyEntry({
+  paper: true, bars1s: b1s, bars1m: b1m, bars5m: b5, bars15m: b5, bars30m: b5,
+  cvdWin: -5, cvd1m: -1.2, askUp: 40, askDown, quotesOk: true,
+});
+ok(co.ok && co.side === "down" && co.ask === 55, "chart-only enters Down when 1s/1m/higher MAs, push, and patterns agree, ask 55c");
+ok(!chartOnlyEntry({ ...{ paper: true, bars1s: b1s, bars1m: b1m, bars5m: b5, cvdWin: -5, cvd1m: -1.2, askUp: 40, askDown: 81, quotesOk: true } }).ok, "ask 81c is rejected (80c cap; strike gap is not used to pick a side)");
+ok(!chartOnlyEntry({ paper: false, bars1s: b1s, bars1m: b1m, cvdWin: -5, cvd1m: -1, askDown: 55, quotesOk: true }).ok, "chart-only is paper-only");
+
+const tpBid = lineRideTpBid(50);
+const exTp = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: tpBid, bars1s: b1s, bars1m: b1m });
+ok(exTp.exit && exTp.ev === "TP", "take profit fires when bid is +6c after fees");
+const exStop = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: 42, bars1s: b1s, bars1m: b1m });
+ok(exStop.exit && exStop.ev === "STOP", "stop fires at entry - 8c");
+const upBars = barsDown(40, 50000, -8, 1); // rising
+const exX = chartOnlyExit({ pos: { side: "down", entry: 50 }, bid: 51, bars1s: upBars, bars1m: upBars });
+ok(exX.exit && /1s lines crossed back|1m flipped/.test(exX.why), "exit when 1s lines cross back or 1m flips");
 
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }

@@ -33,6 +33,7 @@
   "chartShapeVote": true,
   "futuresExitMove": 20,
   "chartSource": "bybit",
+  "practiceOtherModes": false,
   "chartRevMove": 15,
   "trendMinMove": 25,
   "trendMaxRetrace": 12,

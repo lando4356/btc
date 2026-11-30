@@ -240,7 +240,7 @@ const MAX_BUYS_PER_WINDOW = 2;
 //  flip, ai = lost or unproven on paper (flip 4/8 for -63c; the flip learner says 90%+ when it wins ~55%)
 //  hold     = bets purely on "model edge". Off until the page's scorecard shows the model beats Kalshi's price
 //             (100+ windows). To turn hold bets back on, add  "allowHoldBets": true  to config.json.
-const BLOCKED_SETUPS = new Set(["flip", "ai", "dip", "futures", "swing", "against", "bigmove", "oldbrain", "ride", "turn", "pullback", "nextWindow", "opp", "opposite", "lateGap", "lategap", "late-gap"]); // real money: existing blocklist unchanged, plus ride, turn, pullback, opposite-while-holding, next-window, and paper late-gap. Chart-lag (and takeoffs) only. Old Nov 22 brain never trades real money.
+const BLOCKED_SETUPS = new Set(["flip", "ai", "dip", "futures", "swing", "against", "bigmove", "oldbrain", "ride", "turn", "pullback", "nextWindow", "opp", "opposite", "lateGap", "lategap", "late-gap", "chartOnly", "chart-only", "chart only", "lineRide", "lineride", "line-ride"]); // real money: existing blocklist unchanged, plus paper-only late-gap and chart-only/line-ride. Chart-lag (and takeoffs) only. Old Nov 22 brain never trades real money.
 const ALLOW_HOLD = CFG.allowHoldBets === true;
 async function placeBet(req) {
   if (!REAL) { log({ event: "PAPER_BET_IGNORED", side: req.side, ask: req.ask, setup: req.setup }); return { ok: false, paper: true, why: "PAPER MODE: no real orders (config.json mode is not real)" }; }
@@ -422,6 +422,8 @@ function mergeBetTypes(base, over) {
 const TICK_FIELDS = ["t","ticker","closeTs","strike","btc","idx","fast","coinbase","kraken","bitstamp","gemini","binanceus","okx","bybit","bybitPerp","bybitSpot","bybitChart","chartSrc","yesBid","yesAsk","noBid","noAsk","imb5","imb60","buyPct5","buyPct60","perp","lead","futHeld","mom60","divergence","divState","flowConfirm","patRun1","patRun5","patTlDir","patTlSlope","patAbove","patName","patSide","proCall","proConf","proLock","tf4h","tf1h","tf15m","tf5m","tf1m","tfAlign","boxSide","boxConf","boxSrc","chartMom","chartDir","chartHeld","shTrend","shTrend1m","shTrend5m","shVsVwap","shVwap","shSwingHi","shSwingLo","shVsSwing","shNet","shRange","shEff","shWinX","shX3","shCons3","shDir","basis","proxy","usdPx","basisSrc","distProxy","legDir","legMin","legPct","legEta","noteCall","noteOdds","noteCp"];
 const FLOW_FIELDS = ["t","tk","left","btc","perp","idx","buyUsd","sellUsd","n","ya","yb","na","nb","lagSec","lagMatch","fast","strike"];
 const WINDOW_FLOW_FIELDS = ["t","ticker","closeTs","winStart","strike","cvd","buyVol","sellVol","n","cvd1m","buy1m","sell1m","n1m","src","srcLabel","priceStart","priceEnd","priceChg","label","partial"];
+const WINDOW_MA_FIELDS = ["t","ticker","closeTs","winStart","ma5_1s","ma10_1s","ma20_1s","close_1s","open_1s","high_1s","low_1s","vol_1s","vs5_1s","vs10_1s","vs20_1s","stack_1s","nBars_1s","src_1s","ma5_1m","ma10_1m","ma20_1m","close_1m","open_1m","high_1m","low_1m","vol_1m","vs5_1m","vs10_1m","vs20_1m","stack_1m","nBars_1m","src_1m"];
+const CHART_ONLY_FIELDS = ["t","event","ticker","side","ask","bid","entry","exit","pnl","why","pats","cvd","cvd1m","mom1s","boost","ev"];
 function utcStamp(ms = Date.now()) { return new Date(ms).toISOString().slice(0, 10); }
 function appendCsv(kind, fields, row) {
   try {
@@ -572,13 +574,31 @@ function startServer() {
         oldBrain: !!OLD_BRAIN,
         oldBrainTrade: !!CFG.oldBrainTrade && !REAL, // never on in real-money mode
         startedAt: STARTED_AT,
-        practiceLateGapOnly: !REAL,
+        practiceLateGapOnly: false,
+        practiceOtherModes: CFG.practiceOtherModes === true,
+        practiceChartOnly: !REAL,
       };
       const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";window.__PLUSVER__=" + JSON.stringify({ short: VER.short, commit: VER.commit, branch: VER.branch, updatedAt: VER.updatedAt }) + ";</script><script>" + proChartBrowserSrc() + "</script>";
       return send(res, 200, fs.readFileSync(PAGE, "utf8").replace("<head>", boot), "text/html;charset=utf-8");
     }
     if (req.method === "GET" && (u.pathname === "/pro-chart-reader.mjs" || u.pathname === "/pro-chart-reader.js")) {
       return send(res, 200, fs.readFileSync(path.join(DIR, "pro-chart-reader.mjs"), "utf8"), "text/javascript;charset=utf-8");
+    }
+    if (req.method === "GET" && u.pathname === "/bot/bybit-kline") {
+      const allowed = new Set(["1", "5", "15", "60", "240"]);
+      const iv = String(u.searchParams.get("interval") || "1");
+      if (!allowed.has(iv)) return send(res, 400, { ok: false, why: "bad interval" });
+      const limit = Math.min(1000, Math.max(1, +(u.searchParams.get("limit") || 1000) || 1000));
+      const url = "https://api.bybit.com/v5/market/kline?category=spot&symbol=BTCUSDT&interval=" + iv + "&limit=" + limit;
+      try {
+        const r = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+        const raw = await r.text();
+        let j;
+        try { j = JSON.parse(raw); } catch { return send(res, 502, { ok: false, why: "bad upstream" }); }
+        return send(res, r.ok ? 200 : r.status, j);
+      } catch (e) {
+        return send(res, 502, { ok: false, why: "bybit kline proxy failed" });
+      }
     }
     if (req.method === "GET" && u.pathname === "/k") return relayK(res);
     if (req.method === "GET" && u.pathname === "/pm") return relayPM(res);
@@ -602,12 +622,25 @@ function startServer() {
       let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
       const r = await placeBet(b); if (r.ok) calls++; else noteSkip(r.why); return send(res, 200, r);
     }
-    if (req.method === "POST" && (u.pathname === "/bot/tick" || u.pathname === "/bot/flow" || u.pathname === "/bot/window-flow")) {
+    if (req.method === "POST" && (u.pathname === "/bot/tick" || u.pathname === "/bot/flow" || u.pathname === "/bot/window-flow" || u.pathname === "/bot/window-ma" || u.pathname === "/bot/chart-only")) {
       if (req.headers.origin !== ORIGIN || !(req.headers["content-type"] || "").startsWith("application/json")) return send(res, 403, { ok: false, why: "forbidden" });
       let raw = ""; for await (const c of req) { raw += c; if (raw.length > 8000) return send(res, 413, { ok: false }); }
       let b; try { b = JSON.parse(raw); } catch { return send(res, 400, { ok: false, why: "bad json" }); }
       if (u.pathname === "/bot/tick") { appendCsv("ticks", TICK_FIELDS, b); rememberSettleSnap(b); }
       else if (u.pathname === "/bot/window-flow") appendCsv("window-flow", WINDOW_FLOW_FIELDS, b); // end-of-window CVD, display/research only, never used to place orders
+      else if (u.pathname === "/bot/window-ma") appendCsv("window-ma", WINDOW_MA_FIELDS, b); // end-of-window Bybit 1s/1m MA state, display/research only, never used to place orders
+      else if (u.pathname === "/bot/chart-only") {
+        appendCsv("chart-only", CHART_ONLY_FIELDS, b); // daily file
+        // also a single stable log the user can find: data/chart-only.csv
+        try {
+          if (!fs.existsSync(TICK_DIR)) fs.mkdirSync(TICK_DIR, { recursive: true });
+          const file = path.join(TICK_DIR, "chart-only.csv");
+          const header = CHART_ONLY_FIELDS.join(",") + "\n";
+          if (!fs.existsSync(file)) fs.writeFileSync(file, header);
+          const line = CHART_ONLY_FIELDS.map((k) => { const v = b[k]; return v == null || v === "" ? "" : String(v).replace(/[,\n\r]/g, ""); }).join(",") + "\n";
+          fs.appendFileSync(file, line);
+        } catch (e) {}
+      }
       else appendCsv("flow", FLOW_FIELDS, b);
       return send(res, 200, { ok: true });
     }

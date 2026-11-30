@@ -1476,6 +1476,434 @@ function windowFlowSnapshot(args = {}) {
   return { src, win, m1, priceChg, label, partial };
 }
 
+// Unique venues for aggregated CVD (aggr.trade-style). At most one name from each group so
+// "Bybit" and "Bybit spot" (same publicTrade stream) are never both counted.
+const AGG_FLOW_GROUPS = [
+  ["Bybit", "Bybit spot"],
+  ["Bybit futures"],
+  ["Binance"],
+  ["Binance futures"],
+  ["Coinbase"],
+  ["OKX"],
+  ["OKX futures"],
+];
+const BIG_PRINT_BTC = 1.5;
+
+function pickAggFlowNames(liveAt, now, freshMs) {
+  const ms = freshMs == null ? FLOW_FRESH_MS : +freshMs;
+  const live = liveAt || {};
+  const names = [];
+  for (const g of AGG_FLOW_GROUPS) {
+    const hit = g.find((n) => live[n] && now - live[n] < ms);
+    if (hit) names.push(hit);
+  }
+  return { names, n: names.length, label: names.length ? ("agg " + names.join("+")) : "no aggregated venues live" };
+}
+
+function aggFlowSnapshot(args = {}) {
+  const now = +args.now || 0;
+  const winStart = +args.winStart || 0;
+  const src = pickAggFlowNames(args.liveAt || {}, now, args.freshMs);
+  const win = sumFlow(args.trades, winStart, now, src.names);
+  const m1 = sumFlow(args.trades, now - 60000, now, src.names);
+  const first = (args.trades || []).find((tr) => tr && src.names.includes(tr.ex) && tr.t >= winStart);
+  const partial = !!(first && first.t > winStart + 2000);
+  return { src, win, m1, partial };
+}
+
+function sumBigPrints(trades, fromT, toT, names, minSz) {
+  minSz = minSz == null ? BIG_PRINT_BTC : minSz;
+  let buy = 0, sell = 0, nBuy = 0, nSell = 0, last = null;
+  const allow = names && names.length ? new Set(names) : null;
+  for (const tr of trades || []) {
+    const tt = +tr.t || 0;
+    if (tt < fromT || tt > toT) continue;
+    if (allow && !allow.has(tr.ex)) continue;
+    const z = +tr.sz || 0;
+    if (z < minSz) continue;
+    if (tr.buy) { buy += z; nBuy++; } else { sell += z; nSell++; }
+    last = tr;
+  }
+  const cvd = buy - sell;
+  return { buy, sell, cvd, nBuy, nSell, n: nBuy + nSell, last, dir: cvd > 0 ? 1 : cvd < 0 ? -1 : 0, minSz };
+}
+
+function sumLiqs(liqs, fromT, toT) {
+  // liq.buy === true means the liquidation order was a buy (shorts squeezed) — bullish.
+  let buy = 0, sell = 0, nBuy = 0, nSell = 0, last = null;
+  for (const L of liqs || []) {
+    const tt = +L.t || 0;
+    if (tt < fromT || tt > toT) continue;
+    const z = +L.sz || 0;
+    if (!(z > 0)) continue;
+    if (L.buy) { buy += z; nBuy++; } else { sell += z; nSell++; }
+    last = L;
+  }
+  const cvd = buy - sell;
+  return { buy, sell, cvd, nBuy, nSell, n: nBuy + nSell, last, dir: cvd > 0 ? 1 : cvd < 0 ? -1 : 0 };
+}
+
+function pushSignal(args = {}) {
+  const side = args.side;
+  const want = side === "up" ? 1 : side === "down" ? -1 : 0;
+  const cvdWin = +args.cvdWin || 0, cvd1m = +args.cvd1m || 0;
+  const mom = args.mom || { dir: 0, move: null };
+  if (!want) return { ok: false, why: "no side" };
+  const flowOk = want > 0 ? (cvdWin > 0 && cvd1m > 0) : (cvdWin < 0 && cvd1m < 0);
+  if (!flowOk) return { ok: false, why: "aggregated CVD (window and 1-min) does not agree" };
+  if (mom.dir !== want) return { ok: false, why: "1s momentum does not agree with the stack" };
+  const big = args.big || { dir: 0, n: 0, cvd: 0 };
+  const liq = args.liq || { dir: 0, n: 0, cvd: 0 };
+  if (big.n && big.dir === -want && Math.abs(big.cvd) >= 1.5) return { ok: false, why: "big prints oppose the push" };
+  if (liq.n && liq.dir === -want && Math.abs(liq.cvd) >= 1) return { ok: false, why: "liquidation spike opposes the push" };
+  const boostBits = [];
+  if (big.dir === want && big.n) boostBits.push((big.n) + " big print" + (big.n > 1 ? "s" : ""));
+  if (liq.dir === want && liq.n) boostBits.push("liq spike");
+  return { ok: true, boost: boostBits.length > 0, boostWhy: boostBits.join("+"), cvdWin, cvd1m, mom, big, liq };
+}
+
+
+
+function tradeTimeMs(t) {
+  const n = +t;
+  if (!(n > 0)) return 0;
+  if (n > 1e12) return n; // unix ms (Bybit T, Date.now)
+  if (n > 1e9) return n * 1000; // unix seconds
+  return n; // small/test timestamps already in ms
+}
+
+function applyTradeToBars(bars, trade, step, cap) {
+  if (!bars) return bars;
+  step = step > 0 ? step : 1;
+  cap = cap > 0 ? cap : 1800;
+  const px = +(trade && trade.p);
+  const sz = +((trade && (trade.v != null ? trade.v : trade.sz)) || 0);
+  const ms = tradeTimeMs(trade && trade.t);
+  if (!(px > 0) || !ms) return bars;
+  const t = Math.floor(ms / 1000 / step) * step;
+  function paint(b, first) {
+    if (first) { b.o = px; b.h = px; b.l = px; b.c = px; b.v = sz; b.carry = 0; return; }
+    b.h = Math.max(b.h, px);
+    b.l = Math.min(b.l, px);
+    b.c = px;
+    b.v = (b.v || 0) + sz;
+    b.carry = 0;
+  }
+  if (!bars.length) {
+    bars.push({ t, o: px, h: px, l: px, c: px, v: sz, carry: 0 });
+    return bars;
+  }
+  const last = bars[bars.length - 1];
+  if (t < last.t) {
+    const i = bars.findIndex((b) => b.t === t);
+    if (i >= 0) paint(bars[i], !!(bars[i].carry && !(bars[i].v > 0)));
+    return bars;
+  }
+  if (t > last.t) {
+    let close = last.c;
+    for (let ts = last.t + step; ts < t; ts += step) {
+      bars.push({ t: ts, o: close, h: close, l: close, c: close, v: 0, carry: 1 });
+    }
+    bars.push({ t, o: px, h: px, l: px, c: px, v: sz, carry: 0 });
+  } else {
+    paint(last, !!(last.carry && !(last.v > 0)));
+  }
+  while (bars.length > cap) bars.shift();
+  return bars;
+}
+
+function carryForwardTo(bars, nowSec, step, cap) {
+  if (!bars || !bars.length) return bars;
+  step = step > 0 ? step : 1;
+  cap = cap > 0 ? cap : 1800;
+  const end = Math.floor((+nowSec) / step) * step;
+  const last = bars[bars.length - 1];
+  if (!(end > last.t)) return bars;
+  const close = last.c;
+  for (let ts = last.t + step; ts <= end; ts += step) {
+    bars.push({ t: ts, o: close, h: close, l: close, c: close, v: 0, carry: 1 });
+  }
+  while (bars.length > cap) bars.shift();
+  return bars;
+}
+
+function build1sFromTrades(trades, nowMs, cap) {
+  const bars = [];
+  cap = cap > 0 ? cap : 1800;
+  const list = (trades || []).filter((tr) => tr && +tr.p > 0).slice();
+  list.sort((a, b) => tradeTimeMs(a.t) - tradeTimeMs(b.t));
+  for (const tr of list) applyTradeToBars(bars, { t: tr.t, p: tr.p, v: tr.v != null ? tr.v : tr.sz }, 1, cap);
+  if (nowMs != null) carryForwardTo(bars, nowMs / 1000, 1, cap);
+  return bars;
+}
+
+function priceVsMa(price, ma) {
+  if (!(price > 0) || ma == null || !isFinite(ma)) return { diff: null, text: "—" };
+  const d = price - ma;
+  const side = d > 0.01 ? "above" : d < -0.01 ? "below" : "on";
+  const sign = d >= 0 ? "+" : "\u2212";
+  return { diff: d, text: `${sign}$${Math.abs(d).toFixed(1)} ${side}` };
+}
+
+function bybitMaPanel(bars, nowSec, opts) {
+  const o = opts || {};
+  const step = o.periodSec > 0 ? o.periodSec : 1;
+  const filled = (bars || []).map((b) => ({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v || 0, carry: b.carry || 0 }));
+  if (nowSec != null) carryForwardTo(filled, nowSec, step, o.cap || 20000);
+  const last = filled.length ? filled[filled.length - 1] : null;
+  const closes = filled.map((b) => b.c);
+  const ma5 = sma(closes, 5), ma10 = sma(closes, 10), ma20 = sma(closes, 20);
+  const price = last ? last.c : null;
+  let stack = 0;
+  if (ma5 != null && ma10 != null && ma20 != null) {
+    if (ma5 > ma10 && ma10 > ma20) stack = 1;
+    else if (ma5 < ma10 && ma10 < ma20) stack = -1;
+  }
+  const forming = !!(last && nowSec != null && (nowSec - last.t) < step);
+  const ready = ma20 != null;
+  const need = ready ? 0 : Math.max(0, 20 - filled.length);
+  const seedText = !ready ? (`seeding (need ${need} more bar${need === 1 ? "" : "s"} for MA20)`) : (stack > 0 ? "stacked up" : stack < 0 ? "stacked down" : "mixed");
+  return {
+    bars: filled, nBars: filled.length, bar: last, forming, ready, need,
+    ma5, ma10, ma20, price,
+    vs5: priceVsMa(price, ma5), vs10: priceVsMa(price, ma10), vs20: priceVsMa(price, ma20),
+    stack, stackText: seedText, src: o.src || "", periodSec: step,
+    dir: stack || (price != null && ma5 != null ? (price > ma5 ? 1 : price < ma5 ? -1 : 0) : 0),
+  };
+}
+
+function pickCandles1m(args) {
+  const a = args || {};
+  const byb = Array.isArray(a.bybitKlines) ? a.bybitKlines : [];
+  const proSrc = String(a.proSrc || "");
+  const proBybit = Array.isArray(a.proBars) && /bybit/i.test(proSrc) ? a.proBars : [];
+  const primary = byb.length >= proBybit.length ? byb : proBybit;
+  if (primary.length >= 5) return { bars: primary, src: "bybit spot", fallback: false };
+  if (Array.isArray(a.proBars) && a.proBars.length >= 5) {
+    return { bars: a.proBars, src: proSrc || "pro", fallback: !/bybit/i.test(proSrc) };
+  }
+  if (Array.isArray(a.coinbase) && a.coinbase.length >= 5) {
+    return { bars: a.coinbase, src: "coinbase spot", fallback: true };
+  }
+  if (Array.isArray(a.built) && a.built.length >= 5) {
+    return { bars: a.built, src: "built from ticks", fallback: true };
+  }
+  const bars = primary.length ? primary : (a.proBars || a.coinbase || a.built || []);
+  return { bars, src: primary.length ? "bybit spot" : (bars && bars.length ? (proSrc || "unknown") : "none"), fallback: !primary.length && !!(bars && bars.length) };
+}
+
+
+const CHART_ONLY = {
+  maxAsk: 80,
+  tpNetCents: 6,
+  stopCents: 8,
+  cooldownSec: 30,
+  slopeLookback1s: 3,
+  chopMaSpread: 8,
+  chopRangeBars: 20,
+  chopRangeMin: 10,
+  chopVolMin: 0.15,
+  momSec: 8,
+  momMin: 0.5,
+  patternRun: 3,
+  breakLook: 10,
+  bigMin: 1.5,
+  bigLookSec: 20,
+  liqLookSec: 20,
+};
+
+function tfMaRead(bars, lookback) {
+  lookback = lookback > 0 ? lookback : 3;
+  const empty = { ma5: null, ma10: null, ma20: null, sl5: null, sl10: null, sl20: null, stack: 0, slope: 0, vs: 0, vsAll: 0, price: null, n: 0, ready: false };
+  if (!bars || !bars.length) return empty;
+  const closes = bars.map((b) => b.c);
+  const last = bars[bars.length - 1];
+  const ma5 = sma(closes, 5), ma10 = sma(closes, 10), ma20 = sma(closes, 20);
+  let sl5 = null, sl10 = null, sl20 = null;
+  if (closes.length >= 5 + lookback) {
+    const prev = closes.slice(0, -lookback);
+    const p5 = sma(prev, 5), p10 = sma(prev, 10), p20 = sma(prev, 20);
+    if (ma5 != null && p5 != null) sl5 = ma5 - p5;
+    if (ma10 != null && p10 != null) sl10 = ma10 - p10;
+    if (ma20 != null && p20 != null) sl20 = ma20 - p20;
+  }
+  let stack = 0;
+  if (ma5 != null && ma10 != null && ma20 != null) {
+    if (ma5 > ma10 && ma10 > ma20) stack = 1;
+    else if (ma5 < ma10 && ma10 < ma20) stack = -1;
+  }
+  let slope = 0;
+  if (sl5 != null && sl10 != null && sl20 != null) {
+    if (sl5 > 0 && sl10 > 0 && sl20 > 0) slope = 1;
+    else if (sl5 < 0 && sl10 < 0 && sl20 < 0) slope = -1;
+  }
+  const vs = (last && ma5 != null && ma10 != null)
+    ? (last.c > ma5 && last.c > ma10 ? 1 : last.c < ma5 && last.c < ma10 ? -1 : 0) : 0;
+  const vsAll = (last && ma5 != null && ma10 != null && ma20 != null)
+    ? (last.c > ma5 && last.c > ma10 && last.c > ma20 ? 1 : last.c < ma5 && last.c < ma10 && last.c < ma20 ? -1 : 0) : 0;
+  return { ma5, ma10, ma20, sl5, sl10, sl20, stack, slope, vs, vsAll, price: last ? last.c : null, n: bars.length, ready: ma10 != null };
+}
+
+function lineRideChop(bars1s, mas, cfg) {
+  cfg = cfg || CHART_ONLY;
+  if (!bars1s || bars1s.length < (cfg.chopRangeBars || 20)) return { chop: true, why: "not enough 1s bars" };
+  const n = cfg.chopRangeBars || 20;
+  const recent = bars1s.slice(-n);
+  const hi = Math.max(...recent.map((b) => b.h));
+  const lo = Math.min(...recent.map((b) => b.l));
+  const rng = hi - lo;
+  const vol = recent.reduce((s, b) => s + (b.v || 0), 0);
+  if (mas && mas.ma5 != null && mas.ma10 != null && mas.ma20 != null) {
+    const spread = Math.max(mas.ma5, mas.ma10, mas.ma20) - Math.min(mas.ma5, mas.ma10, mas.ma20);
+    if (spread < (cfg.chopMaSpread || 8)) return { chop: true, why: `MAs tangled (spread $${spread.toFixed(1)})` };
+  }
+  if (rng < (cfg.chopRangeMin || 10)) return { chop: true, why: `1s range only $${rng.toFixed(1)} over ${n}s` };
+  if (vol < (cfg.chopVolMin || 0.15)) return { chop: true, why: `low 1s volume (${vol.toFixed(3)} BTC in ${n}s)` };
+  return { chop: false, range: rng, vol };
+}
+
+function momentum1s(bars, sec, minMove) {
+  sec = sec > 0 ? sec : 8;
+  minMove = minMove != null ? minMove : 0.5;
+  if (!bars || bars.length < sec + 1) return { dir: 0, move: null };
+  const a = bars[bars.length - 1 - sec].c, b = bars[bars.length - 1].c;
+  const move = b - a;
+  return { dir: move > minMove ? 1 : move < -minMove ? -1 : 0, move };
+}
+
+function recentBreak(bars, side, look) {
+  look = look > 0 ? look : 10;
+  if (!bars || bars.length < look + 1) return null;
+  const last = bars[bars.length - 1];
+  const prior = bars.slice(-look - 1, -1);
+  const rh = Math.max(...prior.map((b) => b.h));
+  const rl = Math.min(...prior.map((b) => b.l));
+  if (side === "up" && last.c > rh) return { name: "breakHigh", dir: 1 };
+  if (side === "down" && last.c < rl) return { name: "breakLow", dir: -1 };
+  return null;
+}
+
+function chartPushPatterns(bars, side) {
+  const want = side === "up" ? 1 : -1;
+  const hits = [];
+  if (!bars || bars.length < 4) return hits;
+  const run = runLength(bars);
+  if (run.dir === want && run.n >= (CHART_ONLY.patternRun || 3)) hits.push({ name: "run" + run.n, dir: want });
+  const pats = candlePatterns(bars);
+  for (const p of pats) {
+    if (p.dir === want && (p.name === "bullEngulf" || p.name === "bearEngulf" || p.name === "hhhlBreak" || p.name === "lhllBreak" || p.name === "threeGreen" || p.name === "threeRed")) hits.push(p);
+  }
+  const br = recentBreak(bars, side, CHART_ONLY.breakLook);
+  if (br) hits.push(br);
+  return hits;
+}
+
+function lineRideTpBid(entry) {
+  const need = (+entry) + practiceFeeCents(entry) + (CHART_ONLY.tpNetCents || 6);
+  for (let bid = Math.ceil(+entry + 6); bid <= 99; bid++) {
+    if (bid - practiceFeeCents(bid) >= need) return bid;
+  }
+  return Math.min(99, Math.ceil(+entry + 8));
+}
+
+function higherTfAgainst(reads, side) {
+  const want = side === "up" ? 1 : -1;
+  const ready = (reads || []).filter((r) => r && r.ready);
+  if (!ready.length) return { against: false, n: 0, oppose: 0, align: 0 };
+  let oppose = 0, align = 0;
+  for (const r of ready) {
+    const strongOpp = (r.stack === -want && r.slope === -want) || (r.vs === -want && r.stack === -want);
+    const agrees = (r.stack === want || r.vs === want) && r.stack !== -want;
+    if (strongOpp) oppose++;
+    else if (agrees) align++;
+  }
+  return { against: oppose > align, n: ready.length, oppose, align };
+}
+
+function chartOnlyEntry(args) {
+  const cfg = Object.assign({}, CHART_ONLY, (args && args.cfg) || {});
+  if (!args || args.paper !== true) return { ok: false, why: "chart-only is paper-only" };
+  if (args.open) return { ok: false, why: "already have a chart-only position" };
+  if (args.cooldownLeft > 0) return { ok: false, why: `chart-only cooldown ${Math.ceil(args.cooldownLeft)}s` };
+  const bars1s = args.bars1s || [];
+  const r1s = tfMaRead(bars1s, cfg.slopeLookback1s || 3);
+  if (!r1s.ready || r1s.ma20 == null || r1s.slope === 0 || r1s.vsAll === 0 || r1s.stack === 0) {
+    return { ok: false, why: "1s MAs not stacked, sloping, and with price on the right side" };
+  }
+  if (r1s.stack !== r1s.slope || r1s.stack !== r1s.vsAll) {
+    return { ok: false, why: "1s stack, slope, and price do not agree" };
+  }
+  const side = r1s.stack > 0 ? "up" : "down";
+  const r1m = tfMaRead(args.bars1m || [], 3);
+  if (!r1m.ready || r1m.vs !== r1s.stack) {
+    return { ok: false, why: "1m price is not on the same side of MA5/10" };
+  }
+  const chop = lineRideChop(bars1s, r1s, cfg);
+  if (chop.chop) return { ok: false, why: chop.why, chop: true };
+  const mom = momentum1s(bars1s, cfg.momSec, cfg.momMin);
+  const push = pushSignal({
+    side, cvdWin: args.cvdWin, cvd1m: args.cvd1m, mom,
+    big: args.big, liq: args.liq,
+  });
+  if (!push.ok) return { ok: false, why: push.why };
+  const pats1s = chartPushPatterns(bars1s, side);
+  const pats1m = chartPushPatterns(args.bars1m || [], side);
+  const pats = pats1s.concat(pats1m);
+  if (!pats.length) return { ok: false, why: "no agreeing candle pattern (run, engulfing, or break of a recent high/low)" };
+  const readsH = [
+    tfMaRead(args.bars5m || [], 2),
+    tfMaRead(args.bars15m || [], 1),
+    tfMaRead(args.bars30m || [], 1),
+  ];
+  const ht = higherTfAgainst(readsH, side);
+  if (ht.against) return { ok: false, why: `higher TFs oppose (${ht.oppose} against, ${ht.align} with)` };
+  const ask = side === "up" ? args.askUp : args.askDown;
+  if (ask == null || args.quotesOk === false) return { ok: false, why: "no Kalshi ask" };
+  if (ask > cfg.maxAsk) return { ok: false, why: `ask ${ask}c is over ${cfg.maxAsk}c` };
+  if (ask < 5) return { ok: false, why: `ask ${ask}c is too low` };
+  const feeC = practiceFeeCents(ask);
+  return {
+    ok: true, side, ask, feeC, tpBid: lineRideTpBid(ask), stopBid: ask - cfg.stopCents,
+    why: `chart only ${side}: 1s stacked and sloping, 1m agrees, push (agg CVD + 1s momentum` + (push.boost ? `, ${push.boostWhy}` : "") + `) and pattern ${pats[0].name}` + (ht.align ? `, higher TFs ${ht.align}/${ht.n} agree` : ""),
+    pats: pats.map((p) => p.name), push: { cvdWin: push.cvdWin, cvd1m: push.cvd1m, mom: mom.move, boost: push.boost, big: push.big, liq: push.liq },
+    r1s, r1m, higher: ht, mode: "chartOnly",
+  };
+}
+
+function chartOnlyExit(args) {
+  const cfg = Object.assign({}, CHART_ONLY, (args && args.cfg) || {});
+  const P = args && args.pos;
+  if (!P) return { exit: false };
+  const bid = args.bid;
+  const side = (P.side === "yes" || P.side === "up") ? "up" : "down";
+  if (bid != null && isFinite(+bid)) {
+    const entryFee = practiceFeeCents(P.entry);
+    const exitFee = bid > 0 && bid < 100 ? practiceFeeCents(bid) : 0;
+    const netCents = (bid - exitFee) - (P.entry + entryFee);
+    if (netCents >= (cfg.tpNetCents || 6)) {
+      return { exit: true, ev: "TP", why: `chart only: take profit, bid ${bid}c is +${netCents.toFixed(1)}¢ after fees (target +${cfg.tpNetCents}¢)` };
+    }
+    if (bid <= P.entry - (cfg.stopCents || 8)) {
+      return { exit: true, ev: "STOP", why: `chart only: stop, bid ${bid}c is ${bid - P.entry}¢ from entry` };
+    }
+  }
+  const r1s = tfMaRead(args.bars1s || [], cfg.slopeLookback1s || 3);
+  const want = side === "up" ? 1 : -1;
+  if (r1s.ready && r1s.ma5 != null && r1s.ma10 != null) {
+    const crossBack = side === "down" ? (r1s.ma5 >= r1s.ma10 || r1s.stack !== -1) : (r1s.ma5 <= r1s.ma10 || r1s.stack !== 1);
+    if (crossBack) return { exit: true, ev: "EXIT", why: "chart only: 1s lines crossed back" };
+  }
+  const r1m = tfMaRead(args.bars1m || [], 3);
+  if (r1m.ready && r1m.vs !== want) {
+    return { exit: true, ev: "EXIT", why: "chart only: 1m flipped (price no longer on the right side of MA5/10)" };
+  }
+  return { exit: false };
+}
+
+// Back-compat aliases used by the page and tests
+const lineRideEntry = chartOnlyEntry;
+const lineRideExit = chartOnlyExit;
+
 const ProChart = {
   TF_LIST, FEE, BE50, color, runLength, swingTrendLine, aggregate, completedBars,
   linregSlope, emaSeries, lastEma, rsiAt, macdAt, bollinger, atrAt, vwapAt,
@@ -1489,6 +1917,9 @@ const ProChart = {
   PRACTICE_GAP_BANDS, PRACTICE_GAP_MIN, PRACTICE_LATE_SEC, PRACTICE_FULL_SEC, PRACTICE_MIN_EDGE_CENTS,
   practiceFeeCents, practiceGapBand, practiceGapHitRate, lateGapPracticeEntry,
   FLOW_FRESH_MS, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot,
+  applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m,
+  AGG_FLOW_GROUPS, BIG_PRINT_BTC, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal,
+  CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
 };
 
 if (typeof globalThis !== "undefined") globalThis.ProChart = ProChart;
@@ -1506,5 +1937,8 @@ export {
   PRACTICE_GAP_BANDS, PRACTICE_GAP_MIN, PRACTICE_LATE_SEC, PRACTICE_FULL_SEC, PRACTICE_MIN_EDGE_CENTS,
   practiceFeeCents, practiceGapBand, practiceGapHitRate, lateGapPracticeEntry,
   FLOW_FRESH_MS, pickFlowSource, sumFlow, flowPlainLabel, windowFlowSnapshot,
+  applyTradeToBars, carryForwardTo, build1sFromTrades, priceVsMa, bybitMaPanel, pickCandles1m,
+  AGG_FLOW_GROUPS, BIG_PRINT_BTC, pickAggFlowNames, aggFlowSnapshot, sumBigPrints, sumLiqs, pushSignal,
+  CHART_ONLY, tfMaRead, lineRideChop, momentum1s, recentBreak, chartPushPatterns, lineRideTpBid, higherTfAgainst, chartOnlyEntry, chartOnlyExit, lineRideEntry, lineRideExit,
 };
 export default ProChart;
