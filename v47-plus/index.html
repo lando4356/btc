@@ -19,6 +19,8 @@ html.lite #aggr5s,html.lite #aggr1s{height:110px}
 html.lite .tape{height:140px}
 html.lite body{padding:8px;max-width:720px}
 #scoreboard{margin:0 auto 8px;max-width:720px;background:#0e1420;border:1px solid #2a3550;border-radius:12px;padding:12px 14px}
+#scoreboard.live{border-color:#ef4444;box-shadow:0 0 0 1px #7f1d1d inset}
+#modeLabel.live{color:#fecaca;font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:14px}
 #scoreboard .sbGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #scoreboard .v{font-size:28px;font-weight:800;margin:0}
 #lastTrade{margin-top:10px;padding:8px 10px;border-radius:8px;background:#0b0f17;border:1px solid #2a3550;font-size:14px;line-height:1.4}
@@ -65,7 +67,7 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
 #proPanel .up{color:var(--g)}#proPanel .dn{color:var(--r)}#proPanel .sw{color:var(--mu)}
 </style></head><body>
 <div id="scoreboard">
- <div class="l">Paper chart-only · America/Chicago</div>
+ <div id="modeLabel" class="l">Paper chart-only · America/Chicago</div>
  <div class="sbGrid" style="margin-top:6px">
   <div><div class="l">Wins</div><div id="sbWins" class="v g">0</div></div>
   <div><div class="l">Losses</div><div id="sbLosses" class="v r">0</div></div>
@@ -3880,7 +3882,7 @@ let BOT={on:false,st:null,sent:{},res:null};
 // +30%, double-up exit (2x then 8c back from the top), wait 60s after any cash-out before re-buying, $1 last-minute penny bets that ride
 // to the close, stop after 5 losses in a row. Buys fill at the live ask, sells at the live bid, Kalshi fees included.
 const PRACTICE=!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||window.__PAPER__===true; // v47-PLUS: the Mac bot sets __PAPER__ unless config.json says real money
-const PRACTICE_RULES_VER='turn-run70-v3';
+const PRACTICE_RULES_VER='turn-run70-live-v1';
 const PCFG={start:20,maxFrac:.25,maxContracts:200,maxRisk:5,holdMax:2,minBuy:10,maxBuy:40,sellAt:90,tp:0,dbl:2,give:8,wait:60,stopAfter:5,penny:1,
  block:['ai','dip','futures','swing','against','bigmove']}; // v47-PLUS: flip box-reads are allowed in PAPER when the chart gate agrees; real money still blocks them in kalshi-bot.mjs. Other losers stay off.
 const PRULES={box:{minEdge:-1,minPrice:10,maxPrice:85,minLeft:60},hold:{minEdge:.08,minPrice:20,maxPrice:50,minLeft:120},
@@ -5422,6 +5424,15 @@ function paintTapeRows(elId,rows,empty,kind){
   return '<div class="row t'+(r.tier||1)+'"><span class="'+col+'">'+side+' '+fmtFlowUsd(r.usd,false)+'</span><span>'+(r.ex||'')+' · '+t+'</span></div>';
  }).join('');
 }
+function paintLiveMode(on,killed){
+ const lab=$('modeLabel'),sb=$('scoreboard');
+ if(lab){
+  if(on){lab.textContent=(killed?'LIVE · KILL SWITCH ON':'LIVE · REAL MONEY')+' · America/Chicago';lab.classList.add('live');}
+  else{lab.textContent='Paper chart-only · America/Chicago';lab.classList.remove('live');}
+ }
+ if(sb)sb.classList.toggle('live',!!on);
+}
+if(window.__LIVE__===true||window.__PAPER__===false)paintLiveMode(true,false);
 function applyAggrLiteSnap(j){
  if(!j||!j.ok&&!j.t&&!j.bars)return;
  if(Array.isArray(j.bars)&&j.bars.length){
@@ -5460,6 +5471,7 @@ function applyAggrLiteSnap(j){
   lagEl.textContent=f?('feed lag: fastest '+(f.ex||'')+' '+(Math.round(f.lag))+'ms'+(j.lag.leadMove!=null?(' · lead move '+((j.lag.leadMove>=0?'+':'')+Number(j.lag.leadMove).toFixed(1))):'')):('feed lag: '+(j.source||'waiting'));
  }
  const st=$('chartOnlyLiteStatus')||$('chartOnlyStatus');
+ if(j.paper)try{paintLiveMode(!!j.paper.live,!!j.paper.killed)}catch(e){}
  if(st&&j.paper&&j.paper.status)st.textContent=j.paper.status;
  else if(st&&j.chartOnly&&j.chartOnly.text)st.textContent=j.chartOnly.text;
  if(j.paper&&j.paper.score){try{paintScoreboard(j.paper.score)}catch(e){}}

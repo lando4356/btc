@@ -1,5 +1,6 @@
-// Paper-only practice engine that runs on the Mac process, not in the browser tab.
-// Lag/div/late and the old fav75, move20, and turn50 rules stay watch-only. Paper "turn" and "run70" may place bets. No real orders.
+// Practice engine that runs on the Mac process, not in the browser tab.
+// Lag/div/late and the old fav75, move20, and turn50 rules stay watch-only.
+// "turn" and "run70" may place paper bets, and real Kalshi orders when the bot is in live mode.
 import fs from "fs";
 import path from "path";
 import { getAggrLiteSnapshot, getBars1s, getProxyPx } from "./aggr-feeds.mjs";
@@ -14,7 +15,7 @@ const MAX_RISK = 5;
 const HOLD_MAX = 2;
 const MAX_CONTRACTS = 200;
 const STOP_AFTER = 5;
-const RULES_VER = "turn-run70-v3";
+const RULES_VER = "turn-run70-live-v1";
 const SERIES = "KXBTC15M";
 const TAPE_CAP = 30;
 const MID_KEEP = 30;
@@ -48,6 +49,15 @@ function chicagoDayKey(t) {
 }
 function typeLabel(k) {
   return k === "lateGap" ? "late gap" : k === "chartDiv" ? "chart divergence" : k === "lagCatch" ? "lag catch-up" : k === "turn50" || k === "turn80" ? "turn50" : k === "move20" || k === "early15" ? "move20" : k === "fav75" ? "fav75" : k === "turn" ? "turn" : k === "run70" ? "run70" : k || "";
+}
+const LIVE_SETUPS = new Set(["turn", "run70"]);
+function liveOn() { return !!(opts.live && opts.liveApi); }
+function liveKilled() { return !!(opts.liveApi && typeof opts.liveApi.killed === "function" && opts.liveApi.killed()); }
+function isLiveSetup(setup) { return liveOn() && LIVE_SETUPS.has(setup); }
+function liveAskCap(setup) {
+  if (setup === "turn") return { min: TURN.minAsk, max: TURN.maxAsk };
+  if (setup === "run70") return { min: 1, max: RUN70.maxAsk };
+  return null;
 }
 
 // When Kalshi favors one side and the 1s aggregated (16-venue VWAP) chart turns the other way,
@@ -481,10 +491,33 @@ function sizeCount(ask) {
   while (count > 0 && count * ask / 100 + feeDollars(count, ask) > state.bank) count--;
   return count;
 }
-function openPos({ setup, side, ask, now, ticker, strike, close, why, entryPx, extra, stakeDollars }) {
-  const count = stakeDollars > 0 ? sizeCountStake(ask, stakeDollars) : sizeCount(ask);
+async function openPos({ setup, side, ask, now, ticker, strike, close, why, entryPx, extra, stakeDollars }) {
+  let useAsk = ask;
+  let count = stakeDollars > 0 ? sizeCountStake(useAsk, stakeDollars) : sizeCount(useAsk);
   if (count < 1) return false;
-  const cost = count * ask / 100 + feeDollars(count, ask);
+  let live = null;
+  if (isLiveSetup(setup)) {
+    if (liveKilled()) { lastStatus = "LIVE kill switch on (STOP) — no new " + typeLabel(setup) + " order"; return false; }
+    if (opts.liveApi && typeof opts.liveApi.quote === "function") {
+      try {
+        const q = await opts.liveApi.quote(ticker);
+        const ks = (side === "up" || side === "yes") ? "yes" : "no";
+        const bookAsk = q && (ks === "yes" ? q.yesAsk : q.noAsk);
+        if (bookAsk > 0) useAsk = bookAsk;
+      } catch (e) { lastStatus = "LIVE quote failed: " + (e && e.message || e); return false; }
+    }
+    const cap = liveAskCap(setup);
+    if (cap && (useAsk < cap.min || useAsk > cap.max)) { lastStatus = "LIVE " + typeLabel(setup) + " ask " + useAsk + "c is outside " + cap.min + "–" + cap.max + "c"; return false; }
+    count = stakeDollars > 0 ? sizeCountStake(useAsk, stakeDollars) : sizeCount(useAsk);
+    if (count < 1) { lastStatus = "LIVE " + typeLabel(setup) + " signaled but $5 stake cannot fund the live ask"; return false; }
+    try {
+      live = await opts.liveApi.buy({ ticker, side, ask: useAsk, count, setup, why });
+    } catch (e) { lastStatus = "LIVE buy failed: " + (e && e.message || e); lastTickErr = String(e && e.message || e); return false; }
+    if (!live || !live.filled) { lastStatus = "LIVE " + typeLabel(setup) + " missed: " + ((live && live.why) || "no fill") + " — nothing spent"; return false; }
+    count = live.filled;
+    if (live.entry > 0) useAsk = live.entry;
+  }
+  const cost = count * useAsk / 100 + feeDollars(count, useAsk);
   state.bank = +(state.bank - cost).toFixed(4);
   const win = state.win[ticker] || (state.win[ticker] = { buys: 0 });
   win.buys++;
@@ -495,8 +528,8 @@ function openPos({ setup, side, ask, now, ticker, strike, close, why, entryPx, e
     else win.turn50Down = true;
   }
   const P = {
-    ticker, side, count, entry: ask, cost, t: now, setup, close, strike, peak: ask,
-    entryPx, why, origCount: count, origCost: cost, ...(extra || {}),
+    ticker, side, count, entry: useAsk, cost, t: now, setup, close, strike, peak: useAsk,
+    entryPx, why, origCount: count, origCost: cost, live: !!live, orderId: live && live.orderId, ...(extra || {}),
   };
   if (setup === "fav75") {
     if (!Array.isArray(state.fav75)) state.fav75 = [];
@@ -507,17 +540,27 @@ function openPos({ setup, side, ask, now, ticker, strike, close, why, entryPx, e
   } else {
     state.open = P;
   }
-  lastStatus = `${typeLabel(setup)} ${side.toUpperCase()} @ ${ask}¢ · ${why}`;
+  lastStatus = (P.live ? "LIVE " : "") + `${typeLabel(setup)} ${side.toUpperCase()} @ ${useAsk}¢ · ${why}`;
   saveState();
   return true;
 }
-function closeLeg(P, { now, exitPx, ev, why }) {
+async function closeLeg(P, { now, exitPx, ev, why }) {
   if (!P) return;
+  const settle = ev === "WINDOW" || ev === "SETTLE_WIN" || ev === "SETTLE_LOSS";
+  if (P.live && !settle && opts.liveApi && typeof opts.liveApi.sell === "function") {
+    let sold;
+    try { sold = await opts.liveApi.sell({ ticker: P.ticker, side: P.side, count: P.count, bid: exitPx, setup: P.setup, ev }); }
+    catch (e) { lastStatus = "LIVE sell failed: " + (e && e.message || e); lastTickErr = String(e && e.message || e); return; }
+    if (sold && sold.settled) { /* window already ended — Kalshi settles; close the log */ }
+    else if (!sold || !sold.sold) { lastStatus = "LIVE sell missed: " + ((sold && sold.why) || "no fill") + " — still holding " + typeLabel(P.setup); return; }
+    else if (sold.remaining > 0) { P.count = sold.remaining; lastStatus = "LIVE partial sell, " + sold.remaining + " left on " + typeLabel(P.setup); saveState(); return; }
+    else if (sold.entry > 0) exitPx = sold.entry;
+  }
   const px = exitPx == null ? P.entry : exitPx;
   const proceeds = P.count * px / 100 - (px > 0 && px < 100 ? feeDollars(P.count, px) : 0);
   state.bank = +(state.bank + proceeds).toFixed(4);
   const pnl = +(proceeds - P.cost).toFixed(2);
-  const rec = { t: now, ticker: P.ticker, setup: P.setup, side: P.side, count: P.origCount || P.count, entry: P.entry, exit: px, peak: P.peak, pnl, how: why, ev, hold: (now - P.t) / 1000 };
+  const rec = { t: now, ticker: P.ticker, setup: P.setup, side: P.side, count: P.origCount || P.count, entry: P.entry, exit: px, peak: P.peak, pnl, how: why, ev, hold: (now - P.t) / 1000, live: !!P.live };
   state.trades.unshift(rec);
   if (state.trades.length > 300) state.trades.length = 300;
   if (pnl > 0) state.streak = 0;
@@ -535,12 +578,12 @@ function closeLeg(P, { now, exitPx, ev, why }) {
     const i = state.fav75.indexOf(P);
     if (i >= 0) state.fav75.splice(i, 1);
   }
-  lastStatus = `${ev} ${typeLabel(rec.setup)} ${rec.side} ${rec.entry}¢→${rec.exit}¢  ${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)}`;
+  lastStatus = (rec.live ? "LIVE " : "") + `${ev} ${typeLabel(rec.setup)} ${rec.side} ${rec.entry}¢→${rec.exit}¢  ${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)}`;
   saveState();
 }
-function closePos(args) { closeLeg(state.open, args); }
+async function closePos(args) { return closeLeg(state.open, args); }
 
-function manageFav75Legs({ now, ticker, closeTs, lastPx, bidUp, bidDown }) {
+async function manageFav75Legs({ now, ticker, closeTs, lastPx, bidUp, bidDown }) {
   if (!state || !Array.isArray(state.fav75) || !state.fav75.length) return;
   for (const P of state.fav75.slice()) {
     const bid = (P.side === "up" || P.side === "yes") ? bidUp : bidDown;
@@ -549,35 +592,35 @@ function manageFav75Legs({ now, ticker, closeTs, lastPx, bidUp, bidDown }) {
       const exitPx = lastPx != null && P.strike > 0
         ? (((P.side === "up" || P.side === "yes") ? lastPx > P.strike : lastPx < P.strike) ? 100 : 0)
         : bid;
-      closeLeg(P, { now, exitPx, ev: "WINDOW", why: "window ended" });
+      await closeLeg(P, { now, exitPx, ev: "WINDOW", why: "window ended" });
       continue;
     }
     if (closeTs && now >= closeTs) {
       const won = lastPx != null && P.strike > 0 ? (((P.side === "up" || P.side === "yes") ? lastPx > P.strike : lastPx < P.strike)) : null;
       const exitPx = won == null ? bid : (won ? 100 : 0);
-      closeLeg(P, { now, exitPx, ev: won == null ? "WINDOW" : (won ? "SETTLE_WIN" : "SETTLE_LOSS"), why: "window close" });
+      await closeLeg(P, { now, exitPx, ev: won == null ? "WINDOW" : (won ? "SETTLE_WIN" : "SETTLE_LOSS"), why: "window close" });
       continue;
     }
     if (hitsTakeProfit(P.entry, bid, FAV75)) {
       const feeC = practiceFeeCents(bid);
-      closeLeg(P, { now, exitPx: bid, ev: "TP", why: "fav75: +75% target, bid " + bid + "c minus " + feeC + "¢ fee (cap 99¢)" });
+      await closeLeg(P, { now, exitPx: bid, ev: "TP", why: "fav75: +75% target, bid " + bid + "c minus " + feeC + "¢ fee (cap 99¢)" });
       continue;
     }
     if (bid != null && (bid - practiceFeeCents(bid)) <= P.entry * FAV75.stopMult) {
       const feeC = practiceFeeCents(bid);
-      closeLeg(P, { now, exitPx: bid, ev: "STOP", why: "fav75: −35% stop, bid " + bid + "c minus " + feeC + "¢ fee" });
+      await closeLeg(P, { now, exitPx: bid, ev: "STOP", why: "fav75: −35% stop, bid " + bid + "c minus " + feeC + "¢ fee" });
       continue;
     }
   }
 }
 
-function tryFav75Entry({ now, left, k, ticker, strike, closeTs, lastPx }) {
+async function tryFav75Entry({ now, left, k, ticker, strike, closeTs, lastPx }) {
   if (!k || !ticker) return false;
   if (left == null || !isFinite(+left) || +left > FAV75.maxLeft || +left < 0) return false;
   if (state.lastFav75Entry && now - state.lastFav75Entry < FAV75.reentrySec * 1000) return false;
   const pick = fav75Pick(k);
   if (!pick) return false;
-  const opened = openPos({
+  const opened = await openPos({
     setup: "fav75", side: pick.side, ask: pick.ask, now, ticker, strike, close: closeTs,
     why: "fav75: " + pick.side + " ask " + pick.ask + "c with " + (+left).toFixed(0) + "s left — $5 stake",
     entryPx: lastPx, stakeDollars: FAV75.stakeDollars,
@@ -586,7 +629,7 @@ function tryFav75Entry({ now, left, k, ticker, strike, closeTs, lastPx }) {
   return !!opened;
 }
 
-function manageRun70({ now, ticker, closeTs, lastPx, bidUp, bidDown }) {
+async function manageRun70({ now, ticker, closeTs, lastPx, bidUp, bidDown }) {
   const P = state && state.run70;
   if (!P) return;
   const bid = (P.side === "up" || P.side === "yes") ? bidUp : bidDown;
@@ -595,13 +638,13 @@ function manageRun70({ now, ticker, closeTs, lastPx, bidUp, bidDown }) {
     const exitPx = lastPx != null && P.strike > 0
       ? (((P.side === "up" || P.side === "yes") ? lastPx > P.strike : lastPx < P.strike) ? 100 : 0)
       : bid;
-    closeLeg(P, { now, exitPx, ev: "WINDOW", why: "window ended" });
+    await closeLeg(P, { now, exitPx, ev: "WINDOW", why: "window ended" });
     return;
   }
   if (closeTs && now >= closeTs) {
     const won = lastPx != null && P.strike > 0 ? (((P.side === "up" || P.side === "yes") ? lastPx > P.strike : lastPx < P.strike)) : null;
     const exitPx = won == null ? bid : (won ? 100 : 0);
-    closeLeg(P, { now, exitPx, ev: won == null ? "WINDOW" : (won ? "SETTLE_WIN" : "SETTLE_LOSS"), why: "window close — run70 held to settlement" });
+    await closeLeg(P, { now, exitPx, ev: won == null ? "WINDOW" : (won ? "SETTLE_WIN" : "SETTLE_LOSS"), why: "window close — run70 held to settlement" });
     return;
   }
   lastStatus = "holding run70 " + ((P.side === "up" || P.side === "yes") ? "up" : "down") + " @ " + P.entry + "¢ to settlement" + (bid != null ? " · now " + bid + "c" : "") + " · held " + ((now - P.t) / 1000).toFixed(0) + "s";
@@ -659,6 +702,8 @@ export function getUiSnapshot() {
     paper: {
       rulesVer: RULES_VER,
       serverDriven: true,
+      live: liveOn(),
+      killed: liveKilled(),
       entriesEnabled: practiceEntriesEnabled(),
       status: lastStatus,
       err: lastTickErr,
@@ -744,13 +789,13 @@ export async function practiceTick() {
   const closeTs = k && k.close;
   const askUp = k && k.ya, askDown = k && k.na, bidUp = k && k.yb, bidDown = k && k.nb;
 
-  manageFav75Legs({ now, ticker, closeTs, lastPx, bidUp, bidDown });
-  manageRun70({ now, ticker, closeTs, lastPx, bidUp, bidDown });
+  await manageFav75Legs({ now, ticker, closeTs, lastPx, bidUp, bidDown });
+  await manageRun70({ now, ticker, closeTs, lastPx, bidUp, bidDown });
   if (k && ticker && book) {
     const already70 = !!(state.win[ticker] && state.win[ticker].run70);
     const r70 = run70Entry({ paper: true, openRun: !!state.run70, bars, k, lastPx, strike, already: already70, left });
     if (r70 && r70.ok) {
-      const opened = openPos({ setup: "run70", side: r70.side, ask: r70.ask, now, ticker, strike, close: closeTs, why: r70.why, entryPx: r70.entryPx, extra: { gap: r70.gap }, stakeDollars: r70.stakeDollars });
+      const opened = await openPos({ setup: "run70", side: r70.side, ask: r70.ask, now, ticker, strike, close: closeTs, why: r70.why, entryPx: r70.entryPx, extra: { gap: r70.gap }, stakeDollars: r70.stakeDollars });
       if (!opened) lastStatus = "run70 signaled but bank cannot fund a $5 stake";
     }
   }
@@ -762,13 +807,13 @@ export async function practiceTick() {
       if (bid != null) P.peak = bid;
     }
     if (ticker && P.ticker && ticker !== P.ticker) {
-      closePos({ now, exitPx: lastPx != null && P.strike ? (((P.side === "up" || P.side === "yes") ? lastPx > P.strike : lastPx < P.strike) ? 100 : 0) : ((P.side === "up" || P.side === "yes") ? bidUp : bidDown), ev: "WINDOW", why: "window ended" });
+      await closePos({ now, exitPx: lastPx != null && P.strike ? (((P.side === "up" || P.side === "yes") ? lastPx > P.strike : lastPx < P.strike) ? 100 : 0) : ((P.side === "up" || P.side === "yes") ? bidUp : bidDown), ev: "WINDOW", why: "window ended" });
       return;
     }
     if (closeTs && now >= closeTs) {
       const won = lastPx != null && P.strike > 0 ? (((P.side === "up" || P.side === "yes") ? lastPx > P.strike : lastPx < P.strike)) : null;
       const exitPx = won == null ? ((P.side === "up" || P.side === "yes") ? bidUp : bidDown) : (won ? 100 : 0);
-      closePos({ now, exitPx, ev: won == null ? "WINDOW" : (won ? "SETTLE_WIN" : "SETTLE_LOSS"), why: "window close" });
+      await closePos({ now, exitPx, ev: won == null ? "WINDOW" : (won ? "SETTLE_WIN" : "SETTLE_LOSS"), why: "window close" });
       return;
     }
     if (P.setup === "lateGap") {
@@ -780,20 +825,20 @@ export async function practiceTick() {
     if (P.setup === "move20" || P.setup === "early15") {
       if (hitsTakeProfit(P.entry, bid, MOVE20)) {
         const feeC = practiceFeeCents(bid);
-        closePos({ now, exitPx: bid, ev: "TP", why: "move20: +75% target, bid " + bid + "c minus " + feeC + "¢ fee (cap 99¢)" });
+        await closePos({ now, exitPx: bid, ev: "TP", why: "move20: +75% target, bid " + bid + "c minus " + feeC + "¢ fee (cap 99¢)" });
         return;
       }
       const flip = move20Move(bars);
       if (flip && flip.side !== pos.side) {
         const flips = (state.win[P.ticker] || {}).move20Flips || 0;
-        if (bid != null) closePos({ now, exitPx: bid, ev: "FLIP", why: "move20: chart flipped " + flip.side + " $" + flip.net.toFixed(0) + " in 10s" });
+        if (bid != null) await closePos({ now, exitPx: bid, ev: "FLIP", why: "move20: chart flipped " + flip.side + " $" + flip.net.toFixed(0) + " in 10s" });
         else return;
         if (flips < MOVE20.maxFlips && k) {
           const ask = flip.side === "up" ? askUp : askDown;
           if (ask != null && ask >= MOVE20.minAsk && ask <= MOVE20.maxAsk) {
             const win = state.win[ticker] || (state.win[ticker] = { buys: 0 });
             win.move20Flips = flips + 1;
-            const opened = openPos({ setup: "move20", side: flip.side, ask, now, ticker, strike, close: closeTs, why: "move20: flipped to " + flip.side + " (flip " + (flips + 1) + "/" + MOVE20.maxFlips + ") — $5 stake", entryPx: lastPx, stakeDollars: MOVE20.stakeDollars });
+            const opened = await openPos({ setup: "move20", side: flip.side, ask, now, ticker, strike, close: closeTs, why: "move20: flipped to " + flip.side + " (flip " + (flips + 1) + "/" + MOVE20.maxFlips + ") — $5 stake", entryPx: lastPx, stakeDollars: MOVE20.stakeDollars });
             if (!opened) lastStatus = "move20 flipped but bank cannot fund a $5 stake";
           }
         }
@@ -804,7 +849,7 @@ export async function practiceTick() {
     }
     if ((P.setup === "turn" || P.setup === "turn50" || P.setup === "turn80") && hitsTakeProfit(P.entry, bid, P.setup === "turn" ? TURN : TURN50)) {
       const feeC = practiceFeeCents(bid);
-      closePos({ now, exitPx: bid, ev: "TP", why: (P.setup === "turn" ? "turn" : "turn50") + ": +75% target, bid " + bid + "c minus " + feeC + "¢ fee (cap 99¢)" });
+      await closePos({ now, exitPx: bid, ev: "TP", why: (P.setup === "turn" ? "turn" : "turn50") + ": +75% target, bid " + bid + "c minus " + feeC + "¢ fee (cap 99¢)" });
       return;
     }
     if (P.setup === "turn") {
@@ -814,7 +859,7 @@ export async function practiceTick() {
     const x = lagCatchExit({ pos, bid, now, left, barsAgg1s: bars, entryPx: P.entryPx });
     if (x && x.exit) {
       if (bid == null) return;
-      closePos({ now, exitPx: bid, ev: x.ev, why: x.why });
+      await closePos({ now, exitPx: bid, ev: x.ev, why: x.why });
     } else {
       lastStatus = `holding ${typeLabel(P.setup)} ${pos.side} @ ${P.entry}¢` + (bid != null ? ` · now ${bid}¢` : "") + ` · held ${((now - P.t) / 1000).toFixed(0)}s`;
     }
@@ -826,7 +871,7 @@ export async function practiceTick() {
   // "turn" may place paper bets. fav75, move20, turn50, lag, div, and late stay watch-only.
   const tr = turnEntry({ paper: true, open: false, bars, k, now });
   if (tr && tr.ok) {
-    const opened = openPos({ setup: "turn", side: tr.side, ask: tr.ask, now, ticker, strike, close: closeTs, why: tr.why, entryPx: tr.entryPx, extra: { past: tr.past, extreme: tr.extreme, held: tr.held }, stakeDollars: tr.stakeDollars });
+    const opened = await openPos({ setup: "turn", side: tr.side, ask: tr.ask, now, ticker, strike, close: closeTs, why: tr.why, entryPx: tr.entryPx, extra: { past: tr.past, extreme: tr.extreme, held: tr.held }, stakeDollars: tr.stakeDollars });
     if (opened) { lastTickErr = null; return; }
     lastStatus = "turn signaled but bank cannot fund a $5 stake";
   }
@@ -841,7 +886,7 @@ export async function practiceTick() {
     const r = lateGapPracticeEntry({ paper: true, left, gap, ask, quotesOk: ask != null, alreadyEntered: already, entriesEnabled: true });
     if (r && r.ok) {
       if (!practiceEntriesEnabled()) { lastStatus = "WATCH " + r.why; lastTickErr = null; return; }
-      openPos({ setup: "lateGap", side: r.side, ask: r.ask, now, ticker, strike, close: closeTs, why: r.why, entryPx: lastPx });
+      await openPos({ setup: "lateGap", side: r.side, ask: r.ask, now, ticker, strike, close: closeTs, why: r.why, entryPx: lastPx });
       return;
     }
   }
@@ -854,7 +899,7 @@ export async function practiceTick() {
   });
   if (lag && lag.ok) {
     if (!practiceEntriesEnabled()) { lastStatus = "WATCH " + lag.why; lastTickErr = null; return; }
-    openPos({ setup: "lagCatch", side: lag.side, ask: lag.ask, now, ticker, strike, close: closeTs, why: lag.why, entryPx: lag.entryPx, extra: { move: lag.move } });
+    await openPos({ setup: "lagCatch", side: lag.side, ask: lag.ask, now, ticker, strike, close: closeTs, why: lag.why, entryPx: lag.entryPx, extra: { move: lag.move } });
     return;
   }
 
@@ -865,7 +910,7 @@ export async function practiceTick() {
   });
   if (div && div.ok) {
     if (!practiceEntriesEnabled()) { lastStatus = "WATCH " + div.why; lastTickErr = null; return; }
-    openPos({ setup: "chartDiv", side: div.side, ask: div.ask, now, ticker, strike, close: closeTs, why: div.why, entryPx: div.entryPx, extra: { needed: div.needed, reach: div.reach, move: div.move } });
+    await openPos({ setup: "chartDiv", side: div.side, ask: div.ask, now, ticker, strike, close: closeTs, why: div.why, entryPx: div.entryPx, extra: { needed: div.needed, reach: div.reach, move: div.move } });
     return;
   }
   if (!state.run70) lastStatus = (tr && tr.why) || (div && div.why) || (lag && lag.why) || "watching turn and run70 (other signals stay watch-only)";
@@ -876,11 +921,13 @@ export function startPracticeEngine(cfg = {}) {
   if (started) return;
   opts = {
     paper: cfg.paper !== false,
+    live: !!cfg.live,
+    liveApi: cfg.liveApi || null,
     dir: cfg.dir || ".",
     apiBase: cfg.apiBase || opts.apiBase,
     intervalMs: cfg.intervalMs || 1000,
   };
-  if (!opts.paper) return;
+  if (!opts.paper && !opts.live) return;
   stateFile = path.join(opts.dir, "data", "practice-state.json");
   state = loadState();
   started = true;

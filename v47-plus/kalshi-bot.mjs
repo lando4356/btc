@@ -337,6 +337,97 @@ async function sellOpen() {
   finally { status.busy = false; }
 }
 
+// Live orders for the server-side turn / run70 engine only. Does not go through placeBet
+// (that path keeps BLOCKED_SETUPS and the old 20–50¢ / last-2-minute limits).
+const ENGINE_LIVE_SETUPS = new Set(["turn", "run70"]);
+function engineSide(side) {
+  if (side === "up" || side === "yes") return "yes";
+  if (side === "down" || side === "no") return "no";
+  return null;
+}
+function fillCents(side, avg, fallback) {
+  if (avg == null) return fallback;
+  const paid = Math.round(Number(avg) * 100);
+  if (!Number.isFinite(paid)) return fallback;
+  return side === "yes" ? paid : (100 - paid);
+}
+async function engineLiveQuote(ticker) {
+  if (!ticker) return null;
+  return liveQuote(ticker);
+}
+async function engineLiveBuy({ ticker, side, ask, count, setup, why }) {
+  if (!REAL) return { ok: false, paper: true, why: "not live" };
+  if (!ENGINE_LIVE_SETUPS.has(setup)) return { ok: false, why: "setup is not live" };
+  if (fs.existsSync(STOP_FILE)) return { ok: false, why: "STOP file present (kill switch on)" };
+  const ks = engineSide(side);
+  if (!ks) return { ok: false, why: "bad side" };
+  if (!(count >= 1) || !(ask > 0)) return { ok: false, why: "bad size" };
+  if (status.busy) return { ok: false, why: "another order in progress" };
+  status.busy = true;
+  try {
+    const m = await openMarket();
+    if (!m) return { ok: false, why: "no open market" };
+    if (ticker && m.ticker !== ticker) return { ok: false, why: "market moved" };
+    await fundShard(Number(m.exchange_index) || 0);
+    const limitPx = Math.min(99, Math.max(1, Math.round(Number(ask)) + 1));
+    log({ event: "ORDER_SENT", kind: "engine", setup, ticker: m.ticker, side: ks, count, askCents: ask, maxPriceCents: limitPx, why });
+    let o;
+    try { o = await placeOrder({ ticker: m.ticker, side: ks, action: "buy", count, cents: limitPx }); }
+    catch (e) {
+      if (/insufficient_balance/.test(e.message)) log({ event: "NOTE", note: "Kalshi says the BTC shard is short on cash; bot tried moving funds there first" });
+      log({ event: "ORDER_REJECTED", kind: "engine", setup, ticker: m.ticker, error: e.message });
+      status.lastErr = e.message;
+      return { ok: false, why: "Kalshi rejected: " + e.message.slice(0, 160) };
+    }
+    const filled = o.filled || 0;
+    const entry = fillCents(ks, o.avg, ask);
+    status.last = { kind: "engine", setup, ticker: m.ticker, side, count, filled, ask, t: Date.now() };
+    log({ event: "ORDER_DONE", kind: "engine", setup, ticker: m.ticker, orderId: o.orderId, filled, remaining: o.remaining, avgPrice: o.avg, sent: o.body });
+    if (!filled) { log({ event: "NO_FILL", ticker: m.ticker, setup, note: "nobody selling at " + limitPx + "c or less in that instant; nothing spent" }); return { ok: false, filled: 0, why: "no fill at " + limitPx + "c" }; }
+    return { ok: true, filled, entry, orderId: o.orderId, ticker: m.ticker };
+  } catch (e) {
+    status.lastErr = e.message; log({ event: "ERROR", error: e.message });
+    return { ok: false, why: e.message.slice(0, 200) };
+  } finally { status.busy = false; }
+}
+async function engineLiveSell({ ticker, side, count, bid, setup }) {
+  if (!REAL) return { ok: false, paper: true, why: "not live" };
+  const ks = engineSide(side);
+  if (!ks) return { ok: false, why: "bad side" };
+  if (!(count >= 1)) return { ok: false, why: "bad size" };
+  if (status.busy) return { ok: false, why: "another order in progress" };
+  status.busy = true;
+  try {
+    const m = await openMarket();
+    if (!m || (ticker && m.ticker !== ticker)) {
+      log({ event: "WINDOW_ENDED_HOLDING", kind: "engine", setup, ticker, count });
+      return { ok: true, settled: true, sold: 0, remaining: 0 };
+    }
+    const L = await liveQuote(m.ticker);
+    const liveBid = L ? (ks === "yes" ? L.yesBid : L.noBid) : (bid > 0 && bid < 100 ? bid : null);
+    if (liveBid == null || liveBid < 1) return { ok: false, why: "no buyers right now", sold: 0, remaining: count };
+    const price = Math.max(1, Math.round(Number(liveBid)) - 2);
+    log({ event: "SELL_SENT", kind: "engine", setup, ticker: m.ticker, side: ks, count, minPriceCents: price });
+    let o;
+    try { o = await placeOrder({ ticker: m.ticker, side: ks, action: "sell", count, cents: price, reduceOnly: true }); }
+    catch (e) {
+      log({ event: "SELL_REJECTED", kind: "engine", setup, ticker: m.ticker, error: e.message });
+      status.lastErr = e.message;
+      return { ok: false, why: "Kalshi rejected sell: " + e.message.slice(0, 160), sold: 0, remaining: count };
+    }
+    const sold = o.filled || 0;
+    const remaining = Math.max(0, count - sold);
+    const entry = fillCents(ks, o.avg, price);
+    status.lastSell = { kind: "engine", setup, ticker: m.ticker, sold, price, remaining, t: Date.now() };
+    log({ event: "SELL_DONE", kind: "engine", setup, ticker: m.ticker, orderId: o.orderId, sold, remaining, priceCents: price, avgPrice: o.avg, sent: o.body });
+    if (!sold) return { ok: false, why: "sell did not fill", sold: 0, remaining: count };
+    return { ok: true, sold, remaining, entry, orderId: o.orderId };
+  } catch (e) {
+    status.lastErr = e.message; log({ event: "ERROR", error: e.message });
+    return { ok: false, why: e.message.slice(0, 200), sold: 0, remaining: count };
+  } finally { status.busy = false; }
+}
+
 // ---- test trade: buys 1 contract of the cheaper side at the live price, then sells it right back ----
 async function testTrade() {
   if (!REAL) return { ok: false, why: "PAPER MODE: the test trade is off (it would spend real money)" };
@@ -582,7 +673,7 @@ function startServer() {
         practiceChartOnly: !REAL,
       };
       const forceLite = u.pathname === "/lite" || u.searchParams.get("lite") === "1";
-      const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";" + (!REAL ? "window.__FORCE_THIN__=true;" : "window.__FORCE_THIN__=false;") + "window.__FORCE_LITE__=" + (forceLite ? "true" : "false") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";window.__PLUSVER__=" + JSON.stringify({ short: VER.short, commit: VER.commit, branch: VER.branch, updatedAt: VER.updatedAt }) + ";</script><script>" + proChartBrowserSrc() + "</script>";
+      const boot = "<head><script>window.__PAPER__=" + (REAL ? "false" : "true") + ";window.__LIVE__=" + (REAL ? "true" : "false") + ";window.__FORCE_THIN__=true;window.__FORCE_LITE__=" + (forceLite ? "true" : "false") + ";window.__PLUSCFG__=" + JSON.stringify(plusCfg) + ";window.__PLUSVER__=" + JSON.stringify({ short: VER.short, commit: VER.commit, branch: VER.branch, updatedAt: VER.updatedAt }) + ";</script><script>" + proChartBrowserSrc() + "</script>";
       return send(res, 200, fs.readFileSync(PAGE, "utf8").replace("<head>", boot), "text/html;charset=utf-8");
     }
     if (req.method === "GET" && (u.pathname === "/pro-chart-reader.mjs" || u.pathname === "/pro-chart-reader.js")) {
@@ -764,16 +855,21 @@ function startServer() {
     return urls;
   }
   try { startAggrFeeds(); } catch (e) { console.log("aggr feeds failed to start: " + (e && e.message || e)); }
-  if (!REAL) {
-    try { startPracticeEngine({ paper: true, dir: DIR, apiBase: API, intervalMs: 1000 }); } catch (e) { console.log("practice engine failed to start: " + (e && e.message || e)); }
-  }
+  try {
+    startPracticeEngine({
+      paper: true,
+      live: REAL,
+      dir: DIR,
+      apiBase: API,
+      intervalMs: 1000,
+      liveApi: REAL ? { buy: engineLiveBuy, sell: engineLiveSell, quote: engineLiveQuote, killed: () => fs.existsSync(STOP_FILE) } : null,
+    });
+  } catch (e) { console.log("practice engine failed to start: " + (e && e.message || e)); }
   srv.listen(PORT, "0.0.0.0", () => {
     const phone = lanLiteUrls();
     console.log(`\nBot running (${VER.short || "local"}). Open ${ORIGIN} in Chrome — the page is a live view only.`);
-    if (!REAL) {
-      console.log("Paper trades run on this Mac even if you close the browser tab.");
-      console.log("Entries are watch-only by default (signals are logged, no new paper bets) after a losing live forward test.");
-    }
+    if (REAL) console.log("LIVE: turn and run70 place real Kalshi orders at $5 per bet on this Mac even if you close the tab. Lag, divergence, and late-gap stay watch-only.");
+    else console.log("Paper trades (turn and run70) run on this Mac even if you close the browser tab.");
     console.log(`Phone lite view: ${ORIGIN}/lite` + (phone.length ? ` or on the same Wi-Fi ${phone.join(" · ")}` : " (this Mac has no LAN address I can see)"));
     console.log(`Kill switch: Ctrl+C here, or create a file named STOP in ${DIR}\n`);
   });
@@ -789,11 +885,13 @@ try {
   console.log(`Logged in to Kalshi. Balance: $${bal.toFixed(2)}`);
   if (m) { const q = quote(m); console.log(`Current market: ${q.ticker} · Up ${q.yesAsk}c / Down ${q.noAsk}c · closes ${new Date(q.close).toLocaleTimeString()}`); }
   console.log(`Limits: max ${LIMITS.maxFrac * 100}% of balance per bet, stops under $${LIMITS.floorDollars}, max ${MAX_BUYS_PER_WINDOW} buys per window, one position open at a time.`);
-  console.log(REAL ? "!! REAL MONEY MODE: orders will be placed on Kalshi !!" : "PAPER MODE: the bot places NO real orders. The page trades its own fake paper account.");
+  console.log(REAL ? "!! REAL MONEY MODE: the engine will place real Kalshi orders for turn and run70 at $5 per bet. The page will show LIVE. !!" : "PAPER MODE: the bot places NO real orders. The page trades its own fake paper account.");
   console.log("Recording live ticks to "+path.join(DIR, "data")+" (chart + Kalshi book). Replay later with those files, not Coinbase-only history.");
   console.log("Code version: "+(VER.short || "local")+(VER.commit ? " ("+VER.commit.slice(0,12)+")" : "")+". Auto-update: double-click START.command or use Check for updates on the page. Never overwrites config, keys, notify, or data/.");
   if (OLD_BRAIN) console.log("Old brain loaded from "+(CFG.oldBrainFile)+": frozen Nov 22 nets, shown on the page"+(CFG.oldBrainTrade && !REAL ? " and allowed to paper-trade (not real money)." : ". Display only — it will not place bets unless you set oldBrainTrade true in paper mode."));
-  console.log(`v47-PLUS: in paper, the practice bot only enters late-gap trades (last 5 min, |proxy gap| >= $40, gap side, ask + fee under the empirical band with >= 3c edge, one per window, hold to settlement). Early chart-lag, turn, and other trend types are off in paper. Real-money rules are unchanged: chart-lag and takeoffs only; flip, futures-jump, big-move, ride, turn, pullback, next-window, opposite, and late-gap stay blocked for real money${ALLOW_HOLD ? "" : "; hold bets are off (set allowHoldBets in config.json to turn them on)"}.`);
+  console.log(REAL
+    ? "v47-PLUS live: only turn and run70 send real orders ($5 stake, same rules as paper). Lag, divergence, and late-gap stay watch-only. The existing kill switch still works (Ctrl+C or a STOP file). Page-side blocklist is unchanged."
+    : "v47-PLUS paper: turn and run70 may place paper bets; lag, divergence, and late-gap stay watch-only. No real orders.");
   if (state.open) console.log(`NOTE: holding ${state.open.count} ${state.open.side} on ${state.open.ticker} from before.`);
   if (state.stopped) console.log(`NOTE: bot is stopped (${state.stopped}). Delete bot-state.json to reset after you add funds.`);
 } catch (e) {
