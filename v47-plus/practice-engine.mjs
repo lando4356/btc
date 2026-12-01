@@ -1,5 +1,5 @@
 // Paper-only practice engine that runs on the Mac process, not in the browser tab.
-// Lag/div/late stay watch-only. turn50 is the only paper entry that may bet. No real orders.
+// Lag/div/late stay watch-only. turn50 and early15 may place paper bets. No real orders.
 import fs from "fs";
 import path from "path";
 import { getAggrLiteSnapshot, getBars1s, getProxyPx } from "./aggr-feeds.mjs";
@@ -14,7 +14,7 @@ const MAX_RISK = 5;
 const HOLD_MAX = 2;
 const MAX_CONTRACTS = 200;
 const STOP_AFTER = 5;
-const RULES_VER = "turn50-v1";
+const RULES_VER = "turn50-early15-v1";
 const SERIES = "KXBTC15M";
 const TAPE_CAP = 30;
 const MID_KEEP = 30;
@@ -28,7 +28,7 @@ let market = null;
 let marketAt = 0;
 let book = null;
 let lastTickErr = null;
-let lastStatus = "watching turn50 (other signals stay watch-only)";
+let lastStatus = "watching turn50 and early15 (other signals stay watch-only)";
 const midHist = [];
 
 function expandBar(a) {
@@ -47,7 +47,7 @@ function chicagoDayKey(t) {
   return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
 }
 function typeLabel(k) {
-  return k === "lateGap" ? "late gap" : k === "chartDiv" ? "chart divergence" : k === "lagCatch" ? "lag catch-up" : k === "turn50" || k === "turn80" ? "turn50" : k || "";
+  return k === "lateGap" ? "late gap" : k === "chartDiv" ? "chart divergence" : k === "lagCatch" ? "lag catch-up" : k === "turn50" || k === "turn80" ? "turn50" : k === "early15" ? "early15" : k || "";
 }
 
 // When Kalshi favors one side and the 1s aggregated (16-venue VWAP) chart turns the other way,
@@ -124,6 +124,47 @@ function turn50Entry({ paper, open, bars, k, ticker, already }) {
     why: "turn50: Kalshi favored " + fav + ", chart turned " + side + ", $" + st.past.toFixed(0) + " past the " + (side === "down" ? "high" : "low") + " $" + st.extreme.toFixed(0) + " — $10 stake",
   };
 }
+const EARLY15 = { windowLeftMin: 600, moveUsd: 15, seconds: 15, minWith: 10, stakeDollars: 10, maxAsk: 70, minAsk: 5, takeProfitCents: 5, maxFlips: 2 };
+
+function early15Move(bars) {
+  const n = EARLY15.seconds;
+  if (!bars || bars.length < n + 1) return null;
+  const slice = bars.slice(-(n + 1));
+  const closes = [];
+  for (const b of slice) {
+    const c = b && (b.last != null ? +b.last : +b.c);
+    if (!(c > 0)) return null;
+    closes.push(c);
+  }
+  if (closes.length < n + 1) return null;
+  const net = closes[closes.length - 1] - closes[0];
+  let up = 0, down = 0;
+  for (let i = 1; i < closes.length; i++) {
+    if (closes[i] > closes[i - 1]) up++;
+    else if (closes[i] < closes[i - 1]) down++;
+  }
+  if (net >= EARLY15.moveUsd && up >= EARLY15.minWith) return { side: "up", net, votes: up };
+  if (net <= -EARLY15.moveUsd && down >= EARLY15.minWith) return { side: "down", net, votes: down };
+  return null;
+}
+function early15Entry({ paper, open, bars, k, left }) {
+  const no = (why) => ({ ok: false, why, side: null, ask: null, net: null, votes: null, mode: "early15" });
+  if (paper !== true) return no("paper only");
+  if (open) return no("already holding");
+  if (left == null || !isFinite(+left) || +left < EARLY15.windowLeftMin) return no("not in the first 5 minutes");
+  const mv = early15Move(bars);
+  if (!mv) return no("no 15s one-way $" + EARLY15.moveUsd + " move");
+  const ask = mv.side === "up" ? k.ya : k.na;
+  if (ask == null || !isFinite(+ask)) return no("Kalshi ask missing");
+  if (ask < EARLY15.minAsk || ask > EARLY15.maxAsk) return no("ask " + ask + "c is outside " + EARLY15.minAsk + "–" + EARLY15.maxAsk + "c");
+  return {
+    ok: true, side: mv.side, ask, net: mv.net, votes: mv.votes, feeC: practiceFeeCents(ask),
+    entryPx: bars.length ? (bars[bars.length - 1].c || bars[bars.length - 1].last) : null,
+    stakeDollars: EARLY15.stakeDollars, mode: "early15",
+    why: "early15: chart " + (mv.net >= 0 ? "+" : "−") + "$" + Math.abs(mv.net).toFixed(0) + " " + mv.side + " over 15s (" + mv.votes + " of 15 seconds with) — $10 stake",
+  };
+}
+
 function sizeCountStake(ask, stake) {
   if (!(ask > 0) || !(state.bank > 0) || !(stake > 0)) return 0;
   const unit = ask / 100 + feeDollars(1, ask);
@@ -251,7 +292,7 @@ function closePos({ now, exitPx, ev, why }) {
 }
 
 function paperScore(kalshi) {
-  const T = (state.trades || []).filter((t) => t.setup === "lagCatch" || t.setup === "lateGap" || t.setup === "chartDiv" || t.setup === "turn50" || t.setup === "turn80");
+  const T = (state.trades || []).filter((t) => t.setup === "lagCatch" || t.setup === "lateGap" || t.setup === "chartDiv" || t.setup === "turn50" || t.setup === "turn80" || t.setup === "early15");
   const day = chicagoDayKey(Date.now());
   const today = T.filter((t) => chicagoDayKey(t.t) === day);
   const w = today.filter((t) => t.pnl > 0).length, l = today.length - w, net = today.reduce((a, t) => a + (+t.pnl || 0), 0);
@@ -402,6 +443,31 @@ export async function practiceTick() {
     }
     const bid = (P.side === "up" || P.side === "yes") ? bidUp : bidDown;
     const pos = { ...P, side: (P.side === "yes" || P.side === "up") ? "up" : "down" };
+    if (P.setup === "early15") {
+      const feeC = bid != null ? practiceFeeCents(bid) : 0;
+      if (bid != null && (bid - feeC) >= P.entry + EARLY15.takeProfitCents) {
+        closePos({ now, exitPx: bid, ev: "TP", why: "early15: cashed out, bid " + bid + "c minus " + feeC + "¢ fee is ≥ entry + " + EARLY15.takeProfitCents + "¢" });
+        return;
+      }
+      const flip = early15Move(bars);
+      if (flip && flip.side !== pos.side) {
+        const flips = (state.win[P.ticker] || {}).early15Flips || 0;
+        if (bid != null) closePos({ now, exitPx: bid, ev: "FLIP", why: "early15: chart flipped " + flip.side + " over 15s (" + flip.votes + " of 15, net $" + flip.net.toFixed(0) + ")" });
+        else return;
+        if (flips < EARLY15.maxFlips && k) {
+          const ask = flip.side === "up" ? askUp : askDown;
+          if (ask != null && ask >= EARLY15.minAsk && ask <= EARLY15.maxAsk) {
+            const win = state.win[ticker] || (state.win[ticker] = { buys: 0 });
+            win.early15Flips = flips + 1;
+            const opened = openPos({ setup: "early15", side: flip.side, ask, now, ticker, strike, close: closeTs, why: "early15: flipped to " + flip.side + " (flip " + (flips + 1) + "/" + EARLY15.maxFlips + ") — $10 stake", entryPx: lastPx, stakeDollars: EARLY15.stakeDollars });
+            if (!opened) lastStatus = "early15 flipped but bank cannot fund a $10 stake";
+          }
+        }
+        return;
+      }
+      lastStatus = `holding early15 ${pos.side} @ ${P.entry}¢` + (bid != null ? ` · now ${bid}¢` : "") + ` · held ${((now - P.t) / 1000).toFixed(0)}s`;
+      return;
+    }
     const x = lagCatchExit({ pos, bid, now, left, barsAgg1s: bars, entryPx: P.entryPx });
     if (x && x.exit) {
       if (bid == null) return;
@@ -414,7 +480,14 @@ export async function practiceTick() {
 
   if (!k || !ticker || book == null) { lastStatus = lastTickErr ? ("Kalshi: " + lastTickErr) : "waiting for Kalshi quotes"; return; }
 
-  // turn50 is the only paper entry that may actually bet. Check it first, even if older strategies tripped the stop.
+  // early15 and turn50 may place paper bets. Other signals stay watch-only.
+  const e15 = early15Entry({ paper: true, open: false, bars, k, left });
+  if (e15 && e15.ok) {
+    const opened = openPos({ setup: "early15", side: e15.side, ask: e15.ask, now, ticker, strike, close: closeTs, why: e15.why, entryPx: e15.entryPx, extra: { net: e15.net, votes: e15.votes }, stakeDollars: e15.stakeDollars });
+    if (opened) { lastTickErr = null; return; }
+    lastStatus = "early15 signaled but bank cannot fund a $10 stake";
+  }
+
   const already50 = (state.win[ticker] || {});
   const t50 = turn50Entry({ paper: true, open: false, bars, k, ticker, already: { up: !!already50.turn50Up, down: !!already50.turn50Down } });
   if (t50 && t50.ok) {
@@ -460,7 +533,7 @@ export async function practiceTick() {
     openPos({ setup: "chartDiv", side: div.side, ask: div.ask, now, ticker, strike, close: closeTs, why: div.why, entryPx: div.entryPx, extra: { needed: div.needed, reach: div.reach, move: div.move } });
     return;
   }
-  lastStatus = (t50 && t50.why) || (div && div.why) || (lag && lag.why) || "watching turn50 (other signals stay watch-only)";
+  lastStatus = (e15 && e15.why) || (t50 && t50.why) || (div && div.why) || (lag && lag.why) || "watching turn50 and early15 (other signals stay watch-only)";
   lastTickErr = null;
 }
 
