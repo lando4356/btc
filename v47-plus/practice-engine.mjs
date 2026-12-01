@@ -14,7 +14,7 @@ const MAX_RISK = 5;
 const HOLD_MAX = 2;
 const MAX_CONTRACTS = 200;
 const STOP_AFTER = 5;
-const RULES_VER = "turn-v2";
+const RULES_VER = "turn-v3";
 const SERIES = "KXBTC15M";
 const TAPE_CAP = 30;
 const MID_KEEP = 30;
@@ -184,12 +184,14 @@ function fav75Pick(k) {
 }
 
 // Paper "turn": buy the underdog (ask 20–45¢) only on a sustained 1s-chart turnaround
-// toward that side — $30 past the swing extreme in the new direction. $5 stake.
+// toward that side — $30 past the swing extreme in the new direction, with 10s and 30s
+// aggregated volume delta (buy USD − sell USD) agreeing with the side. $5 stake.
 const TURN = {
   pastUsd: 30,
   holdSec: 10,
   retraceFrac: 0.5,
   slopeSec: [30, 60],
+  volSec: [10, 30],
   minAsk: 20,
   maxAsk: 45,
   stakeDollars: 5,
@@ -225,6 +227,34 @@ function slopesAgree(bars, side) {
   if (s30 == null || s60 == null) return { ok: false, s30, s60, why: "need 60s of 1s bars for slopes" };
   const ok = side === "up" ? (s30 > 0 && s60 > 0) : (s30 < 0 && s60 < 0);
   return { ok, s30, s60, why: ok ? null : ("30s/60s slopes do not agree with " + side + " (" + s30.toFixed(0) + "/" + s60.toFixed(0) + ")") };
+}
+function windowVolDelta(bars, sec) {
+  if (!bars || !bars.length || !(sec > 0)) return null;
+  const last = bars[bars.length - 1];
+  const lastT = last && last.t != null ? +last.t : null;
+  const span = lastT > 0 ? (lastT > 1e12 ? sec * 1000 : sec) : null;
+  let sum = 0, n = 0, oldestT = null;
+  for (let i = bars.length - 1; i >= 0; i--) {
+    const b = bars[i];
+    if (!b) continue;
+    if (span != null && b.t != null && lastT - +b.t > span) break;
+    if (span == null && n >= sec) break;
+    sum += (+b.vBuy || 0) - (+b.vSell || 0);
+    n++;
+    if (b.t != null) oldestT = +b.t;
+  }
+  if (n < 1) return null;
+  if (span == null) { if (n < sec) return null; }
+  else if (oldestT == null || lastT - oldestT < span * 0.9) return null;
+  return sum;
+}
+function volDeltaAgrees(bars, side) {
+  const d10 = windowVolDelta(bars, TURN.volSec[0]);
+  const d30 = windowVolDelta(bars, TURN.volSec[1]);
+  if (d10 == null || d30 == null) return { ok: false, d10, d30, why: "need 30s of 1s volume for buy/sell delta" };
+  const ok = side === "up" ? (d10 > 0 && d30 > 0) : (d10 < 0 && d30 < 0);
+  const fmt = (v) => (v >= 0 ? "+" : "−") + "$" + Math.abs(v).toFixed(0);
+  return { ok, d10, d30, why: ok ? null : ("10s/30s volume delta does not agree with " + side + " (" + fmt(d10) + "/" + fmt(d30) + ")") };
 }
 function stepSwingSide(st, side, px, hi, lo, now) {
   if (side === "up") {
@@ -323,7 +353,9 @@ function turnEntry({ paper, open, bars, k, now }) {
     }
     const sl = slopesAgree(bars, side);
     if (!sl.ok) { notes.push(side + ": " + sl.why); continue; }
-    cands.push({ side, ask, past: sw.past, extreme: sw.extreme, held: sw.held, s30: sl.s30, s60: sl.s60, px: st.px });
+    const vd = volDeltaAgrees(bars, side);
+    if (!vd.ok) { notes.push(side + ": " + vd.why); continue; }
+    cands.push({ side, ask, past: sw.past, extreme: sw.extreme, held: sw.held, s30: sl.s30, s60: sl.s60, d10: vd.d10, d30: vd.d30, px: st.px });
   }
   if (!cands.length) return no(notes[0] || "waiting for an underdog turnaround (ask 20–45¢, $30 past the swing extreme)");
   cands.sort((a, b) => (b.past - a.past) || (a.ask - b.ask));
@@ -331,7 +363,7 @@ function turnEntry({ paper, open, bars, k, now }) {
   return {
     ok: true, side: c.side, ask: c.ask, past: c.past, extreme: c.extreme, held: c.held,
     feeC: practiceFeeCents(c.ask), entryPx: c.px, stakeDollars: TURN.stakeDollars, mode: "turn",
-    why: "turn: " + c.side + " underdog " + c.ask + "c, chart reversed, $" + c.past.toFixed(0) + " past the " + (c.side === "up" ? "low" : "high") + " $" + c.extreme.toFixed(0) + ", 30s/60s slopes with, held " + c.held.toFixed(0) + "s — $5 stake",
+    why: "turn: " + c.side + " underdog " + c.ask + "c, chart reversed, $" + c.past.toFixed(0) + " past the " + (c.side === "up" ? "low" : "high") + " $" + c.extreme.toFixed(0) + ", 30s/60s slopes with, 10s/30s volume delta with, held " + c.held.toFixed(0) + "s — $5 stake",
   };
 }
 
