@@ -14,7 +14,7 @@ const MAX_RISK = 5;
 const HOLD_MAX = 2;
 const MAX_CONTRACTS = 200;
 const STOP_AFTER = 5;
-const RULES_VER = "turn-run70-v2";
+const RULES_VER = "turn-run70-v3";
 const SERIES = "KXBTC15M";
 const TAPE_CAP = 30;
 const MID_KEEP = 30;
@@ -367,13 +367,15 @@ function turnEntry({ paper, open, bars, k, now }) {
   };
 }
 
-const RUN70 = { pastUsd: 70, stakeDollars: 5, maxAsk: 95 };
-function run70Entry({ paper, openRun, bars, k, lastPx, strike, already }) {
+const RUN70 = { pastUsd: 70, stakeDollars: 5, maxAsk: 95, maxLeft: 180 };
+function run70Entry({ paper, openRun, bars, k, lastPx, strike, already, left }) {
   const no = (why) => ({ ok: false, why, side: null, ask: null, mode: "run70" });
   if (paper !== true) return no("paper only");
   if (openRun) return no("already holding run70");
   if (already) return no("already took run70 this window");
   if (!k || !bars || !bars.length) return no("waiting for chart and Kalshi");
+  const secLeft = left != null ? +left : (k && k.left != null ? +k.left : null);
+  if (!(secLeft > 0) || secLeft > RUN70.maxLeft) return no(secLeft == null || !(secLeft > 0) ? "run70: waiting for the last 3 minutes" : ("run70: " + secLeft.toFixed(0) + "s left (need ≤180s)"));
   const px = lastPx > 0 ? lastPx : barPx(bars[bars.length - 1]);
   const kStrike = strike > 0 ? strike : k.strike;
   if (!(px > 0) || !(kStrike > 0)) return no("waiting for aggr price and strike");
@@ -746,7 +748,7 @@ export async function practiceTick() {
   manageRun70({ now, ticker, closeTs, lastPx, bidUp, bidDown });
   if (k && ticker && book) {
     const already70 = !!(state.win[ticker] && state.win[ticker].run70);
-    const r70 = run70Entry({ paper: true, openRun: !!state.run70, bars, k, lastPx, strike, already: already70 });
+    const r70 = run70Entry({ paper: true, openRun: !!state.run70, bars, k, lastPx, strike, already: already70, left });
     if (r70 && r70.ok) {
       const opened = openPos({ setup: "run70", side: r70.side, ask: r70.ask, now, ticker, strike, close: closeTs, why: r70.why, entryPx: r70.entryPx, extra: { gap: r70.gap }, stakeDollars: r70.stakeDollars });
       if (!opened) lastStatus = "run70 signaled but bank cannot fund a $5 stake";
