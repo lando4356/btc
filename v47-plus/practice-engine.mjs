@@ -14,7 +14,7 @@ const MAX_RISK = 5;
 const HOLD_MAX = 2;
 const MAX_CONTRACTS = 200;
 const STOP_AFTER = 5;
-const RULES_VER = "turn-v1";
+const RULES_VER = "turn-v2";
 const SERIES = "KXBTC15M";
 const TAPE_CAP = 30;
 const MID_KEEP = 30;
@@ -184,13 +184,12 @@ function fav75Pick(k) {
 }
 
 // Paper "turn": buy the underdog (ask 20–45¢) only on a sustained 1s-chart turnaround
-// toward that side, with aggr at least $30 past the strike the underdog's way. $5 stake.
+// toward that side — $30 past the swing extreme in the new direction. $5 stake.
 const TURN = {
-  pastUsd: 20,
+  pastUsd: 30,
   holdSec: 10,
   retraceFrac: 0.5,
   slopeSec: [30, 60],
-  pastStrikeUsd: 30,
   minAsk: 20,
   maxAsk: 45,
   stakeDollars: 5,
@@ -301,17 +300,11 @@ function resetTurnHold(side) {
   const st = side === "down" ? turnSwing.down : turnSwing.up;
   if (st) { st.heldSince = 0; }
 }
-function pastStrikeOk(side, px, strike) {
-  if (!(px > 0) || !(strike > 0)) return false;
-  return side === "up" ? px >= strike + TURN.pastStrikeUsd : px <= strike - TURN.pastStrikeUsd;
-}
-function turnEntry({ paper, open, bars, k, now, lastPx, strike }) {
+function turnEntry({ paper, open, bars, k, now }) {
   const no = (why) => ({ ok: false, why, side: null, ask: null, mode: "turn" });
   if (paper !== true) return no("paper only");
   if (open) return no("already holding");
   if (!k || !bars || !bars.length) return no("waiting for chart and Kalshi");
-  const px = lastPx > 0 ? lastPx : (bars.length ? barPx(bars[bars.length - 1]) : null);
-  const kStrike = strike > 0 ? strike : k.strike;
   const st = updateTurnSwing(k.tk || k.ticker, bars, now || Date.now());
   if (!st) return no("waiting for a turnaround on the 1s chart");
   const cands = [];
@@ -319,11 +312,6 @@ function turnEntry({ paper, open, bars, k, now, lastPx, strike }) {
   for (const side of ["up", "down"]) {
     const ask = side === "up" ? k.ya : k.na;
     if (ask == null || !isFinite(+ask) || ask < TURN.minAsk || ask > TURN.maxAsk) continue;
-    if (!pastStrikeOk(side, px, kStrike)) {
-      const gap = (px > 0 && kStrike > 0) ? (side === "up" ? px - kStrike : kStrike - px) : null;
-      notes.push(side + " underdog " + ask + "c but aggr is only " + (gap == null ? "n/a" : ("$" + gap.toFixed(0))) + " past the strike (need $30)");
-      continue;
-    }
     const sw = st[side];
     if (!sw || !sw.locked || !(sw.past >= TURN.pastUsd)) {
       notes.push(side + " underdog " + ask + "c, waiting for a $" + TURN.pastUsd + " turn past the swing " + (side === "up" ? "low" : "high"));
@@ -335,16 +323,15 @@ function turnEntry({ paper, open, bars, k, now, lastPx, strike }) {
     }
     const sl = slopesAgree(bars, side);
     if (!sl.ok) { notes.push(side + ": " + sl.why); continue; }
-    cands.push({ side, ask, past: sw.past, extreme: sw.extreme, held: sw.held, s30: sl.s30, s60: sl.s60, px: st.px, strike: kStrike });
+    cands.push({ side, ask, past: sw.past, extreme: sw.extreme, held: sw.held, s30: sl.s30, s60: sl.s60, px: st.px });
   }
-  if (!cands.length) return no(notes[0] || "waiting for an underdog turnaround (ask 20–45¢, $30 past strike)");
+  if (!cands.length) return no(notes[0] || "waiting for an underdog turnaround (ask 20–45¢, $30 past the swing extreme)");
   cands.sort((a, b) => (b.past - a.past) || (a.ask - b.ask));
   const c = cands[0];
-  const gap = c.side === "up" ? c.px - c.strike : c.strike - c.px;
   return {
     ok: true, side: c.side, ask: c.ask, past: c.past, extreme: c.extreme, held: c.held,
     feeC: practiceFeeCents(c.ask), entryPx: c.px, stakeDollars: TURN.stakeDollars, mode: "turn",
-    why: "turn: " + c.side + " underdog " + c.ask + "c, chart reversed, $" + c.past.toFixed(0) + " past the " + (c.side === "up" ? "low" : "high") + " $" + c.extreme.toFixed(0) + ", aggr $" + gap.toFixed(0) + " past strike, 30s/60s slopes with, held " + c.held.toFixed(0) + "s — $5 stake",
+    why: "turn: " + c.side + " underdog " + c.ask + "c, chart reversed, $" + c.past.toFixed(0) + " past the " + (c.side === "up" ? "low" : "high") + " $" + c.extreme.toFixed(0) + ", 30s/60s slopes with, held " + c.held.toFixed(0) + "s — $5 stake",
   };
 }
 
@@ -738,7 +725,7 @@ export async function practiceTick() {
   if (!k || !ticker || book == null) { lastStatus = lastTickErr ? ("Kalshi: " + lastTickErr) : "waiting for Kalshi quotes"; return; }
 
   // "turn" may place paper bets. fav75, move20, turn50, lag, div, and late stay watch-only.
-  const tr = turnEntry({ paper: true, open: false, bars, k, now, lastPx, strike });
+  const tr = turnEntry({ paper: true, open: false, bars, k, now });
   if (tr && tr.ok) {
     const opened = openPos({ setup: "turn", side: tr.side, ask: tr.ask, now, ticker, strike, close: closeTs, why: tr.why, entryPx: tr.entryPx, extra: { past: tr.past, extreme: tr.extreme, held: tr.held }, stakeDollars: tr.stakeDollars });
     if (opened) { lastTickErr = null; return; }
