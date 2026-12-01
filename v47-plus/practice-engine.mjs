@@ -1,5 +1,5 @@
 // Paper-only practice engine that runs on the Mac process, not in the browser tab.
-// Lag/div/late stay watch-only. turn50 and move20 may place paper bets. No real orders.
+// Lag/div/late stay watch-only. turn50, move20, and fav75 may place paper bets. No real orders.
 import fs from "fs";
 import path from "path";
 import { getAggrLiteSnapshot, getBars1s, getProxyPx } from "./aggr-feeds.mjs";
@@ -14,7 +14,7 @@ const MAX_RISK = 5;
 const HOLD_MAX = 2;
 const MAX_CONTRACTS = 200;
 const STOP_AFTER = 5;
-const RULES_VER = "turn50-move20-v1";
+const RULES_VER = "turn50-move20-fav75-v1";
 const SERIES = "KXBTC15M";
 const TAPE_CAP = 30;
 const MID_KEEP = 30;
@@ -28,7 +28,7 @@ let market = null;
 let marketAt = 0;
 let book = null;
 let lastTickErr = null;
-let lastStatus = "watching turn50 and move20 (other signals stay watch-only)";
+let lastStatus = "watching turn50, move20, and fav75 (other signals stay watch-only)";
 const midHist = [];
 
 function expandBar(a) {
@@ -47,13 +47,13 @@ function chicagoDayKey(t) {
   return new Date(t).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
 }
 function typeLabel(k) {
-  return k === "lateGap" ? "late gap" : k === "chartDiv" ? "chart divergence" : k === "lagCatch" ? "lag catch-up" : k === "turn50" || k === "turn80" ? "turn50" : k === "move20" || k === "early15" ? "move20" : k || "";
+  return k === "lateGap" ? "late gap" : k === "chartDiv" ? "chart divergence" : k === "lagCatch" ? "lag catch-up" : k === "turn50" || k === "turn80" ? "turn50" : k === "move20" || k === "early15" ? "move20" : k === "fav75" ? "fav75" : k || "";
 }
 
 // When Kalshi favors one side and the 1s aggregated (16-venue VWAP) chart turns the other way,
 // wait until price is $50 past the swing extreme (high before a down turn, low before an up turn)
-// and still moving that way, then buy the chart side with a $10 stake. Paper only.
-const TURN50 = { pastUsd: 50, stakeDollars: 10, turnConfirmUsd: 15, stillSec: 5, minAsk: 5, maxAsk: 95 };
+// and still moving that way, then buy the chart side with a $5 stake. Paper only.
+const TURN50 = { pastUsd: 50, stakeDollars: 5, turnConfirmUsd: 15, stillSec: 5, minAsk: 5, maxAsk: 95, takeProfitMult: 1.75, takeProfitCap: 99 };
 let turn50Swing = null; // { ticker, fav, extreme, locked, chartSide }
 
 function kalshiFavoredSide(k) {
@@ -121,10 +121,10 @@ function turn50Entry({ paper, open, bars, k, ticker, already }) {
   return {
     ok: true, side, ask, past: st.past, extreme: st.extreme, fav, feeC: practiceFeeCents(ask),
     entryPx: st.px, stakeDollars: TURN50.stakeDollars, mode: "turn50",
-    why: "turn50: Kalshi favored " + fav + ", chart turned " + side + ", $" + st.past.toFixed(0) + " past the " + (side === "down" ? "high" : "low") + " $" + st.extreme.toFixed(0) + " — $10 stake",
+    why: "turn50: Kalshi favored " + fav + ", chart turned " + side + ", $" + st.past.toFixed(0) + " past the " + (side === "down" ? "high" : "low") + " $" + st.extreme.toFixed(0) + " — $5 stake",
   };
 }
-const MOVE20 = { moveUsd: 20, seconds: 10, stakeDollars: 10, maxAsk: 70, minAsk: 5, takeProfitCents: 5, maxFlips: 2 };
+const MOVE20 = { moveUsd: 20, seconds: 10, stakeDollars: 5, maxAsk: 70, minAsk: 5, takeProfitMult: 1.75, takeProfitCap: 99, maxFlips: 2 };
 
 // Most recent 10s span (and any 10s span in the last few bars) with a net $20+ move.
 function move20Move(bars) {
@@ -158,8 +158,29 @@ function move20Entry({ paper, open, bars, k }) {
     ok: true, side: mv.side, ask, net: mv.net, feeC: practiceFeeCents(ask),
     entryPx: bars.length ? (bars[bars.length - 1].c || bars[bars.length - 1].last) : null,
     stakeDollars: MOVE20.stakeDollars, mode: "move20",
-    why: "move20: chart " + (mv.net >= 0 ? "+" : "−") + "$" + Math.abs(mv.net).toFixed(0) + " " + mv.side + " in 10s — $10 stake",
+    why: "move20: chart " + (mv.net >= 0 ? "+" : "−") + "$" + Math.abs(mv.net).toFixed(0) + " " + mv.side + " in 10s — $5 stake",
   };
+}
+
+const FAV75 = { maxLeft: 60, minAsk: 75, maxAsk: 98, stakeDollars: 5, reentrySec: 15, takeProfitMult: 1.75, takeProfitCap: 99, stopMult: 0.65 };
+
+function takeProfitTarget(entry, cfg) {
+  const cap = cfg && cfg.takeProfitCap != null ? cfg.takeProfitCap : 99;
+  const m = cfg && cfg.takeProfitMult != null ? cfg.takeProfitMult : 1.75;
+  return Math.min(cap, entry * m);
+}
+function hitsTakeProfit(entry, bid, cfg) {
+  if (bid == null || entry == null || !isFinite(+bid) || !isFinite(+entry)) return false;
+  return (bid - practiceFeeCents(bid)) >= takeProfitTarget(entry, cfg);
+}
+function fav75Pick(k) {
+  if (!k) return null;
+  const cands = [];
+  if (k.ya != null && k.ya >= FAV75.minAsk && k.ya <= FAV75.maxAsk) cands.push({ side: "up", ask: k.ya });
+  if (k.na != null && k.na >= FAV75.minAsk && k.na <= FAV75.maxAsk) cands.push({ side: "down", ask: k.na });
+  if (!cands.length) return null;
+  cands.sort((a, b) => b.ask - a.ask);
+  return cands[0];
 }
 
 function sizeCountStake(ask, stake) {
@@ -170,13 +191,17 @@ function sizeCountStake(ask, stake) {
   return count;
 }
 function emptyState() {
-  return { bank: START_BANK, open: null, trades: [], win: {}, lastExit: 0, lastLagExit: 0, lastDivExit: 0, streak: 0, stopped: null, started: Date.now(), rulesVer: RULES_VER };
+  return { bank: START_BANK, open: null, fav75: [], lastFav75Entry: 0, trades: [], win: {}, lastExit: 0, lastLagExit: 0, lastDivExit: 0, streak: 0, stopped: null, started: Date.now(), rulesVer: RULES_VER };
 }
 function loadState() {
   try {
     if (stateFile && fs.existsSync(stateFile)) {
       const s = JSON.parse(fs.readFileSync(stateFile, "utf8"));
-      if (s && typeof s.bank === "number") return s;
+      if (s && typeof s.bank === "number") {
+        if (!Array.isArray(s.fav75)) s.fav75 = [];
+        if (s.lastFav75Entry == null) s.lastFav75Entry = 0;
+        return s;
+      }
     }
   } catch {}
   return emptyState();
@@ -257,16 +282,22 @@ function openPos({ setup, side, ask, now, ticker, strike, close, why, entryPx, e
     if (side === "up") win.turn50Up = true;
     else win.turn50Down = true;
   }
-  state.open = {
+  const P = {
     ticker, side, count, entry: ask, cost, t: now, setup, close, strike, peak: ask,
     entryPx, why, origCount: count, origCost: cost, ...(extra || {}),
   };
+  if (setup === "fav75") {
+    if (!Array.isArray(state.fav75)) state.fav75 = [];
+    state.fav75.push(P);
+    state.lastFav75Entry = now;
+  } else {
+    state.open = P;
+  }
   lastStatus = `${typeLabel(setup)} ${side.toUpperCase()} @ ${ask}¢ · ${why}`;
   saveState();
   return true;
 }
-function closePos({ now, exitPx, ev, why }) {
-  const P = state.open;
+function closeLeg(P, { now, exitPx, ev, why }) {
   if (!P) return;
   const px = exitPx == null ? P.entry : exitPx;
   const proceeds = P.count * px / 100 - (px > 0 && px < 100 ? feeDollars(P.count, px) : 0);
@@ -283,22 +314,76 @@ function closePos({ now, exitPx, ev, why }) {
   state.lastExit = now;
   if (P.setup === "chartDiv") state.lastDivExit = now;
   else if (P.setup === "lagCatch") state.lastLagExit = now;
-  state.open = null;
+  if (state.open === P) state.open = null;
+  if (Array.isArray(state.fav75)) {
+    const i = state.fav75.indexOf(P);
+    if (i >= 0) state.fav75.splice(i, 1);
+  }
   lastStatus = `${ev} ${typeLabel(rec.setup)} ${rec.side} ${rec.entry}¢→${rec.exit}¢  ${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)}`;
   saveState();
 }
+function closePos(args) { closeLeg(state.open, args); }
+
+function manageFav75Legs({ now, ticker, closeTs, lastPx, bidUp, bidDown }) {
+  if (!state || !Array.isArray(state.fav75) || !state.fav75.length) return;
+  for (const P of state.fav75.slice()) {
+    const bid = (P.side === "up" || P.side === "yes") ? bidUp : bidDown;
+    if (bid != null && (P.peak == null || bid > P.peak)) P.peak = bid;
+    if (ticker && P.ticker && ticker !== P.ticker) {
+      const exitPx = lastPx != null && P.strike > 0
+        ? (((P.side === "up" || P.side === "yes") ? lastPx > P.strike : lastPx < P.strike) ? 100 : 0)
+        : bid;
+      closeLeg(P, { now, exitPx, ev: "WINDOW", why: "window ended" });
+      continue;
+    }
+    if (closeTs && now >= closeTs) {
+      const won = lastPx != null && P.strike > 0 ? (((P.side === "up" || P.side === "yes") ? lastPx > P.strike : lastPx < P.strike)) : null;
+      const exitPx = won == null ? bid : (won ? 100 : 0);
+      closeLeg(P, { now, exitPx, ev: won == null ? "WINDOW" : (won ? "SETTLE_WIN" : "SETTLE_LOSS"), why: "window close" });
+      continue;
+    }
+    if (hitsTakeProfit(P.entry, bid, FAV75)) {
+      const feeC = practiceFeeCents(bid);
+      closeLeg(P, { now, exitPx: bid, ev: "TP", why: "fav75: +75% target, bid " + bid + "c minus " + feeC + "¢ fee (cap 99¢)" });
+      continue;
+    }
+    if (bid != null && (bid - practiceFeeCents(bid)) <= P.entry * FAV75.stopMult) {
+      const feeC = practiceFeeCents(bid);
+      closeLeg(P, { now, exitPx: bid, ev: "STOP", why: "fav75: −35% stop, bid " + bid + "c minus " + feeC + "¢ fee" });
+      continue;
+    }
+  }
+}
+
+function tryFav75Entry({ now, left, k, ticker, strike, closeTs, lastPx }) {
+  if (!k || !ticker) return false;
+  if (left == null || !isFinite(+left) || +left > FAV75.maxLeft || +left < 0) return false;
+  if (state.lastFav75Entry && now - state.lastFav75Entry < FAV75.reentrySec * 1000) return false;
+  const pick = fav75Pick(k);
+  if (!pick) return false;
+  const opened = openPos({
+    setup: "fav75", side: pick.side, ask: pick.ask, now, ticker, strike, close: closeTs,
+    why: "fav75: " + pick.side + " ask " + pick.ask + "c with " + (+left).toFixed(0) + "s left — $5 stake",
+    entryPx: lastPx, stakeDollars: FAV75.stakeDollars,
+  });
+  if (!opened) lastStatus = "fav75 signaled but bank cannot fund a $5 stake";
+  return !!opened;
+}
 
 function paperScore(kalshi) {
-  const T = (state.trades || []).filter((t) => t.setup === "lagCatch" || t.setup === "lateGap" || t.setup === "chartDiv" || t.setup === "turn50" || t.setup === "turn80" || t.setup === "move20" || t.setup === "early15");
+  const T = (state.trades || []).filter((t) => t.setup === "lagCatch" || t.setup === "lateGap" || t.setup === "chartDiv" || t.setup === "turn50" || t.setup === "turn80" || t.setup === "move20" || t.setup === "early15" || t.setup === "fav75");
   const day = chicagoDayKey(Date.now());
   const today = T.filter((t) => chicagoDayKey(t.t) === day);
   const w = today.filter((t) => t.pnl > 0).length, l = today.length - w, net = today.reduce((a, t) => a + (+t.pnl || 0), 0);
-  const O = state.open;
+  const legs = [];
+  if (state.open) legs.push(state.open);
+  if (Array.isArray(state.fav75)) legs.push(...state.fav75);
+  const view = (O) => ({ ...O, side: O.side === "yes" || O.side === "up" ? "yes" : "no" });
+  const O = legs[0] || null;
   const bid = O && kalshi && kalshi.tk === O.ticker ? (O.side === "up" || O.side === "yes" ? kalshi.yb : kalshi.nb) : null;
-  const openView = O ? { ...O, side: O.side === "yes" || O.side === "up" ? "yes" : "no" } : null;
   return {
     w, l, n: today.length, net, wr: today.length ? Math.round(100 * w / today.length) : null,
-    last: T[0] || null, open: openView, bid, bank: state.bank, stopped: state.stopped, recent: T.slice(0, 30),
+    last: T[0] || null, open: O ? view(O) : null, opens: legs.map(view), bid, bank: state.bank, stopped: state.stopped, recent: T.slice(0, 30),
   };
 }
 
@@ -360,7 +445,7 @@ export function practiceUnstop() {
 export function practiceSeed(incoming) {
   if (!incoming || typeof incoming !== "object") return { ok: false, why: "bad state" };
   if (!state) state = loadState();
-  if ((state.trades && state.trades.length) || state.open) return { ok: false, why: "server already has practice trades" };
+  if ((state.trades && state.trades.length) || state.open || (state.fav75 && state.fav75.length)) return { ok: false, why: "server already has practice trades" };
   if (typeof incoming.bank !== "number") return { ok: false, why: "no bank" };
   const trades = Array.isArray(incoming.trades) ? incoming.trades.slice(0, 300) : [];
   state = {
@@ -378,6 +463,8 @@ export function practiceSeed(incoming) {
   };
   // If the browser was mid-trade, do not import the open leg (server will decide fresh).
   state.open = null;
+  state.fav75 = [];
+  state.lastFav75Entry = 0;
   lastStatus = "seeded practice bank from this Mac's earlier browser session";
   saveState();
   return { ok: true, bank: state.bank, trades: state.trades.length };
@@ -418,6 +505,9 @@ export async function practiceTick() {
   const closeTs = k && k.close;
   const askUp = k && k.ya, askDown = k && k.na, bidUp = k && k.yb, bidDown = k && k.nb;
 
+  manageFav75Legs({ now, ticker, closeTs, lastPx, bidUp, bidDown });
+  if (k && ticker && book) tryFav75Entry({ now, left, k, ticker, strike, closeTs, lastPx });
+
   if (state.open) {
     const P = state.open;
     if (P.peak == null || ((P.side === "up" || P.side === "yes") ? (bidUp > P.peak) : (bidDown > P.peak))) {
@@ -441,9 +531,9 @@ export async function practiceTick() {
     const bid = (P.side === "up" || P.side === "yes") ? bidUp : bidDown;
     const pos = { ...P, side: (P.side === "yes" || P.side === "up") ? "up" : "down" };
     if (P.setup === "move20" || P.setup === "early15") {
-      const feeC = bid != null ? practiceFeeCents(bid) : 0;
-      if (bid != null && (bid - feeC) >= P.entry + MOVE20.takeProfitCents) {
-        closePos({ now, exitPx: bid, ev: "TP", why: "move20: cashed out, bid " + bid + "c minus " + feeC + "¢ fee is ≥ entry + " + MOVE20.takeProfitCents + "¢" });
+      if (hitsTakeProfit(P.entry, bid, MOVE20)) {
+        const feeC = practiceFeeCents(bid);
+        closePos({ now, exitPx: bid, ev: "TP", why: "move20: +75% target, bid " + bid + "c minus " + feeC + "¢ fee (cap 99¢)" });
         return;
       }
       const flip = move20Move(bars);
@@ -456,13 +546,18 @@ export async function practiceTick() {
           if (ask != null && ask >= MOVE20.minAsk && ask <= MOVE20.maxAsk) {
             const win = state.win[ticker] || (state.win[ticker] = { buys: 0 });
             win.move20Flips = flips + 1;
-            const opened = openPos({ setup: "move20", side: flip.side, ask, now, ticker, strike, close: closeTs, why: "move20: flipped to " + flip.side + " (flip " + (flips + 1) + "/" + MOVE20.maxFlips + ") — $10 stake", entryPx: lastPx, stakeDollars: MOVE20.stakeDollars });
-            if (!opened) lastStatus = "move20 flipped but bank cannot fund a $10 stake";
+            const opened = openPos({ setup: "move20", side: flip.side, ask, now, ticker, strike, close: closeTs, why: "move20: flipped to " + flip.side + " (flip " + (flips + 1) + "/" + MOVE20.maxFlips + ") — $5 stake", entryPx: lastPx, stakeDollars: MOVE20.stakeDollars });
+            if (!opened) lastStatus = "move20 flipped but bank cannot fund a $5 stake";
           }
         }
         return;
       }
       lastStatus = `holding move20 ${pos.side} @ ${P.entry}¢` + (bid != null ? ` · now ${bid}¢` : "") + ` · held ${((now - P.t) / 1000).toFixed(0)}s`;
+      return;
+    }
+    if ((P.setup === "turn50" || P.setup === "turn80") && hitsTakeProfit(P.entry, bid, TURN50)) {
+      const feeC = practiceFeeCents(bid);
+      closePos({ now, exitPx: bid, ev: "TP", why: "turn50: +75% target, bid " + bid + "c minus " + feeC + "¢ fee (cap 99¢)" });
       return;
     }
     const x = lagCatchExit({ pos, bid, now, left, barsAgg1s: bars, entryPx: P.entryPx });
@@ -477,12 +572,12 @@ export async function practiceTick() {
 
   if (!k || !ticker || book == null) { lastStatus = lastTickErr ? ("Kalshi: " + lastTickErr) : "waiting for Kalshi quotes"; return; }
 
-  // move20 and turn50 may place paper bets. Other signals stay watch-only.
+  // move20, turn50, and fav75 may place paper bets. Other signals stay watch-only.
   const m20 = move20Entry({ paper: true, open: false, bars, k });
   if (m20 && m20.ok) {
     const opened = openPos({ setup: "move20", side: m20.side, ask: m20.ask, now, ticker, strike, close: closeTs, why: m20.why, entryPx: m20.entryPx, extra: { net: m20.net }, stakeDollars: m20.stakeDollars });
     if (opened) { lastTickErr = null; return; }
-    lastStatus = "move20 signaled but bank cannot fund a $10 stake";
+    lastStatus = "move20 signaled but bank cannot fund a $5 stake";
   }
 
   const already50 = (state.win[ticker] || {});
@@ -490,7 +585,7 @@ export async function practiceTick() {
   if (t50 && t50.ok) {
     const opened = openPos({ setup: "turn50", side: t50.side, ask: t50.ask, now, ticker, strike, close: closeTs, why: t50.why, entryPx: t50.entryPx, extra: { past: t50.past, extreme: t50.extreme, fav: t50.fav }, stakeDollars: t50.stakeDollars });
     if (opened) { lastTickErr = null; return; }
-    lastStatus = "turn50 signaled but bank cannot fund a $10 stake";
+    lastStatus = "turn50 signaled but bank cannot fund a $5 stake";
   }
 
   if (state.stopped) { lastStatus = "stopped: " + state.stopped; return; }
@@ -530,7 +625,7 @@ export async function practiceTick() {
     openPos({ setup: "chartDiv", side: div.side, ask: div.ask, now, ticker, strike, close: closeTs, why: div.why, entryPx: div.entryPx, extra: { needed: div.needed, reach: div.reach, move: div.move } });
     return;
   }
-  lastStatus = (m20 && m20.why) || (t50 && t50.why) || (div && div.why) || (lag && lag.why) || "watching turn50 and move20 (other signals stay watch-only)";
+  lastStatus = (m20 && m20.why) || (t50 && t50.why) || (div && div.why) || (lag && lag.why) || "watching turn50, move20, and fav75 (other signals stay watch-only)";
   lastTickErr = null;
 }
 
