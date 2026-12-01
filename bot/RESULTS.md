@@ -1,6 +1,10 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Tue, 01 Dec 2026 16:30:14 GMT_
+_Updated Tue, 01 Dec 2026 22:15:41 GMT_
+
+## 🛑 ESCALATE: same failure two runs in a row
+
+Failed again: **Both halves profitable**. Don't keep tweaking strategy settings, fix the layer that owns it (data, fills or code) and log the lesson in PROGRESS.md. The owner decides what happens next.
 
 ## 🔍 Evidence checks: DON'T TRUST these results
 
