@@ -23,6 +23,13 @@ const CFG = JSON.parse(fs.readFileSync(path.join(DIR, "config.json"), "utf8"));
 // v47-PLUS: PAPER by default. Real orders only when config.json has  "mode": "real"  AND  "confirmRealMoney": "I understand this uses real money".
 const REAL = CFG.mode === "real" && CFG.confirmRealMoney === "I understand this uses real money";
 
+process.on("unhandledRejection", (e) => {
+  console.error("Unhandled promise rejection (bot stays up):", e && (e.stack || e.message || e));
+});
+process.on("uncaughtException", (e) => {
+  console.error("Uncaught exception (bot stays up):", e && (e.stack || e.message || e));
+});
+
 // ---- hard limits (the page cannot override these) ----
 const LIMITS = {
   maxFrac: Math.min(CFG.maxBetFraction ?? 0.25, 0.25), // never more than 25% of the balance on one bet
@@ -60,6 +67,8 @@ function loadOldBrainFile() {
   } catch { return null; }
 }
 const OLD_BRAIN = loadOldBrainFile();
+
+try { startAggrFeeds(); } catch (e) { console.log("aggr feeds failed to start: " + (e && e.message || e)); }
 
 // ---- signing ----
 const keyPath = path.isAbsolute(CFG.privateKeyPath) ? CFG.privateKeyPath : path.join(DIR, CFG.privateKeyPath);
@@ -595,8 +604,21 @@ function proChartBrowserSrc() {
     return raw.replace(/export\s+default[\s\S]*$/m, "").replace(/export\s+\{[\s\S]*$/m, "");
   } catch (e) { return "window.ProChart=window.ProChart||{};"; }
 }
+function safeUiSnapshot() {
+  try { return getUiSnapshot(); }
+  catch (e) {
+    console.log("getUiSnapshot failed: " + (e && e.message || e));
+    try {
+      const snap = (typeof getAggrLiteSnapshot === "function" && getAggrLiteSnapshot()) || { ok: true, t: Date.now() };
+      return { ...snap, t: Date.now(), paper: { live: REAL, err: String(e && e.message || e), serverDriven: true } };
+    } catch (e2) {
+      return { ok: true, t: Date.now(), venues: { n: 0, total: 16, live: [] }, paper: { live: REAL, err: String(e && e.message || e), serverDriven: true } };
+    }
+  }
+}
 function startServer() {
-  const srv = http.createServer(async (req, res) => {
+  const onReq = async (req, res) => {
+    try {
     const u = new URL(req.url, ORIGIN);
     if (req.method === "GET" && (u.pathname === "/" || u.pathname === "/index.html" || u.pathname === "/lite")) {
       const plusCfg = {
@@ -810,11 +832,11 @@ function startServer() {
     }
     if (req.method === "GET" && u.pathname === "/bot/aggr-lite") {
       // Thin main page and phone lite poll this. No Origin lock — the page may be opened at a LAN IP.
-      return send(res, 200, getUiSnapshot());
+      return send(res, 200, safeUiSnapshot());
     }
     if (req.method === "GET" && u.pathname === "/bot/events") {
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive", "Access-Control-Allow-Origin": "*" });
-      const tick = () => { try { res.write("data: " + JSON.stringify(getUiSnapshot()) + "\n\n"); } catch {} };
+      const tick = () => { try { res.write("data: " + JSON.stringify(safeUiSnapshot()) + "\n\n"); } catch {} };
       tick();
       const iv = setInterval(tick, 250);
       const die = () => clearInterval(iv);
@@ -842,7 +864,11 @@ function startServer() {
       return send(res, 200, { ok: true });
     }
     send(res, 404, { error: "not found" });
-  });
+    } catch (e) {
+      console.error("HTTP request failed: " + (e && e.message || e));
+      try { if (!res.headersSent) send(res, 500, { ok: false, why: "server error" }); } catch {}
+    }
+  };
   function lanLiteUrls() {
     const urls = [];
     const nets = os.networkInterfaces();
@@ -865,14 +891,32 @@ function startServer() {
       liveApi: REAL ? { buy: engineLiveBuy, sell: engineLiveSell, quote: engineLiveQuote, killed: () => fs.existsSync(STOP_FILE) } : null,
     });
   } catch (e) { console.log("practice engine failed to start: " + (e && e.message || e)); }
-  srv.listen(PORT, "0.0.0.0", () => {
+  const announced = { n: 0 };
+  const onListen = () => {
+    if (announced.n++) return;
     const phone = lanLiteUrls();
     console.log(`\nBot running (${VER.short || "local"}). Open ${ORIGIN} in Chrome — the page is a live view only.`);
     if (REAL) console.log("LIVE: turn and run70 place real Kalshi orders at $5 per bet on this Mac even if you close the tab. Lag, divergence, and late-gap stay watch-only.");
     else console.log("Paper trades (turn and run70) run on this Mac even if you close the browser tab.");
     console.log(`Phone lite view: ${ORIGIN}/lite` + (phone.length ? ` or on the same Wi-Fi ${phone.join(" · ")}` : " (this Mac has no LAN address I can see)"));
     console.log(`Kill switch: Ctrl+C here, or create a file named STOP in ${DIR}\n`);
-  });
+  };
+  function bind(host, required) {
+    const s = http.createServer(onReq);
+    s.on("error", (e) => {
+      if (e && e.code === "EADDRINUSE") {
+        console.error("Port " + PORT + " is already in use on " + host + ". Close the other bot (or whatever is using that port) and run START.command again.");
+        if (required) process.exit(1);
+      } else {
+        console.error("HTTP server error (" + host + "): " + (e && e.message || e));
+      }
+    });
+    s.listen(PORT, host, onListen);
+    return s;
+  }
+  // 0.0.0.0 covers 127.0.0.1 and the LAN. Also bind ::1 — Chrome often resolves localhost to IPv6, which 0.0.0.0 alone cannot accept.
+  bind("0.0.0.0", true);
+  bind("::1", false);
   setInterval(() => { flushSettleChecks().catch(() => {}); }, 15000);
 }
 

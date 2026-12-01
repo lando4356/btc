@@ -685,31 +685,40 @@ export function getPracticeState() { return state || loadState(); }
 
 export function getUiSnapshot() {
   const now = Date.now();
-  const snap = (typeof getAggrLiteSnapshot === "function" && getAggrLiteSnapshot()) || { ok: true, t: now };
-  if (snap.tape && snap.tape.length > TAPE_CAP) snap.tape = snap.tape.slice(0, TAPE_CAP);
-  if (snap.liqs && snap.liqs.length > TAPE_CAP) snap.liqs = snap.liqs.slice(0, TAPE_CAP);
-  const proxy = (typeof getProxyPx === "function" && getProxyPx(now)) || (snap.bar && snap.bar.c) || null;
-  const k = kalshiView(now);
-  const gap = (proxy > 0 && k && k.strike > 0) ? proxy - k.strike : null;
-  if (!state) state = loadState();
-  return {
-    ...snap,
-    t: now,
-    proxy,
-    price: (snap.bar && (snap.bar.last || snap.bar.c)) || proxy,
-    gap,
-    kalshi: k,
-    paper: {
-      rulesVer: RULES_VER,
-      serverDriven: true,
-      live: liveOn(),
-      killed: liveKilled(),
-      entriesEnabled: practiceEntriesEnabled(),
-      status: lastStatus,
-      err: lastTickErr,
-      score: paperScore(k),
-    },
-  };
+  let snap = { ok: true, t: now };
+  try { snap = (typeof getAggrLiteSnapshot === "function" && getAggrLiteSnapshot()) || snap; }
+  catch (e) { lastTickErr = "snapshot: " + (e && e.message || e); }
+  try {
+    if (snap.tape && snap.tape.length > TAPE_CAP) snap.tape = snap.tape.slice(0, TAPE_CAP);
+    if (snap.liqs && snap.liqs.length > TAPE_CAP) snap.liqs = snap.liqs.slice(0, TAPE_CAP);
+  } catch {}
+  try {
+    const proxy = (typeof getProxyPx === "function" && getProxyPx(now)) || (snap.bar && snap.bar.c) || null;
+    const k = kalshiView(now);
+    const gap = (proxy > 0 && k && k.strike > 0) ? proxy - k.strike : null;
+    if (!state) state = loadState();
+    return {
+      ...snap,
+      t: now,
+      proxy,
+      price: (snap.bar && (snap.bar.last || snap.bar.c)) || proxy,
+      gap,
+      kalshi: k,
+      paper: {
+        rulesVer: RULES_VER,
+        serverDriven: true,
+        live: liveOn(),
+        killed: liveKilled(),
+        entriesEnabled: practiceEntriesEnabled(),
+        status: lastStatus,
+        err: lastTickErr,
+        score: paperScore(k),
+      },
+    };
+  } catch (e) {
+    lastTickErr = "ui: " + (e && e.message || e);
+    return { ...snap, t: now, paper: { rulesVer: RULES_VER, serverDriven: true, live: liveOn(), killed: liveKilled(), status: lastStatus, err: lastTickErr } };
+  }
 }
 
 export function practiceReset() {
@@ -755,7 +764,7 @@ export function practiceSeed(incoming) {
 }
 
 export async function practiceTick() {
-  if (!opts.paper) return;
+  if (!opts.paper && !opts.live) return;
   if (!state) state = loadState();
   const now = Date.now();
   try {

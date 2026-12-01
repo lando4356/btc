@@ -5434,10 +5434,18 @@ function paintLiveMode(on,killed){
 }
 if(window.__LIVE__===true||window.__PAPER__===false)paintLiveMode(true,false);
 function applyAggrLiteSnap(j){
- if(!j||!j.ok&&!j.t&&!j.bars)return;
+ if(!j||(!j.ok&&!j.t&&!j.bars&&!j.venues))return;
+ if(j.venues){
+  try{
+   const vs=$('aggrVenueStatus');const aSrc=$('aggSrc');
+   const n=j.venues.n,tot=j.venues.total||16;
+   const html=(j.venues.live||[]).map(m=>{const st=m.state||(m.ok?'live':'down');const cls=st==='live'?'g':(st==='quiet'?'':'r');const tag=st==='live'?'':(st==='quiet'?' quiet':' down');const tip=m.note?(' title="'+String(m.note).replace(/"/g,'')+'"'):'';return '<span class="'+cls+'"'+tip+'>'+(m.label||m.id)+tag+'</span>'}).join(' · ');
+   if(vs)vs.innerHTML=n+'/'+tot+' connected (live or quiet)'+(html?' · '+html:'')+(j.source?' · via '+j.source:'');
+   if(aSrc)aSrc.textContent='venues: '+n+'/'+tot+(j.source?' · via '+j.source:'');
+  }catch(e){}
+ }
  if(Array.isArray(j.bars)&&j.bars.length){
-  AGGR_1S.length=0;
-  j.bars.forEach(a=>{const b=expandAggBar(a);if(b)AGGR_1S.push(b)});
+  try{AGGR_1S.length=0;j.bars.forEach(a=>{const b=expandAggBar(a);if(b)AGGR_1S.push(b)})}catch(e){}
  }
  if(j.cvd){
   flowLastAgg={combined:j.cvd.combined,m1:j.cvd.combined,spot:j.cvd.spot,perp:j.cvd.perp,win:j.cvd.win,slope5:{cvd:j.cvd.slope5},slope30:{cvd:j.cvd.slope30},src:{n:j.venues&&j.venues.n,total:j.venues&&j.venues.total}};
@@ -5452,13 +5460,6 @@ function applyAggrLiteSnap(j){
    if(j.venues&&j.venues.n){if(s5>0&&s30>0)txt='Push UP · 5s/30s CVD rising';else if(s5<0&&s30<0)txt='Push DOWN · 5s/30s CVD falling';else txt='Aggregated flow mixed / waiting for slope agreement'}
    lab.textContent=txt;lab.style.color=/DOWN/.test(txt)?'var(--r)':/UP/.test(txt)?'var(--g)':'var(--mu)';
   }
- }
- if(j.venues){
-  const vs=$('aggrVenueStatus');const aSrc=$('aggSrc');
-  const n=j.venues.n,tot=j.venues.total||16;
-  const html=(j.venues.live||[]).map(m=>{const st=m.state||(m.ok?'live':'down');const up=st==='live'||st==='quiet';const cls=st==='live'?'g':(st==='quiet'?'':'r');const tag=st==='live'?'':(st==='quiet'?' quiet':' down');const tip=m.note?(' title="'+String(m.note).replace(/"/g,'')+'"'):'';return '<span class="'+cls+'"'+tip+'>'+(m.label||m.id)+tag+'</span>'}).join(' · ');
-  if(vs)vs.innerHTML=n+'/'+tot+' connected (live or quiet)'+(html?' · '+html:'')+(j.source?' · via '+j.source:'');
-  if(aSrc)aSrc.textContent='venues: '+n+'/'+tot+(j.source?' · '+j.source:'');
  }
  flowLastBig=j.big||flowLastBig;flowLastLiq=j.liq||flowLastLiq;
  const bp=$('bigPrints');if(bp){const b=j.big;if(!b||!b.n)bp.textContent='big trades (≥$100k in last 30s): none';else bp.textContent='big trades (≥$100k, 30s): '+(b.nBuy||0)+' buys / '+(b.nSell||0)+' sells · net '+fmtFlowUsd(b.cvd,true)+(b.imbalance?' · imbalance ON':'')}
@@ -5494,10 +5495,11 @@ function seedPracticeFromLocal(){
 }
 function startThinView(){
  let lastSnap=0;
- const apply=j=>{lastSnap=Date.now();try{applyAggrLiteSnap(j)}catch(e){}};
+ const apply=j=>{if(!j)return;lastSnap=Date.now();try{applyAggrLiteSnap(j)}catch(e){}};
  try{
   const es=new EventSource('/bot/events');
   es.onmessage=e=>{try{apply(JSON.parse(e.data))}catch(x){}};
+  es.onerror=()=>{};
  }catch(e){}
  const poll=()=>{if(Date.now()-lastSnap<800)return;fetch('/bot/aggr-lite',{cache:'no-store'}).then(r=>r.json()).then(apply).catch(()=>{})};
  poll();setInterval(poll,300);
