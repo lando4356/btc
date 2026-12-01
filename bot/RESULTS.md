@@ -1,6 +1,6 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Mon, 30 Nov 2026 23:14:05 GMT_
+_Updated Tue, 01 Dec 2026 04:59:30 GMT_
 
 ## 🔍 Evidence checks: NOT PROVEN yet
 
@@ -9,7 +9,7 @@ _Updated Mon, 30 Nov 2026 23:14:05 GMT_
   - saw: Kalshi prices changed on 42% of seconds
 - ✅ **Data coverage**
   - expected: 80%+ of seconds recorded, 5 or fewer gaps
-  - saw: 92% of seconds recorded, 0 gap(s) over 30s
+  - saw: 92% of seconds recorded, 1 gap(s) over 30s
 - ✅ **Fills were real**
   - expected: the buy price still there 1-2s later on 85%+ of buys
   - saw: 6 of 7 buys: the price was still there 1-2s later (1 were gone)
@@ -69,4 +69,4 @@ _Updated Mon, 30 Nov 2026 23:14:05 GMT_
 | 11-27 00:13 | Bounce rule | Up | 28¢ → 22¢ | loser exit | $-0.73 |
 | 11-26 23:28 | Bounce rule | Down | 30¢ → 28¢ | loser exit | $-0.31 |
 
-**Patterns the finder has proven:** none yet · days of data recorded: 5
+**Patterns the finder has proven:** Down | 3-6m left + BTC 60+ under strike + 3m: down 30+ · Down | 3-6m left + 3m: down 30+ + price 81¢+ · days of data recorded: 6
