@@ -14,7 +14,7 @@ const MAX_RISK = 5;
 const HOLD_MAX = 2;
 const MAX_CONTRACTS = 200;
 const STOP_AFTER = 5;
-const RULES_VER = "turn-run70-v1";
+const RULES_VER = "turn-run70-v2";
 const SERIES = "KXBTC15M";
 const TAPE_CAP = 30;
 const MID_KEEP = 30;
@@ -803,6 +803,10 @@ export async function practiceTick() {
     if ((P.setup === "turn" || P.setup === "turn50" || P.setup === "turn80") && hitsTakeProfit(P.entry, bid, P.setup === "turn" ? TURN : TURN50)) {
       const feeC = practiceFeeCents(bid);
       closePos({ now, exitPx: bid, ev: "TP", why: (P.setup === "turn" ? "turn" : "turn50") + ": +75% target, bid " + bid + "c minus " + feeC + "¢ fee (cap 99¢)" });
+      return;
+    }
+    if (P.setup === "turn") {
+      lastStatus = `holding turn ${pos.side} @ ${P.entry}¢ to settlement` + (bid != null ? ` · now ${bid}¢` : "") + ` · held ${((now - P.t) / 1000).toFixed(0)}s`;
       return;
     }
     const x = lagCatchExit({ pos, bid, now, left, barsAgg1s: bars, entryPx: P.entryPx });
