@@ -1,6 +1,6 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Tue, 01 Dec 2026 22:15:41 GMT_
+_Updated Wed, 02 Dec 2026 04:01:04 GMT_
 
 ## 🛑 ESCALATE: same failure two runs in a row
 
@@ -78,4 +78,4 @@ Failed again: **Both halves profitable**. Don't keep tweaking strategy settings,
 | 11-30 06:44 | Dip buys | Down | 18¢ → 11¢ | cut (stop) | $-0.62 |
 | 11-30 06:37 | Dip buys | Down | 52¢ → 59¢ | profit (rode to 63c, came off the top) | $0.06 |
 
-**Patterns the finder has proven:** none yet · days of data recorded: 6
+**Patterns the finder has proven:** none yet · days of data recorded: 7
