@@ -1,429 +1,414 @@
-Loaded saved paper state: 36 trades.
-9:46:46 AM  Paper bot running (no real money). Open http://localhost:8787
-9:46:47 AM  pattern finder: 9:46:47 AM: 531 windows searched, 0 pattern(s) passed the held-back test
-9:46:47 AM  status · KXBTC15M-26DEC020500-00 13:13 left · BTC +4 vs strike · Up 57¢ Down 44¢ · paper $15.35 · 36 trades · quotes book (changed on 100% of seconds)
-9:47:48 AM  status · KXBTC15M-26DEC020500-00 12:12 left · BTC +44 vs strike · Up 72¢ Down 29¢ · paper $15.35 · 36 trades · quotes book (changed on 45% of seconds)
-9:48:00 AM  BID Down 5 @ 26c (resting) — downtrend, bounced +$51 off low
-9:48:48 AM  status · KXBTC15M-26DEC020500-00 11:12 left · BTC +19 vs strike · Up 62¢ Down 39¢ · paper $15.35 · 36 trades · quotes book (changed on 49% of seconds)
-9:49:31 AM  cancel order (timed out)
-9:49:35 AM  BID Down 5 @ 30c (resting) — downtrend, bounced +$26 off low
-9:49:48 AM  status · KXBTC15M-26DEC020500-00 10:12 left · BTC +36 vs strike · Up 67¢ Down 34¢ · paper $15.35 · 36 trades · quotes book (changed on 53% of seconds)
-9:50:49 AM  status · KXBTC15M-26DEC020500-00 9:11 left · BTC -3 vs strike · Up 57¢ Down 44¢ · paper $15.35 · 36 trades · quotes book (changed on 58% of seconds)
-9:51:05 AM  cancel order (timed out)
-9:51:15 AM  BID Down 5 @ 30c (resting) — downtrend, bounced +$27 off low
-9:51:23 AM  FILLED Down 5 @ 30c
-9:51:49 AM  status · KXBTC15M-26DEC020500-00 8:11 left · BTC +40 vs strike · Up 73¢ Down 28¢ · paper $13.85 · 36 trades · quotes book (changed on 57% of seconds) · holding Down @ 30¢
-9:52:49 AM  status · KXBTC15M-26DEC020500-00 7:11 left · BTC -2 vs strike · Up 57¢ Down 44¢ · paper $13.85 · 36 trades · quotes book (changed on 61% of seconds) · holding Down @ 30¢
-9:53:49 AM  status · KXBTC15M-26DEC020500-00 6:11 left · BTC -0 vs strike · Up 56¢ Down 45¢ · paper $13.85 · 36 trades · quotes book (changed on 61% of seconds) · holding Down @ 30¢
-9:54:49 AM  status · KXBTC15M-26DEC020500-00 5:10 left · BTC +23 vs strike · Up 72¢ Down 29¢ · paper $13.85 · 36 trades · quotes book (changed on 62% of seconds) · holding Down @ 30¢
-9:55:49 AM  status · KXBTC15M-26DEC020500-00 4:10 left · BTC +50 vs strike · Up 89¢ Down 12¢ · paper $13.85 · 36 trades · quotes book (changed on 63% of seconds) · holding Down @ 30¢
-9:56:49 AM  status · KXBTC15M-26DEC020500-00 3:10 left · BTC +39 vs strike · Up 87¢ Down 14¢ · paper $13.85 · 36 trades · quotes book (changed on 63% of seconds) · holding Down @ 30¢
-9:57:49 AM  status · KXBTC15M-26DEC020500-00 2:10 left · BTC +38 vs strike · Up 93¢ Down 7¢ · paper $13.85 · 36 trades · quotes book (changed on 62% of seconds) · holding Down @ 30¢
-9:58:00 AM  SELL Down 5 @ 9c (cut loser) pnl $-1.08
-9:58:50 AM  status · KXBTC15M-26DEC020500-00 1:10 left · BTC +22 vs strike · Up 96¢ Down 4¢ · paper $14.27 · 37 trades · quotes book (changed on 61% of seconds)
-9:59:50 AM  status · KXBTC15M-26DEC020500-00 0:10 left · BTC +19 vs strike · Up 100¢ Down 0¢ · paper $14.27 · 37 trades · quotes list (changed on 59% of seconds)
-10:00:00 AM  data error: strike not posted yet for KXBTC15M-26DEC020515-15
-10:00:01 AM  data back (strike not posted yet for KXBTC15M-26DEC020515-15 cleared)
-10:00:50 AM  status · KXBTC15M-26DEC020515-15 14:09 left · BTC -41 vs strike · Up 39¢ Down 62¢ · paper $14.27 · 37 trades · quotes book (changed on 58% of seconds)
-10:01:51 AM  status · KXBTC15M-26DEC020515-15 13:09 left · BTC -59 vs strike · Up 39¢ Down 62¢ · paper $14.27 · 37 trades · quotes book (changed on 58% of seconds)
-10:02:52 AM  status · KXBTC15M-26DEC020515-15 12:08 left · BTC -40 vs strike · Up 43¢ Down 58¢ · paper $14.27 · 37 trades · quotes book (changed on 58% of seconds)
-10:03:53 AM  status · KXBTC15M-26DEC020515-15 11:07 left · BTC +7 vs strike · Up 57¢ Down 44¢ · paper $14.27 · 37 trades · quotes book (changed on 58% of seconds)
-10:04:16 AM  BID Down 4 @ 30c (resting) — downtrend, bounced +$107 off low
-10:04:53 AM  status · KXBTC15M-26DEC020515-15 10:07 left · BTC +15 vs strike · Up 61¢ Down 40¢ · paper $14.27 · 37 trades · quotes book (changed on 59% of seconds)
-10:05:47 AM  cancel order (timed out)
-10:05:53 AM  status · KXBTC15M-26DEC020515-15 9:07 left · BTC -15 vs strike · Up 47¢ Down 54¢ · paper $14.27 · 37 trades · quotes book (changed on 58% of seconds)
-10:06:53 AM  status · KXBTC15M-26DEC020515-15 8:06 left · BTC -47 vs strike · Up 36¢ Down 65¢ · paper $14.27 · 37 trades · quotes book (changed on 59% of seconds)
-10:07:53 AM  status · KXBTC15M-26DEC020515-15 7:06 left · BTC -42 vs strike · Up 32¢ Down 69¢ · paper $14.27 · 37 trades · quotes book (changed on 59% of seconds)
-10:08:54 AM  status · KXBTC15M-26DEC020515-15 6:06 left · BTC -60 vs strike · Up 22¢ Down 79¢ · paper $14.27 · 37 trades · quotes book (changed on 60% of seconds)
-10:09:54 AM  status · KXBTC15M-26DEC020515-15 5:06 left · BTC -75 vs strike · Up 14¢ Down 87¢ · paper $14.27 · 37 trades · quotes book (changed on 58% of seconds)
-10:10:54 AM  status · KXBTC15M-26DEC020515-15 4:06 left · BTC -71 vs strike · Up 13¢ Down 88¢ · paper $14.27 · 37 trades · quotes book (changed on 57% of seconds)
-10:11:54 AM  status · KXBTC15M-26DEC020515-15 3:06 left · BTC -66 vs strike · Up 9¢ Down 91¢ · paper $14.27 · 37 trades · quotes book (changed on 58% of seconds)
-10:12:54 AM  status · KXBTC15M-26DEC020515-15 2:06 left · BTC -35 vs strike · Up 21¢ Down 80¢ · paper $14.27 · 37 trades · quotes book (changed on 58% of seconds)
-10:13:54 AM  status · KXBTC15M-26DEC020515-15 1:05 left · BTC -34 vs strike · Up 6¢ Down 94¢ · paper $14.27 · 37 trades · quotes book (changed on 59% of seconds)
-10:14:15 AM  BUY Down 1 @ 83c (🚀 takeoff: BTC -$30 in 10s, Kalshi lagging)
-10:14:20 AM  SELL Down 1 @ 100c — profit (nothing left to squeeze) — pnl $0.16
-10:14:54 AM  status · KXBTC15M-26DEC020515-15 0:05 left · BTC -74 vs strike · Up 0¢ Down 100¢ · paper $14.43 · 38 trades · quotes list (changed on 57% of seconds)
-10:15:00 AM  data error: strike not posted yet for KXBTC15M-26DEC020530-30
-10:15:01 AM  data back (strike not posted yet for KXBTC15M-26DEC020530-30 cleared)
-10:15:55 AM  status · KXBTC15M-26DEC020530-30 14:04 left · BTC +15 vs strike · Up 60¢ Down 41¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:16:56 AM  status · KXBTC15M-26DEC020530-30 13:03 left · BTC -2 vs strike · Up 53¢ Down 48¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:17:56 AM  status · KXBTC15M-26DEC020530-30 12:03 left · BTC +4 vs strike · Up 53¢ Down 48¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:18:57 AM  status · KXBTC15M-26DEC020530-30 11:02 left · BTC -23 vs strike · Up 43¢ Down 58¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:19:57 AM  status · KXBTC15M-26DEC020530-30 10:02 left · BTC -47 vs strike · Up 32¢ Down 69¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:20:57 AM  status · KXBTC15M-26DEC020530-30 9:02 left · BTC -42 vs strike · Up 35¢ Down 66¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:21:59 AM  status · KXBTC15M-26DEC020530-30 8:01 left · BTC -54 vs strike · Up 28¢ Down 73¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:22:59 AM  status · KXBTC15M-26DEC020530-30 7:01 left · BTC -68 vs strike · Up 21¢ Down 80¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-10:23:59 AM  status · KXBTC15M-26DEC020530-30 6:01 left · BTC -58 vs strike · Up 23¢ Down 78¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-10:24:59 AM  status · KXBTC15M-26DEC020530-30 5:01 left · BTC -3 vs strike · Up 55¢ Down 46¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-10:25:59 AM  status · KXBTC15M-26DEC020530-30 4:01 left · BTC +27 vs strike · Up 69¢ Down 32¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:26:59 AM  status · KXBTC15M-26DEC020530-30 3:01 left · BTC +33 vs strike · Up 78¢ Down 23¢ · paper $14.43 · 38 trades · quotes book (changed on 58% of seconds)
-10:27:59 AM  status · KXBTC15M-26DEC020530-30 2:00 left · BTC +42 vs strike · Up 95¢ Down 5¢ · paper $14.43 · 38 trades · quotes book (changed on 58% of seconds)
-10:29:00 AM  status · KXBTC15M-26DEC020530-30 1:00 left · BTC +14 vs strike · Up 94¢ Down 6¢ · paper $14.43 · 38 trades · quotes book (changed on 58% of seconds)
-10:30:00 AM  data error: strike not posted yet for KXBTC15M-26DEC020545-45
-10:30:01 AM  data back (strike not posted yet for KXBTC15M-26DEC020545-45 cleared)
-10:30:01 AM  status · KXBTC15M-26DEC020545-45 14:59 left · BTC -20 vs strike · Up 39¢ Down 62¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:31:02 AM  status · KXBTC15M-26DEC020545-45 13:58 left · BTC -29 vs strike · Up 40¢ Down 61¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:32:02 AM  status · KXBTC15M-26DEC020545-45 12:57 left · BTC -27 vs strike · Up 43¢ Down 58¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:33:03 AM  status · KXBTC15M-26DEC020545-45 11:56 left · BTC -29 vs strike · Up 43¢ Down 58¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:34:04 AM  status · KXBTC15M-26DEC020545-45 10:55 left · BTC -7 vs strike · Up 53¢ Down 48¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:35:05 AM  status · KXBTC15M-26DEC020545-45 9:55 left · BTC +9 vs strike · Up 58¢ Down 43¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:36:05 AM  status · KXBTC15M-26DEC020545-45 8:54 left · BTC -10 vs strike · Up 46¢ Down 55¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:37:06 AM  status · KXBTC15M-26DEC020545-45 7:54 left · BTC -13 vs strike · Up 44¢ Down 57¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:38:06 AM  status · KXBTC15M-26DEC020545-45 6:53 left · BTC -32 vs strike · Up 38¢ Down 63¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:39:07 AM  status · KXBTC15M-26DEC020545-45 5:53 left · BTC +1 vs strike · Up 56¢ Down 45¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:40:08 AM  status · KXBTC15M-26DEC020545-45 4:52 left · BTC -24 vs strike · Up 38¢ Down 63¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:41:08 AM  status · KXBTC15M-26DEC020545-45 3:52 left · BTC -42 vs strike · Up 19¢ Down 82¢ · paper $14.43 · 38 trades · quotes book (changed on 58% of seconds)
-10:42:09 AM  status · KXBTC15M-26DEC020545-45 2:51 left · BTC -37 vs strike · Up 16¢ Down 85¢ · paper $14.43 · 38 trades · quotes book (changed on 58% of seconds)
-10:43:10 AM  status · KXBTC15M-26DEC020545-45 1:50 left · BTC -23 vs strike · Up 14¢ Down 87¢ · paper $14.43 · 38 trades · quotes book (changed on 58% of seconds)
-10:44:11 AM  status · KXBTC15M-26DEC020545-45 0:49 left · BTC -50 vs strike · Up 1¢ Down 99¢ · paper $14.43 · 38 trades · quotes list (changed on 57% of seconds)
-10:45:00 AM  data error: strike not posted yet for KXBTC15M-26DEC020600-00
-10:45:02 AM  data back (strike not posted yet for KXBTC15M-26DEC020600-00 cleared)
-10:45:11 AM  status · KXBTC15M-26DEC020600-00 14:48 left · BTC +5 vs strike · Up 53¢ Down 48¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:46:12 AM  status · KXBTC15M-26DEC020600-00 13:48 left · BTC -4 vs strike · Up 52¢ Down 49¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-10:47:12 AM  status · KXBTC15M-26DEC020600-00 12:47 left · BTC +5 vs strike · Up 57¢ Down 44¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-10:48:12 AM  status · KXBTC15M-26DEC020600-00 11:47 left · BTC -7 vs strike · Up 51¢ Down 50¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-10:49:12 AM  status · KXBTC15M-26DEC020600-00 10:47 left · BTC -13 vs strike · Up 42¢ Down 59¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-10:50:13 AM  status · KXBTC15M-26DEC020600-00 9:47 left · BTC +2 vs strike · Up 56¢ Down 45¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-10:51:14 AM  status · KXBTC15M-26DEC020600-00 8:46 left · BTC +19 vs strike · Up 63¢ Down 38¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-10:52:14 AM  status · KXBTC15M-26DEC020600-00 7:46 left · BTC -5 vs strike · Up 53¢ Down 48¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-10:53:14 AM  status · KXBTC15M-26DEC020600-00 6:46 left · BTC -23 vs strike · Up 37¢ Down 64¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-10:54:14 AM  status · KXBTC15M-26DEC020600-00 5:46 left · BTC -8 vs strike · Up 55¢ Down 46¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:55:14 AM  status · KXBTC15M-26DEC020600-00 4:46 left · BTC +15 vs strike · Up 69¢ Down 32¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:56:15 AM  status · KXBTC15M-26DEC020600-00 3:45 left · BTC -24 vs strike · Up 36¢ Down 65¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:57:15 AM  status · KXBTC15M-26DEC020600-00 2:45 left · BTC -24 vs strike · Up 41¢ Down 60¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:58:15 AM  status · KXBTC15M-26DEC020600-00 1:44 left · BTC -15 vs strike · Up 46¢ Down 55¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-10:59:16 AM  status · KXBTC15M-26DEC020600-00 0:43 left · BTC +2 vs strike · Up 94¢ Down 6¢ · paper $14.43 · 38 trades · quotes book (changed on 58% of seconds)
-11:00:00 AM  data error: strike not posted yet for KXBTC15M-26DEC020615-15
-11:00:03 AM  data back (strike not posted yet for KXBTC15M-26DEC020615-15 cleared)
-11:00:17 AM  status · KXBTC15M-26DEC020615-15 14:43 left · BTC +26 vs strike · Up 61¢ Down 40¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-11:01:18 AM  status · KXBTC15M-26DEC020615-15 13:42 left · BTC +17 vs strike · Up 62¢ Down 39¢ · paper $14.43 · 38 trades · quotes book (changed on 58% of seconds)
-11:02:18 AM  status · KXBTC15M-26DEC020615-15 12:42 left · BTC +69 vs strike · Up 83¢ Down 18¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-11:03:18 AM  status · KXBTC15M-26DEC020615-15 11:41 left · BTC +88 vs strike · Up 85¢ Down 16¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-11:04:19 AM  status · KXBTC15M-26DEC020615-15 10:41 left · BTC +147 vs strike · Up 96¢ Down 4¢ · paper $14.43 · 38 trades · quotes book (changed on 57% of seconds)
-11:05:19 AM  status · KXBTC15M-26DEC020615-15 9:40 left · BTC +126 vs strike · Up 93¢ Down 7¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-11:06:20 AM  status · KXBTC15M-26DEC020615-15 8:40 left · BTC +110 vs strike · Up 92¢ Down 8¢ · paper $14.43 · 38 trades · quotes book (changed on 56% of seconds)
-11:07:20 AM  status · KXBTC15M-26DEC020615-15 7:40 left · BTC +108 vs strike · Up 95¢ Down 5¢ · paper $14.43 · 38 trades · quotes book (changed on 55% of seconds)
-11:08:20 AM  status · KXBTC15M-26DEC020615-15 6:40 left · BTC +96 vs strike · Up 96¢ Down 4¢ · paper $14.43 · 38 trades · quotes book (changed on 54% of seconds)
-11:09:20 AM  status · KXBTC15M-26DEC020615-15 5:40 left · BTC +112 vs strike · Up 98¢ Down 2¢ · paper $14.43 · 38 trades · quotes book (changed on 54% of seconds)
-11:10:20 AM  status · KXBTC15M-26DEC020615-15 4:39 left · BTC +133 vs strike · Up 99¢ Down 1¢ · paper $14.43 · 38 trades · quotes book (changed on 53% of seconds)
-11:11:20 AM  status · KXBTC15M-26DEC020615-15 3:39 left · BTC +127 vs strike · Up 99¢ Down 1¢ · paper $14.43 · 38 trades · quotes book (changed on 53% of seconds)
-11:12:20 AM  status · KXBTC15M-26DEC020615-15 2:39 left · BTC +151 vs strike · Up 100¢ Down 0¢ · paper $14.43 · 38 trades · quotes list (changed on 52% of seconds)
-11:13:21 AM  status · KXBTC15M-26DEC020615-15 1:39 left · BTC +159 vs strike · Up 100¢ Down 0¢ · paper $14.43 · 38 trades · quotes list (changed on 51% of seconds)
-11:14:21 AM  status · KXBTC15M-26DEC020615-15 0:39 left · BTC +144 vs strike · Up 100¢ Down 0¢ · paper $14.43 · 38 trades · quotes list (changed on 51% of seconds)
-11:15:00 AM  data error: strike not posted yet for KXBTC15M-26DEC020630-30
-11:15:01 AM  data back (strike not posted yet for KXBTC15M-26DEC020630-30 cleared)
-11:15:21 AM  status · KXBTC15M-26DEC020630-30 14:38 left · BTC -22 vs strike · Up 44¢ Down 57¢ · paper $14.43 · 38 trades · quotes book (changed on 51% of seconds)
-11:16:22 AM  status · KXBTC15M-26DEC020630-30 13:37 left · BTC -18 vs strike · Up 46¢ Down 55¢ · paper $14.43 · 38 trades · quotes book (changed on 50% of seconds)
-11:17:22 AM  status · KXBTC15M-26DEC020630-30 12:37 left · BTC -44 vs strike · Up 35¢ Down 66¢ · paper $14.43 · 38 trades · quotes book (changed on 50% of seconds)
-11:18:00 AM  BID Up 6 @ 23c (resting) — uptrend, dipped -$67 off high
-11:18:23 AM  status · KXBTC15M-26DEC020630-30 11:36 left · BTC -59 vs strike · Up 30¢ Down 71¢ · paper $14.43 · 38 trades · quotes book (changed on 50% of seconds)
-11:19:23 AM  status · KXBTC15M-26DEC020630-30 10:36 left · BTC -41 vs strike · Up 34¢ Down 67¢ · paper $14.43 · 38 trades · quotes book (changed on 50% of seconds)
-11:19:31 AM  cancel order (timed out)
-11:20:23 AM  status · KXBTC15M-26DEC020630-30 9:36 left · BTC -2 vs strike · Up 60¢ Down 41¢ · paper $14.43 · 38 trades · quotes book (changed on 50% of seconds)
-11:21:24 AM  status · KXBTC15M-26DEC020630-30 8:35 left · BTC -12 vs strike · Up 51¢ Down 50¢ · paper $14.43 · 38 trades · quotes book (changed on 50% of seconds)
-11:22:00 AM  BID Up 4 @ 30c (resting) — uptrend, dipped -$32 off high
-11:22:24 AM  status · KXBTC15M-26DEC020630-30 7:35 left · BTC -6 vs strike · Up 60¢ Down 41¢ · paper $14.43 · 38 trades · quotes book (changed on 50% of seconds)
-11:23:24 AM  status · KXBTC15M-26DEC020630-30 6:35 left · BTC +29 vs strike · Up 76¢ Down 25¢ · paper $14.43 · 38 trades · quotes book (changed on 50% of seconds)
-11:23:31 AM  cancel order (timed out)
-11:24:25 AM  status · KXBTC15M-26DEC020630-30 5:35 left · BTC +59 vs strike · Up 92¢ Down 8¢ · paper $14.43 · 38 trades · quotes book (changed on 50% of seconds)
-11:25:25 AM  status · KXBTC15M-26DEC020630-30 4:35 left · BTC +48 vs strike · Up 90¢ Down 10¢ · paper $14.43 · 38 trades · quotes book (changed on 50% of seconds)
-11:26:25 AM  status · KXBTC15M-26DEC020630-30 3:35 left · BTC +60 vs strike · Up 98¢ Down 2¢ · paper $14.43 · 38 trades · quotes book (changed on 50% of seconds)
-11:27:26 AM  status · KXBTC15M-26DEC020630-30 2:34 left · BTC +49 vs strike · Up 98¢ Down 2¢ · paper $14.43 · 38 trades · quotes book (changed on 50% of seconds)
-11:28:26 AM  status · KXBTC15M-26DEC020630-30 1:33 left · BTC +23 vs strike · Up 94¢ Down 6¢ · paper $14.43 · 38 trades · quotes book (changed on 49% of seconds)
-11:29:26 AM  status · KXBTC15M-26DEC020630-30 0:33 left · BTC +62 vs strike · Up 100¢ Down 0¢ · paper $14.43 · 38 trades · quotes list (changed on 49% of seconds)
-11:30:00 AM  data error: strike not posted yet for KXBTC15M-26DEC020645-45
-11:30:01 AM  data back (strike not posted yet for KXBTC15M-26DEC020645-45 cleared)
-11:30:27 AM  status · KXBTC15M-26DEC020645-45 14:32 left · BTC +6 vs strike · Up 51¢ Down 50¢ · paper $14.43 · 38 trades · quotes book (changed on 49% of seconds)
-11:31:27 AM  status · KXBTC15M-26DEC020645-45 13:32 left · BTC -18 vs strike · Up 43¢ Down 58¢ · paper $14.43 · 38 trades · quotes book (changed on 49% of seconds)
-11:32:28 AM  status · KXBTC15M-26DEC020645-45 12:31 left · BTC -19 vs strike · Up 45¢ Down 56¢ · paper $14.43 · 38 trades · quotes book (changed on 49% of seconds)
-11:33:29 AM  status · KXBTC15M-26DEC020645-45 11:31 left · BTC -13 vs strike · Up 44¢ Down 57¢ · paper $14.43 · 38 trades · quotes book (changed on 49% of seconds)
-11:34:30 AM  status · KXBTC15M-26DEC020645-45 10:30 left · BTC +11 vs strike · Up 59¢ Down 42¢ · paper $14.43 · 38 trades · quotes book (changed on 49% of seconds)
-11:35:30 AM  status · KXBTC15M-26DEC020645-45 9:30 left · BTC -4 vs strike · Up 52¢ Down 49¢ · paper $14.43 · 38 trades · quotes book (changed on 49% of seconds)
-11:36:27 AM  BID Up 4 @ 30c (resting) — uptrend, dipped -$32 off high
-11:36:31 AM  status · KXBTC15M-26DEC020645-45 8:29 left · BTC -23 vs strike · Up 35¢ Down 66¢ · paper $14.43 · 38 trades · quotes book (changed on 49% of seconds)
-11:36:50 AM  FILLED Up 4 @ 30c
-11:37:32 AM  status · KXBTC15M-26DEC020645-45 7:28 left · BTC -34 vs strike · Up 33¢ Down 68¢ · paper $13.23 · 38 trades · quotes book (changed on 49% of seconds) · holding Up @ 30¢
-11:38:32 AM  status · KXBTC15M-26DEC020645-45 6:27 left · BTC -22 vs strike · Up 35¢ Down 66¢ · paper $13.23 · 38 trades · quotes book (changed on 49% of seconds) · holding Up @ 30¢
-11:39:33 AM  status · KXBTC15M-26DEC020645-45 5:27 left · BTC -4 vs strike · Up 55¢ Down 46¢ · paper $13.23 · 38 trades · quotes book (changed on 49% of seconds) · holding Up @ 30¢
-11:40:34 AM  status · KXBTC15M-26DEC020645-45 4:26 left · BTC -13 vs strike · Up 42¢ Down 59¢ · paper $13.23 · 38 trades · quotes book (changed on 49% of seconds) · holding Up @ 30¢
-11:41:34 AM  status · KXBTC15M-26DEC020645-45 3:26 left · BTC +13 vs strike · Up 73¢ Down 28¢ · paper $13.23 · 38 trades · quotes book (changed on 49% of seconds) · holding Up @ 30¢
-11:42:35 AM  status · KXBTC15M-26DEC020645-45 2:25 left · BTC +22 vs strike · Up 83¢ Down 18¢ · paper $13.23 · 38 trades · quotes book (changed on 50% of seconds) · holding Up @ 30¢
-11:43:31 AM  SELL Up 4 @ 69c (trail) pnl $1.5
-11:43:35 AM  status · KXBTC15M-26DEC020645-45 1:25 left · BTC +16 vs strike · Up 86¢ Down 15¢ · paper $15.93 · 39 trades · quotes book (changed on 50% of seconds)
-11:44:36 AM  status · KXBTC15M-26DEC020645-45 0:24 left · BTC +19 vs strike · Up 100¢ Down 1¢ · paper $15.93 · 39 trades · quotes list (changed on 49% of seconds)
-11:45:00 AM  data error: strike not posted yet for KXBTC15M-26DEC020700-00
-11:45:01 AM  data back (strike not posted yet for KXBTC15M-26DEC020700-00 cleared)
-11:45:37 AM  status · KXBTC15M-26DEC020700-00 14:23 left · BTC +87 vs strike · Up 82¢ Down 19¢ · paper $15.93 · 39 trades · quotes book (changed on 49% of seconds)
-11:46:37 AM  status · KXBTC15M-26DEC020700-00 13:22 left · BTC +89 vs strike · Up 80¢ Down 21¢ · paper $15.93 · 39 trades · quotes book (changed on 49% of seconds)
-11:47:38 AM  status · KXBTC15M-26DEC020700-00 12:22 left · BTC +114 vs strike · Up 88¢ Down 13¢ · paper $15.93 · 39 trades · quotes book (changed on 49% of seconds)
-11:48:39 AM  status · KXBTC15M-26DEC020700-00 11:21 left · BTC +121 vs strike · Up 90¢ Down 10¢ · paper $15.93 · 39 trades · quotes book (changed on 48% of seconds)
-11:49:39 AM  status · KXBTC15M-26DEC020700-00 10:21 left · BTC +117 vs strike · Up 91¢ Down 9¢ · paper $15.93 · 39 trades · quotes book (changed on 48% of seconds)
-11:50:39 AM  status · KXBTC15M-26DEC020700-00 9:21 left · BTC +174 vs strike · Up 97¢ Down 3¢ · paper $15.93 · 39 trades · quotes book (changed on 48% of seconds)
-11:51:39 AM  status · KXBTC15M-26DEC020700-00 8:20 left · BTC +161 vs strike · Up 97¢ Down 3¢ · paper $15.93 · 39 trades · quotes book (changed on 48% of seconds)
-11:52:39 AM  status · KXBTC15M-26DEC020700-00 7:20 left · BTC +171 vs strike · Up 99¢ Down 1¢ · paper $15.93 · 39 trades · quotes book (changed on 47% of seconds)
-11:53:40 AM  status · KXBTC15M-26DEC020700-00 6:19 left · BTC +170 vs strike · Up 99¢ Down 1¢ · paper $15.93 · 39 trades · quotes book (changed on 47% of seconds)
-11:54:40 AM  status · KXBTC15M-26DEC020700-00 5:19 left · BTC +186 vs strike · Up 99¢ Down 1¢ · paper $15.93 · 39 trades · quotes book (changed on 47% of seconds)
-11:55:41 AM  status · KXBTC15M-26DEC020700-00 4:18 left · BTC +185 vs strike · Up 99¢ Down 1¢ · paper $15.93 · 39 trades · quotes book (changed on 46% of seconds)
-11:56:41 AM  status · KXBTC15M-26DEC020700-00 3:18 left · BTC +179 vs strike · Up 100¢ Down 0¢ · paper $15.93 · 39 trades · quotes list (changed on 46% of seconds)
-11:57:42 AM  status · KXBTC15M-26DEC020700-00 2:18 left · BTC +206 vs strike · Up 100¢ Down 0¢ · paper $15.93 · 39 trades · quotes list (changed on 45% of seconds)
-11:58:42 AM  status · KXBTC15M-26DEC020700-00 1:18 left · BTC +175 vs strike · Up 100¢ Down 0¢ · paper $15.93 · 39 trades · quotes list (changed on 45% of seconds)
-11:59:42 AM  status · KXBTC15M-26DEC020700-00 0:17 left · BTC +149 vs strike · Up 100¢ Down 0¢ · paper $15.93 · 39 trades · quotes list (changed on 45% of seconds)
-12:00:00 PM  data error: strike not posted yet for KXBTC15M-26DEC020715-15
-12:00:02 PM  data back (strike not posted yet for KXBTC15M-26DEC020715-15 cleared)
-12:00:43 PM  status · KXBTC15M-26DEC020715-15 14:16 left · BTC -21 vs strike · Up 43¢ Down 58¢ · paper $15.93 · 39 trades · quotes book (changed on 45% of seconds)
-12:01:44 PM  status · KXBTC15M-26DEC020715-15 13:16 left · BTC -3 vs strike · Up 47¢ Down 54¢ · paper $15.93 · 39 trades · quotes book (changed on 45% of seconds)
-12:02:45 PM  status · KXBTC15M-26DEC020715-15 12:15 left · BTC -60 vs strike · Up 26¢ Down 75¢ · paper $15.93 · 39 trades · quotes book (changed on 45% of seconds)
-12:03:00 PM  BID Up 6 @ 24c (resting) — uptrend, dipped -$65 off high
-12:03:45 PM  status · KXBTC15M-26DEC020715-15 11:15 left · BTC -42 vs strike · Up 30¢ Down 71¢ · paper $15.93 · 39 trades · quotes book (changed on 45% of seconds)
-12:04:31 PM  cancel order (timed out)
-12:04:31 PM  BID Up 5 @ 30c (resting) — uptrend, dipped -$27 off high
-12:04:45 PM  status · KXBTC15M-26DEC020715-15 10:14 left · BTC -33 vs strike · Up 31¢ Down 70¢ · paper $15.93 · 39 trades · quotes book (changed on 45% of seconds)
-12:05:45 PM  status · KXBTC15M-26DEC020715-15 9:14 left · BTC -35 vs strike · Up 34¢ Down 67¢ · paper $15.93 · 39 trades · quotes book (changed on 45% of seconds)
-12:06:01 PM  cancel order (timed out)
-12:06:46 PM  status · KXBTC15M-26DEC020715-15 8:14 left · BTC -1 vs strike · Up 50¢ Down 51¢ · paper $15.93 · 39 trades · quotes book (changed on 45% of seconds)
-12:07:46 PM  status · KXBTC15M-26DEC020715-15 7:14 left · BTC +7 vs strike · Up 56¢ Down 45¢ · paper $15.93 · 39 trades · quotes book (changed on 45% of seconds)
-12:08:46 PM  status · KXBTC15M-26DEC020715-15 6:13 left · BTC -11 vs strike · Up 41¢ Down 60¢ · paper $15.93 · 39 trades · quotes book (changed on 45% of seconds)
-12:09:47 PM  status · KXBTC15M-26DEC020715-15 5:12 left · BTC -2 vs strike · Up 51¢ Down 50¢ · paper $15.93 · 39 trades · quotes book (changed on 45% of seconds)
-12:10:32 PM  BID Up 5 @ 29c (resting) — uptrend, dipped -$32 off high
-12:10:47 PM  status · KXBTC15M-26DEC020715-15 4:12 left · BTC -11 vs strike · Up 44¢ Down 57¢ · paper $15.93 · 39 trades · quotes book (changed on 45% of seconds)
-12:11:37 PM  FILLED Up 5 @ 29c
-12:11:47 PM  status · KXBTC15M-26DEC020715-15 3:12 left · BTC -25 vs strike · Up 29¢ Down 72¢ · paper $14.48 · 39 trades · quotes book (changed on 45% of seconds) · holding Up @ 29¢
-12:12:48 PM  status · KXBTC15M-26DEC020715-15 2:12 left · BTC +43 vs strike · Up 94¢ Down 6¢ · paper $14.48 · 39 trades · quotes book (changed on 46% of seconds) · holding Up @ 29¢
-12:12:55 PM  SELL Up 5 @ 85c (trail) pnl $2.75
-12:13:48 PM  status · KXBTC15M-26DEC020715-15 1:12 left · BTC +8 vs strike · Up 59¢ Down 42¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:14:48 PM  status · KXBTC15M-26DEC020715-15 0:12 left · BTC +19 vs strike · Up 92¢ Down 9¢ · paper $18.68 · 40 trades · quotes list (changed on 46% of seconds)
-12:15:00 PM  data error: strike not posted yet for KXBTC15M-26DEC020730-30
-12:15:01 PM  data back (strike not posted yet for KXBTC15M-26DEC020730-30 cleared)
-12:15:48 PM  status · KXBTC15M-26DEC020730-30 14:12 left · BTC +3 vs strike · Up 50¢ Down 51¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:16:48 PM  status · KXBTC15M-26DEC020730-30 13:11 left · BTC +5 vs strike · Up 52¢ Down 49¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:17:48 PM  status · KXBTC15M-26DEC020730-30 12:11 left · BTC +28 vs strike · Up 56¢ Down 45¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:18:49 PM  status · KXBTC15M-26DEC020730-30 11:11 left · BTC +35 vs strike · Up 65¢ Down 36¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:19:49 PM  status · KXBTC15M-26DEC020730-30 10:11 left · BTC +26 vs strike · Up 66¢ Down 35¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:20:49 PM  status · KXBTC15M-26DEC020730-30 9:10 left · BTC +61 vs strike · Up 80¢ Down 21¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:21:50 PM  status · KXBTC15M-26DEC020730-30 8:10 left · BTC +88 vs strike · Up 87¢ Down 14¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:22:50 PM  status · KXBTC15M-26DEC020730-30 7:09 left · BTC +79 vs strike · Up 87¢ Down 14¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:23:50 PM  status · KXBTC15M-26DEC020730-30 6:09 left · BTC +21 vs strike · Up 64¢ Down 37¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:24:50 PM  status · KXBTC15M-26DEC020730-30 5:09 left · BTC +19 vs strike · Up 61¢ Down 40¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:25:51 PM  status · KXBTC15M-26DEC020730-30 4:08 left · BTC +36 vs strike · Up 81¢ Down 20¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:26:51 PM  status · KXBTC15M-26DEC020730-30 3:08 left · BTC +11 vs strike · Up 66¢ Down 35¢ · paper $18.68 · 40 trades · quotes book (changed on 47% of seconds)
-12:27:52 PM  status · KXBTC15M-26DEC020730-30 2:08 left · BTC -27 vs strike · Up 19¢ Down 82¢ · paper $18.68 · 40 trades · quotes book (changed on 47% of seconds)
-12:28:52 PM  status · KXBTC15M-26DEC020730-30 1:08 left · BTC -65 vs strike · Up 7¢ Down 94¢ · paper $18.68 · 40 trades · quotes list (changed on 47% of seconds)
-12:29:52 PM  status · KXBTC15M-26DEC020730-30 0:07 left · BTC -84 vs strike · Up 0¢ Down 100¢ · paper $18.68 · 40 trades · quotes list (changed on 47% of seconds)
-12:30:53 PM  status · KXBTC15M-26DEC020745-45 14:07 left · BTC +51 vs strike · Up 69¢ Down 32¢ · paper $18.68 · 40 trades · quotes book (changed on 47% of seconds)
-12:31:53 PM  status · KXBTC15M-26DEC020745-45 13:07 left · BTC +122 vs strike · Up 88¢ Down 13¢ · paper $18.68 · 40 trades · quotes book (changed on 47% of seconds)
-12:32:53 PM  status · KXBTC15M-26DEC020745-45 12:06 left · BTC +127 vs strike · Up 90¢ Down 11¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:33:54 PM  status · KXBTC15M-26DEC020745-45 11:06 left · BTC +154 vs strike · Up 93¢ Down 7¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:34:54 PM  status · KXBTC15M-26DEC020745-45 10:06 left · BTC +74 vs strike · Up 81¢ Down 20¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:35:54 PM  status · KXBTC15M-26DEC020745-45 9:05 left · BTC +15 vs strike · Up 57¢ Down 44¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:36:55 PM  status · KXBTC15M-26DEC020745-45 8:05 left · BTC +43 vs strike · Up 74¢ Down 27¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:37:55 PM  status · KXBTC15M-26DEC020745-45 7:04 left · BTC +47 vs strike · Up 78¢ Down 23¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:38:55 PM  status · KXBTC15M-26DEC020745-45 6:04 left · BTC +17 vs strike · Up 68¢ Down 33¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:39:56 PM  status · KXBTC15M-26DEC020745-45 5:03 left · BTC +22 vs strike · Up 69¢ Down 32¢ · paper $18.68 · 40 trades · quotes book (changed on 46% of seconds)
-12:40:57 PM  status · KXBTC15M-26DEC020745-45 4:03 left · BTC +32 vs strike · Up 79¢ Down 22¢ · paper $18.68 · 40 trades · quotes book (changed on 47% of seconds)
-12:41:57 PM  status · KXBTC15M-26DEC020745-45 3:03 left · BTC +17 vs strike · Up 74¢ Down 27¢ · paper $18.68 · 40 trades · quotes book (changed on 47% of seconds)
-12:42:58 PM  status · KXBTC15M-26DEC020745-45 2:02 left · BTC +8 vs strike · Up 76¢ Down 25¢ · paper $18.68 · 40 trades · quotes book (changed on 47% of seconds)
-12:43:59 PM  status · KXBTC15M-26DEC020745-45 1:01 left · BTC +31 vs strike · Up 98¢ Down 2¢ · paper $18.68 · 40 trades · quotes book (changed on 47% of seconds)
-12:44:59 PM  status · KXBTC15M-26DEC020745-45 0:00 left · BTC +51 vs strike · Up 100¢ Down 0¢ · paper $18.68 · 40 trades · quotes list (changed on 47% of seconds)
-12:45:00 PM  data error: strike not posted yet for KXBTC15M-26DEC020800-00
-12:45:01 PM  data back (strike not posted yet for KXBTC15M-26DEC020800-00 cleared)
-12:45:59 PM  status · KXBTC15M-26DEC020800-00 14:00 left · BTC -32 vs strike · Up 37¢ Down 64¢ · paper $18.68 · 40 trades · quotes book (changed on 47% of seconds)
-12:47:00 PM  status · KXBTC15M-26DEC020800-00 12:59 left · BTC -22 vs strike · Up 44¢ Down 57¢ · paper $18.68 · 40 trades · quotes book (changed on 47% of seconds)
-12:48:00 PM  status · KXBTC15M-26DEC020800-00 11:59 left · BTC +0 vs strike · Up 54¢ Down 47¢ · paper $18.68 · 40 trades · quotes book (changed on 47% of seconds)
-12:48:23 PM  BID Down 6 @ 30c (resting) — downtrend, bounced +$54 off low
-12:48:25 PM  FILLED Down 6 @ 30c
-12:49:01 PM  status · KXBTC15M-26DEC020800-00 10:59 left · BTC +32 vs strike · Up 65¢ Down 36¢ · paper $16.88 · 40 trades · quotes book (changed on 47% of seconds) · holding Down @ 30¢
-12:50:01 PM  status · KXBTC15M-26DEC020800-00 9:58 left · BTC +9 vs strike · Up 59¢ Down 42¢ · paper $16.88 · 40 trades · quotes book (changed on 47% of seconds) · holding Down @ 30¢
-12:51:02 PM  status · KXBTC15M-26DEC020800-00 8:58 left · BTC +9 vs strike · Up 55¢ Down 46¢ · paper $16.88 · 40 trades · quotes book (changed on 47% of seconds) · holding Down @ 30¢
-12:52:02 PM  status · KXBTC15M-26DEC020800-00 7:57 left · BTC +34 vs strike · Up 70¢ Down 31¢ · paper $16.88 · 40 trades · quotes book (changed on 47% of seconds) · holding Down @ 30¢
-12:53:03 PM  status · KXBTC15M-26DEC020800-00 6:57 left · BTC +14 vs strike · Up 68¢ Down 33¢ · paper $16.88 · 40 trades · quotes book (changed on 47% of seconds) · holding Down @ 30¢
-12:54:03 PM  status · KXBTC15M-26DEC020800-00 5:56 left · BTC +20 vs strike · Up 70¢ Down 31¢ · paper $16.88 · 40 trades · quotes book (changed on 47% of seconds) · holding Down @ 30¢
-12:55:04 PM  status · KXBTC15M-26DEC020800-00 4:55 left · BTC -2 vs strike · Up 55¢ Down 46¢ · paper $16.88 · 40 trades · quotes book (changed on 47% of seconds) · holding Down @ 30¢
-12:56:05 PM  status · KXBTC15M-26DEC020800-00 3:54 left · BTC -9 vs strike · Up 49¢ Down 52¢ · paper $16.88 · 40 trades · quotes book (changed on 47% of seconds) · holding Down @ 30¢
-12:57:05 PM  status · KXBTC15M-26DEC020800-00 2:54 left · BTC -23 vs strike · Up 31¢ Down 70¢ · paper $16.88 · 40 trades · quotes book (changed on 47% of seconds) · holding Down @ 30¢
-12:58:06 PM  status · KXBTC15M-26DEC020800-00 1:53 left · BTC -8 vs strike · Up 45¢ Down 56¢ · paper $16.88 · 40 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
-12:59:07 PM  status · KXBTC15M-26DEC020800-00 0:52 left · BTC -20 vs strike · Up 5¢ Down 96¢ · paper $16.88 · 40 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
-12:59:27 PM  SELL Down 6 @ 78c (trail) pnl $2.8
-1:00:00 PM  data error: strike not posted yet for KXBTC15M-26DEC020815-15
-1:00:01 PM  data back (strike not posted yet for KXBTC15M-26DEC020815-15 cleared)
-1:00:07 PM  status · KXBTC15M-26DEC020815-15 14:52 left · BTC +1 vs strike · Up 49¢ Down 52¢ · paper $21.48 · 41 trades · quotes book (changed on 48% of seconds)
-1:01:08 PM  status · KXBTC15M-26DEC020815-15 13:52 left · BTC -114 vs strike · Up 22¢ Down 79¢ · paper $21.48 · 41 trades · quotes book (changed on 48% of seconds)
-1:02:08 PM  status · KXBTC15M-26DEC020815-15 12:52 left · BTC -106 vs strike · Up 22¢ Down 79¢ · paper $21.48 · 41 trades · quotes book (changed on 48% of seconds)
-1:03:08 PM  status · KXBTC15M-26DEC020815-15 11:51 left · BTC -134 vs strike · Up 12¢ Down 89¢ · paper $21.48 · 41 trades · quotes book (changed on 48% of seconds)
-1:04:09 PM  status · KXBTC15M-26DEC020815-15 10:51 left · BTC -131 vs strike · Up 11¢ Down 90¢ · paper $21.48 · 41 trades · quotes book (changed on 47% of seconds)
-1:05:10 PM  status · KXBTC15M-26DEC020815-15 9:50 left · BTC -162 vs strike · Up 5¢ Down 95¢ · paper $21.48 · 41 trades · quotes book (changed on 47% of seconds)
-1:06:10 PM  status · KXBTC15M-26DEC020815-15 8:49 left · BTC -203 vs strike · Up 3¢ Down 97¢ · paper $21.48 · 41 trades · quotes book (changed on 47% of seconds)
-1:07:11 PM  status · KXBTC15M-26DEC020815-15 7:49 left · BTC -184 vs strike · Up 3¢ Down 97¢ · paper $21.48 · 41 trades · quotes book (changed on 47% of seconds)
-1:08:11 PM  status · KXBTC15M-26DEC020815-15 6:49 left · BTC -129 vs strike · Up 6¢ Down 94¢ · paper $21.48 · 41 trades · quotes book (changed on 47% of seconds)
-1:09:12 PM  status · KXBTC15M-26DEC020815-15 5:48 left · BTC -124 vs strike · Up 5¢ Down 95¢ · paper $21.48 · 41 trades · quotes book (changed on 47% of seconds)
-1:10:12 PM  status · KXBTC15M-26DEC020815-15 4:47 left · BTC -149 vs strike · Up 2¢ Down 98¢ · paper $21.48 · 41 trades · quotes book (changed on 46% of seconds)
-1:11:12 PM  status · KXBTC15M-26DEC020815-15 3:47 left · BTC -170 vs strike · Up 1¢ Down 99¢ · paper $21.48 · 41 trades · quotes list (changed on 46% of seconds)
-1:12:13 PM  status · KXBTC15M-26DEC020815-15 2:46 left · BTC -166 vs strike · Up 0¢ Down 100¢ · paper $21.48 · 41 trades · quotes list (changed on 46% of seconds)
-1:13:14 PM  status · KXBTC15M-26DEC020815-15 1:46 left · BTC -132 vs strike · Up 0¢ Down 100¢ · paper $21.48 · 41 trades · quotes list (changed on 46% of seconds)
-1:14:15 PM  status · KXBTC15M-26DEC020815-15 0:45 left · BTC -69 vs strike · Up 0¢ Down 100¢ · paper $21.48 · 41 trades · quotes list (changed on 46% of seconds)
-1:15:00 PM  data error: strike not posted yet for KXBTC15M-26DEC020830-30
-1:15:01 PM  data back (strike not posted yet for KXBTC15M-26DEC020830-30 cleared)
-1:15:15 PM  status · KXBTC15M-26DEC020830-30 14:44 left · BTC +59 vs strike · Up 69¢ Down 32¢ · paper $21.48 · 41 trades · quotes book (changed on 46% of seconds)
-1:16:16 PM  status · KXBTC15M-26DEC020830-30 13:44 left · BTC +63 vs strike · Up 74¢ Down 27¢ · paper $21.48 · 41 trades · quotes book (changed on 46% of seconds)
-1:17:16 PM  status · KXBTC15M-26DEC020830-30 12:44 left · BTC -9 vs strike · Up 49¢ Down 52¢ · paper $21.48 · 41 trades · quotes book (changed on 46% of seconds)
-1:18:16 PM  status · KXBTC15M-26DEC020830-30 11:43 left · BTC +15 vs strike · Up 58¢ Down 43¢ · paper $21.48 · 41 trades · quotes book (changed on 46% of seconds)
-1:19:16 PM  status · KXBTC15M-26DEC020830-30 10:43 left · BTC +11 vs strike · Up 55¢ Down 46¢ · paper $21.48 · 41 trades · quotes book (changed on 46% of seconds)
-1:19:52 PM  BID Down 7 @ 30c (resting) — downtrend, bounced +$53 off low
-1:19:59 PM  FILLED Down 7 @ 30c
-1:20:16 PM  status · KXBTC15M-26DEC020830-30 9:43 left · BTC +39 vs strike · Up 68¢ Down 33¢ · paper $19.38 · 41 trades · quotes book (changed on 46% of seconds) · holding Down @ 30¢
-1:21:17 PM  status · KXBTC15M-26DEC020830-30 8:43 left · BTC +49 vs strike · Up 74¢ Down 27¢ · paper $19.38 · 41 trades · quotes book (changed on 46% of seconds) · holding Down @ 30¢
-1:22:17 PM  status · KXBTC15M-26DEC020830-30 7:43 left · BTC -10 vs strike · Up 49¢ Down 52¢ · paper $19.38 · 41 trades · quotes book (changed on 46% of seconds) · holding Down @ 30¢
-1:23:17 PM  status · KXBTC15M-26DEC020830-30 6:42 left · BTC -10 vs strike · Up 49¢ Down 52¢ · paper $19.38 · 41 trades · quotes book (changed on 46% of seconds) · holding Down @ 30¢
-1:24:17 PM  status · KXBTC15M-26DEC020830-30 5:42 left · BTC +54 vs strike · Up 82¢ Down 19¢ · paper $19.38 · 41 trades · quotes book (changed on 46% of seconds) · holding Down @ 30¢
-1:25:18 PM  status · KXBTC15M-26DEC020830-30 4:41 left · BTC +22 vs strike · Up 68¢ Down 33¢ · paper $19.38 · 41 trades · quotes book (changed on 46% of seconds) · holding Down @ 30¢
-1:26:19 PM  status · KXBTC15M-26DEC020830-30 3:40 left · BTC +9 vs strike · Up 62¢ Down 39¢ · paper $19.38 · 41 trades · quotes book (changed on 47% of seconds) · holding Down @ 30¢
-1:27:20 PM  status · KXBTC15M-26DEC020830-30 2:40 left · BTC +7 vs strike · Up 64¢ Down 37¢ · paper $19.38 · 41 trades · quotes book (changed on 47% of seconds) · holding Down @ 30¢
-1:28:00 PM  SELL Down 7 @ 12c (cut loser) pnl $-1.32
-1:28:21 PM  status · KXBTC15M-26DEC020830-30 1:39 left · BTC +19 vs strike · Up 83¢ Down 18¢ · paper $20.16 · 42 trades · quotes book (changed on 47% of seconds)
-1:29:22 PM  status · KXBTC15M-26DEC020830-30 0:38 left · BTC -6 vs strike · Up 64¢ Down 37¢ · paper $20.16 · 42 trades · quotes book (changed on 47% of seconds)
-1:29:48 PM  BUY Down 4 @ 46c (dip: dipped 7¢, bouncing, 19¢ edge)
-1:29:51 PM  SELL Down 4 @ 34c — cut (stop) — pnl $-0.62
-1:30:00 PM  data error: strike not posted yet for KXBTC15M-26DEC020845-45
-1:30:02 PM  data back (strike not posted yet for KXBTC15M-26DEC020845-45 cleared)
-1:30:22 PM  status · KXBTC15M-26DEC020845-45 14:38 left · BTC -36 vs strike · Up 41¢ Down 60¢ · paper $19.54 · 43 trades · quotes book (changed on 47% of seconds)
-1:31:22 PM  status · KXBTC15M-26DEC020845-45 13:37 left · BTC -23 vs strike · Up 51¢ Down 50¢ · paper $19.54 · 43 trades · quotes book (changed on 47% of seconds)
-1:32:22 PM  status · KXBTC15M-26DEC020845-45 12:37 left · BTC +30 vs strike · Up 64¢ Down 37¢ · paper $19.54 · 43 trades · quotes book (changed on 47% of seconds)
-1:33:23 PM  status · KXBTC15M-26DEC020845-45 11:37 left · BTC +20 vs strike · Up 60¢ Down 41¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:34:23 PM  status · KXBTC15M-26DEC020845-45 10:36 left · BTC +94 vs strike · Up 82¢ Down 19¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:35:24 PM  status · KXBTC15M-26DEC020845-45 9:36 left · BTC +53 vs strike · Up 71¢ Down 30¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:36:24 PM  status · KXBTC15M-26DEC020845-45 8:35 left · BTC +48 vs strike · Up 68¢ Down 33¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:37:24 PM  status · KXBTC15M-26DEC020845-45 7:35 left · BTC +11 vs strike · Up 55¢ Down 46¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:38:25 PM  status · KXBTC15M-26DEC020845-45 6:35 left · BTC -1 vs strike · Up 52¢ Down 49¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:39:25 PM  status · KXBTC15M-26DEC020845-45 5:34 left · BTC -45 vs strike · Up 30¢ Down 71¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:40:26 PM  status · KXBTC15M-26DEC020845-45 4:34 left · BTC -38 vs strike · Up 39¢ Down 62¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:41:26 PM  status · KXBTC15M-26DEC020845-45 3:33 left · BTC -61 vs strike · Up 20¢ Down 81¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:42:27 PM  status · KXBTC15M-26DEC020845-45 2:33 left · BTC -89 vs strike · Up 4¢ Down 96¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:43:27 PM  status · KXBTC15M-26DEC020845-45 1:32 left · BTC -67 vs strike · Up 3¢ Down 97¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:44:27 PM  status · KXBTC15M-26DEC020845-45 0:32 left · BTC -24 vs strike · Up 5¢ Down 95¢ · paper $19.54 · 43 trades · quotes list (changed on 48% of seconds)
-1:45:00 PM  data error: strike not posted yet for KXBTC15M-26DEC020900-00
-1:45:01 PM  data back (strike not posted yet for KXBTC15M-26DEC020900-00 cleared)
-1:45:28 PM  status · KXBTC15M-26DEC020900-00 14:31 left · BTC -3 vs strike · Up 53¢ Down 48¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:46:29 PM  status · KXBTC15M-26DEC020900-00 13:31 left · BTC -31 vs strike · Up 44¢ Down 57¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:47:29 PM  status · KXBTC15M-26DEC020900-00 12:30 left · BTC -26 vs strike · Up 46¢ Down 55¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:48:29 PM  status · KXBTC15M-26DEC020900-00 11:30 left · BTC -30 vs strike · Up 42¢ Down 59¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:49:30 PM  status · KXBTC15M-26DEC020900-00 10:30 left · BTC -102 vs strike · Up 19¢ Down 82¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-1:50:30 PM  status · KXBTC15M-26DEC020900-00 9:29 left · BTC -81 vs strike · Up 23¢ Down 78¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-1:51:30 PM  status · KXBTC15M-26DEC020900-00 8:29 left · BTC -55 vs strike · Up 32¢ Down 69¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-1:52:31 PM  status · KXBTC15M-26DEC020900-00 7:29 left · BTC -46 vs strike · Up 32¢ Down 69¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-1:53:31 PM  status · KXBTC15M-26DEC020900-00 6:28 left · BTC -44 vs strike · Up 30¢ Down 71¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-1:54:32 PM  status · KXBTC15M-26DEC020900-00 5:28 left · BTC -55 vs strike · Up 22¢ Down 79¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-1:55:32 PM  status · KXBTC15M-26DEC020900-00 4:28 left · BTC -70 vs strike · Up 15¢ Down 86¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-1:56:32 PM  status · KXBTC15M-26DEC020900-00 3:28 left · BTC -42 vs strike · Up 24¢ Down 77¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-1:57:32 PM  status · KXBTC15M-26DEC020900-00 2:27 left · BTC -24 vs strike · Up 37¢ Down 64¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-1:58:33 PM  status · KXBTC15M-26DEC020900-00 1:27 left · BTC -29 vs strike · Up 18¢ Down 83¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-1:59:33 PM  status · KXBTC15M-26DEC020900-00 0:26 left · BTC -54 vs strike · Up 3¢ Down 97¢ · paper $19.54 · 43 trades · quotes list (changed on 49% of seconds)
-2:00:00 PM  data error: strike not posted yet for KXBTC15M-26DEC020915-15
-2:00:03 PM  data back (strike not posted yet for KXBTC15M-26DEC020915-15 cleared)
-2:00:34 PM  status · KXBTC15M-26DEC020915-15 14:26 left · BTC +1 vs strike · Up 56¢ Down 45¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-2:01:34 PM  status · KXBTC15M-26DEC020915-15 13:26 left · BTC -20 vs strike · Up 47¢ Down 54¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-2:02:34 PM  status · KXBTC15M-26DEC020915-15 12:26 left · BTC -40 vs strike · Up 40¢ Down 61¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-2:03:34 PM  status · KXBTC15M-26DEC020915-15 11:26 left · BTC -39 vs strike · Up 41¢ Down 60¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-2:04:34 PM  status · KXBTC15M-26DEC020915-15 10:25 left · BTC -115 vs strike · Up 18¢ Down 83¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-2:05:34 PM  status · KXBTC15M-26DEC020915-15 9:25 left · BTC -149 vs strike · Up 11¢ Down 90¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-2:06:35 PM  status · KXBTC15M-26DEC020915-15 8:25 left · BTC -156 vs strike · Up 9¢ Down 91¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-2:07:35 PM  status · KXBTC15M-26DEC020915-15 7:25 left · BTC -247 vs strike · Up 3¢ Down 97¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-2:08:35 PM  status · KXBTC15M-26DEC020915-15 6:24 left · BTC -291 vs strike · Up 1¢ Down 99¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-2:09:36 PM  status · KXBTC15M-26DEC020915-15 5:24 left · BTC -259 vs strike · Up 2¢ Down 98¢ · paper $19.54 · 43 trades · quotes book (changed on 49% of seconds)
-2:10:37 PM  status · KXBTC15M-26DEC020915-15 4:23 left · BTC -436 vs strike · Up 1¢ Down 100¢ · paper $19.54 · 43 trades · quotes list (changed on 49% of seconds)
-2:11:38 PM  status · KXBTC15M-26DEC020915-15 3:21 left · BTC -464 vs strike · Up 0¢ Down 100¢ · paper $19.54 · 43 trades · quotes list (changed on 48% of seconds)
-2:12:38 PM  status · KXBTC15M-26DEC020915-15 2:21 left · BTC -488 vs strike · Up 0¢ Down 100¢ · paper $19.54 · 43 trades · quotes list (changed on 48% of seconds)
-2:13:38 PM  status · KXBTC15M-26DEC020915-15 1:21 left · BTC -413 vs strike · Up 0¢ Down 100¢ · paper $19.54 · 43 trades · quotes list (changed on 48% of seconds)
-2:14:39 PM  status · KXBTC15M-26DEC020915-15 0:20 left · BTC -510 vs strike · Up 0¢ Down 100¢ · paper $19.54 · 43 trades · quotes list (changed on 48% of seconds)
-2:15:01 PM  data error: strike not posted yet for KXBTC15M-26DEC020930-30
-2:15:02 PM  data back (strike not posted yet for KXBTC15M-26DEC020930-30 cleared)
-2:15:40 PM  status · KXBTC15M-26DEC020930-30 14:20 left · BTC +29 vs strike · Up 59¢ Down 42¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-2:16:40 PM  status · KXBTC15M-26DEC020930-30 13:20 left · BTC +76 vs strike · Up 70¢ Down 31¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-2:17:40 PM  status · KXBTC15M-26DEC020930-30 12:20 left · BTC +83 vs strike · Up 72¢ Down 29¢ · paper $19.54 · 43 trades · quotes book (changed on 48% of seconds)
-2:18:00 PM  BID Down 6 @ 30c (resting) — downtrend, bounced +$156 off low
-2:18:34 PM  FILLED Down 6 @ 30c
-2:18:40 PM  status · KXBTC15M-26DEC020930-30 11:19 left · BTC +59 vs strike · Up 67¢ Down 34¢ · paper $17.74 · 43 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
-2:19:41 PM  status · KXBTC15M-26DEC020930-30 10:19 left · BTC +34 vs strike · Up 63¢ Down 38¢ · paper $17.74 · 43 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
-2:20:41 PM  status · KXBTC15M-26DEC020930-30 9:19 left · BTC +63 vs strike · Up 73¢ Down 28¢ · paper $17.74 · 43 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
-2:21:41 PM  status · KXBTC15M-26DEC020930-30 8:18 left · BTC +47 vs strike · Up 71¢ Down 30¢ · paper $17.74 · 43 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
-2:22:41 PM  status · KXBTC15M-26DEC020930-30 7:18 left · BTC +33 vs strike · Up 67¢ Down 34¢ · paper $17.74 · 43 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
-2:23:42 PM  status · KXBTC15M-26DEC020930-30 6:18 left · BTC -7 vs strike · Up 54¢ Down 47¢ · paper $17.74 · 43 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
-2:24:42 PM  status · KXBTC15M-26DEC020930-30 5:18 left · BTC +38 vs strike · Up 71¢ Down 30¢ · paper $17.74 · 43 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
-2:25:42 PM  status · KXBTC15M-26DEC020930-30 4:17 left · BTC +16 vs strike · Up 64¢ Down 37¢ · paper $17.74 · 43 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
-2:26:42 PM  status · KXBTC15M-26DEC020930-30 3:17 left · BTC +33 vs strike · Up 77¢ Down 24¢ · paper $17.74 · 43 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
-2:27:42 PM  status · KXBTC15M-26DEC020930-30 2:17 left · BTC +61 vs strike · Up 94¢ Down 6¢ · paper $17.74 · 43 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
-2:28:00 PM  SELL Down 6 @ 10c (cut loser) pnl $-1.24
-2:28:42 PM  status · KXBTC15M-26DEC020930-30 1:17 left · BTC +44 vs strike · Up 98¢ Down 2¢ · paper $18.3 · 44 trades · quotes book (changed on 48% of seconds)
-2:29:43 PM  status · KXBTC15M-26DEC020930-30 0:17 left · BTC +80 vs strike · Up 100¢ Down 1¢ · paper $18.3 · 44 trades · quotes list (changed on 48% of seconds)
-2:30:00 PM  data error: strike not posted yet for KXBTC15M-26DEC020945-45
-2:30:02 PM  data back (strike not posted yet for KXBTC15M-26DEC020945-45 cleared)
-2:30:44 PM  status · KXBTC15M-26DEC020945-45 14:16 left · BTC +135 vs strike · Up 70¢ Down 31¢ · paper $18.3 · 44 trades · quotes book (changed on 48% of seconds)
-2:31:44 PM  status · KXBTC15M-26DEC020945-45 13:15 left · BTC +195 vs strike · Up 81¢ Down 20¢ · paper $18.3 · 44 trades · quotes book (changed on 48% of seconds)
-2:32:45 PM  status · KXBTC15M-26DEC020945-45 12:15 left · BTC +166 vs strike · Up 79¢ Down 22¢ · paper $18.3 · 44 trades · quotes book (changed on 48% of seconds)
-2:33:45 PM  status · KXBTC15M-26DEC020945-45 11:15 left · BTC +189 vs strike · Up 81¢ Down 20¢ · paper $18.3 · 44 trades · quotes book (changed on 48% of seconds)
-2:34:45 PM  status · KXBTC15M-26DEC020945-45 10:14 left · BTC +146 vs strike · Up 75¢ Down 26¢ · paper $18.3 · 44 trades · quotes book (changed on 48% of seconds)
-2:35:45 PM  status · KXBTC15M-26DEC020945-45 9:14 left · BTC -4 vs strike · Up 50¢ Down 51¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-2:36:46 PM  status · KXBTC15M-26DEC020945-45 8:14 left · BTC +9 vs strike · Up 53¢ Down 48¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-2:37:46 PM  status · KXBTC15M-26DEC020945-45 7:14 left · BTC +40 vs strike · Up 60¢ Down 41¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-2:38:47 PM  status · KXBTC15M-26DEC020945-45 6:13 left · BTC +2 vs strike · Up 47¢ Down 54¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-2:39:47 PM  status · KXBTC15M-26DEC020945-45 5:13 left · BTC -5 vs strike · Up 54¢ Down 47¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-2:40:47 PM  status · KXBTC15M-26DEC020945-45 4:13 left · BTC -6 vs strike · Up 53¢ Down 48¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-2:41:47 PM  status · KXBTC15M-26DEC020945-45 3:12 left · BTC +30 vs strike · Up 63¢ Down 38¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-2:42:48 PM  status · KXBTC15M-26DEC020945-45 2:12 left · BTC +1 vs strike · Up 57¢ Down 44¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-2:43:48 PM  status · KXBTC15M-26DEC020945-45 1:12 left · BTC -66 vs strike · Up 17¢ Down 84¢ · paper $18.3 · 44 trades · quotes book (changed on 50% of seconds)
-2:44:48 PM  status · KXBTC15M-26DEC020945-45 0:11 left · BTC +69 vs strike · Up 99¢ Down 1¢ · paper $18.3 · 44 trades · quotes book (changed on 50% of seconds)
-2:45:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021000-00
-2:45:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021000-00 cleared)
-2:45:49 PM  status · KXBTC15M-26DEC021000-00 14:11 left · BTC +50 vs strike · Up 64¢ Down 37¢ · paper $18.3 · 44 trades · quotes book (changed on 50% of seconds)
-2:46:50 PM  status · KXBTC15M-26DEC021000-00 13:10 left · BTC -5 vs strike · Up 54¢ Down 47¢ · paper $18.3 · 44 trades · quotes book (changed on 50% of seconds)
-2:47:50 PM  status · KXBTC15M-26DEC021000-00 12:09 left · BTC +31 vs strike · Up 59¢ Down 42¢ · paper $18.3 · 44 trades · quotes book (changed on 50% of seconds)
-2:48:51 PM  status · KXBTC15M-26DEC021000-00 11:09 left · BTC +117 vs strike · Up 75¢ Down 26¢ · paper $18.3 · 44 trades · quotes book (changed on 50% of seconds)
-2:49:51 PM  status · KXBTC15M-26DEC021000-00 10:09 left · BTC +153 vs strike · Up 80¢ Down 21¢ · paper $18.3 · 44 trades · quotes book (changed on 50% of seconds)
-2:50:51 PM  status · KXBTC15M-26DEC021000-00 9:08 left · BTC +194 vs strike · Up 87¢ Down 14¢ · paper $18.3 · 44 trades · quotes book (changed on 50% of seconds)
-2:51:52 PM  status · KXBTC15M-26DEC021000-00 8:08 left · BTC +308 vs strike · Up 96¢ Down 4¢ · paper $18.3 · 44 trades · quotes book (changed on 50% of seconds)
-2:52:52 PM  status · KXBTC15M-26DEC021000-00 7:08 left · BTC +444 vs strike · Up 98¢ Down 2¢ · paper $18.3 · 44 trades · quotes book (changed on 50% of seconds)
-2:53:52 PM  status · KXBTC15M-26DEC021000-00 6:08 left · BTC +345 vs strike · Up 98¢ Down 2¢ · paper $18.3 · 44 trades · quotes book (changed on 50% of seconds)
-2:54:52 PM  status · KXBTC15M-26DEC021000-00 5:08 left · BTC +321 vs strike · Up 99¢ Down 1¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-2:55:52 PM  status · KXBTC15M-26DEC021000-00 4:08 left · BTC +335 vs strike · Up 99¢ Down 1¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-2:56:53 PM  status · KXBTC15M-26DEC021000-00 3:07 left · BTC +316 vs strike · Up 100¢ Down 0¢ · paper $18.3 · 44 trades · quotes list (changed on 49% of seconds)
-2:57:53 PM  status · KXBTC15M-26DEC021000-00 2:07 left · BTC +302 vs strike · Up 100¢ Down 0¢ · paper $18.3 · 44 trades · quotes list (changed on 49% of seconds)
-2:58:54 PM  status · KXBTC15M-26DEC021000-00 1:06 left · BTC +144 vs strike · Up 100¢ Down 0¢ · paper $18.3 · 44 trades · quotes list (changed on 49% of seconds)
-2:59:54 PM  status · KXBTC15M-26DEC021000-00 0:06 left · BTC +135 vs strike · Up 100¢ Down 0¢ · paper $18.3 · 44 trades · quotes list (changed on 49% of seconds)
-3:00:55 PM  status · KXBTC15M-26DEC021015-15 14:05 left · BTC -31 vs strike · Up 46¢ Down 55¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:01:55 PM  status · KXBTC15M-26DEC021015-15 13:04 left · BTC -86 vs strike · Up 35¢ Down 66¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:02:56 PM  status · KXBTC15M-26DEC021015-15 12:04 left · BTC -84 vs strike · Up 35¢ Down 66¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:03:57 PM  status · KXBTC15M-26DEC021015-15 11:03 left · BTC -115 vs strike · Up 29¢ Down 72¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:04:57 PM  status · KXBTC15M-26DEC021015-15 10:02 left · BTC -97 vs strike · Up 32¢ Down 69¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:05:57 PM  status · KXBTC15M-26DEC021015-15 9:02 left · BTC -190 vs strike · Up 19¢ Down 82¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:06:58 PM  status · KXBTC15M-26DEC021015-15 8:02 left · BTC -189 vs strike · Up 15¢ Down 86¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:07:58 PM  status · KXBTC15M-26DEC021015-15 7:01 left · BTC -196 vs strike · Up 12¢ Down 89¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:08:59 PM  status · KXBTC15M-26DEC021015-15 6:01 left · BTC -206 vs strike · Up 8¢ Down 92¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:09:59 PM  status · KXBTC15M-26DEC021015-15 5:00 left · BTC -196 vs strike · Up 6¢ Down 94¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:11:00 PM  status · KXBTC15M-26DEC021015-15 3:59 left · BTC -200 vs strike · Up 3¢ Down 97¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:12:01 PM  status · KXBTC15M-26DEC021015-15 2:59 left · BTC -169 vs strike · Up 3¢ Down 97¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:13:01 PM  status · KXBTC15M-26DEC021015-15 1:59 left · BTC -289 vs strike · Up 1¢ Down 100¢ · paper $18.3 · 44 trades · quotes list (changed on 49% of seconds)
-3:14:01 PM  status · KXBTC15M-26DEC021015-15 0:58 left · BTC -253 vs strike · Up 0¢ Down 100¢ · paper $18.3 · 44 trades · quotes list (changed on 49% of seconds)
-3:15:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021030-30
-3:15:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021030-30 cleared)
-3:15:01 PM  status · KXBTC15M-26DEC021030-30 14:58 left · BTC -24 vs strike · Up 51¢ Down 50¢ · paper $18.3 · 44 trades · quotes book (changed on 48% of seconds)
-3:16:02 PM  status · KXBTC15M-26DEC021030-30 13:58 left · BTC +58 vs strike · Up 66¢ Down 35¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:17:02 PM  status · KXBTC15M-26DEC021030-30 12:58 left · BTC +106 vs strike · Up 67¢ Down 34¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:18:02 PM  status · KXBTC15M-26DEC021030-30 11:57 left · BTC +110 vs strike · Up 72¢ Down 29¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:18:25 PM  BID Down 6 @ 30c (resting) — downtrend, bounced +$52 off low
-3:19:02 PM  status · KXBTC15M-26DEC021030-30 10:57 left · BTC -12 vs strike · Up 52¢ Down 49¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:19:56 PM  cancel order (timed out)
-3:20:02 PM  status · KXBTC15M-26DEC021030-30 9:57 left · BTC -43 vs strike · Up 43¢ Down 58¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:21:03 PM  status · KXBTC15M-26DEC021030-30 8:56 left · BTC +35 vs strike · Up 64¢ Down 37¢ · paper $18.3 · 44 trades · quotes book (changed on 49% of seconds)
-3:21:06 PM  BID Down 6 @ 30c (resting) — downtrend, bounced +$181 off low
-3:21:11 PM  FILLED Down 6 @ 30c
-3:22:04 PM  status · KXBTC15M-26DEC021030-30 7:56 left · BTC +72 vs strike · Up 69¢ Down 32¢ · paper $16.5 · 44 trades · quotes book (changed on 49% of seconds) · holding Down @ 30¢
-3:23:04 PM  status · KXBTC15M-26DEC021030-30 6:56 left · BTC +71 vs strike · Up 70¢ Down 31¢ · paper $16.5 · 44 trades · quotes book (changed on 49% of seconds) · holding Down @ 30¢
-3:24:04 PM  status · KXBTC15M-26DEC021030-30 5:55 left · BTC +96 vs strike · Up 80¢ Down 21¢ · paper $16.5 · 44 trades · quotes book (changed on 49% of seconds) · holding Down @ 30¢
-3:25:05 PM  status · KXBTC15M-26DEC021030-30 4:55 left · BTC +81 vs strike · Up 80¢ Down 21¢ · paper $16.5 · 44 trades · quotes book (changed on 49% of seconds) · holding Down @ 30¢
-3:26:05 PM  status · KXBTC15M-26DEC021030-30 3:54 left · BTC +156 vs strike · Up 93¢ Down 7¢ · paper $16.5 · 44 trades · quotes book (changed on 49% of seconds) · holding Down @ 30¢
-3:27:06 PM  status · KXBTC15M-26DEC021030-30 2:53 left · BTC +109 vs strike · Up 95¢ Down 5¢ · paper $16.5 · 44 trades · quotes book (changed on 49% of seconds) · holding Down @ 30¢
-3:28:00 PM  SELL Down 6 @ 1c (cut loser) pnl $-1.75
-3:28:06 PM  status · KXBTC15M-26DEC021030-30 1:53 left · BTC +130 vs strike · Up 99¢ Down 1¢ · paper $16.55 · 45 trades · quotes book (changed on 49% of seconds)
-3:29:06 PM  status · KXBTC15M-26DEC021030-30 0:53 left · BTC +111 vs strike · Up 100¢ Down 0¢ · paper $16.55 · 45 trades · quotes list (changed on 49% of seconds)
-3:30:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021045-45
-3:30:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021045-45 cleared)
-3:30:07 PM  status · KXBTC15M-26DEC021045-45 14:53 left · BTC +14 vs strike · Up 53¢ Down 48¢ · paper $16.55 · 45 trades · quotes book (changed on 49% of seconds)
-3:31:08 PM  status · KXBTC15M-26DEC021045-45 13:52 left · BTC +86 vs strike · Up 68¢ Down 33¢ · paper $16.55 · 45 trades · quotes book (changed on 49% of seconds)
+Loaded saved paper state: 45 trades.
+3:32:13 PM  Paper bot running (no real money). Open http://localhost:8787
+3:32:15 PM  pattern finder: 3:32:15 PM: 554 windows searched, 0 pattern(s) passed the held-back test
+3:32:15 PM  status · KXBTC15M-26DEC021045-45 12:44 left · BTC +101 vs strike · Up 72¢ Down 29¢ · paper $16.55 · 45 trades · quotes book (changed on 100% of seconds)
+3:33:16 PM  status · KXBTC15M-26DEC021045-45 11:43 left · BTC +51 vs strike · Up 62¢ Down 39¢ · paper $16.55 · 45 trades · quotes book (changed on 51% of seconds)
+3:34:17 PM  status · KXBTC15M-26DEC021045-45 10:43 left · BTC +37 vs strike · Up 61¢ Down 40¢ · paper $16.55 · 45 trades · quotes book (changed on 53% of seconds)
+3:35:17 PM  status · KXBTC15M-26DEC021045-45 9:42 left · BTC -12 vs strike · Up 46¢ Down 55¢ · paper $16.55 · 45 trades · quotes book (changed on 57% of seconds)
+3:36:18 PM  status · KXBTC15M-26DEC021045-45 8:42 left · BTC -5 vs strike · Up 49¢ Down 52¢ · paper $16.55 · 45 trades · quotes book (changed on 60% of seconds)
+3:37:19 PM  status · KXBTC15M-26DEC021045-45 7:41 left · BTC -23 vs strike · Up 44¢ Down 57¢ · paper $16.55 · 45 trades · quotes book (changed on 62% of seconds)
+3:38:20 PM  status · KXBTC15M-26DEC021045-45 6:40 left · BTC -28 vs strike · Up 36¢ Down 65¢ · paper $16.55 · 45 trades · quotes book (changed on 62% of seconds)
+3:39:21 PM  status · KXBTC15M-26DEC021045-45 5:39 left · BTC -72 vs strike · Up 25¢ Down 76¢ · paper $16.55 · 45 trades · quotes book (changed on 64% of seconds)
+3:40:21 PM  status · KXBTC15M-26DEC021045-45 4:38 left · BTC -153 vs strike · Up 9¢ Down 91¢ · paper $16.55 · 45 trades · quotes book (changed on 64% of seconds)
+3:41:23 PM  status · KXBTC15M-26DEC021045-45 3:37 left · BTC -56 vs strike · Up 25¢ Down 76¢ · paper $16.55 · 45 trades · quotes book (changed on 65% of seconds)
+3:42:23 PM  status · KXBTC15M-26DEC021045-45 2:36 left · BTC -40 vs strike · Up 30¢ Down 71¢ · paper $16.55 · 45 trades · quotes book (changed on 67% of seconds)
+3:43:24 PM  status · KXBTC15M-26DEC021045-45 1:36 left · BTC -54 vs strike · Up 17¢ Down 84¢ · paper $16.55 · 45 trades · quotes book (changed on 68% of seconds)
+3:44:24 PM  status · KXBTC15M-26DEC021045-45 0:36 left · BTC -51 vs strike · Up 3¢ Down 98¢ · paper $16.55 · 45 trades · quotes list (changed on 67% of seconds)
+3:45:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021100-00
+3:45:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021100-00 cleared)
+3:45:24 PM  status · KXBTC15M-26DEC021100-00 14:35 left · BTC +32 vs strike · Up 60¢ Down 41¢ · paper $16.55 · 45 trades · quotes book (changed on 63% of seconds)
+3:46:25 PM  status · KXBTC15M-26DEC021100-00 13:35 left · BTC +42 vs strike · Up 61¢ Down 40¢ · paper $16.55 · 45 trades · quotes book (changed on 63% of seconds)
+3:47:26 PM  status · KXBTC15M-26DEC021100-00 12:34 left · BTC +57 vs strike · Up 66¢ Down 35¢ · paper $16.55 · 45 trades · quotes book (changed on 62% of seconds)
+3:48:26 PM  status · KXBTC15M-26DEC021100-00 11:33 left · BTC +79 vs strike · Up 73¢ Down 28¢ · paper $16.55 · 45 trades · quotes book (changed on 61% of seconds)
+3:49:27 PM  status · KXBTC15M-26DEC021100-00 10:32 left · BTC +142 vs strike · Up 86¢ Down 15¢ · paper $16.55 · 45 trades · quotes book (changed on 60% of seconds)
+3:50:28 PM  status · KXBTC15M-26DEC021100-00 9:32 left · BTC +112 vs strike · Up 81¢ Down 20¢ · paper $16.55 · 45 trades · quotes book (changed on 59% of seconds)
+3:51:29 PM  status · KXBTC15M-26DEC021100-00 8:31 left · BTC +88 vs strike · Up 80¢ Down 21¢ · paper $16.55 · 45 trades · quotes book (changed on 59% of seconds)
+3:52:29 PM  status · KXBTC15M-26DEC021100-00 7:30 left · BTC +160 vs strike · Up 93¢ Down 7¢ · paper $16.55 · 45 trades · quotes book (changed on 57% of seconds)
+3:53:30 PM  status · KXBTC15M-26DEC021100-00 6:30 left · BTC +143 vs strike · Up 94¢ Down 6¢ · paper $16.55 · 45 trades · quotes book (changed on 56% of seconds)
+3:54:30 PM  status · KXBTC15M-26DEC021100-00 5:30 left · BTC +158 vs strike · Up 97¢ Down 3¢ · paper $16.55 · 45 trades · quotes book (changed on 53% of seconds)
+3:55:31 PM  status · KXBTC15M-26DEC021100-00 4:29 left · BTC +192 vs strike · Up 99¢ Down 1¢ · paper $16.55 · 45 trades · quotes book (changed on 52% of seconds)
+3:56:32 PM  status · KXBTC15M-26DEC021100-00 3:28 left · BTC +226 vs strike · Up 99¢ Down 1¢ · paper $16.55 · 45 trades · quotes list (changed on 50% of seconds)
+3:57:32 PM  status · KXBTC15M-26DEC021100-00 2:28 left · BTC +209 vs strike · Up 100¢ Down 0¢ · paper $16.55 · 45 trades · quotes list (changed on 48% of seconds)
+3:58:32 PM  status · KXBTC15M-26DEC021100-00 1:28 left · BTC +309 vs strike · Up 100¢ Down 0¢ · paper $16.55 · 45 trades · quotes list (changed on 46% of seconds)
+3:59:32 PM  status · KXBTC15M-26DEC021100-00 0:27 left · BTC +332 vs strike · Up 100¢ Down 0¢ · paper $16.55 · 45 trades · quotes list (changed on 44% of seconds)
+4:00:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021115-15
+4:00:02 PM  data back (strike not posted yet for KXBTC15M-26DEC021115-15 cleared)
+4:00:33 PM  status · KXBTC15M-26DEC021115-15 14:26 left · BTC -39 vs strike · Up 38¢ Down 63¢ · paper $16.55 · 45 trades · quotes book (changed on 44% of seconds)
+4:01:34 PM  status · KXBTC15M-26DEC021115-15 13:25 left · BTC -46 vs strike · Up 37¢ Down 64¢ · paper $16.55 · 45 trades · quotes book (changed on 45% of seconds)
+4:02:35 PM  status · KXBTC15M-26DEC021115-15 12:24 left · BTC -40 vs strike · Up 38¢ Down 63¢ · paper $16.55 · 45 trades · quotes book (changed on 45% of seconds)
+4:03:00 PM  BID Up 5 @ 30c (resting) — uptrend, dipped -$62 off high
+4:03:35 PM  status · KXBTC15M-26DEC021115-15 11:24 left · BTC -64 vs strike · Up 31¢ Down 70¢ · paper $16.55 · 45 trades · quotes book (changed on 46% of seconds)
+4:03:47 PM  FILLED Up 5 @ 30c
+4:04:37 PM  status · KXBTC15M-26DEC021115-15 10:23 left · BTC -113 vs strike · Up 20¢ Down 81¢ · paper $15.05 · 45 trades · quotes book (changed on 46% of seconds) · holding Up @ 30¢
+4:05:37 PM  status · KXBTC15M-26DEC021115-15 9:22 left · BTC -49 vs strike · Up 34¢ Down 67¢ · paper $15.05 · 45 trades · quotes book (changed on 47% of seconds) · holding Up @ 30¢
+4:06:38 PM  status · KXBTC15M-26DEC021115-15 8:22 left · BTC -89 vs strike · Up 21¢ Down 80¢ · paper $15.05 · 45 trades · quotes book (changed on 47% of seconds) · holding Up @ 30¢
+4:07:39 PM  status · KXBTC15M-26DEC021115-15 7:21 left · BTC -30 vs strike · Up 40¢ Down 61¢ · paper $15.05 · 45 trades · quotes book (changed on 47% of seconds) · holding Up @ 30¢
+4:08:40 PM  status · KXBTC15M-26DEC021115-15 6:20 left · BTC +37 vs strike · Up 67¢ Down 34¢ · paper $15.05 · 45 trades · quotes book (changed on 47% of seconds) · holding Up @ 30¢
+4:09:40 PM  status · KXBTC15M-26DEC021115-15 5:19 left · BTC +35 vs strike · Up 68¢ Down 33¢ · paper $15.05 · 45 trades · quotes book (changed on 48% of seconds) · holding Up @ 30¢
+4:10:21 PM  SELL Up 5 @ 81c (trail) pnl $2.49
+4:10:41 PM  status · KXBTC15M-26DEC021115-15 4:18 left · BTC +79 vs strike · Up 82¢ Down 19¢ · paper $19.04 · 46 trades · quotes book (changed on 49% of seconds)
+4:11:42 PM  status · KXBTC15M-26DEC021115-15 3:18 left · BTC +68 vs strike · Up 89¢ Down 12¢ · paper $19.04 · 46 trades · quotes book (changed on 49% of seconds)
+4:12:42 PM  status · KXBTC15M-26DEC021115-15 2:18 left · BTC +23 vs strike · Up 72¢ Down 29¢ · paper $19.04 · 46 trades · quotes book (changed on 50% of seconds)
+4:13:43 PM  status · KXBTC15M-26DEC021115-15 1:17 left · BTC +49 vs strike · Up 97¢ Down 3¢ · paper $19.04 · 46 trades · quotes book (changed on 51% of seconds)
+4:14:43 PM  status · KXBTC15M-26DEC021115-15 0:16 left · BTC +11 vs strike · Up 100¢ Down 0¢ · paper $19.04 · 46 trades · quotes list (changed on 50% of seconds)
+4:15:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021130-30
+4:15:02 PM  data back (strike not posted yet for KXBTC15M-26DEC021130-30 cleared)
+4:15:44 PM  status · KXBTC15M-26DEC021130-30 14:16 left · BTC +5 vs strike · Up 46¢ Down 55¢ · paper $19.04 · 46 trades · quotes book (changed on 50% of seconds)
+4:16:44 PM  status · KXBTC15M-26DEC021130-30 13:15 left · BTC -36 vs strike · Up 36¢ Down 65¢ · paper $19.04 · 46 trades · quotes book (changed on 50% of seconds)
+4:17:44 PM  status · KXBTC15M-26DEC021130-30 12:15 left · BTC -43 vs strike · Up 39¢ Down 62¢ · paper $19.04 · 46 trades · quotes book (changed on 50% of seconds)
+4:18:00 PM  BID Up 6 @ 30c (resting) — uptrend, dipped -$96 off high
+4:18:07 PM  FILLED Up 6 @ 30c
+4:18:44 PM  status · KXBTC15M-26DEC021130-30 11:15 left · BTC -69 vs strike · Up 30¢ Down 71¢ · paper $17.24 · 46 trades · quotes book (changed on 50% of seconds) · holding Up @ 30¢
+4:19:45 PM  status · KXBTC15M-26DEC021130-30 10:15 left · BTC -107 vs strike · Up 19¢ Down 82¢ · paper $17.24 · 46 trades · quotes book (changed on 50% of seconds) · holding Up @ 30¢
+4:20:46 PM  status · KXBTC15M-26DEC021130-30 9:14 left · BTC -117 vs strike · Up 15¢ Down 86¢ · paper $17.24 · 46 trades · quotes book (changed on 50% of seconds) · holding Up @ 30¢
+4:21:46 PM  status · KXBTC15M-26DEC021130-30 8:13 left · BTC -142 vs strike · Up 9¢ Down 91¢ · paper $17.24 · 46 trades · quotes book (changed on 50% of seconds) · holding Up @ 30¢
+4:22:47 PM  status · KXBTC15M-26DEC021130-30 7:13 left · BTC -110 vs strike · Up 13¢ Down 88¢ · paper $17.24 · 46 trades · quotes book (changed on 50% of seconds) · holding Up @ 30¢
+4:23:48 PM  status · KXBTC15M-26DEC021130-30 6:12 left · BTC -139 vs strike · Up 6¢ Down 94¢ · paper $17.24 · 46 trades · quotes book (changed on 49% of seconds) · holding Up @ 30¢
+4:24:48 PM  status · KXBTC15M-26DEC021130-30 5:11 left · BTC -178 vs strike · Up 2¢ Down 98¢ · paper $17.24 · 46 trades · quotes book (changed on 48% of seconds) · holding Up @ 30¢
+4:25:49 PM  status · KXBTC15M-26DEC021130-30 4:11 left · BTC -211 vs strike · Up 1¢ Down 99¢ · paper $17.24 · 46 trades · quotes book (changed on 48% of seconds) · holding Up @ 30¢
+4:26:49 PM  status · KXBTC15M-26DEC021130-30 3:10 left · BTC -201 vs strike · Up 1¢ Down 99¢ · paper $17.24 · 46 trades · quotes list (changed on 47% of seconds) · holding Up @ 30¢
+4:27:49 PM  status · KXBTC15M-26DEC021130-30 2:10 left · BTC -181 vs strike · Up 0¢ Down 100¢ · paper $17.24 · 46 trades · quotes list (changed on 46% of seconds) · holding Up @ 30¢
+4:28:49 PM  status · KXBTC15M-26DEC021130-30 1:10 left · BTC -145 vs strike · Up 0¢ Down 100¢ · paper $17.24 · 46 trades · quotes list (changed on 45% of seconds) · holding Up @ 30¢
+4:29:50 PM  status · KXBTC15M-26DEC021130-30 0:09 left · BTC -149 vs strike · Up 0¢ Down 100¢ · paper $17.24 · 46 trades · quotes list (changed on 44% of seconds) · holding Up @ 30¢
+4:30:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021145-45
+4:30:02 PM  data back (strike not posted yet for KXBTC15M-26DEC021145-45 cleared)
+4:30:06 PM  SETTLED Up → lost, pnl $-1.8
+4:30:51 PM  status · KXBTC15M-26DEC021145-45 14:09 left · BTC -37 vs strike · Up 42¢ Down 59¢ · paper $17.24 · 47 trades · quotes book (changed on 45% of seconds)
+4:31:51 PM  status · KXBTC15M-26DEC021145-45 13:08 left · BTC +21 vs strike · Up 56¢ Down 45¢ · paper $17.24 · 47 trades · quotes book (changed on 45% of seconds)
+4:32:51 PM  status · KXBTC15M-26DEC021145-45 12:08 left · BTC +15 vs strike · Up 54¢ Down 47¢ · paper $17.24 · 47 trades · quotes book (changed on 45% of seconds)
+4:33:52 PM  status · KXBTC15M-26DEC021145-45 11:08 left · BTC -25 vs strike · Up 41¢ Down 60¢ · paper $17.24 · 47 trades · quotes book (changed on 45% of seconds)
+4:34:52 PM  status · KXBTC15M-26DEC021145-45 10:08 left · BTC +25 vs strike · Up 59¢ Down 42¢ · paper $17.24 · 47 trades · quotes book (changed on 45% of seconds)
+4:35:52 PM  status · KXBTC15M-26DEC021145-45 9:07 left · BTC -10 vs strike · Up 50¢ Down 51¢ · paper $17.24 · 47 trades · quotes book (changed on 46% of seconds)
+4:36:53 PM  status · KXBTC15M-26DEC021145-45 8:06 left · BTC -22 vs strike · Up 42¢ Down 59¢ · paper $17.24 · 47 trades · quotes book (changed on 46% of seconds)
+4:37:54 PM  status · KXBTC15M-26DEC021145-45 7:05 left · BTC +7 vs strike · Up 55¢ Down 46¢ · paper $17.24 · 47 trades · quotes book (changed on 46% of seconds)
+4:38:55 PM  status · KXBTC15M-26DEC021145-45 6:05 left · BTC -37 vs strike · Up 33¢ Down 68¢ · paper $17.24 · 47 trades · quotes book (changed on 46% of seconds)
+4:39:56 PM  status · KXBTC15M-26DEC021145-45 5:04 left · BTC -57 vs strike · Up 23¢ Down 78¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:40:57 PM  status · KXBTC15M-26DEC021145-45 4:03 left · BTC -19 vs strike · Up 38¢ Down 63¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:41:58 PM  status · KXBTC15M-26DEC021145-45 3:02 left · BTC +5 vs strike · Up 63¢ Down 38¢ · paper $17.24 · 47 trades · quotes book (changed on 48% of seconds)
+4:42:58 PM  status · KXBTC15M-26DEC021145-45 2:01 left · BTC +88 vs strike · Up 98¢ Down 2¢ · paper $17.24 · 47 trades · quotes book (changed on 48% of seconds)
+4:43:59 PM  status · KXBTC15M-26DEC021145-45 1:00 left · BTC +150 vs strike · Up 100¢ Down 0¢ · paper $17.24 · 47 trades · quotes list (changed on 48% of seconds)
+4:45:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021200-00
+4:45:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021200-00 cleared)
+4:45:01 PM  status · KXBTC15M-26DEC021200-00 14:59 left · BTC +9 vs strike · Up 48¢ Down 53¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:46:02 PM  status · KXBTC15M-26DEC021200-00 13:58 left · BTC +19 vs strike · Up 52¢ Down 49¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:47:02 PM  status · KXBTC15M-26DEC021200-00 12:57 left · BTC -13 vs strike · Up 45¢ Down 56¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:48:03 PM  status · KXBTC15M-26DEC021200-00 11:56 left · BTC -32 vs strike · Up 38¢ Down 63¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:49:04 PM  status · KXBTC15M-26DEC021200-00 10:56 left · BTC -54 vs strike · Up 32¢ Down 69¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:50:05 PM  status · KXBTC15M-26DEC021200-00 9:55 left · BTC +158 vs strike · Up 83¢ Down 18¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:51:05 PM  status · KXBTC15M-26DEC021200-00 8:55 left · BTC +328 vs strike · Up 95¢ Down 5¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:52:06 PM  status · KXBTC15M-26DEC021200-00 7:54 left · BTC +301 vs strike · Up 96¢ Down 4¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:53:07 PM  status · KXBTC15M-26DEC021200-00 6:53 left · BTC +174 vs strike · Up 91¢ Down 9¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:54:08 PM  status · KXBTC15M-26DEC021200-00 5:52 left · BTC +145 vs strike · Up 92¢ Down 8¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:55:09 PM  status · KXBTC15M-26DEC021200-00 4:51 left · BTC +80 vs strike · Up 83¢ Down 18¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:56:10 PM  status · KXBTC15M-26DEC021200-00 3:50 left · BTC +9 vs strike · Up 54¢ Down 47¢ · paper $17.24 · 47 trades · quotes book (changed on 47% of seconds)
+4:57:11 PM  status · KXBTC15M-26DEC021200-00 2:49 left · BTC -31 vs strike · Up 37¢ Down 64¢ · paper $17.24 · 47 trades · quotes book (changed on 48% of seconds)
+4:58:11 PM  status · KXBTC15M-26DEC021200-00 1:49 left · BTC -10 vs strike · Up 57¢ Down 44¢ · paper $17.24 · 47 trades · quotes book (changed on 48% of seconds)
+4:59:11 PM  status · KXBTC15M-26DEC021200-00 0:48 left · BTC -25 vs strike · Up 18¢ Down 83¢ · paper $17.24 · 47 trades · quotes book (changed on 49% of seconds)
+4:59:45 PM  BUY Down 2 @ 77c (dip: dipped 22¢, bouncing, 6¢ edge)
+4:59:53 PM  SELL Down 2 @ 100c — profit (nothing left to squeeze) — pnl $0.43
+5:00:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021215-15
+5:00:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021215-15 cleared)
+5:00:11 PM  status · KXBTC15M-26DEC021215-15 14:48 left · BTC +12 vs strike · Up 54¢ Down 47¢ · paper $17.67 · 48 trades · quotes book (changed on 49% of seconds)
+5:01:11 PM  status · KXBTC15M-26DEC021215-15 13:48 left · BTC -44 vs strike · Up 41¢ Down 60¢ · paper $17.67 · 48 trades · quotes book (changed on 49% of seconds)
+5:02:12 PM  status · KXBTC15M-26DEC021215-15 12:48 left · BTC -85 vs strike · Up 34¢ Down 67¢ · paper $17.67 · 48 trades · quotes book (changed on 49% of seconds)
+5:03:12 PM  status · KXBTC15M-26DEC021215-15 11:48 left · BTC -117 vs strike · Up 25¢ Down 76¢ · paper $17.67 · 48 trades · quotes book (changed on 49% of seconds)
+5:04:13 PM  status · KXBTC15M-26DEC021215-15 10:46 left · BTC -118 vs strike · Up 22¢ Down 79¢ · paper $17.67 · 48 trades · quotes book (changed on 49% of seconds)
+5:05:14 PM  status · KXBTC15M-26DEC021215-15 9:46 left · BTC -101 vs strike · Up 26¢ Down 75¢ · paper $17.67 · 48 trades · quotes book (changed on 48% of seconds)
+5:05:38 PM  BUY Down 2 @ 59c (dip: dipped 16¢, bouncing, 5¢ edge)
+5:06:14 PM  status · KXBTC15M-26DEC021215-15 8:46 left · BTC -23 vs strike · Up 48¢ Down 53¢ · paper $16.45 · 48 trades · quotes book (changed on 49% of seconds) · holding Down @ 59¢
+5:07:14 PM  SELL Down 2 @ 68c — profit (rode to 75c, came off the top) — pnl $0.1
+5:07:14 PM  BID Up 5 @ 30c (resting) — uptrend, dipped -$59 off high
+5:07:14 PM  status · KXBTC15M-26DEC021215-15 7:46 left · BTC -77 vs strike · Up 32¢ Down 69¢ · paper $17.77 · 49 trades · quotes book (changed on 49% of seconds)
+5:07:17 PM  FILLED Up 5 @ 30c
+5:08:15 PM  status · KXBTC15M-26DEC021215-15 6:45 left · BTC -57 vs strike · Up 31¢ Down 70¢ · paper $16.27 · 49 trades · quotes book (changed on 49% of seconds) · holding Up @ 30¢
+5:09:16 PM  status · KXBTC15M-26DEC021215-15 5:44 left · BTC -215 vs strike · Up 5¢ Down 95¢ · paper $16.27 · 49 trades · quotes book (changed on 49% of seconds) · holding Up @ 30¢
+5:10:16 PM  status · KXBTC15M-26DEC021215-15 4:44 left · BTC -244 vs strike · Up 2¢ Down 98¢ · paper $16.27 · 49 trades · quotes book (changed on 49% of seconds) · holding Up @ 30¢
+5:11:16 PM  status · KXBTC15M-26DEC021215-15 3:44 left · BTC -294 vs strike · Up 1¢ Down 99¢ · paper $16.27 · 49 trades · quotes list (changed on 48% of seconds) · holding Up @ 30¢
+5:12:17 PM  status · KXBTC15M-26DEC021215-15 2:43 left · BTC -354 vs strike · Up 0¢ Down 100¢ · paper $16.27 · 49 trades · quotes list (changed on 48% of seconds) · holding Up @ 30¢
+5:13:18 PM  status · KXBTC15M-26DEC021215-15 1:42 left · BTC -359 vs strike · Up 0¢ Down 100¢ · paper $16.27 · 49 trades · quotes list (changed on 47% of seconds) · holding Up @ 30¢
+5:14:18 PM  status · KXBTC15M-26DEC021215-15 0:42 left · BTC -329 vs strike · Up 0¢ Down 100¢ · paper $16.27 · 49 trades · quotes list (changed on 47% of seconds) · holding Up @ 30¢
+5:15:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021230-30
+5:15:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021230-30 cleared)
+5:15:10 PM  SETTLED Up → lost, pnl $-1.5
+5:15:18 PM  status · KXBTC15M-26DEC021230-30 14:41 left · BTC -6 vs strike · Up 54¢ Down 47¢ · paper $16.27 · 50 trades · quotes book (changed on 46% of seconds)
+5:16:19 PM  status · KXBTC15M-26DEC021230-30 13:40 left · BTC +13 vs strike · Up 55¢ Down 46¢ · paper $16.27 · 50 trades · quotes book (changed on 47% of seconds)
+5:17:19 PM  status · KXBTC15M-26DEC021230-30 12:40 left · BTC +44 vs strike · Up 61¢ Down 40¢ · paper $16.27 · 50 trades · quotes book (changed on 47% of seconds)
+5:18:01 PM  BID Down 5 @ 30c (resting) — downtrend, bounced +$59 off low
+5:18:20 PM  status · KXBTC15M-26DEC021230-30 11:39 left · BTC +30 vs strike · Up 60¢ Down 41¢ · paper $16.27 · 50 trades · quotes book (changed on 47% of seconds)
+5:19:21 PM  status · KXBTC15M-26DEC021230-30 10:38 left · BTC +36 vs strike · Up 62¢ Down 39¢ · paper $16.27 · 50 trades · quotes book (changed on 47% of seconds)
+5:19:31 PM  cancel order (timed out)
+5:19:34 PM  BID Down 5 @ 30c (resting) — downtrend, bounced +$34 off low
+5:20:22 PM  status · KXBTC15M-26DEC021230-30 9:38 left · BTC +37 vs strike · Up 67¢ Down 34¢ · paper $16.27 · 50 trades · quotes book (changed on 47% of seconds)
+5:21:04 PM  cancel order (timed out)
+5:21:23 PM  status · KXBTC15M-26DEC021230-30 8:37 left · BTC -9 vs strike · Up 49¢ Down 52¢ · paper $16.27 · 50 trades · quotes book (changed on 47% of seconds)
+5:21:44 PM  BID Down 5 @ 30c (resting) — downtrend, bounced +$47 off low
+5:22:23 PM  status · KXBTC15M-26DEC021230-30 7:36 left · BTC +26 vs strike · Up 63¢ Down 38¢ · paper $16.27 · 50 trades · quotes book (changed on 47% of seconds)
+5:23:15 PM  cancel order (timed out)
+5:23:24 PM  status · KXBTC15M-26DEC021230-30 6:35 left · BTC -52 vs strike · Up 32¢ Down 69¢ · paper $16.27 · 50 trades · quotes book (changed on 47% of seconds)
+5:24:24 PM  status · KXBTC15M-26DEC021230-30 5:35 left · BTC -24 vs strike · Up 45¢ Down 56¢ · paper $16.27 · 50 trades · quotes book (changed on 48% of seconds)
+5:25:24 PM  status · KXBTC15M-26DEC021230-30 4:35 left · BTC -30 vs strike · Up 38¢ Down 63¢ · paper $16.27 · 50 trades · quotes book (changed on 48% of seconds)
+5:26:26 PM  status · KXBTC15M-26DEC021230-30 3:34 left · BTC +10 vs strike · Up 59¢ Down 42¢ · paper $16.27 · 50 trades · quotes book (changed on 48% of seconds)
+5:26:47 PM  BID Down 5 @ 30c (resting) — downtrend, bounced +$43 off low
+5:26:49 PM  FILLED Down 5 @ 30c
+5:27:26 PM  status · KXBTC15M-26DEC021230-30 2:34 left · BTC +20 vs strike · Up 71¢ Down 30¢ · paper $14.77 · 50 trades · quotes book (changed on 48% of seconds) · holding Down @ 30¢
+5:28:01 PM  SELL Down 5 @ 24c (cut loser) pnl $-0.37
+5:28:27 PM  status · KXBTC15M-26DEC021230-30 1:33 left · BTC +37 vs strike · Up 88¢ Down 13¢ · paper $15.9 · 51 trades · quotes book (changed on 48% of seconds)
+5:29:28 PM  status · KXBTC15M-26DEC021230-30 0:32 left · BTC +20 vs strike · Up 100¢ Down 0¢ · paper $15.9 · 51 trades · quotes list (changed on 48% of seconds)
+5:30:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021245-45
+5:30:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021245-45 cleared)
+5:30:28 PM  status · KXBTC15M-26DEC021245-45 14:32 left · BTC +50 vs strike · Up 67¢ Down 34¢ · paper $15.9 · 51 trades · quotes book (changed on 48% of seconds)
+5:31:07 PM  BUY Up 2 @ 71c (dip: dipped 6¢, bouncing, 6¢ edge)
+5:31:29 PM  status · KXBTC15M-26DEC021245-45 13:31 left · BTC +101 vs strike · Up 75¢ Down 26¢ · paper $14.45 · 51 trades · quotes book (changed on 48% of seconds) · holding Up @ 71¢
+5:32:29 PM  status · KXBTC15M-26DEC021245-45 12:30 left · BTC +79 vs strike · Up 71¢ Down 30¢ · paper $14.45 · 51 trades · quotes book (changed on 48% of seconds) · holding Up @ 71¢
+5:33:08 PM  SELL Up 2 @ 72c — profit (2 min) — pnl $-0.04
+5:33:30 PM  status · KXBTC15M-26DEC021245-45 11:30 left · BTC +107 vs strike · Up 77¢ Down 24¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+5:34:31 PM  status · KXBTC15M-26DEC021245-45 10:30 left · BTC +87 vs strike · Up 80¢ Down 21¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+5:35:32 PM  status · KXBTC15M-26DEC021245-45 9:28 left · BTC +100 vs strike · Up 80¢ Down 21¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+5:36:32 PM  status · KXBTC15M-26DEC021245-45 8:28 left · BTC +88 vs strike · Up 81¢ Down 20¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+5:37:33 PM  status · KXBTC15M-26DEC021245-45 7:27 left · BTC +23 vs strike · Up 58¢ Down 43¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+5:38:34 PM  status · KXBTC15M-26DEC021245-45 6:26 left · BTC +9 vs strike · Up 55¢ Down 46¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+5:39:35 PM  status · KXBTC15M-26DEC021245-45 5:25 left · BTC +62 vs strike · Up 84¢ Down 17¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+5:40:35 PM  status · KXBTC15M-26DEC021245-45 4:24 left · BTC +61 vs strike · Up 83¢ Down 18¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+5:41:36 PM  status · KXBTC15M-26DEC021245-45 3:24 left · BTC +22 vs strike · Up 63¢ Down 38¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+5:42:36 PM  status · KXBTC15M-26DEC021245-45 2:24 left · BTC +17 vs strike · Up 69¢ Down 32¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:43:36 PM  status · KXBTC15M-26DEC021245-45 1:24 left · BTC +38 vs strike · Up 95¢ Down 5¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:44:37 PM  status · KXBTC15M-26DEC021245-45 0:23 left · BTC +31 vs strike · Up 99¢ Down 1¢ · paper $15.86 · 52 trades · quotes list (changed on 49% of seconds)
+5:45:01 PM  data error: strike not posted yet for KXBTC15M-26DEC021300-00
+5:45:02 PM  data back (strike not posted yet for KXBTC15M-26DEC021300-00 cleared)
+5:45:38 PM  status · KXBTC15M-26DEC021300-00 14:22 left · BTC +20 vs strike · Up 55¢ Down 46¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:46:39 PM  status · KXBTC15M-26DEC021300-00 13:21 left · BTC -19 vs strike · Up 43¢ Down 58¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:47:39 PM  status · KXBTC15M-26DEC021300-00 12:20 left · BTC +12 vs strike · Up 56¢ Down 45¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:48:40 PM  status · KXBTC15M-26DEC021300-00 11:19 left · BTC +53 vs strike · Up 70¢ Down 31¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:49:41 PM  status · KXBTC15M-26DEC021300-00 10:19 left · BTC +16 vs strike · Up 55¢ Down 46¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:50:41 PM  status · KXBTC15M-26DEC021300-00 9:18 left · BTC +29 vs strike · Up 65¢ Down 36¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:51:42 PM  status · KXBTC15M-26DEC021300-00 8:18 left · BTC +56 vs strike · Up 76¢ Down 25¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:52:42 PM  status · KXBTC15M-26DEC021300-00 7:17 left · BTC +63 vs strike · Up 77¢ Down 24¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:53:43 PM  status · KXBTC15M-26DEC021300-00 6:16 left · BTC +52 vs strike · Up 74¢ Down 27¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:54:44 PM  status · KXBTC15M-26DEC021300-00 5:16 left · BTC +38 vs strike · Up 73¢ Down 28¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:55:45 PM  status · KXBTC15M-26DEC021300-00 4:15 left · BTC +44 vs strike · Up 81¢ Down 20¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:56:45 PM  status · KXBTC15M-26DEC021300-00 3:15 left · BTC +112 vs strike · Up 99¢ Down 1¢ · paper $15.86 · 52 trades · quotes book (changed on 49% of seconds)
+5:57:46 PM  status · KXBTC15M-26DEC021300-00 2:14 left · BTC +117 vs strike · Up 100¢ Down 1¢ · paper $15.86 · 52 trades · quotes list (changed on 49% of seconds)
+5:58:47 PM  status · KXBTC15M-26DEC021300-00 1:13 left · BTC +101 vs strike · Up 100¢ Down 0¢ · paper $15.86 · 52 trades · quotes list (changed on 48% of seconds)
+5:59:47 PM  status · KXBTC15M-26DEC021300-00 0:13 left · BTC +77 vs strike · Up 100¢ Down 0¢ · paper $15.86 · 52 trades · quotes list (changed on 48% of seconds)
+6:00:48 PM  status · KXBTC15M-26DEC021315-15 14:12 left · BTC -56 vs strike · Up 30¢ Down 71¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+6:01:48 PM  status · KXBTC15M-26DEC021315-15 13:11 left · BTC -84 vs strike · Up 24¢ Down 77¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+6:02:49 PM  status · KXBTC15M-26DEC021315-15 12:10 left · BTC -78 vs strike · Up 25¢ Down 76¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+6:03:50 PM  status · KXBTC15M-26DEC021315-15 11:10 left · BTC -77 vs strike · Up 26¢ Down 75¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+6:04:51 PM  status · KXBTC15M-26DEC021315-15 10:09 left · BTC -85 vs strike · Up 21¢ Down 80¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+6:05:52 PM  status · KXBTC15M-26DEC021315-15 9:08 left · BTC -100 vs strike · Up 14¢ Down 87¢ · paper $15.86 · 52 trades · quotes book (changed on 48% of seconds)
+6:06:52 PM  status · KXBTC15M-26DEC021315-15 8:07 left · BTC -90 vs strike · Up 14¢ Down 87¢ · paper $15.86 · 52 trades · quotes book (changed on 47% of seconds)
+6:07:53 PM  status · KXBTC15M-26DEC021315-15 7:07 left · BTC -99 vs strike · Up 9¢ Down 91¢ · paper $15.86 · 52 trades · quotes book (changed on 47% of seconds)
+6:08:53 PM  status · KXBTC15M-26DEC021315-15 6:07 left · BTC -35 vs strike · Up 30¢ Down 71¢ · paper $15.86 · 52 trades · quotes book (changed on 47% of seconds)
+6:09:53 PM  status · KXBTC15M-26DEC021315-15 5:07 left · BTC -56 vs strike · Up 16¢ Down 85¢ · paper $15.86 · 52 trades · quotes book (changed on 47% of seconds)
+6:10:53 PM  status · KXBTC15M-26DEC021315-15 4:06 left · BTC -64 vs strike · Up 9¢ Down 91¢ · paper $15.86 · 52 trades · quotes book (changed on 47% of seconds)
+6:11:53 PM  status · KXBTC15M-26DEC021315-15 3:06 left · BTC -101 vs strike · Up 1¢ Down 99¢ · paper $15.86 · 52 trades · quotes book (changed on 47% of seconds)
+6:12:54 PM  status · KXBTC15M-26DEC021315-15 2:06 left · BTC -93 vs strike · Up 1¢ Down 99¢ · paper $15.86 · 52 trades · quotes book (changed on 47% of seconds)
+6:13:54 PM  status · KXBTC15M-26DEC021315-15 1:05 left · BTC -105 vs strike · Up 0¢ Down 100¢ · paper $15.86 · 52 trades · quotes list (changed on 47% of seconds)
+6:14:55 PM  status · KXBTC15M-26DEC021315-15 0:05 left · BTC -119 vs strike · Up 0¢ Down 100¢ · paper $15.86 · 52 trades · quotes list (changed on 46% of seconds)
+6:15:01 PM  data error: strike not posted yet for KXBTC15M-26DEC021330-30
+6:15:02 PM  data back (strike not posted yet for KXBTC15M-26DEC021330-30 cleared)
+6:15:55 PM  status · KXBTC15M-26DEC021330-30 14:04 left · BTC -21 vs strike · Up 43¢ Down 58¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:16:55 PM  status · KXBTC15M-26DEC021330-30 13:04 left · BTC +27 vs strike · Up 67¢ Down 34¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:17:56 PM  status · KXBTC15M-26DEC021330-30 12:03 left · BTC +47 vs strike · Up 68¢ Down 33¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:18:57 PM  status · KXBTC15M-26DEC021330-30 11:03 left · BTC +94 vs strike · Up 82¢ Down 19¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:19:57 PM  status · KXBTC15M-26DEC021330-30 10:03 left · BTC +117 vs strike · Up 90¢ Down 11¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:20:58 PM  status · KXBTC15M-26DEC021330-30 9:02 left · BTC +122 vs strike · Up 90¢ Down 10¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:21:58 PM  status · KXBTC15M-26DEC021330-30 8:02 left · BTC +125 vs strike · Up 93¢ Down 7¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:22:58 PM  status · KXBTC15M-26DEC021330-30 7:01 left · BTC +112 vs strike · Up 93¢ Down 7¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:23:58 PM  status · KXBTC15M-26DEC021330-30 6:01 left · BTC +43 vs strike · Up 75¢ Down 26¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:24:59 PM  status · KXBTC15M-26DEC021330-30 5:01 left · BTC +49 vs strike · Up 81¢ Down 20¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:26:00 PM  status · KXBTC15M-26DEC021330-30 4:00 left · BTC +25 vs strike · Up 77¢ Down 24¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:27:00 PM  status · KXBTC15M-26DEC021330-30 2:59 left · BTC +9 vs strike · Up 55¢ Down 46¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:28:01 PM  status · KXBTC15M-26DEC021330-30 1:58 left · BTC +9 vs strike · Up 63¢ Down 38¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:29:02 PM  status · KXBTC15M-26DEC021330-30 0:58 left · BTC -21 vs strike · Up 3¢ Down 97¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:30:01 PM  data error: strike not posted yet for KXBTC15M-26DEC021345-45
+6:30:02 PM  data back (strike not posted yet for KXBTC15M-26DEC021345-45 cleared)
+6:30:03 PM  status · KXBTC15M-26DEC021345-45 14:57 left · BTC -5 vs strike · Up 48¢ Down 53¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:31:03 PM  status · KXBTC15M-26DEC021345-45 13:56 left · BTC -28 vs strike · Up 38¢ Down 63¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:32:05 PM  status · KXBTC15M-26DEC021345-45 12:55 left · BTC -25 vs strike · Up 41¢ Down 60¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:33:06 PM  status · KXBTC15M-26DEC021345-45 11:54 left · BTC -65 vs strike · Up 26¢ Down 75¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:34:06 PM  status · KXBTC15M-26DEC021345-45 10:54 left · BTC -84 vs strike · Up 22¢ Down 79¢ · paper $15.86 · 52 trades · quotes book (changed on 46% of seconds)
+6:34:42 PM  BUY Down 2 @ 65c (dip: dipped 14¢, bouncing, 6¢ edge)
+6:35:06 PM  status · KXBTC15M-26DEC021345-45 9:53 left · BTC -36 vs strike · Up 38¢ Down 63¢ · paper $14.52 · 52 trades · quotes book (changed on 46% of seconds) · holding Down @ 65¢
+6:36:01 PM  SELL Down 2 @ 49c — cut (stop) — pnl $-0.4
+6:36:08 PM  status · KXBTC15M-26DEC021345-45 8:52 left · BTC -8 vs strike · Up 48¢ Down 53¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:37:08 PM  status · KXBTC15M-26DEC021345-45 7:51 left · BTC -68 vs strike · Up 18¢ Down 83¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:38:09 PM  status · KXBTC15M-26DEC021345-45 6:51 left · BTC -87 vs strike · Up 14¢ Down 87¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:39:09 PM  status · KXBTC15M-26DEC021345-45 5:50 left · BTC -54 vs strike · Up 24¢ Down 77¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:40:10 PM  status · KXBTC15M-26DEC021345-45 4:50 left · BTC -29 vs strike · Up 33¢ Down 68¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:41:10 PM  status · KXBTC15M-26DEC021345-45 3:49 left · BTC -2 vs strike · Up 48¢ Down 53¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:42:11 PM  status · KXBTC15M-26DEC021345-45 2:49 left · BTC +81 vs strike · Up 96¢ Down 4¢ · paper $15.46 · 53 trades · quotes book (changed on 47% of seconds)
+6:43:11 PM  status · KXBTC15M-26DEC021345-45 1:48 left · BTC +78 vs strike · Up 99¢ Down 1¢ · paper $15.46 · 53 trades · quotes book (changed on 47% of seconds)
+6:44:12 PM  status · KXBTC15M-26DEC021345-45 0:48 left · BTC +66 vs strike · Up 100¢ Down 0¢ · paper $15.46 · 53 trades · quotes list (changed on 46% of seconds)
+6:45:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021400-00
+6:45:02 PM  data back (strike not posted yet for KXBTC15M-26DEC021400-00 cleared)
+6:45:12 PM  status · KXBTC15M-26DEC021400-00 14:48 left · BTC -27 vs strike · Up 38¢ Down 63¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:46:13 PM  status · KXBTC15M-26DEC021400-00 13:47 left · BTC -45 vs strike · Up 36¢ Down 65¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:47:13 PM  status · KXBTC15M-26DEC021400-00 12:47 left · BTC -91 vs strike · Up 20¢ Down 81¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:48:14 PM  status · KXBTC15M-26DEC021400-00 11:46 left · BTC -84 vs strike · Up 20¢ Down 81¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:49:15 PM  status · KXBTC15M-26DEC021400-00 10:45 left · BTC -100 vs strike · Up 16¢ Down 85¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:50:15 PM  status · KXBTC15M-26DEC021400-00 9:44 left · BTC -58 vs strike · Up 27¢ Down 74¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:51:16 PM  status · KXBTC15M-26DEC021400-00 8:43 left · BTC -22 vs strike · Up 40¢ Down 61¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:52:17 PM  status · KXBTC15M-26DEC021400-00 7:42 left · BTC -24 vs strike · Up 43¢ Down 58¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:53:18 PM  status · KXBTC15M-26DEC021400-00 6:42 left · BTC -21 vs strike · Up 31¢ Down 70¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:54:19 PM  status · KXBTC15M-26DEC021400-00 5:41 left · BTC -36 vs strike · Up 28¢ Down 73¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:55:19 PM  status · KXBTC15M-26DEC021400-00 4:41 left · BTC -23 vs strike · Up 40¢ Down 61¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+6:56:20 PM  status · KXBTC15M-26DEC021400-00 3:40 left · BTC -40 vs strike · Up 16¢ Down 85¢ · paper $15.46 · 53 trades · quotes book (changed on 47% of seconds)
+6:57:20 PM  status · KXBTC15M-26DEC021400-00 2:39 left · BTC -56 vs strike · Up 6¢ Down 94¢ · paper $15.46 · 53 trades · quotes book (changed on 47% of seconds)
+6:58:21 PM  status · KXBTC15M-26DEC021400-00 1:39 left · BTC -56 vs strike · Up 2¢ Down 98¢ · paper $15.46 · 53 trades · quotes book (changed on 47% of seconds)
+6:59:22 PM  status · KXBTC15M-26DEC021400-00 0:38 left · BTC -74 vs strike · Up 0¢ Down 100¢ · paper $15.46 · 53 trades · quotes list (changed on 46% of seconds)
+7:00:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021415-15
+7:00:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021415-15 cleared)
+7:00:22 PM  status · KXBTC15M-26DEC021415-15 14:38 left · BTC -27 vs strike · Up 42¢ Down 59¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+7:01:23 PM  status · KXBTC15M-26DEC021415-15 13:37 left · BTC +52 vs strike · Up 68¢ Down 33¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+7:02:23 PM  status · KXBTC15M-26DEC021415-15 12:37 left · BTC +115 vs strike · Up 85¢ Down 16¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+7:03:24 PM  status · KXBTC15M-26DEC021415-15 11:35 left · BTC +90 vs strike · Up 78¢ Down 23¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+7:04:25 PM  status · KXBTC15M-26DEC021415-15 10:35 left · BTC +82 vs strike · Up 80¢ Down 21¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+7:05:25 PM  status · KXBTC15M-26DEC021415-15 9:35 left · BTC +82 vs strike · Up 80¢ Down 21¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+7:06:26 PM  status · KXBTC15M-26DEC021415-15 8:34 left · BTC +128 vs strike · Up 93¢ Down 7¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+7:07:26 PM  status · KXBTC15M-26DEC021415-15 7:33 left · BTC +172 vs strike · Up 97¢ Down 3¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+7:08:27 PM  status · KXBTC15M-26DEC021415-15 6:32 left · BTC +167 vs strike · Up 97¢ Down 3¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+7:09:28 PM  status · KXBTC15M-26DEC021415-15 5:32 left · BTC +169 vs strike · Up 98¢ Down 2¢ · paper $15.46 · 53 trades · quotes book (changed on 46% of seconds)
+7:10:28 PM  status · KXBTC15M-26DEC021415-15 4:31 left · BTC +193 vs strike · Up 99¢ Down 1¢ · paper $15.46 · 53 trades · quotes book (changed on 45% of seconds)
+7:11:28 PM  status · KXBTC15M-26DEC021415-15 3:31 left · BTC +199 vs strike · Up 99¢ Down 1¢ · paper $15.46 · 53 trades · quotes book (changed on 45% of seconds)
+7:12:29 PM  status · KXBTC15M-26DEC021415-15 2:31 left · BTC +258 vs strike · Up 100¢ Down 0¢ · paper $15.46 · 53 trades · quotes list (changed on 45% of seconds)
+7:13:29 PM  status · KXBTC15M-26DEC021415-15 1:30 left · BTC +293 vs strike · Up 100¢ Down 0¢ · paper $15.46 · 53 trades · quotes list (changed on 45% of seconds)
+7:14:30 PM  status · KXBTC15M-26DEC021415-15 0:30 left · BTC +280 vs strike · Up 100¢ Down 0¢ · paper $15.46 · 53 trades · quotes list (changed on 45% of seconds)
+7:15:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021430-30
+7:15:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021430-30 cleared)
+7:15:30 PM  status · KXBTC15M-26DEC021430-30 14:29 left · BTC +16 vs strike · Up 55¢ Down 46¢ · paper $15.46 · 53 trades · quotes book (changed on 45% of seconds)
+7:16:31 PM  status · KXBTC15M-26DEC021430-30 13:29 left · BTC +40 vs strike · Up 61¢ Down 40¢ · paper $15.46 · 53 trades · quotes book (changed on 45% of seconds)
+7:17:31 PM  status · KXBTC15M-26DEC021430-30 12:28 left · BTC +30 vs strike · Up 55¢ Down 46¢ · paper $15.46 · 53 trades · quotes book (changed on 45% of seconds)
+7:18:32 PM  status · KXBTC15M-26DEC021430-30 11:28 left · BTC -11 vs strike · Up 41¢ Down 60¢ · paper $15.46 · 53 trades · quotes book (changed on 45% of seconds)
+7:19:33 PM  status · KXBTC15M-26DEC021430-30 10:27 left · BTC -15 vs strike · Up 39¢ Down 62¢ · paper $15.46 · 53 trades · quotes book (changed on 45% of seconds)
+7:19:43 PM  BID Up 5 @ 30c (resting) — uptrend, dipped -$96 off high
+7:20:06 PM  FILLED Up 5 @ 30c
+7:20:33 PM  status · KXBTC15M-26DEC021430-30 9:27 left · BTC -4 vs strike · Up 49¢ Down 52¢ · paper $13.96 · 53 trades · quotes book (changed on 45% of seconds) · holding Up @ 30¢
+7:21:34 PM  status · KXBTC15M-26DEC021430-30 8:26 left · BTC +22 vs strike · Up 60¢ Down 41¢ · paper $13.96 · 53 trades · quotes book (changed on 45% of seconds) · holding Up @ 30¢
+7:22:34 PM  status · KXBTC15M-26DEC021430-30 7:26 left · BTC +18 vs strike · Up 55¢ Down 46¢ · paper $13.96 · 53 trades · quotes book (changed on 45% of seconds) · holding Up @ 30¢
+7:23:34 PM  status · KXBTC15M-26DEC021430-30 6:26 left · BTC +6 vs strike · Up 50¢ Down 51¢ · paper $13.96 · 53 trades · quotes book (changed on 45% of seconds) · holding Up @ 30¢
+7:24:34 PM  status · KXBTC15M-26DEC021430-30 5:25 left · BTC +19 vs strike · Up 58¢ Down 43¢ · paper $13.96 · 53 trades · quotes book (changed on 45% of seconds) · holding Up @ 30¢
+7:25:36 PM  status · KXBTC15M-26DEC021430-30 4:24 left · BTC +50 vs strike · Up 78¢ Down 23¢ · paper $13.96 · 53 trades · quotes book (changed on 45% of seconds) · holding Up @ 30¢
+7:26:36 PM  status · KXBTC15M-26DEC021430-30 3:23 left · BTC +66 vs strike · Up 90¢ Down 11¢ · paper $13.96 · 53 trades · quotes book (changed on 45% of seconds) · holding Up @ 30¢
+7:27:34 PM  SELL Up 5 @ 82c (trail) pnl $2.54
+7:27:37 PM  status · KXBTC15M-26DEC021430-30 2:24 left · BTC +43 vs strike · Up 83¢ Down 18¢ · paper $18 · 54 trades · quotes book (changed on 45% of seconds)
+7:28:38 PM  status · KXBTC15M-26DEC021430-30 1:22 left · BTC +19 vs strike · Up 73¢ Down 28¢ · paper $18 · 54 trades · quotes book (changed on 46% of seconds)
+7:29:10 PM  BUY Up 3 @ 59c (dip: dipped 40¢, bouncing, 27¢ edge)
+7:29:23 PM  SELL Up 3 @ 100c — profit (nothing left to squeeze) — pnl $1.17
+7:29:38 PM  status · KXBTC15M-26DEC021430-30 0:21 left · BTC +68 vs strike · Up 100¢ Down 0¢ · paper $19.17 · 55 trades · quotes list (changed on 46% of seconds)
+7:30:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021445-45
+7:30:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021445-45 cleared)
+7:30:39 PM  status · KXBTC15M-26DEC021445-45 14:20 left · BTC -38 vs strike · Up 36¢ Down 65¢ · paper $19.17 · 55 trades · quotes book (changed on 46% of seconds)
+7:31:40 PM  status · KXBTC15M-26DEC021445-45 13:20 left · BTC -38 vs strike · Up 34¢ Down 67¢ · paper $19.17 · 55 trades · quotes book (changed on 46% of seconds)
+7:32:40 PM  status · KXBTC15M-26DEC021445-45 12:19 left · BTC -23 vs strike · Up 42¢ Down 59¢ · paper $19.17 · 55 trades · quotes book (changed on 46% of seconds)
+7:33:41 PM  status · KXBTC15M-26DEC021445-45 11:19 left · BTC +5 vs strike · Up 51¢ Down 50¢ · paper $19.17 · 55 trades · quotes book (changed on 46% of seconds)
+7:34:41 PM  status · KXBTC15M-26DEC021445-45 10:18 left · BTC +23 vs strike · Up 54¢ Down 47¢ · paper $19.17 · 55 trades · quotes book (changed on 46% of seconds)
+7:35:42 PM  status · KXBTC15M-26DEC021445-45 9:17 left · BTC +28 vs strike · Up 59¢ Down 42¢ · paper $19.17 · 55 trades · quotes book (changed on 46% of seconds)
+7:36:42 PM  status · KXBTC15M-26DEC021445-45 8:17 left · BTC +11 vs strike · Up 52¢ Down 49¢ · paper $19.17 · 55 trades · quotes book (changed on 46% of seconds)
+7:37:43 PM  status · KXBTC15M-26DEC021445-45 7:16 left · BTC +50 vs strike · Up 73¢ Down 28¢ · paper $19.17 · 55 trades · quotes book (changed on 46% of seconds)
+7:38:44 PM  status · KXBTC15M-26DEC021445-45 6:15 left · BTC +21 vs strike · Up 57¢ Down 44¢ · paper $19.17 · 55 trades · quotes book (changed on 46% of seconds)
+7:39:45 PM  status · KXBTC15M-26DEC021445-45 5:15 left · BTC -3 vs strike · Up 42¢ Down 59¢ · paper $19.17 · 55 trades · quotes book (changed on 46% of seconds)
+7:40:45 PM  status · KXBTC15M-26DEC021445-45 4:14 left · BTC +18 vs strike · Up 60¢ Down 41¢ · paper $19.17 · 55 trades · quotes book (changed on 46% of seconds)
+7:41:46 PM  status · KXBTC15M-26DEC021445-45 3:13 left · BTC +6 vs strike · Up 56¢ Down 45¢ · paper $19.17 · 55 trades · quotes book (changed on 46% of seconds)
+7:42:46 PM  status · KXBTC15M-26DEC021445-45 2:13 left · BTC +44 vs strike · Up 91¢ Down 9¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:43:47 PM  status · KXBTC15M-26DEC021445-45 1:12 left · BTC +16 vs strike · Up 49¢ Down 52¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:44:48 PM  status · KXBTC15M-26DEC021445-45 0:12 left · BTC +14 vs strike · Up 99¢ Down 2¢ · paper $19.17 · 55 trades · quotes list (changed on 47% of seconds)
+7:45:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021500-00
+7:45:02 PM  data back (strike not posted yet for KXBTC15M-26DEC021500-00 cleared)
+7:45:49 PM  status · KXBTC15M-26DEC021500-00 14:11 left · BTC -16 vs strike · Up 41¢ Down 60¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:46:50 PM  status · KXBTC15M-26DEC021500-00 13:10 left · BTC +32 vs strike · Up 59¢ Down 42¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:47:50 PM  status · KXBTC15M-26DEC021500-00 12:10 left · BTC +8 vs strike · Up 50¢ Down 51¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:48:51 PM  status · KXBTC15M-26DEC021500-00 11:09 left · BTC +35 vs strike · Up 62¢ Down 39¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:49:51 PM  status · KXBTC15M-26DEC021500-00 10:08 left · BTC +53 vs strike · Up 70¢ Down 31¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:50:52 PM  status · KXBTC15M-26DEC021500-00 9:08 left · BTC +14 vs strike · Up 49¢ Down 52¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:51:53 PM  status · KXBTC15M-26DEC021500-00 8:07 left · BTC +39 vs strike · Up 64¢ Down 37¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:52:53 PM  status · KXBTC15M-26DEC021500-00 7:06 left · BTC +20 vs strike · Up 58¢ Down 43¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:53:53 PM  status · KXBTC15M-26DEC021500-00 6:06 left · BTC +38 vs strike · Up 68¢ Down 33¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:54:54 PM  status · KXBTC15M-26DEC021500-00 5:05 left · BTC +33 vs strike · Up 70¢ Down 31¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:55:55 PM  status · KXBTC15M-26DEC021500-00 4:05 left · BTC +57 vs strike · Up 81¢ Down 20¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:56:55 PM  status · KXBTC15M-26DEC021500-00 3:05 left · BTC +59 vs strike · Up 90¢ Down 10¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:57:56 PM  status · KXBTC15M-26DEC021500-00 2:04 left · BTC +50 vs strike · Up 94¢ Down 6¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:58:56 PM  status · KXBTC15M-26DEC021500-00 1:03 left · BTC +35 vs strike · Up 97¢ Down 3¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+7:59:57 PM  status · KXBTC15M-26DEC021500-00 0:03 left · BTC +20 vs strike · Up 100¢ Down 0¢ · paper $19.17 · 55 trades · quotes list (changed on 47% of seconds)
+8:00:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021515-15
+8:00:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021515-15 cleared)
+8:00:58 PM  status · KXBTC15M-26DEC021515-15 14:02 left · BTC -16 vs strike · Up 41¢ Down 60¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:01:58 PM  status · KXBTC15M-26DEC021515-15 13:02 left · BTC -36 vs strike · Up 32¢ Down 69¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:02:58 PM  status · KXBTC15M-26DEC021515-15 12:02 left · BTC -59 vs strike · Up 24¢ Down 77¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:03:58 PM  status · KXBTC15M-26DEC021515-15 11:01 left · BTC -64 vs strike · Up 21¢ Down 80¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:04:59 PM  status · KXBTC15M-26DEC021515-15 10:01 left · BTC -71 vs strike · Up 20¢ Down 81¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:05:59 PM  status · KXBTC15M-26DEC021515-15 9:00 left · BTC -97 vs strike · Up 7¢ Down 93¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:06:59 PM  status · KXBTC15M-26DEC021515-15 8:00 left · BTC -117 vs strike · Up 5¢ Down 95¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:07:59 PM  status · KXBTC15M-26DEC021515-15 7:00 left · BTC -107 vs strike · Up 8¢ Down 92¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:08:59 PM  status · KXBTC15M-26DEC021515-15 6:00 left · BTC -85 vs strike · Up 6¢ Down 94¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:10:00 PM  status · KXBTC15M-26DEC021515-15 5:00 left · BTC -72 vs strike · Up 9¢ Down 91¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:11:01 PM  status · KXBTC15M-26DEC021515-15 3:59 left · BTC -63 vs strike · Up 11¢ Down 90¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:12:02 PM  status · KXBTC15M-26DEC021515-15 2:58 left · BTC -54 vs strike · Up 7¢ Down 93¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:13:02 PM  status · KXBTC15M-26DEC021515-15 1:58 left · BTC -53 vs strike · Up 3¢ Down 97¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:14:03 PM  status · KXBTC15M-26DEC021515-15 0:57 left · BTC -58 vs strike · Up 2¢ Down 99¢ · paper $19.17 · 55 trades · quotes list (changed on 47% of seconds)
+8:15:03 PM  status · KXBTC15M-26DEC021530-30 14:56 left · BTC -4 vs strike · Up 49¢ Down 52¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:16:03 PM  status · KXBTC15M-26DEC021530-30 13:56 left · BTC +37 vs strike · Up 64¢ Down 37¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:17:04 PM  status · KXBTC15M-26DEC021530-30 12:55 left · BTC +9 vs strike · Up 52¢ Down 49¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:18:05 PM  status · KXBTC15M-26DEC021530-30 11:55 left · BTC +0 vs strike · Up 54¢ Down 47¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:19:05 PM  status · KXBTC15M-26DEC021530-30 10:55 left · BTC +35 vs strike · Up 65¢ Down 36¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:20:06 PM  status · KXBTC15M-26DEC021530-30 9:54 left · BTC -6 vs strike · Up 47¢ Down 54¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:21:06 PM  status · KXBTC15M-26DEC021530-30 8:54 left · BTC -19 vs strike · Up 42¢ Down 59¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:22:06 PM  status · KXBTC15M-26DEC021530-30 7:53 left · BTC -17 vs strike · Up 42¢ Down 59¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:23:06 PM  status · KXBTC15M-26DEC021530-30 6:53 left · BTC -5 vs strike · Up 49¢ Down 52¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:24:07 PM  status · KXBTC15M-26DEC021530-30 5:53 left · BTC -11 vs strike · Up 44¢ Down 57¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:25:07 PM  status · KXBTC15M-26DEC021530-30 4:53 left · BTC +30 vs strike · Up 72¢ Down 29¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:26:07 PM  status · KXBTC15M-26DEC021530-30 3:53 left · BTC -14 vs strike · Up 38¢ Down 63¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:27:08 PM  status · KXBTC15M-26DEC021530-30 2:52 left · BTC +32 vs strike · Up 83¢ Down 18¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:28:08 PM  status · KXBTC15M-26DEC021530-30 1:52 left · BTC +74 vs strike · Up 98¢ Down 2¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:29:08 PM  status · KXBTC15M-26DEC021530-30 0:51 left · BTC +28 vs strike · Up 98¢ Down 2¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:30:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021545-45
+8:30:02 PM  data back (strike not posted yet for KXBTC15M-26DEC021545-45 cleared)
+8:30:09 PM  status · KXBTC15M-26DEC021545-45 14:50 left · BTC +5 vs strike · Up 54¢ Down 47¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:31:10 PM  status · KXBTC15M-26DEC021545-45 13:50 left · BTC -25 vs strike · Up 43¢ Down 58¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:32:11 PM  status · KXBTC15M-26DEC021545-45 12:49 left · BTC -52 vs strike · Up 32¢ Down 69¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:33:11 PM  status · KXBTC15M-26DEC021545-45 11:48 left · BTC -14 vs strike · Up 47¢ Down 54¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:34:12 PM  status · KXBTC15M-26DEC021545-45 10:48 left · BTC -32 vs strike · Up 40¢ Down 61¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:35:12 PM  status · KXBTC15M-26DEC021545-45 9:48 left · BTC -50 vs strike · Up 29¢ Down 72¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:36:12 PM  status · KXBTC15M-26DEC021545-45 8:47 left · BTC +26 vs strike · Up 64¢ Down 37¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:37:13 PM  status · KXBTC15M-26DEC021545-45 7:47 left · BTC -19 vs strike · Up 39¢ Down 62¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:38:13 PM  status · KXBTC15M-26DEC021545-45 6:47 left · BTC +10 vs strike · Up 60¢ Down 41¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:39:14 PM  status · KXBTC15M-26DEC021545-45 5:46 left · BTC -11 vs strike · Up 41¢ Down 60¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:40:14 PM  status · KXBTC15M-26DEC021545-45 4:45 left · BTC -51 vs strike · Up 16¢ Down 85¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:41:15 PM  status · KXBTC15M-26DEC021545-45 3:45 left · BTC -53 vs strike · Up 13¢ Down 88¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+8:42:15 PM  status · KXBTC15M-26DEC021545-45 2:44 left · BTC -61 vs strike · Up 4¢ Down 96¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+8:43:16 PM  status · KXBTC15M-26DEC021545-45 1:44 left · BTC -82 vs strike · Up 1¢ Down 100¢ · paper $19.17 · 55 trades · quotes list (changed on 47% of seconds)
+8:44:17 PM  status · KXBTC15M-26DEC021545-45 0:43 left · BTC -74 vs strike · Up 0¢ Down 100¢ · paper $19.17 · 55 trades · quotes list (changed on 47% of seconds)
+8:45:17 PM  status · KXBTC15M-26DEC021600-00 14:44 left · BTC -12 vs strike · Up 44¢ Down 57¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:46:17 PM  status · KXBTC15M-26DEC021600-00 13:42 left · BTC +40 vs strike · Up 64¢ Down 37¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:47:17 PM  status · KXBTC15M-26DEC021600-00 12:42 left · BTC +18 vs strike · Up 60¢ Down 41¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:48:18 PM  status · KXBTC15M-26DEC021600-00 11:42 left · BTC -24 vs strike · Up 44¢ Down 57¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:49:19 PM  status · KXBTC15M-26DEC021600-00 10:41 left · BTC -9 vs strike · Up 49¢ Down 52¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:50:19 PM  status · KXBTC15M-26DEC021600-00 9:40 left · BTC +6 vs strike · Up 53¢ Down 48¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+8:51:20 PM  status · KXBTC15M-26DEC021600-00 8:39 left · BTC +35 vs strike · Up 66¢ Down 35¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+8:52:21 PM  status · KXBTC15M-26DEC021600-00 7:39 left · BTC +27 vs strike · Up 65¢ Down 36¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+8:53:21 PM  status · KXBTC15M-26DEC021600-00 6:38 left · BTC +18 vs strike · Up 68¢ Down 33¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+8:54:22 PM  status · KXBTC15M-26DEC021600-00 5:38 left · BTC +1 vs strike · Up 55¢ Down 46¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+8:55:22 PM  status · KXBTC15M-26DEC021600-00 4:37 left · BTC +1 vs strike · Up 57¢ Down 44¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+8:56:22 PM  status · KXBTC15M-26DEC021600-00 3:37 left · BTC +19 vs strike · Up 72¢ Down 29¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+8:57:23 PM  status · KXBTC15M-26DEC021600-00 2:37 left · BTC -6 vs strike · Up 48¢ Down 53¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+8:58:24 PM  status · KXBTC15M-26DEC021600-00 1:36 left · BTC -26 vs strike · Up 12¢ Down 89¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+8:59:25 PM  status · KXBTC15M-26DEC021600-00 0:35 left · BTC -8 vs strike · Up 5¢ Down 95¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+9:00:26 PM  status · KXBTC15M-26DEC021615-15 14:34 left · BTC -89 vs strike · Up 24¢ Down 77¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+9:01:26 PM  status · KXBTC15M-26DEC021615-15 13:34 left · BTC -119 vs strike · Up 20¢ Down 81¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+9:02:27 PM  status · KXBTC15M-26DEC021615-15 12:33 left · BTC -147 vs strike · Up 13¢ Down 88¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+9:03:27 PM  status · KXBTC15M-26DEC021615-15 11:32 left · BTC -119 vs strike · Up 17¢ Down 84¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+9:04:28 PM  status · KXBTC15M-26DEC021615-15 10:31 left · BTC -118 vs strike · Up 14¢ Down 87¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+9:05:29 PM  status · KXBTC15M-26DEC021615-15 9:30 left · BTC -189 vs strike · Up 4¢ Down 96¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+9:06:30 PM  status · KXBTC15M-26DEC021615-15 8:30 left · BTC -235 vs strike · Up 2¢ Down 98¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+9:07:31 PM  status · KXBTC15M-26DEC021615-15 7:29 left · BTC -215 vs strike · Up 3¢ Down 97¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+9:08:31 PM  status · KXBTC15M-26DEC021615-15 6:29 left · BTC -209 vs strike · Up 3¢ Down 97¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+9:09:32 PM  status · KXBTC15M-26DEC021615-15 5:28 left · BTC -165 vs strike · Up 3¢ Down 97¢ · paper $19.17 · 55 trades · quotes book (changed on 48% of seconds)
+9:10:32 PM  status · KXBTC15M-26DEC021615-15 4:27 left · BTC -140 vs strike · Up 4¢ Down 96¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+9:11:32 PM  status · KXBTC15M-26DEC021615-15 3:27 left · BTC -135 vs strike · Up 2¢ Down 98¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+9:12:36 PM  status · KXBTC15M-26DEC021615-15 2:28 left · BTC -170 vs strike · Up 0¢ Down 100¢ · paper $19.17 · 55 trades · quotes list (changed on 47% of seconds)
+9:13:36 PM  status · KXBTC15M-26DEC021615-15 1:23 left · BTC -179 vs strike · Up 0¢ Down 100¢ · paper $19.17 · 55 trades · quotes list (changed on 47% of seconds)
+9:14:37 PM  status · KXBTC15M-26DEC021615-15 0:23 left · BTC -174 vs strike · Up 0¢ Down 100¢ · paper $19.17 · 55 trades · quotes list (changed on 47% of seconds)
+9:15:00 PM  data error: strike not posted yet for KXBTC15M-26DEC021630-30
+9:15:01 PM  data back (strike not posted yet for KXBTC15M-26DEC021630-30 cleared)
+9:15:37 PM  status · KXBTC15M-26DEC021630-30 14:22 left · BTC +10 vs strike · Up 58¢ Down 43¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
+9:16:38 PM  status · KXBTC15M-26DEC021630-30 13:21 left · BTC +14 vs strike · Up 60¢ Down 41¢ · paper $19.17 · 55 trades · quotes book (changed on 47% of seconds)
