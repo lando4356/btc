@@ -1,6 +1,6 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Thu, 03 Dec 2026 03:02:51 GMT_
+_Updated Thu, 03 Dec 2026 08:48:15 GMT_
 
 ## 🔍 Evidence checks: NOT PROVEN yet
 
@@ -12,28 +12,28 @@ _Updated Thu, 03 Dec 2026 03:02:51 GMT_
   - saw: 92% of seconds recorded, 4 gap(s) over 30s
 - ✅ **Fills were real**
   - expected: the buy price still there 1-2s later on 85%+ of buys
-  - saw: 30 of 33 buys: the price was still there 1-2s later (3 were gone)
+  - saw: 34 of 37 buys: the price was still there 1-2s later (3 were gone)
 - ✅ **Believable win rate**
   - expected: under 80% (real edges here are small)
-  - saw: 41% won over 66 trades
+  - saw: 43% won over 75 trades
 - ⚠️ **Both halves profitable**
   - expected: profit in both the first and second half of trades
-  - saw: first half $-14.92, second half $3.56
+  - saw: first half $-15.73, second half $5.95
   - look at: trades by rule in RESULTS.md: which rule loses in which half
 - ⚠️ **Enough trades**
   - expected: 100+ trades
-  - saw: 66 of 100
+  - saw: 75 of 100
 
 
-## NOT PROVEN — 66/100 paper trades
+## NOT PROVEN — 75/100 paper trades
 
-**Paper balance:** $18.64 (started $30) · **P&L:** $-11.36 · **27/66 won (40.9%)** · break-even 46.5%
+**Paper balance:** $20.22 (started $30) · **P&L:** $-9.78 · **32/75 won (42.7%)** · break-even 46.5%
 
 | Rule | Trades | Won | P&L |
 |---|---|---|---|
-| Dip buys | 23 | 12 | $-1.34 |
-| Bounce rule | 33 | 9 | $-8.56 |
-| 🚀 Takeoffs | 6 | 4 | $0.60 |
+| Dip buys | 26 | 14 | $-1.35 |
+| Bounce rule | 38 | 11 | $-7.02 |
+| 🚀 Takeoffs | 7 | 5 | $0.65 |
 | Learned: Down · 3-6m left + BTC 60+ under strike + 3m: down 30+ | 3 | 2 | $-0.41 |
 | Learned: Down · 3-6m left + 3m: down 30+ + price 81¢+ | 1 | 0 | $-1.65 |
 
@@ -41,7 +41,7 @@ _Updated Thu, 03 Dec 2026 03:02:51 GMT_
 
 | Hour | Trades | Won | P&L |
 |---|---|---|---|
-| 12 am | 12 | 7 | $-1.32 |
+| 12 am | 14 | 7 | $-4.03 |
 | 1 am | 9 | 2 | $-4.35 |
 | 2 am | 4 | 1 | $-4.22 |
 | 3 am | 4 | 1 | $-0.44 |
@@ -61,27 +61,30 @@ _Updated Thu, 03 Dec 2026 03:02:51 GMT_
 | 6 pm | 4 | 2 | $-1.41 |
 | 7 pm | 1 | 0 | $-0.40 |
 | 8 pm | 3 | 2 | $0.17 |
+| 9 pm | 2 | 1 | $-1.35 |
+| 10 pm | 3 | 2 | $-0.02 |
+| 11 pm | 2 | 2 | $5.66 |
 
-**Brakes:** stop for the day after losing 10%; sit out 30 min after 3 losses in a row.
+**Brakes:** stop for the day after losing 10%; sit out 30 min after 3 losses in a row. **Now:** daily stop: down 10% today, done until tomorrow
 
 **Last 15 trades**
 
 | Closed (UTC) | Rule | Side | Buy → Sell | Why | P&L |
 |---|---|---|---|---|---|
+| 12-03 06:43 | Bounce rule | Up | 30¢ → 20¢ | loser exit | $-0.67 |
+| 12-03 06:28 | Bounce rule | Down | 30¢ → 1¢ | loser exit | $-2.04 |
+| 12-03 05:42 | Bounce rule | Down | 30¢ → 88¢ | trail stop | $3.43 |
+| 12-03 05:14 | Bounce rule | Down | 30¢ → 76¢ | trail stop | $2.23 |
+| 12-03 04:34 | 🚀 Takeoffs | Down | 78¢ → 83¢ | profit (BTC turned hard, sold before the drop) | $0.05 |
+| 12-03 04:21 | Dip buys | Down | 63¢ → 81¢ | profit (rode to 89c, came off the top) | $0.29 |
+| 12-03 04:06 | Dip buys | Up | 56¢ → 48¢ | cut (stop) | $-0.36 |
+| 12-03 03:40 | Dip buys | Up | 75¢ → 81¢ | profit (rode to 87c, came off the top) | $0.06 |
+| 12-03 03:28 | Bounce rule | Up | 30¢ → 7¢ | loser exit | $-1.41 |
 | 12-03 02:40 | Dip buys | Down | 70¢ → 86¢ | profit (rode to 93c, came off the top) | $0.27 |
 | 12-03 02:35 | 🚀 Takeoffs | Down | 80¢ → 76¢ | stale (3 min, never took off) | $-0.14 |
 | 12-03 02:08 | Dip buys | Up | 71¢ → 76¢ | profit (rode to 80c, came off the top) | $0.04 |
 | 12-03 01:11 | Dip buys | Up | 67¢ → 51¢ | cut (stop) | $-0.4 |
 | 12-03 00:44 | Dip buys | Up | 74¢ → 100¢ | profit (nothing left to squeeze) | $0.49 |
 | 12-03 00:40 | Dip buys | Up | 60¢ → 73¢ | profit (rode to 78c, came off the top) | $0.28 |
-| 12-02 23:30 | Dip buys | Down | 62¢ → 100¢ | settled | $0.72 |
-| 12-02 22:38 | Dip buys | Up | 77¢ → 61¢ | cut (stop) | $-0.39 |
-| 12-02 22:28 | Bounce rule | Up | 30¢ → 1¢ | loser exit | $-1.75 |
-| 12-02 22:00 | Dip buys | Down | 64¢ → 100¢ | settled | $0.68 |
-| 12-02 21:58 | Bounce rule | Down | 30¢ → 26¢ | loser exit | $-0.33 |
-| 12-02 19:29 | Dip buys | Up | 59¢ → 100¢ | profit (nothing left to squeeze) | $1.17 |
-| 12-02 19:27 | Bounce rule | Up | 30¢ → 82¢ | trail stop | $2.54 |
-| 12-02 18:36 | Dip buys | Down | 65¢ → 49¢ | cut (stop) | $-0.4 |
-| 12-02 17:33 | Dip buys | Up | 71¢ → 72¢ | profit (2 min) | $-0.04 |
 
 **Patterns the finder has proven:** none yet · days of data recorded: 8
