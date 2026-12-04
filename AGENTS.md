@@ -29,6 +29,7 @@ done_when:    a check that FAILS before the change and PASSES after it
 | Old/invalid runs and why | `bot/archive/` |
 | The radar page that "was winning" | `radar-v32/` |
 | Current radar page (v47.3) + Cloudflare relay | `radar-v47/` (upload `index.html` + `_worker.js` only) |
+| 15-min call page: LONG/SHORT call, support/resistance break + bounce alerts, volume + momentum chart, scorecard (display only, no trading) | `radar-v47/call.html` · check: `NODE_PATH="$(npm root -g)" node bot/test/call-page.check.mjs` |
 | Owner's REAL-money Mac bot (runs only on his Mac, never in Actions) | `mac-bot/` (no key or config.json in the repo, ever) |
 | Brain backup from Nov 22 + analysis | `backups/` |
 | GitHub Action | `.github/workflows/paper-bot.yml` |
