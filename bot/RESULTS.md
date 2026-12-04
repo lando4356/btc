@@ -1,6 +1,6 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Thu, 03 Dec 2026 20:18:59 GMT_
+_Updated Fri, 04 Dec 2026 02:04:25 GMT_
 
 ## 🔍 Evidence checks: NOT PROVEN yet
 
@@ -87,4 +87,4 @@ _Updated Thu, 03 Dec 2026 20:18:59 GMT_
 | 12-03 00:44 | Dip buys | Up | 74¢ → 100¢ | profit (nothing left to squeeze) | $0.49 |
 | 12-03 00:40 | Dip buys | Up | 60¢ → 73¢ | profit (rode to 78c, came off the top) | $0.28 |
 
-**Patterns the finder has proven:** none yet · days of data recorded: 8
+**Patterns the finder has proven:** Down | 6-9m left + BTC 20-60 over + price 21-35¢ · days of data recorded: 9
