@@ -1,6 +1,7 @@
 // Checks radar-v47/call.html (the 15-min call page) with fake market data and a fake clock.
 // Run: NODE_PATH="$(npm root -g)" node bot/test/call-page.check.mjs   (needs Playwright + Chrome; not part of the paper-bot Action)
 // Passes when: support break -> "BUY DOWN", support bounce -> "BUY UP", steady climb with buyers -> "LONG",
+// a rally after a slide -> "EMA 14 crossed above EMA 28",
 // no script errors, and nothing is wider than a 360px phone.
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -87,6 +88,7 @@ const results = [
   await run(browser, "support-break", [flat, [30, 95100, 95004, 0.3], [8, 95004, 94975, 0.2]], [/BUY DOWN ▼ \| Broke support/]),
   await run(browser, "support-bounce", [flat, [30, 95100, 95003, 0.35], [5, 95003, 95003, 0.5], [8, 95003, 95032, 0.8]], [/BUY UP ▲ \| Bounced off support/]),
   await run(browser, "flow-long", [flat, [70, 95100, 95190, 0.8, 6]], [/LONG ▲ \| Up setup building/, /LONG ▲ \| Confirmed Up/]),
+  await run(browser, "ema-cross", [[60, 95100, 95100, 0.5], [300, 95100, 95285, 0.6]], [/LONG ▲ \| EMA 14 crossed above EMA 28/]),
 ];
 await browser.close();
 process.exit(results.every(Boolean) ? 0 : 1);

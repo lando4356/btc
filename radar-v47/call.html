@@ -14,7 +14,7 @@
    PICTURE: this window's price line and the cone of where the final 60-second average can still land
    COLOUR and TYPE: navy ground, teal for Up, red for Down, yellow for "building" and the price to beat; Red Hat Display 800 + Red Hat Text
    LAYOUT: one phone column (call, price, chart, Kalshi, flow, levels, alerts, scorecard); two columns from 900px */
-:root{color-scheme:dark;--bg:#0b1433;--card:#111c46;--line:#27357a;--ink:#eef1ff;--mu:#a6afdc;--up:#4fc1c6;--dn:#e8452c;--bd:#f7e463}
+:root{color-scheme:dark;--bg:#0b1433;--card:#111c46;--line:#27357a;--ink:#eef1ff;--mu:#a6afdc;--up:#4fc1c6;--dn:#e8452c;--bd:#f7e463;--ef:#8ecbff;--es:#ff9f43}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -99,7 +99,7 @@ body.fx-up .hero{animation:fxu 1.5s ease-out}body.fx-down .hero{animation:fxd 1.
 </style>
 <section class="card">
  <div class="fig"><svg id="ch" role="img" aria-label="BTC price this window with the price to beat, support and resistance, buy and sell volume, and momentum"></svg></div>
- <p class="cap"><b style="color:var(--up)">Teal line: support (floor).</b> <b style="color:var(--dn)">Red line: resistance (ceiling).</b> <b style="color:var(--bd)">Dashed yellow: price to beat.</b> Cone: where the final 60-second average will likely land. Yellow strip: the last minute, which sets the result. Dotted white: where BTC is now, with how far it is above or below the price to beat. Middle panel: buy volume (up) vs sell volume (down) every 15 seconds since you opened the page. Bottom panel: momentum, the 1-minute price change. Tags on the right show each value.</p>
+ <p class="cap"><b style="color:var(--up)">Teal line: support (floor).</b> <b style="color:var(--dn)">Red line: resistance (ceiling).</b> <b style="color:var(--bd)">Dashed yellow: price to beat.</b> <b style="color:var(--ef)">Blue: fast EMA.</b> <b style="color:var(--es)">Orange: slow EMA.</b> Cone: where the final 60-second average will likely land. Yellow strip: the last minute, which sets the result. Dotted white: where BTC is now, with how far it is above or below the price to beat. Middle panel: buy volume (up) vs sell volume (down) every 15 seconds since you opened the page. Bottom panel: momentum, the 1-minute price change. Tags on the right show each value.</p>
 </section>
 </div>
 
@@ -132,6 +132,25 @@ body.fx-up .hero{animation:fxu 1.5s ease-out}body.fx-down .hero{animation:fxd 1.
  <div class="mrow"><span class="lbl">Last 2 minutes</span><span class="sub num" id="p120t">—</span></div>
  <div class="split"><i class="u" id="p120b"></i><i class="d" id="p120s"></i></div>
  <div class="chips" id="chips"></div>
+</section>
+
+<style>
+.emr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.emr label{font-size:13px;color:var(--mu);display:grid;gap:4px}
+.emr input,.emr select{min-height:44px;width:100%;font:16px "Red Hat Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.emr input:focus-visible,.emr select:focus-visible{outline:3px solid var(--bd);outline-offset:1px}
+#emaPos{font:800 22px "Red Hat Display",sans-serif;margin:0}
+</style>
+<section class="card">
+ <h2>EMA cross (your TradingView strategy)</h2>
+ <p id="emaPos">Warming up…</p>
+ <p class="sub" id="emaT" style="margin:4px 0 0">—</p>
+ <div class="emr">
+  <label>Fast EMA<input id="emF" type="number" inputmode="numeric" min="2" max="200"></label>
+  <label>Slow EMA<input id="emS" type="number" inputmode="numeric" min="2" max="400"></label>
+  <label>Bars<select id="emB"><option value="15000">15 sec</option><option value="60000">1 min</option><option value="180000">3 min</option><option value="300000">5 min</option></select></label>
+ </div>
+ <p class="sub" style="margin:10px 0 0">Alerts LONG when the fast line crosses above the slow one, SHORT when it crosses below, on closed bars like TradingView. Crossovers lag, so part of the move is often over by then; the scorecard tracks this one on its own row.</p>
 </section>
 
 <style>
@@ -188,6 +207,7 @@ body.fx-up .hero{animation:fxu 1.5s ease-out}body.fx-down .hero{animation:fxd 1.
  <summary>How the call works</summary>
  <ul>
   <li><b>Support and resistance:</b> found from the turning points (swing highs and lows) of the last 90 one-minute candles; levels touched more than once count more. <b>Broke:</b> price closes past the line by a set margin and stays there 3 seconds, so it says buy that way. <b>Bounced:</b> price tags the line, doesn't break it, and pushes back off it. A broken floor becomes the new ceiling, and the other way round.</li>
+  <li><b>EMA cross:</b> your TradingView strategy. LONG when the fast EMA (14) crosses above the slow EMA (28), SHORT when it crosses below, checked when each bar closes. Change the lengths and bar size in its card.</li>
   <li><b>Five signals:</b> the 15-second move, 1-minute move and 5-minute trend (each measured against how much BTC normally moves), buy vs sell pressure from real trades on Coinbase, Kraken and Bitstamp, and the futures lead (OKX perpetual vs spot over 10 seconds).</li>
   <li><b>Building:</b> the combined push is strong and all but one signal agree. <b>Confirmed:</b> it holds for 6 seconds and gets stronger.</li>
   <li><b>WAIT:</b> signals disagree, under 75 seconds left, the side already costs 88¢ or more, or the price feed stalled.</li>
@@ -259,7 +279,7 @@ async function loadCandles(){
  try{
   const r=await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store'}),k=await r.json();
   if(!Array.isArray(k)||k.length<20)return;
-  candles=k.slice(0,90).map(c=>({t:c[0]*1000,l:+c[1],h:+c[2],o:+c[3],c:+c[4]})).reverse();
+  candles=k.slice(0,300).map(c=>({t:c[0]*1000,l:+c[1],h:+c[2],o:+c[3],c:+c[4]})).reverse();
   const fin=candles.slice(-61,-1).map(c=>c.c),rs=[];for(let i=1;i<fin.length;i++)rs.push(Math.log(fin[i]/fin[i-1]));
   const mu=rs.reduce((a,b)=>a+b,0)/rs.length;candleVol=Math.sqrt(rs.reduce((a,b)=>a+(b-mu)**2,0)/rs.length)/Math.sqrt(60);
  }catch(e){}
@@ -314,7 +334,7 @@ function flow(now,price,sigD){
 
 // ---------- support / resistance (floor / ceiling) ----------
 function srLevels(price,sigD){ // swing highs/lows of 1-minute bars, clustered; touched more than once = stronger
- const bars=candles.map(c=>({t:c.t,h:c.h,l:c.l})),nm=Math.floor(Date.now()/60000)*60000,hs=hist.filter(h=>h.t>=nm).map(h=>h.p);
+ const bars=candles.slice(-90).map(c=>({t:c.t,h:c.h,l:c.l})),nm=Math.floor(Date.now()/60000)*60000,hs=hist.filter(h=>h.t>=nm).map(h=>h.p);
  if(hs.length){const b=bars.find(b=>b.t===nm),hi=Math.max(...hs),lo=Math.min(...hs);if(b){b.h=Math.max(b.h,hi);b.l=Math.min(b.l,lo)}else bars.push({t:nm,h:hi,l:lo})}
  const k=3,piv=[];
  for(let i=k;i<bars.length;i++){const r=Math.min(k,bars.length-1-i);if(r<2)continue;let H=true,L=true;
@@ -358,8 +378,44 @@ function eventCall(now,F,left){ // a fresh break/bounce takes over the big call 
  let why=(ag?`Order flow agrees (${F.agree} of ${F.n} signals point ${nm}).`:`Careful: order flow leans the other way.`)+(ask!=null?` ${nm} asks ${ask}¢.`:'');
  if(ask!=null&&ask>=88)why+=` That's expensive: a win pays ${100-ask}¢ or less.`;
  if(left<75)why+=' Late: under 75 seconds left.';
+ if(evt.kind==='ema')return {mode:'go',dir:evt.dir,g:evt.g,ev:evt,why,state:`EMA ${EM.fast} crossed ${evt.dir==='up'?'above':'below'} EMA ${EM.slow} (${barName(EM.bar)} bars) · grade ${evt.g}`};
  return {mode:'go',dir:evt.dir,g:evt.g,ev:evt,why,state:`${evt.kind==='break'?'Broke':'Bounced off'} ${evt.lvl} at ${usd0(evt.p)}: buy ${nm}${evt.kind==='break'?' now':''} · grade ${evt.g}`};
 }
+
+// ---------- EMA cross: the owner's TradingView strategy (Long when fast EMA crosses above slow, Short when below) ----------
+let EM=Object.assign({fast:14,slow:28,bar:60000},LS.get('callEma',{})),emaLastBar=0,EMAx=null;
+const barName=ms=>ms<60000?ms/1000+'-sec':ms/60000+'-min';
+function emaRun(now,price){ // on CLOSED bars, like Pine's default; the live tip uses the current price
+ const sz=EM.bar,last=Math.floor(now/sz)*sz-sz,f0=candles.length?candles[0].t:hist.length?hist[0].t:now;
+ const af=2/(EM.fast+1),as=2/(EM.slow+1),pts=[];let f=null,s=null,pf=null,ps=null,crossT=null;
+ for(let k=Math.max(Math.floor(f0/sz)*sz+sz,last-sz*300);k<=last;k+=sz){const c=priceAt(k+sz-1);if(c==null)continue;
+  pf=f;ps=s;f=f==null?c:f+af*(c-f);s=s==null?c:s+as*(c-s);if(pf!=null&&(pf>ps)!==(f>s))crossT=k+sz;pts.push({t:k+sz,f,s})}
+ if(f==null)return null;
+ const cross=pf==null?null:pf<=ps&&f>s?'up':pf>=ps&&f<s?'down':null;
+ return {pts,f,s,tipF:f+af*(price-f),tipS:s+as*(price-s),cross,bar:last,n:pts.length,pos:f>s?'up':'down',crossT};
+}
+function emaWatch(now,price,F,S0,ws){
+ const E=EMAx=emaRun(now,price);if(!E)return;
+ if(E.bar!==emaLastBar){
+  if(emaLastBar&&E.cross&&E.n>=EM.slow){ // a fresh crossover on the bar that just closed
+   const ag=Math.sign(F.S)===(E.cross==='up'?1:-1),g=ag&&Math.abs(F.S)>=.3?'A':ag?'B':'C',ko=kOK(now);
+   evt={kind:'ema',dir:E.cross,p:price,t:now,g};
+   alertFx('go',E.cross,g,`EMA cross. ${E.cross==='up'?'Long':'Short'}.`);
+   LOG.push({k:'ema',t:now,win:ws,dir:E.cross,g,p:+price.toFixed(2),s:S0?S0.s:null,tk:ko?K.tk:null,ask:ko?(E.cross==='up'?K.ya:K.na):null});
+   LOG=LOG.slice(-400);LS.set('callLog',LOG);renderLog();
+  }
+  emaLastBar=E.bar;
+ }
+}
+function renderEma(price){
+ const E=EMAx,p=$('emaPos');
+ if(!E||E.n<EM.slow){p.textContent='Warming up…';p.style.color='var(--mu)';$('emaT').textContent=`Needs ${EM.slow} ${barName(EM.bar)} bars of history.`;return}
+ p.textContent=E.pos==='up'?'LONG ▲ fast above slow':'SHORT ▼ fast below slow';p.style.color=E.pos==='up'?'var(--up)':'var(--dn)';
+ $('emaT').textContent=`EMA ${EM.fast}: ${usd0(E.tipF)} · EMA ${EM.slow}: ${usd0(E.tipS)} · gap ${dl(E.tipF-E.tipS)}`+(E.crossT?` · last cross ${hm(E.crossT)}`:'');
+}
+function emaInputs(){const f=Math.round(+$('emF').value),sl=Math.round(+$('emS').value),b=+$('emB').value;
+ if(f>=2&&f<=200)EM.fast=f;if(sl>=2&&sl<=400)EM.slow=sl;if([15000,60000,180000,300000].includes(b))EM.bar=b;LS.set('callEma',EM);emaLastBar=0;EMAx=null}
+$('emF').value=EM.fast;$('emS').value=EM.slow;$('emB').value=String(EM.bar);['emF','emS','emB'].forEach(id=>$(id).addEventListener('change',emaInputs));
 
 // ---------- the call ----------
 let st={mode:'wait',dir:null,since:0},lastAlert={up:0,down:0},lastGo={up:0,down:0};
@@ -438,9 +494,9 @@ let LOG=LS.get('callLog',[]),winAvg={},krBusy=new Set();
 const mark=v=>v==null?'pending':v===1?'✓':v===0?'✗':'not checked';
 function renderLog(){
  const f=(arr,key)=>{const ok=arr.filter(e=>e[key]===1).length;return arr.length?`${ok}/${arr.length} (${Math.round(ok/arr.length*100)}%)`:'—'};
- const fl=e=>(e.k||'flow')==='flow',cats=[['Breaks',e=>e.k==='break'],['Bounces',e=>e.k==='bounce'],['Flow A',e=>fl(e)&&e.g==='A'],['Flow B',e=>fl(e)&&e.g==='B'],['Flow C',e=>fl(e)&&e.g==='C']];
+ const fl=e=>(e.k||'flow')==='flow',cats=[['Breaks',e=>e.k==='break'],['Bounces',e=>e.k==='bounce'],['EMA cross',e=>e.k==='ema'],['Flow A',e=>fl(e)&&e.g==='A'],['Flow B',e=>fl(e)&&e.g==='B'],['Flow C',e=>fl(e)&&e.g==='C']];
  $('scb').innerHTML=cats.map(([nm,fn])=>{const x=LOG.filter(fn);return `<tr><td>${nm}</td><td class="n">${x.length}</td><td class="n">${f(x.filter(e=>e.r2>=0),'r2')}</td><td class="n">${f(x.filter(e=>e.bell>=0),'bell')}</td></tr>`}).join('');
- $('scl').innerHTML=LOG.length?LOG.slice(-6).reverse().map(e=>`<div>${hm(e.t)} · ${e.k==='break'?'Broke '+usd0(e.lv)+', ':e.k==='bounce'?'Bounced off '+usd0(e.lv)+', ':''}${e.dir==='up'?'Up':'Down'} ${String(e.g).slice(0,1)}${e.ask!=null?' at '+(+e.ask)+'¢':''} · 2 min: ${mark(e.r2)} · bell: ${mark(e.bell)}</div>`).join(''):'<div>No confirmed calls yet. Leave the page open and they show up here.</div>';
+ $('scl').innerHTML=LOG.length?LOG.slice(-6).reverse().map(e=>`<div>${hm(e.t)} · ${e.k==='break'?'Broke '+usd0(e.lv)+', ':e.k==='bounce'?'Bounced off '+usd0(e.lv)+', ':e.k==='ema'?'EMA cross, ':''}${e.dir==='up'?'Up':'Down'} ${String(e.g).slice(0,1)}${e.ask!=null?' at '+(+e.ask)+'¢':''} · 2 min: ${mark(e.r2)} · bell: ${mark(e.bell)}</div>`).join(''):'<div>No confirmed calls yet. Leave the page open and they show up here.</div>';
 }
 function score(now,price){
  let dirty=false;
@@ -461,11 +517,11 @@ $('scClear').onclick=()=>{if(confirm('Clear the scorecard on this phone?')){LOG=
 // ---------- drawing ----------
 function renderCall(D,left){
  const h=$('hero'),nm=D.dir==='up'?'Up':'Down';h.className='hero '+D.mode+(D.dir?' '+D.dir:'');
- $('call').textContent=D.ev?(D.dir==='up'?'BUY UP ▲':'BUY DOWN ▼'):D.mode==='wait'?'WAIT':D.dir==='up'?'LONG ▲':'SHORT ▼';
+ $('call').textContent=D.ev?(D.ev.kind==='ema'?(D.dir==='up'?'LONG ▲':'SHORT ▼'):D.dir==='up'?'BUY UP ▲':'BUY DOWN ▼'):D.mode==='wait'?'WAIT':D.dir==='up'?'LONG ▲':'SHORT ▼';
  $('grade').hidden=D.mode==='wait';if(D.g)$('grade').textContent=D.g;
  $('state').textContent=D.state?D.state:D.mode==='wait'?'No setup right now':D.mode==='build'?`${nm} setup building, not confirmed yet`:`Confirmed ${nm} (${D.dir==='up'?'Yes':'No'}) setup · grade ${D.g}`;
  $('why').textContent=D.why;
- document.title=D.ev?(D.dir==='up'?'BUY UP':'BUY DOWN')+' · '+mmss(left):(D.mode==='wait'?'WAIT':(D.mode==='build'?'… ':'')+(D.dir==='up'?'LONG ':'SHORT ')+D.g)+' · '+mmss(left);
+ document.title=D.ev?(D.ev.kind==='ema'?(D.dir==='up'?'LONG':'SHORT'):D.dir==='up'?'BUY UP':'BUY DOWN')+' · '+mmss(left):(D.mode==='wait'?'WAIT':(D.mode==='build'?'… ':'')+(D.dir==='up'?'LONG ':'SHORT ')+D.g)+' · '+mmss(left);
 }
 function renderPrice(price,S0,pUp){
  $('px').textContent=usd(price);$('stk').textContent=S0?usd(S0.s):'—';
@@ -510,6 +566,7 @@ function drawChart(now,price,S0,cone,pUp){
  pts.push({t:now,p:price});
  const top=cone.m+2*cone.sd,bot=cone.m-2*cone.sd,vals=pts.map(p=>p.p).concat([top,bot]);
  if(S0)vals.push(S0.s);if(LV.S)vals.push(LV.S.p);if(LV.R)vals.push(LV.R.p);
+ const ep=EMAx&&EMAx.n>=EM.slow?EMAx.pts.filter(q=>q.t>=ws).concat([{t:now,f:EMAx.tipF,s:EMAx.tipS}]):[];ep.forEach(q=>vals.push(q.f,q.s));
  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*.08,5);lo-=pad;hi+=pad;
  // three stacked panels: price, volume, momentum
  const pl=4,pr=W<420?66:76,pt=12,pb=28,xr=W-pr,gap=12,av=H-pt-pb-2*gap,ph=av*.58,vh=av*.21,mh=av*.21;
@@ -526,6 +583,7 @@ function drawChart(now,price,S0,cone,pUp){
  if(S0){g+=`<line x1="${pl}" x2="${xr}" y1="${Y(S0.s)}" y2="${Y(S0.s)}" stroke="var(--bd)" stroke-width="1.5" stroke-dasharray="6 5"/>`;tags.push({p:S0.s,bg:'var(--bd)',fg:'var(--bg)'})}
  g+=`<line x1="${pl}" x2="${xr}" y1="${yp}" y2="${yp}" stroke="var(--ink)" stroke-dasharray="2 4" opacity=".75"/>`;tags.push({p:price,bg:'var(--ink)',fg:'var(--bg)'});
  if(evt&&now-evt.t<25000&&evt.t>=ws)g+=`<circle cx="${X(evt.t)}" cy="${Y(evt.p)}" r="13" fill="none" stroke="${evt.dir==='up'?'var(--up)':'var(--dn)'}" stroke-width="3"/>`;
+ if(ep.length>1)g+=['f','s'].map(k=>`<polyline points="${ep.map(q=>X(q.t).toFixed(1)+','+Y(q[k]).toFixed(1)).join(' ')}" fill="none" stroke="${k==='f'?'var(--ef)':'var(--es)'}" stroke-width="1.75" stroke-linejoin="round"/>`).join('');
  g+=`<polyline points="${pts.map(p=>X(p.t).toFixed(1)+','+Y(p.p).toFixed(1)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`+
   `<circle cx="${xn}" cy="${yp}" r="10" fill="${col}" opacity=".3"/><circle cx="${xn}" cy="${yp}" r="5" fill="${col}"/>`;
  if(S0){const ys=Y(S0.s);if(Math.abs(yp-ys)>16){const bx=Math.min(xn+20,xr-12),left=bx>xr-90; // how far above/below the price to beat
@@ -575,8 +633,8 @@ function tick(){
  const sigD=vol()*price,S0=strikeNow(now),cone=settle(now,we,left,price,sigD);
  const pUp=S0?clamp(1-tcdf4((S0.s-cone.m)/cone.sd),.005,.995):null;
  const F=flow(now,price,sigD),D=decide(now,F,left,pUp,now-lastT>8000);
- step(D,now,price,S0,ws);levelWatch(now,price,sigD,F,S0,ws);
- renderCall(eventCall(now,F,left)||D,left);renderPrice(price,S0,pUp);renderMarket(pUp,now);renderFlow(F,now);renderLevels(price,S0,cone,ws,now);drawChart(now,price,S0,cone,pUp);
+ step(D,now,price,S0,ws);levelWatch(now,price,sigD,F,S0,ws);emaWatch(now,price,F,S0,ws);
+ renderCall(eventCall(now,F,left)||D,left);renderPrice(price,S0,pUp);renderMarket(pUp,now);renderFlow(F,now);renderLevels(price,S0,cone,ws,now);renderEma(price);drawChart(now,price,S0,cone,pUp);
  score(now,price);
 }
 syncOpt();renderLog();startFeeds();loadCandles();pollK();pollPM();
