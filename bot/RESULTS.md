@@ -1,12 +1,12 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Fri, 04 Dec 2026 13:35:17 GMT_
+_Updated Fri, 04 Dec 2026 19:20:42 GMT_
 
 ## 🔍 Evidence checks: NOT PROVEN yet
 
 - ✅ **Live prices**
   - expected: prices change on 8%+ of seconds
-  - saw: Kalshi prices changed on 45% of seconds
+  - saw: Kalshi prices changed on 46% of seconds
 - ✅ **Data coverage**
   - expected: 80%+ of seconds recorded, 5 or fewer gaps
   - saw: 92% of seconds recorded, 5 gap(s) over 30s
