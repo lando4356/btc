@@ -14,7 +14,7 @@
    PICTURE: this window's price line and the cone of where the final 60-second average can still land
    COLOUR and TYPE: navy ground, teal for Up, red for Down, yellow for "building" and the price to beat; Red Hat Display 800 + Red Hat Text
    LAYOUT: one phone column (call, price, chart, Kalshi, flow, levels, alerts, scorecard); two columns from 900px */
-:root{color-scheme:dark;--bg:#0b1433;--card:#111c46;--line:#27357a;--ink:#eef1ff;--mu:#a6afdc;--up:#4fc1c6;--dn:#e8452c;--bd:#f7e463;--ef:#8ecbff;--es:#ff9f43}
+:root{color-scheme:dark;--bg:#0b1433;--card:#111c46;--line:#27357a;--ink:#eef1ff;--mu:#a6afdc;--up:#4fc1c6;--dn:#e8452c;--bd:#f7e463;--ef:#8ecbff;--es:#ff9f43;--pm:#ff7ad9}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -72,7 +72,7 @@ body.fx-up .hero{animation:fxu 1.5s ease-out}body.fx-down .hero{animation:fxd 1.
   <div class="clock"><b class="num" id="left">--:--</b><span class="sub">left</span></div>
  </div>
  <div class="state" id="state" aria-live="polite">Connecting to exchanges…</div>
- <p class="why" id="why">Live prices from Coinbase, Kraken and Bitstamp, futures from OKX, contract prices from Kalshi.</p>
+ <p class="why" id="why">Live trades straight from 8 exchanges (futures first), contract prices from Kalshi.</p>
 </section>
 
 <style>
@@ -84,7 +84,7 @@ body.fx-up .hero{animation:fxu 1.5s ease-out}body.fx-down .hero{animation:fxd 1.
 @media(max-width:460px){.px{grid-template-columns:1fr 1fr}.px .bell{grid-column:1/-1}}
 </style>
 <section class="card px">
- <div><div class="lbl">BTC now</div><div class="big num" id="px">—</div><div class="sub">average of live exchanges</div></div>
+ <div><div class="lbl">BTC now</div><div class="big num" id="px">—</div><div class="sub">led by futures, shown on the spot scale</div></div>
  <div><div class="lbl">Price to beat</div><div class="big num" id="stk">—</div><div class="sub num" id="gap">—</div></div>
  <div class="bell"><div class="lbl">At the bell (model)</div><div class="split"><i class="u" id="bellU"></i><i class="d" id="bellD"></i></div><div class="sub" id="bellT">—</div></div>
 </section>
@@ -99,7 +99,7 @@ body.fx-up .hero{animation:fxu 1.5s ease-out}body.fx-down .hero{animation:fxd 1.
 </style>
 <section class="card">
  <div class="fig"><svg id="ch" role="img" aria-label="BTC price this window with the price to beat, support and resistance, buy and sell volume, and momentum"></svg></div>
- <p class="cap"><b style="color:var(--up)">Teal line: support (floor).</b> <b style="color:var(--dn)">Red line: resistance (ceiling).</b> <b style="color:var(--bd)">Dashed yellow: price to beat.</b> <b style="color:var(--ef)">Blue: fast EMA.</b> <b style="color:var(--es)">Orange: slow EMA.</b> Cone: where the final 60-second average will likely land. Yellow strip: the last minute, which sets the result. Dotted white: where BTC is now, with how far it is above or below the price to beat. Middle panel: buy volume (up) vs sell volume (down) every 15 seconds since you opened the page. Bottom panel: momentum, the 1-minute price change. Tags on the right show each value.</p>
+ <p class="cap"><b style="color:var(--up)">Teal line: support (floor).</b> <b style="color:var(--dn)">Red line: resistance (ceiling).</b> <b style="color:var(--bd)">Dashed yellow: price to beat.</b> <b style="color:var(--ef)">Blue: fast EMA.</b> <b style="color:var(--es)">Orange: slow EMA.</b> <b style="color:var(--pm)">Pink dashed: where Polymarket's Up price puts BTC.</b> It trails the white line by Poly's lag; the space between them is your head start. Cone: where the final 60-second average will likely land. Yellow strip: the last minute, which sets the result. Dotted white: where BTC is now, with how far it is above or below the price to beat. Middle panel: buy volume (up) vs sell volume (down) every 15 seconds since you opened the page. Bottom panel: momentum, the 1-minute price change. Tags on the right show each value.</p>
 </section>
 </div>
 
@@ -108,18 +108,23 @@ body.fx-up .hero{animation:fxu 1.5s ease-out}body.fx-down .hero{animation:fxd 1.
 .mk{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{background:var(--bg);border-radius:14px;padding:12px}
 .tile.u .big{color:var(--up)}.tile.d .big{color:var(--dn)}
+.fig2{position:relative;height:150px;margin:10px 0 6px}.fig2>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig2 .tk{font:500 13px "Red Hat Text",sans-serif;fill:var(--mu)}.fig2 .lt{font:700 13px "Red Hat Text",sans-serif;fill:var(--pm)}
 </style>
 <section class="card">
- <h2>Kalshi prices</h2>
+ <h2>Contract prices and Poly lag</h2>
  <div class="mk">
   <div class="tile u"><div class="lbl">Up (Yes) asks</div><div class="big num" id="kUa">—</div><div class="sub" id="kUf">fair —</div></div>
   <div class="tile d"><div class="lbl">Down (No) asks</div><div class="big num" id="kDa">—</div><div class="sub" id="kDf">fair —</div></div>
  </div>
  <p class="sub" id="kst" style="margin:10px 0 0">Connecting to Kalshi…</p>
+ <div class="tile" style="margin-top:12px"><div class="lbl">Polymarket vs futures</div><div class="big num" id="lagv">measuring…</div><div class="sub" id="lagt">How long Poly's Up price takes to follow a futures move, measured live.</div><div class="sub num" id="gapt" style="white-space:normal;margin-top:4px">—</div>
+  <div class="fig2"><svg id="lagch" role="img" aria-label="Last 30 seconds: futures-led price versus the price Polymarket implies"></svg></div>
+  <div class="sub">Last 30 seconds. <b style="color:var(--ink)">White: futures.</b> <b style="color:var(--pm)">Pink: Poly.</b> When white moves and pink hasn't yet, that's the window to buy.</div></div>
 </section>
 
 <style>
-.mrow{display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+.mrow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;margin-top:4px}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .chip{background:var(--bg);border-radius:12px;padding:10px 12px}
 .chip b{display:block;font-size:18px}
@@ -127,11 +132,23 @@ body.fx-up .hero{animation:fxu 1.5s ease-out}body.fx-down .hero{animation:fxd 1.
 </style>
 <section class="card">
  <h2>Order flow</h2>
- <div class="mrow"><span class="lbl">Buy vs sell pressure, last 30s</span><span class="sub num" id="p30t">—</span></div>
- <div class="split"><i class="u" id="p30b"></i><i class="d" id="p30s"></i></div>
+ <div class="mrow"><span class="lbl">Pressure, last 15s (all exchanges)</span><span class="sub num" id="p15t">—</span></div>
+ <div class="split"><i class="u" id="p15b"></i><i class="d" id="p15s"></i></div>
  <div class="mrow"><span class="lbl">Last 2 minutes</span><span class="sub num" id="p120t">—</span></div>
  <div class="split"><i class="u" id="p120b"></i><i class="d" id="p120s"></i></div>
  <div class="chips" id="chips"></div>
+</section>
+
+<style>
+.tape{display:grid;gap:2px;margin-top:10px;font-size:14px}
+.tape .tr{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;padding:6px 8px;border-radius:8px;background:var(--bg)}
+.tape .tr.b b{color:var(--up)}.tape .tr.s b{color:var(--dn)}.tape .tr.lq{outline:1px solid var(--bd)}
+.tape .tm{color:var(--mu);font-variant-numeric:tabular-nums}.tape .am{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+<section class="card">
+ <h2>Big trades and liquidations</h2>
+ <p class="sub" id="tapeSum" style="margin:0">Trades of $250k or more and liquidations of $25k or more, from every exchange, as they print.</p>
+ <div class="tape" id="tape"><div class="sub">Waiting for a big print…</div></div>
 </section>
 
 <style>
@@ -191,7 +208,8 @@ body.fx-up .hero{animation:fxu 1.5s ease-out}body.fx-down .hero{animation:fxd 1.
 <section class="card">
  <h2>Scorecard</h2>
  <p class="sub" style="margin:0">Every confirmed call is logged, then checked twice: did BTC move its way over the next 2 minutes, and did that side win at the bell? Saved on this phone only.</p>
- <div class="scroll"><table class="sc"><thead><tr><th>Signal</th><th class="n">Calls</th><th class="n">Right at 2 min</th><th class="n">Won at bell</th></tr></thead><tbody id="scb"></tbody></table></div>
+ <div class="scroll"><table class="sc"><thead><tr><th>Signal</th><th class="n">Calls</th><th class="n">Right soon after*</th><th class="n">Won at bell</th></tr></thead><tbody id="scb"></tbody></table></div>
+ <p class="sub" style="margin:6px 0 0">*BTC moved its way 2 minutes later. For Poly lag: Poly's price moved its way by half the gap within 10 seconds.</p>
  <div class="scl" id="scl"></div>
  <button class="tg" id="scClear">Clear scorecard</button>
 </section>
@@ -206,12 +224,15 @@ body.fx-up .hero{animation:fxu 1.5s ease-out}body.fx-down .hero{animation:fxd 1.
 <details class="card how">
  <summary>How the call works</summary>
  <ul>
-  <li><b>Support and resistance:</b> found from the turning points (swing highs and lows) of the last 90 one-minute candles; levels touched more than once count more. <b>Broke:</b> price closes past the line by a set margin and stays there 3 seconds, so it says buy that way. <b>Bounced:</b> price tags the line, doesn't break it, and pushes back off it. A broken floor becomes the new ceiling, and the other way round.</li>
+  <li><b>Support and resistance:</b> found from the turning points (swing highs and lows) of the last 90 one-minute candles; levels touched more than once count more. <b>Broke:</b> price goes past the line by a set margin and stays there almost a second, so it says buy that way. <b>Bounced:</b> price tags the line, doesn't break it, and pushes back off it. A broken floor becomes the new ceiling, and the other way round.</li>
   <li><b>EMA cross:</b> your TradingView strategy. LONG when the fast EMA (14) crosses above the slow EMA (28), SHORT when it crosses below, checked when each bar closes. Change the lengths and bar size in its card.</li>
-  <li><b>Five signals:</b> the 15-second move, 1-minute move and 5-minute trend (each measured against how much BTC normally moves), buy vs sell pressure from real trades on Coinbase, Kraken and Bitstamp, and the futures lead (OKX perpetual vs spot over 10 seconds).</li>
-  <li><b>Building:</b> the combined push is strong and all but one signal agree. <b>Confirmed:</b> it holds for 6 seconds and gets stronger.</li>
+  <li><b>Speed:</b> like aggr.trade, the page connects straight to each exchange's live trades: futures on Binance, Bybit, OKX, BitMEX and Deribit, and spot on Coinbase, Kraken and Bitstamp. Futures move first, so the price you see is the futures price with each exchange's normal gap to spot taken out. It checks 4 times a second. Exchanges that block your location just stay grey at the bottom.</li>
+  <li><b>Poly lag:</b> the page streams Polymarket's live order book and measures, every 5 seconds, how long Poly's Up price takes to follow a futures move (it lines the two up at delays from 0 to 6 seconds and keeps the best match). When futures move enough that the model's fair price for Up sits 5¢ or more away from Poly's price, and the gap opened in the last 3 seconds, it calls BUY right away. The usual difference between the model and Poly is averaged out first, so only fresh gaps count.</li>
+  <li><b>JUMP:</b> the futures-led price moves about 3 times its normal 3-second swing (at least $20) in 3 seconds. It fires at once, before the contracts usually reprice.</li>
+  <li><b>Six signals:</b> the 5-second, 15-second and 1-minute moves and the 5-minute trend (each measured against how much BTC normally moves), buy vs sell pressure in dollars across every exchange, and the futures lead (futures move minus spot move over 10 seconds).</li>
+  <li><b>Building:</b> the combined push is strong and all but one signal agree. <b>Confirmed:</b> it holds for 2 seconds and gets stronger.</li>
   <li><b>WAIT:</b> signals disagree, under 75 seconds left, the side already costs 88¢ or more, or the price feed stalled.</li>
-  <li><b>Grade:</b> A = every signal agrees, a strong push, held 15s or more, and Kalshi's price is at or below the model's fair price. B = most of that. C = thin.</li>
+  <li><b>Grade:</b> for a jump, A = the last 5 seconds of dollar flow agrees strongly. Otherwise A = every signal agrees, a strong push, held 15s or more, and Kalshi's price is at or below the model's fair price. B = most of that. C = thin.</li>
   <li><b>At the bell:</b> the chance the final 60-second average finishes above the price to beat, from where BTC is now and how much it normally moves.</li>
  </ul>
  <p>It's a heads-up, not a guarantee. Your repo's notes show most single indicators did no better than chance, so check the scorecard before trusting a grade with real money.</p>
@@ -236,32 +257,55 @@ const mmss=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%
 const kfee=x=>0.07*x*(1-x)*100; // Kalshi taker fee, cents per contract (approx)
 function tcdf4(z){const t=z*Math.SQRT2,q=1+t*t/4,x=t/Math.sqrt(q);return .5+.375*x*(1-(t*t/q)/12)} // fat-tailed CDF, unit variance
 
-// ---------- live feeds ----------
-let ex={},trades=[],hist=[],perp=[],perpOk=false,live=new Set(),lastT=0,lastPush=0,VB=new Map();
+// ---------- live trades straight from every exchange (the aggr.trade way) ----------
+// spot prints (Coinbase, Kraken, Bitstamp) make the "spot" price the market settles near;
+// futures prints (Binance, Bybit, OKX, BitMEX, Deribit) move first, so the page's price leads with them.
+const SPOT=['Coinbase','Kraken','Bitstamp'],FUT=['Binance futures','Bybit','OKX','BitMEX','Deribit'],BIG=250000,LIQMIN=25000;
+let ex={},PERP={},trades=[],hist=[],shist=[],VB=new Map(),TAPE=[],tapeDirty=true,live=new Set(),lastT=0,lastPush=0,lastSPush=0;
 function composite(){const now=Date.now(),v=Object.values(ex).filter(e=>now-e.t<30000).map(e=>e.p);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
-function addTrade(name,p,sz,buy,isTrade){
- if(!(p>0))return;const t=Date.now();lastT=t;ex[name]={p,t};
- if(isTrade&&sz>0){trades.push({t,sz,buy});const k=Math.floor(t/15000)*15000,v=VB.get(k)||{b:0,s:0};if(buy)v.b+=sz;else v.s+=sz;VB.set(k,v)}
- const c=composite();if(c!=null&&t-lastPush>=200){hist.push({t,p:c});lastPush=t;if(hist.length>12000)hist.splice(0,3000)}
+function fastPx(){ // futures prints moved onto the spot scale (each exchange's usual gap to spot removed); spot if no futures
+ const now=Date.now(),v=Object.values(PERP).filter(P=>now-P.t<2500&&P.b!=null).map(P=>P.p-P.b);
+ return v.length?v.reduce((a,b)=>a+b,0)/v.length:composite();
 }
-function feed(name,url,sub,onmsg){
- let ws;try{ws=new WebSocket(url)}catch(e){return}
- ws.onopen=()=>{live.add(name);if(sub)ws.send(JSON.stringify(sub))};
- ws.onmessage=e=>{try{onmsg(JSON.parse(e.data))}catch(x){}};
- ws.onclose=()=>{live.delete(name);delete ex[name];setTimeout(()=>feed(name,url,sub,onmsg),3000)};
+function onTrade(name,fut,p,usd,buy,liq){
+ if(!(p>0))return;const t=Date.now();lastT=t;
+ if(!fut){ex[name]={p,t};const c=composite();if(c!=null&&t-lastSPush>=200){shist.push({t,p:c});lastSPush=t;if(shist.length>9000)shist.splice(0,2000)}}
+ else if(!liq){const c=composite(),P=PERP[name]||(PERP[name]={p,t,b:null});
+  if(c!=null){const d=p-c,a=P.b==null?1:1-Math.exp(-(t-P.t)/60000);P.b=P.b==null?d:P.b+a*(d-P.b)}P.p=p;P.t=t}
+ if(usd>0&&!liq){trades.push({t,usd,buy});const k=Math.floor(t/15000)*15000,v=VB.get(k)||{b:0,s:0};if(buy)v.b+=usd;else v.s+=usd;VB.set(k,v)}
+ if(usd>=(liq?LIQMIN:BIG)){TAPE.unshift({t,name,buy,usd,p,liq:!!liq});if(TAPE.length>40)TAPE.pop();tapeDirty=true}
+ const f=fastPx();if(f!=null&&t-lastPush>=150){hist.push({t,p:f});lastPush=t;if(hist.length>12000)hist.splice(0,3000)}
+}
+function feed(name,url,subs,onmsg,ping){
+ let ws,got=false,pi=null;feed.f=feed.f||{};try{ws=new WebSocket(url)}catch(e){return}
+ ws.onopen=()=>{(subs||[]).forEach(m=>ws.send(typeof m==='string'?m:JSON.stringify(m)));if(ping)pi=setInterval(()=>{try{ws.send(typeof ping[0]==='string'?ping[0]:JSON.stringify(ping[0]))}catch(e){}},ping[1])};
+ ws.onmessage=e=>{if(!got){got=true;live.add(name);feed.f[name]=0}try{onmsg(JSON.parse(e.data))}catch(x){}};
+ ws.onclose=()=>{clearInterval(pi);live.delete(name);delete ex[name];delete PERP[name];
+  const n=feed.f[name]||0,wait=got?3000:Math.min(60000,3000*2**n);feed.f[name]=got?0:n+1;setTimeout(()=>feed(name,url,subs,onmsg,ping),wait)}; // blocked where you are? back off quietly
  ws.onerror=()=>{try{ws.close()}catch(e){}};
 }
 function startFeeds(){
- feed('Coinbase','wss://ws-feed.exchange.coinbase.com',{type:'subscribe',product_ids:['BTC-USD'],channels:['matches']},m=>{
-  if(m.type==='match')addTrade('Coinbase',+m.price,+m.size,m.side==='sell',true); // maker sold = taker bought
-  else if(m.type==='last_match')addTrade('Coinbase',+m.price,0,false,false)});
- feed('Kraken','wss://ws.kraken.com/v2',{method:'subscribe',params:{channel:'trade',symbol:['BTC/USD']}},m=>{
-  if(m.channel==='trade'&&m.data)m.data.forEach(d=>addTrade('Kraken',+d.price,+d.qty,d.side==='buy',m.type==='update'))});
- feed('Bitstamp','wss://ws.bitstamp.net',{event:'bts:subscribe',data:{channel:'live_trades_btcusd'}},m=>{
-  if(m.event!=='trade')return;const d=typeof m.data==='string'?JSON.parse(m.data):m.data;
-  addTrade('Bitstamp',+d.price,+d.amount,+d.type===0,true)});
- feed('OKX','wss://ws.okx.com:8443/ws/v5/public',{op:'subscribe',args:[{channel:'trades',instId:'BTC-USDT-SWAP'}]},m=>{
-  if(m.data&&m.arg&&m.arg.channel==='trades'){perpOk=true;const t=Date.now();m.data.forEach(d=>perp.push({t,p:+d.px}));if(perp.length>4000)perp.splice(0,1500)}});
+ feed('Coinbase','wss://ws-feed.exchange.coinbase.com',[{type:'subscribe',product_ids:['BTC-USD'],channels:['matches']}],m=>{
+  if(m.type==='match'||m.type==='last_match')onTrade('Coinbase',0,+m.price,m.type==='match'?+m.size*m.price:0,m.side==='sell')}); // maker sold = taker bought
+ feed('Kraken','wss://ws.kraken.com/v2',[{method:'subscribe',params:{channel:'trade',symbol:['BTC/USD']}}],m=>{
+  if(m.channel==='trade'&&m.data)m.data.forEach(d=>onTrade('Kraken',0,+d.price,m.type==='update'?d.qty*d.price:0,d.side==='buy'))});
+ feed('Bitstamp','wss://ws.bitstamp.net',[{event:'bts:subscribe',data:{channel:'live_trades_btcusd'}}],m=>{
+  if(m.event!=='trade')return;const d=typeof m.data==='string'?JSON.parse(m.data):m.data;onTrade('Bitstamp',0,+d.price,d.amount*d.price,+d.type===0)});
+ feed('Binance futures','wss://fstream.binance.com/stream?streams=btcusdt@aggTrade/btcusdt@forceOrder',null,m=>{const d=m.data||m;
+  if(d.e==='aggTrade')onTrade('Binance futures',1,+d.p,d.q*d.p,!d.m);
+  else if(d.e==='forceOrder'&&d.o)onTrade('Binance futures',1,+(d.o.ap||d.o.p),d.o.q*(d.o.ap||d.o.p),d.o.S==='BUY',1)});
+ feed('Bybit','wss://stream.bybit.com/v5/public/linear',[{op:'subscribe',args:['publicTrade.BTCUSDT','allLiquidation.BTCUSDT']}],m=>{
+  if(!m.topic||!m.data)return;
+  if(m.topic==='publicTrade.BTCUSDT')m.data.forEach(d=>onTrade('Bybit',1,+d.p,d.v*d.p,d.S==='Buy'));
+  else if(m.topic==='allLiquidation.BTCUSDT')m.data.forEach(d=>onTrade('Bybit',1,+d.p,d.v*d.p,d.S!=='Buy',1))},[{op:'ping'},20000]); // S=Buy: a long was liquidated
+ feed('OKX','wss://ws.okx.com:8443/ws/v5/public',[{op:'subscribe',args:[{channel:'trades',instId:'BTC-USDT-SWAP'},{channel:'liquidation-orders',instType:'SWAP'}]}],m=>{
+  if(!m.arg||!m.data)return;
+  if(m.arg.channel==='trades')m.data.forEach(d=>onTrade('OKX',1,+d.px,d.sz*0.01*d.px,d.side==='buy')); // 1 contract = 0.01 BTC
+  else if(m.arg.channel==='liquidation-orders')m.data.forEach(x=>{if(x.instId==='BTC-USDT-SWAP')(x.details||[]).forEach(d=>onTrade('OKX',1,+d.bkPx,d.sz*0.01*d.bkPx,d.side==='buy',1))})},['ping',25000]);
+ feed('BitMEX','wss://ws.bitmex.com/realtime?subscribe=trade:XBTUSD',null,m=>{
+  if(m.table==='trade'&&m.action==='insert'&&m.data)m.data.forEach(d=>onTrade('BitMEX',1,+d.price,+d.size,d.side==='Buy'))}); // size is in dollars
+ feed('Deribit','wss://www.deribit.com/ws/api/v2',[{jsonrpc:'2.0',id:1,method:'public/subscribe',params:{channels:['trades.BTC-PERPETUAL.100ms']}}],m=>{
+  if(m.params&&Array.isArray(m.params.data))m.params.data.forEach(d=>onTrade('Deribit',1,+d.price,+d.amount,d.direction==='buy'))}); // amount is in dollars
 }
 
 // ---------- Kalshi + Polymarket (through the radar's relay) and Coinbase candles ----------
@@ -274,7 +318,86 @@ async function pollK(){
   K={strike:+m.floor_strike,close:Date.parse(m.close_time),ya:g('yes_ask'),yb:g('yes_bid'),na:g('no_ask'),nb:g('no_bid'),tk:String(m.ticker),src:m.price_source||'market list',t:Date.now()};Kwhy='';
  }catch(e){Kwhy=e&&e.message&&!/fetch|network|load failed|JSON/i.test(e.message)?e.message:'couldn\'t reach the relay'}
 }
-async function pollPM(){try{const r=await fetch(REL+'/pm',{cache:'no-store'}),j=await r.json();PM=j&&j.up!=null&&isFinite(j.up)?{up:Math.round(j.up*100),t:Date.now()}:null}catch(e){PM=null}}
+// ---------- Polymarket: live order book (CLOB websocket), how far it lags futures, and the gap right now ----------
+let PB={tok:null,ws:null,b:new Map(),a:new Map(),bid:null,ask:null,t:0};
+async function pollPM(){ // finds this window's Up token through the relay; a new token each window = reconnect
+ try{const r=await fetch(REL+'/pm',{cache:'no-store'}),j=await r.json();
+  PM=j&&j.up!=null&&isFinite(j.up)?{up:Math.round(j.up*100),t:Date.now()}:null;
+  const outs=(j.outcomes||[]).map(o=>String(o).toLowerCase()),iu=outs.indexOf('up'),tok=(j.tokens||[])[iu<0?0:iu];
+  if(tok&&String(tok)!==PB.tok){PB.tok=String(tok);polyConnect()}
+ }catch(e){PM=null}
+}
+function polyConnect(){
+ try{PB.ws&&PB.ws.close()}catch(e){}
+ PB.b=new Map();PB.a=new Map();PB.bid=PB.ask=null;const tok=PB.tok;let ws,pi=null;
+ try{ws=new WebSocket('wss://ws-subscriptions-clob.polymarket.com/ws/market')}catch(e){return}PB.ws=ws;
+ ws.onopen=()=>{ws.send(JSON.stringify({assets_ids:[tok],type:'market'}));pi=setInterval(()=>{try{ws.send('PING')}catch(e){}},10000)};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}(Array.isArray(m)?m:[m]).forEach(polyMsg)};
+ ws.onclose=()=>{clearInterval(pi);if(PB.ws===ws){PB.ws=null;PB.bid=PB.ask=null;setTimeout(()=>{if(PB.tok===tok&&!PB.ws)polyConnect()},3000)}};
+ ws.onerror=()=>{try{ws.close()}catch(e){}};
+}
+function polyMsg(m){
+ const set=(side,p,sz)=>{const M=/^(BUY|bid)/i.test(side)?PB.b:PB.a;if(+sz>0)M.set(+p,+sz);else M.delete(+p)};let bb=null,ba=null;
+ if(m.event_type==='book'&&m.asset_id===PB.tok){PB.b.clear();PB.a.clear();(m.bids||m.buys||[]).forEach(x=>set('BUY',x.price,x.size));(m.asks||m.sells||[]).forEach(x=>set('SELL',x.price,x.size))}
+ else if(m.event_type==='price_change'){
+  (m.price_changes||[]).forEach(c=>{if(c.asset_id!==PB.tok)return;set(c.side,c.price,c.size);if(c.best_bid!=null)bb=+c.best_bid;if(c.best_ask!=null)ba=+c.best_ask});
+  if(m.asset_id===PB.tok)(m.changes||[]).forEach(c=>set(c.side,c.price,c.size));
+ }else return;
+ const bk=[...PB.b.keys()],ak=[...PB.a.keys()];
+ PB.bid=(bb!=null?bb:bk.length?Math.max(...bk):null);PB.ask=(ba!=null?ba:ak.length?Math.min(...ak):null);
+ if(PB.bid!=null)PB.bid=Math.round(PB.bid*1000)/10;if(PB.ask!=null)PB.ask=Math.round(PB.ask*1000)/10;PB.t=Date.now();
+}
+const polyMid=()=>PB.ws&&PB.ws.readyState===1&&PB.bid!=null&&PB.ask!=null&&PB.ask>PB.bid?(PB.bid+PB.ask)/2:null;
+function tinv(p){let lo=-12,hi=12;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(tcdf4(m)<p)lo=m;else hi=m}return (lo+hi)/2}
+let LG=[],lagMs=null,lagFit=0,lagMoves=0,bOff=null,pOff=null,PI=[],GH=[],lastLagT={up:0,down:0},lastLagFit=0;
+function lagTrack(now,price,pUp,S0,cone){ // every tick: futures-led price, Poly's Up mid, and Poly's line on the chart
+ const q=polyMid();LG.push({t:now,f:price,q});if(LG.length>1400)LG.splice(0,200);
+ if(now-lastLagFit>5000){lastLagFit=now;lagFitRun()}
+ if(q==null||pUp==null||!S0)return null;
+ const fair=pUp*100,a=1-Math.exp(-.25/60); // remove the usual difference between our model and Poly (slow average)
+ bOff=bOff==null?fair-q:bOff+a*((fair-q)-bOff);
+ const m=S0.s-cone.sd*tinv(1-clamp(q/100,.03,.97)); // the BTC price Poly's Up price implies
+ pOff=pOff==null?price-m:pOff+a*((price-m)-pOff);PI.push({t:now,p:m+pOff});if(PI.length>4000)PI.splice(0,1000);
+ const G={fair:fair-bOff,q,gap:fair-bOff-q};GH.push({t:now,g:G.gap});if(GH.length>200)GH.splice(0,50);
+ return G;
+}
+function lagFitRun(){ // which delay (0 to 6s) best lines up futures moves with Poly moves, over the last ~5 minutes
+ const n=LG.length;if(n<120)return;const d=4,dfs=[],dqs=[];
+ for(let i=d;i<n;i++){dfs.push(LG[i].f-LG[i-d].f);dqs.push(LG[i].q!=null&&LG[i-d].q!=null?LG[i].q-LG[i-d].q:null)}
+ let mv=0;for(let i=1;i<n;i++)if(LG[i].q!=null&&LG[i-1].q!=null&&LG[i].q!==LG[i-1].q)mv++;lagMoves=mv;if(mv<15)return;
+ let best=null,bc=-1;
+ for(let L=0;L<=24;L++){let sx=0,sy=0,sxx=0,syy=0,sxy=0,k=0;
+  for(let i=L;i<dfs.length;i++){const y=dqs[i];if(y==null)continue;const x=dfs[i-L];sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;k++}
+  if(k<60)continue;const c=(sxy-sx*sy/k)/Math.sqrt(Math.max((sxx-sx*sx/k)*(syy-sy*sy/k),1e-12));if(c>bc){bc=c;best=L}}
+ if(best!=null&&bc>=.1){lagMs=best*250;lagFit=bc}
+}
+function lagWatch(now,G,left,S0,ws){ // futures moved, Poly hasn't caught up yet: call it now
+ if(!G||left<45)return;const dir=G.gap>0?'up':'down',g0=GH.find(h=>h.t>=now-3000);
+ if(Math.abs(G.gap)<5||!g0||Math.abs(g0.g)>=2.5||now-lastLagT[dir]<15000)return;
+ const ask=dir==='up'?PB.ask:100-PB.bid,fair=dir==='up'?G.fair:100-G.fair;
+ if(!(ask>=5&&ask<=92&&ask<=fair))return;lastLagT[dir]=now;
+ const gr=Math.abs(G.gap)>=8&&lagMs>=750&&lagFit>=.2?'A':Math.abs(G.gap)>=6?'B':'C';
+ evt={kind:'lag',dir,p:fastPx(),t:now,g:gr,gap:Math.abs(G.gap),ask:Math.round(ask),fair:Math.round(fair)};
+ alertFx('go',dir,gr,`Poly is behind. Buy ${dir} now.`);
+ LOG.push({k:'lag',t:now,win:ws,dir,g:gr,p:+fastPx().toFixed(2),s:S0?S0.s:null,q0:G.q,gap:Math.round(Math.abs(G.gap)),ask:Math.round(ask)});
+ LOG=LOG.slice(-400);LS.set('callLog',LOG);renderLog();
+}
+function drawLag(now){ // zoomed-in: the last 30 seconds, where a 1–2 second lag is easy to see
+ const s=$('lagch'),W=s.clientWidth,H=s.clientHeight;if(W<150||H<80)return;
+ const t0=now-30000,f=LG.filter(x=>x.t>=t0),q=polyMid()!=null?PI.filter(x=>x.t>=t0):[];
+ if(f.length<4){s.innerHTML='';return}
+ const v=f.map(x=>x.f).concat(q.map(x=>x.p));let lo=Math.min(...v),hi=Math.max(...v);const pad=Math.max((hi-lo)*.12,4);lo-=pad;hi+=pad;
+ const pl=4,pr=4,pt=22,pb=22,X=t=>pl+(t-t0)/30000*(W-pl-pr),Y=p=>pt+(hi-p)/(hi-lo)*(H-pt-pb),line=(a,k,c,d)=>`<polyline points="${a.map(x=>X(x.t).toFixed(1)+','+Y(x[k]).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.25" ${d?'stroke-dasharray="5 3"':''} stroke-linejoin="round"/>`;
+ let g=`<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="var(--line)"/>`+(q.length>1?line(q,'p','var(--pm)',1):'')+line(f,'f','var(--ink)');
+ if(lagMs!=null&&lagMs>0){const x1=X(now-lagMs),x2=X(now);g+=`<line x1="${x1}" x2="${x2}" y1="12" y2="12" stroke="var(--pm)" stroke-width="3"/><line x1="${x1}" x2="${x1}" y1="6" y2="18" stroke="var(--pm)" stroke-width="2"/><line x1="${x2}" x2="${x2}" y1="6" y2="18" stroke="var(--pm)" stroke-width="2"/><text class="lt" x="${x1-6}" y="17" text-anchor="end">Poly lag ${+(lagMs/1000).toFixed(2)}s</text>`}
+ g+=[[t0,'−30s','start'],[now-15000,'−15s','middle'],[now,'now','end']].map(([t,l,a])=>`<text class="tk" x="${X(t)}" y="${H-5}" text-anchor="${a}">${l}</text>`).join('');
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=g;
+}
+function renderLag(now,G){
+ $('lagv').textContent=polyMid()==null?'not connected':lagMs==null?'measuring…':`Poly lags ~${+(lagMs/1000).toFixed(2)}s`;
+ $('lagt').textContent=polyMid()==null?'Polymarket\'s live order book isn\'t streaming (blocked where you are, or between windows).':lagMs==null?`Needs about 15 Poly price moves to measure (${lagMoves} so far).`:`From ${lagMoves} Poly price moves in the last ~5 min (match ${lagFit.toFixed(2)}; closer to 1 = clearer).`;
+ $('gapt').textContent=G?`Futures say Up is worth ${Math.round(G.fair)}¢ · Poly ${PB.bid}¢ bid / ${PB.ask}¢ ask · gap ${G.gap>=0?'+':'−'}${Math.abs(G.gap).toFixed(1)}¢ (calls at 5¢)`:'—';
+}
 async function loadCandles(){
  try{
   const r=await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store'}),k=await r.json();
@@ -299,12 +422,13 @@ function vol(){ // per-second volatility: 1-min candles (last hour) blended with
  if(candleVol&&own)return Math.max(Math.sqrt(.7*candleVol**2+.3*own**2),2e-5);
  return Math.max(candleVol||own||0,2e-5);
 }
-function imbW(now,ms){let b=0,s=0;for(let i=trades.length-1;i>=0&&trades[i].t>now-ms;i--){if(trades[i].buy)b+=trades[i].sz;else s+=trades[i].sz}return b+s>0?{i:(b-s)/(b+s),b,s}:null}
-function perpLead(now,price){ // dollars the futures moved beyond spot in the last 10s (futures often move first)
- if(!perpOk||!perp.length||now-perp[perp.length-1].t>8000)return null;
- const a=perp.find(x=>x.t>=now-10000),b=priceAt(now-10000);
- if(!a||!b||a.t>now-7000)return null;
- return (perp[perp.length-1].p/a.p-price/b)*price;
+function imbW(now,ms){let b=0,s=0;for(let i=trades.length-1;i>=0&&trades[i].t>now-ms;i--){if(trades[i].buy)b+=trades[i].usd;else s+=trades[i].usd}return b+s>0?{i:(b-s)/(b+s),b,s}:null}
+function spotAt(t){let r=null;for(let i=shist.length-1;i>=0;i--)if(shist[i].t<=t){r=shist[i].p;break}return r}
+function perpLead(now,price){ // dollars the futures-led price moved beyond spot in the last 10s (futures usually move first)
+ if(!Object.values(PERP).some(P=>now-P.t<2500))return null;
+ const f0=priceAt(now-10000),s0=spotAt(now-10000),s1=composite();
+ if(f0==null||s0==null||s1==null||!shist.length||shist[0].t>now-10000)return null;
+ return (price-f0)-(s1-s0);
 }
 function settle(now,close,left,price,sigD){ // the market settles on the AVERAGE of the final 60s: model that average
  const r=clamp(left,0,60);let known=0;
@@ -322,14 +446,14 @@ function strikeNow(now){
 }
 function avgRange(a,b){const v=hist.filter(h=>h.t>=a&&h.t<b).map(h=>h.p);return v.length>=100?v.reduce((x,y)=>x+y,0)/v.length:null}
 function flow(now,price,sigD){
- const ch=h=>{const p0=priceAt(now-h*1000);return p0==null?null:price-p0};
- const c15=ch(15),c60=ch(60),c300=ch(300),I=imbW(now,30000),lead=perpLead(now,price);
+ const ch=h=>{if(h<=60&&(!hist.length||hist[0].t>now-h*1000))return null;const p0=priceAt(now-h*1000);return p0==null?null:price-p0}; // short moves only from live prints
+ const c5=ch(5),c15=ch(15),c60=ch(60),c300=ch(300),I=imbW(now,15000),lead=perpLead(now,price);
  const z=(c,h,d)=>c==null?null:Math.tanh(c/(sigD*Math.sqrt(h))/d);
- const C=[{k:'15-second move',w:.2,v:z(c15,15,1.5)},{k:'1-minute move',w:.3,v:z(c60,60,1.5)},{k:'buy/sell pressure',w:.25,v:I?clamp(I.i*1.4,-1,1):null},
-  {k:'futures lead',w:.15,v:z(lead,10,1.2)},{k:'5-minute trend',w:.1,v:z(c300,300,2)}];
+ const C=[{k:'5-second move',w:.2,v:z(c5,5,1.3)},{k:'15-second move',w:.15,v:z(c15,15,1.5)},{k:'1-minute move',w:.25,v:z(c60,60,1.5)},{k:'buy/sell pressure',w:.2,v:I?clamp(I.i*1.4,-1,1):null},
+  {k:'futures lead',w:.1,v:z(lead,10,1.2)},{k:'5-minute trend',w:.1,v:z(c300,300,2)}];
  const A=C.filter(c=>c.v!=null),wt=A.reduce((a,c)=>a+c.w,0),S=wt?A.reduce((a,c)=>a+c.w*c.v,0)/wt:0;
  const agree=A.filter(c=>Math.sign(c.v)===Math.sign(S)&&Math.abs(c.v)>.1).length;
- return {A,S,agree,n:A.length,c15,c60,c300,lead};
+ return {A,S,agree,n:A.length,c5,c15,c60,c300,lead};
 }
 
 // ---------- support / resistance (floor / ceiling) ----------
@@ -355,13 +479,13 @@ function levelWatch(now,price,sigD,F,S0,ws){
  if(S&&!S.done){
   if(price<=S.p+tol*.6&&price>=S.p-tol)touch.S=now;
   beyond.S=price<S.p-tol?(beyond.S||now):0;
-  if(beyond.S&&now-beyond.S>=3000){S.done=1;fire('break','support','down',S.p)}
+  if(beyond.S&&now-beyond.S>=800){S.done=1;fire('break','support','down',S.p)}
   else if(touch.S&&now-touch.S<90000&&price>=S.p+1.6*tol&&m15>0){S.done=1;touch.S=0;fire('bounce','support','up',S.p)}
  }
  if(R&&!R.done){
   if(price>=R.p-tol*.6&&price<=R.p+tol)touch.R=now;
   beyond.R=price>R.p+tol?(beyond.R||now):0;
-  if(beyond.R&&now-beyond.R>=3000){R.done=1;fire('break','resistance','up',R.p)}
+  if(beyond.R&&now-beyond.R>=800){R.done=1;fire('break','resistance','up',R.p)}
   else if(touch.R&&now-touch.R<90000&&price<=R.p-1.6*tol&&m15<0){R.done=1;touch.R=0;fire('bounce','resistance','down',R.p)}
  }
 }
@@ -372,12 +496,26 @@ function fireLevel(kind,lvl,dir,p,F,now,price,S0,ws){
  LOG.push({k:kind,t:now,win:ws,dir,g,lv:Math.round(p),p:+price.toFixed(2),s:S0?S0.s:null,tk:ko?K.tk:null,ask:ko?(dir==='up'?K.ya:K.na):null});
  LOG=LOG.slice(-400);LS.set('callLog',LOG);renderLog();
 }
+let lastJump={up:0,down:0};
+function jumpWatch(now,price,sigD,F,S0,ws,left){ // futures-led price spikes before the contracts reprice
+ if(!hist.length||hist[0].t>now-3000)return; // needs 3 seconds of live prints, not old candles
+ const p3=priceAt(now-3000);if(p3==null||left<45||!Object.values(PERP).some(P=>now-P.t<2500))return;
+ const d=price-p3,th=Math.max(20,3*sigD*Math.sqrt(3)),dir=d>0?'up':'down';
+ if(Math.abs(d)<th||now-lastJump[dir]<20000)return;lastJump[dir]=now;
+ const I=imbW(now,5000),ag=I&&Math.sign(I.i)===Math.sign(d),g=ag&&Math.abs(I.i)>=.3?'A':ag?'B':'C',ko=kOK(now);
+ evt={kind:'jump',dir,p:price,t:now,g,d};
+ alertFx('go',dir,g,`Jump ${dir}. Buy ${dir} now.`);
+ LOG.push({k:'jump',t:now,win:ws,dir,g,p:+price.toFixed(2),s:S0?S0.s:null,tk:ko?K.tk:null,ask:ko?(dir==='up'?K.ya:K.na):null,d:Math.round(d)});
+ LOG=LOG.slice(-400);LS.set('callLog',LOG);renderLog();
+}
 function eventCall(now,F,left){ // a fresh break/bounce takes over the big call for 25 seconds
  if(!evt||now-evt.t>25000)return null;
  const nm=evt.dir==='up'?'Up':'Down',ko=kOK(now),ask=ko?(evt.dir==='up'?K.ya:K.na):null,ag=Math.sign(F.S)===(evt.dir==='up'?1:-1);
- let why=(ag?`Order flow agrees (${F.agree} of ${F.n} signals point ${nm}).`:`Careful: order flow leans the other way.`)+(ask!=null?` ${nm} asks ${ask}¢.`:'');
+ let why=evt.kind==='jump'?`Contracts usually take a second or two to catch up. Tap fast or skip it.`:(ag?`Order flow agrees (${F.agree} of ${F.n} signals point ${nm}).`:`Careful: order flow leans the other way.`)+(ask!=null?` ${nm} asks ${ask}¢.`:'');
  if(ask!=null&&ask>=88)why+=` That's expensive: a win pays ${100-ask}¢ or less.`;
  if(left<75)why+=' Late: under 75 seconds left.';
+ if(evt.kind==='lag')return {mode:'go',dir:evt.dir,g:evt.g,ev:evt,why:`Futures say ${nm} is worth ${evt.fair}¢ and Poly still asks ${evt.ask}¢.`+(lagMs!=null?` Poly usually catches up in about ${(lagMs/1000).toFixed(1)}s.`:'')+' Tap fast or skip it.',state:`Poly is ${Math.round(evt.gap)}¢ behind futures: buy ${nm} now · grade ${evt.g}`};
+ if(evt.kind==='jump')return {mode:'go',dir:evt.dir,g:evt.g,ev:evt,why,state:`Futures jumped ${dl(evt.d)} in 3 seconds: buy ${nm} now · grade ${evt.g}`};
  if(evt.kind==='ema')return {mode:'go',dir:evt.dir,g:evt.g,ev:evt,why,state:`EMA ${EM.fast} crossed ${evt.dir==='up'?'above':'below'} EMA ${EM.slow} (${barName(EM.bar)} bars) · grade ${evt.g}`};
  return {mode:'go',dir:evt.dir,g:evt.g,ev:evt,why,state:`${evt.kind==='break'?'Broke':'Bounced off'} ${evt.lvl} at ${usd0(evt.p)}: buy ${nm}${evt.kind==='break'?' now':''} · grade ${evt.g}`};
 }
@@ -438,7 +576,7 @@ function decide(now,F,left,pUp,stale){
   return W(ups.length&&dns.length?`Signals disagree. Up: ${ups.join(', ')}. Down: ${dns.join(', ')}.`:'Quiet market: no clear push either way.');
  }
  const since=st.mode!=='wait'&&st.dir===dir?st.since:now,held=now-since;
- const go=(st.mode==='go'&&st.dir===dir)||(held>=6000&&a>=.4);
+ const go=(st.mode==='go'&&st.dir===dir)||(held>=2000&&a>=.4);
  const pro=F.A.filter(c=>Math.sign(c.v)===Math.sign(F.S)&&Math.abs(c.v)>.1).map(c=>c.k);
  let why=`${F.agree} of ${F.n} signals point ${nm}: ${pro.join(', ')}.`;
  if(ask!=null&&fair!=null)why+=` ${nm} asks ${ask}¢; the model's fair price at the bell is ${fair}¢.`;
@@ -494,13 +632,14 @@ let LOG=LS.get('callLog',[]),winAvg={},krBusy=new Set();
 const mark=v=>v==null?'pending':v===1?'✓':v===0?'✗':'not checked';
 function renderLog(){
  const f=(arr,key)=>{const ok=arr.filter(e=>e[key]===1).length;return arr.length?`${ok}/${arr.length} (${Math.round(ok/arr.length*100)}%)`:'—'};
- const fl=e=>(e.k||'flow')==='flow',cats=[['Breaks',e=>e.k==='break'],['Bounces',e=>e.k==='bounce'],['EMA cross',e=>e.k==='ema'],['Flow A',e=>fl(e)&&e.g==='A'],['Flow B',e=>fl(e)&&e.g==='B'],['Flow C',e=>fl(e)&&e.g==='C']];
+ const fl=e=>(e.k||'flow')==='flow',cats=[['Poly lag',e=>e.k==='lag'],['Jumps',e=>e.k==='jump'],['Breaks',e=>e.k==='break'],['Bounces',e=>e.k==='bounce'],['EMA cross',e=>e.k==='ema'],['Flow A',e=>fl(e)&&e.g==='A'],['Flow B',e=>fl(e)&&e.g==='B'],['Flow C',e=>fl(e)&&e.g==='C']];
  $('scb').innerHTML=cats.map(([nm,fn])=>{const x=LOG.filter(fn);return `<tr><td>${nm}</td><td class="n">${x.length}</td><td class="n">${f(x.filter(e=>e.r2>=0),'r2')}</td><td class="n">${f(x.filter(e=>e.bell>=0),'bell')}</td></tr>`}).join('');
- $('scl').innerHTML=LOG.length?LOG.slice(-6).reverse().map(e=>`<div>${hm(e.t)} · ${e.k==='break'?'Broke '+usd0(e.lv)+', ':e.k==='bounce'?'Bounced off '+usd0(e.lv)+', ':e.k==='ema'?'EMA cross, ':''}${e.dir==='up'?'Up':'Down'} ${String(e.g).slice(0,1)}${e.ask!=null?' at '+(+e.ask)+'¢':''} · 2 min: ${mark(e.r2)} · bell: ${mark(e.bell)}</div>`).join(''):'<div>No confirmed calls yet. Leave the page open and they show up here.</div>';
+ $('scl').innerHTML=LOG.length?LOG.slice(-6).reverse().map(e=>`<div>${hm(e.t)} · ${e.k==='lag'?'Poly '+e.gap+'¢ behind, ':e.k==='jump'?'Jump '+dl(e.d)+', ':e.k==='break'?'Broke '+usd0(e.lv)+', ':e.k==='bounce'?'Bounced off '+usd0(e.lv)+', ':e.k==='ema'?'EMA cross, ':''}${e.dir==='up'?'Up':'Down'} ${String(e.g).slice(0,1)}${e.ask!=null?' at '+(+e.ask)+'¢':''} · 2 min: ${mark(e.r2)} · bell: ${mark(e.bell)}</div>`).join(''):'<div>No confirmed calls yet. Leave the page open and they show up here.</div>';
 }
 function score(now,price){
  let dirty=false;
  for(const e of LOG){
+  if(e.k==='lag'&&e.r2==null&&now>=e.t+10000){const q=polyMid();e.r2=q!=null&&now-e.t-10000<5000?((q-e.q0)*(e.dir==='up'?1:-1)>=e.gap/2?1:0):-1;dirty=true}
   if(e.r2==null&&now>=e.t+120000){e.r2=now-e.t-120000<20000?((price-e.p)*(e.dir==='up'?1:-1)>0?1:0):-1;dirty=true}
   const end=e.win+W15;
   if(e.bell==null&&now>=end+2000){const a=winAvg[e.win];e.bell=a!=null&&e.s!=null?((a>e.s)===(e.dir==='up')?1:0):-1;dirty=true}
@@ -540,9 +679,9 @@ function renderMarket(pUp,now){
  $('kst').textContent=ok?`${K.tk} · bids ${K.yb??'—'}¢ Up / ${K.nb??'—'}¢ Down · from the ${K.src}${pm}. Edge is after Kalshi's fee.`:`Kalshi not connected: ${Kwhy}. The call still works from exchange prices${pm}.`;
 }
 function renderFlow(F,now){
- [['30',30000],['120',120000]].forEach(([k,ms])=>{const I=imbW(now,ms),b=I?I.b/(I.b+I.s)*100:50;
+ [['15',15000],['120',120000]].forEach(([k,ms])=>{const I=imbW(now,ms),b=I?I.b/(I.b+I.s)*100:50;
   $('p'+k+'b').style.width=b+'%';$('p'+k+'s').style.width=(100-b)+'%';$('p'+k+'t').textContent=I?`${Math.round(b)}% buys · ${Math.round(100-b)}% sells`:'no trades yet'});
- $('chips').innerHTML=[['15-second move',F.c15],['1-minute move',F.c60],['5-minute trend',F.c300],['Futures lead (10s)',F.lead]].map(([k,v])=>
+ $('chips').innerHTML=[['5-second move',F.c5],['15-second move',F.c15],['1-minute move',F.c60],['5-minute trend',F.c300],['Futures lead (10s)',F.lead]].map(([k,v])=>
   `<div class="chip ${v==null?'':v>=0?'up':'dn'}"><span class="lbl">${k}</span><b class="num">${v==null?'—':(v>=0?'▲ ':'▼ ')+dl(v)}</b></div>`).join('');
 }
 function renderLevels(price,S0,cone,ws,now){
@@ -566,6 +705,7 @@ function drawChart(now,price,S0,cone,pUp){
  pts.push({t:now,p:price});
  const top=cone.m+2*cone.sd,bot=cone.m-2*cone.sd,vals=pts.map(p=>p.p).concat([top,bot]);
  if(S0)vals.push(S0.s);if(LV.S)vals.push(LV.S.p);if(LV.R)vals.push(LV.R.p);
+ const pi=polyMid()!=null?PI.filter(q=>q.t>=ws):[];pi.forEach(q=>vals.push(q.p));
  const ep=EMAx&&EMAx.n>=EM.slow?EMAx.pts.filter(q=>q.t>=ws).concat([{t:now,f:EMAx.tipF,s:EMAx.tipS}]):[];ep.forEach(q=>vals.push(q.f,q.s));
  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*.08,5);lo-=pad;hi+=pad;
  // three stacked panels: price, volume, momentum
@@ -583,6 +723,7 @@ function drawChart(now,price,S0,cone,pUp){
  if(S0){g+=`<line x1="${pl}" x2="${xr}" y1="${Y(S0.s)}" y2="${Y(S0.s)}" stroke="var(--bd)" stroke-width="1.5" stroke-dasharray="6 5"/>`;tags.push({p:S0.s,bg:'var(--bd)',fg:'var(--bg)'})}
  g+=`<line x1="${pl}" x2="${xr}" y1="${yp}" y2="${yp}" stroke="var(--ink)" stroke-dasharray="2 4" opacity=".75"/>`;tags.push({p:price,bg:'var(--ink)',fg:'var(--bg)'});
  if(evt&&now-evt.t<25000&&evt.t>=ws)g+=`<circle cx="${X(evt.t)}" cy="${Y(evt.p)}" r="13" fill="none" stroke="${evt.dir==='up'?'var(--up)':'var(--dn)'}" stroke-width="3"/>`;
+ if(pi.length>1)g+=`<polyline points="${pi.filter((q,i)=>i%2===0||i===pi.length-1).map(q=>X(q.t).toFixed(1)+','+Y(q.p).toFixed(1)).join(' ')}" fill="none" stroke="var(--pm)" stroke-width="2" stroke-dasharray="5 3" stroke-linejoin="round"/>`;
  if(ep.length>1)g+=['f','s'].map(k=>`<polyline points="${ep.map(q=>X(q.t).toFixed(1)+','+Y(q[k]).toFixed(1)).join(' ')}" fill="none" stroke="${k==='f'?'var(--ef)':'var(--es)'}" stroke-width="1.75" stroke-linejoin="round"/>`).join('');
  g+=`<polyline points="${pts.map(p=>X(p.t).toFixed(1)+','+Y(p.p).toFixed(1)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`+
   `<circle cx="${xn}" cy="${yp}" r="10" fill="${col}" opacity=".3"/><circle cx="${xn}" cy="${yp}" r="5" fill="${col}"/>`;
@@ -614,31 +755,37 @@ function drawChart(now,price,S0,cone,pUp){
  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=g;
 }
 const chRO=new ResizeObserver(()=>{if(lastDraw)drawChart(...lastDraw)});chRO.observe($('ch'));
+const big=n=>n>=1e6?'$'+(n/1e6).toFixed(1)+'M':'$'+Math.round(n/1e3)+'k';
+function renderTape(now){
+ const w=TAPE.filter(x=>!x.liq&&now-x.t<60000),bb=w.filter(x=>x.buy).reduce((a,x)=>a+x.usd,0),bs=w.filter(x=>!x.buy).reduce((a,x)=>a+x.usd,0);
+ $('tapeSum').textContent=`Last minute, big prints: ${big(bb)} bought vs ${big(bs)} sold. Liquidations show with a yellow outline.`;
+ if(!tapeDirty)return;tapeDirty=false;if(!TAPE.length)return;
+ $('tape').innerHTML=TAPE.slice(0,10).map(x=>`<div class="tr ${x.buy?'b':'s'}${x.liq?' lq':''}"><span class="tm">${new Date(x.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'}).replace(/\s?[AP]M/,'')}</span><span>${x.name} <b>${x.liq?(x.buy?'shorts liquidated':'longs liquidated'):(x.buy?'buy':'sell')}</b></span><span class="am">${big(x.usd)}</span></div>`).join('');
+}
 function renderFeeds(now){
  const d=(n,on)=>`<span class="${on?'on':''}"><i></i>${n}</span>`;
- $('feeds').innerHTML=['Coinbase','Kraken','Bitstamp'].map(n=>d(n,!!ex[n]&&now-ex[n].t<30000)).join('')+d('OKX futures',perpOk&&perp.length&&now-perp[perp.length-1].t<15000)+d('Kalshi',kOK(now))+d('Polymarket',!!PM&&now-PM.t<20000);
+ $('feeds').innerHTML=SPOT.map(n=>d(n,!!ex[n]&&now-ex[n].t<30000)).join('')+FUT.map(n=>d(n,!!PERP[n]&&now-PERP[n].t<15000)).join('')+d('Kalshi',kOK(now))+d('Polymarket live',polyMid()!=null);
 }
 
 // ---------- every second ----------
-let prevWin=Math.floor(Date.now()/W15)*W15;
-function tick(){
- const now=Date.now(),ws=Math.floor(now/W15)*W15,we=ws+W15,left=(we-now)/1000;
+let prevWin=Math.floor(Date.now()/W15)*W15,nTick=0;
+function tick(){ // runs 4 times a second; the chart and lists redraw once a second
+ const now=Date.now(),ws=Math.floor(now/W15)*W15,we=ws+W15,left=(we-now)/1000,full=nTick++%4===0;
  if(ws!==prevWin){winAvg[prevWin]=avgRange(prevWin+W15-60000,prevWin+W15);prevWin=ws}
- if(trades.length&&trades[0].t<now-300000)trades=trades.filter(t=>t.t>now-300000);
- for(const k of VB.keys())if(k<now-3600000)VB.delete(k);
- $('left').textContent=mmss(left);$('progbar').style.width=(100-left/9)+'%';$('winlbl').textContent=`${hm(ws)} – ${hm(we)} window`;
- renderFeeds(now);
- const price=composite();
- if(price==null){$('state').textContent=live.size?'Connected, waiting for the first trade…':'Connecting to exchanges…';document.title='BTC 15-min call';return}
+ if(full){if(trades.length&&trades[0].t<now-300000)trades=trades.filter(t=>t.t>now-300000);for(const k of VB.keys())if(k<now-3600000)VB.delete(k);
+  $('progbar').style.width=(100-left/9)+'%';$('winlbl').textContent=`${hm(ws)} – ${hm(we)} window`;renderFeeds(now)}
+ $('left').textContent=mmss(left);
+ const price=fastPx();
+ if(price==null){if(full){$('state').textContent=live.size?'Connected, waiting for the first trade…':'Connecting to exchanges…';document.title='BTC 15-min call'}return}
  const sigD=vol()*price,S0=strikeNow(now),cone=settle(now,we,left,price,sigD);
  const pUp=S0?clamp(1-tcdf4((S0.s-cone.m)/cone.sd),.005,.995):null;
  const F=flow(now,price,sigD),D=decide(now,F,left,pUp,now-lastT>8000);
- step(D,now,price,S0,ws);levelWatch(now,price,sigD,F,S0,ws);emaWatch(now,price,F,S0,ws);
- renderCall(eventCall(now,F,left)||D,left);renderPrice(price,S0,pUp);renderMarket(pUp,now);renderFlow(F,now);renderLevels(price,S0,cone,ws,now);renderEma(price);drawChart(now,price,S0,cone,pUp);
- score(now,price);
+ const G=lagTrack(now,price,pUp,S0,cone),ev0=evt;step(D,now,price,S0,ws);jumpWatch(now,price,sigD,F,S0,ws,left);lagWatch(now,G,left,S0,ws);levelWatch(now,price,sigD,F,S0,ws);emaWatch(now,price,F,S0,ws);
+ renderCall(eventCall(now,F,left)||D,left);renderPrice(price,S0,pUp);drawLag(now);
+ if(full||evt!==ev0){renderMarket(pUp,now);renderFlow(F,now);renderLevels(price,S0,cone,ws,now);renderEma(price);renderTape(now);renderLag(now,G);drawChart(now,price,S0,cone,pUp);score(now,price)}
 }
 syncOpt();renderLog();startFeeds();loadCandles();pollK();pollPM();
-setInterval(loadCandles,60000);setInterval(pollK,2500);setInterval(pollPM,6000);setInterval(tick,1000);tick();
+setInterval(loadCandles,60000);setInterval(pollK,2000);setInterval(pollPM,5000);setInterval(tick,250);tick();
 }
 </script>
 </body></html>

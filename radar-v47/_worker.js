@@ -3,7 +3,7 @@
 // NEVER upload the Mac bot folder: it holds your Kalshi key.
 //   /k          -> the current KXBTC15M market, with live order-book prices (same as the Mac bot's relay)
 //   /kr?ticker= -> Kalshi's official result for a finished window (for the scorecard)
-//   /pm         -> Polymarket's matching 15-minute BTC market
+//   /pm         -> Polymarket's matching 15-minute BTC market (+ its order-book token ids for the call page's live stream)
 //   anything else -> the page itself
 const API = "https://api.elections.kalshi.com/trade-api/v2";
 const H = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Content-Type": "application/json" };
@@ -60,7 +60,7 @@ export default {
         if (!m) return J({ error: "no market for " + slug });
         const pj = (x) => (typeof x === "string" ? JSON.parse(x) : x), outs = pj(m.outcomes) || [], prs = pj(m.outcomePrices) || [];
         const iu = outs.findIndex((o) => String(o).toLowerCase() === "up");
-        return J({ slug, up: iu >= 0 && prs[iu] != null ? Number(prs[iu]) : null, outcomes: outs, prices: prs, bestBid: m.bestBid, bestAsk: m.bestAsk });
+        return J({ slug, up: iu >= 0 && prs[iu] != null ? Number(prs[iu]) : null, outcomes: outs, prices: prs, tokens: pj(m.clobTokenIds) || [], bestBid: m.bestBid, bestAsk: m.bestAsk }); // tokens: for the live order-book stream
       }
     } catch (e) {
       return J({ error: String(e && e.message || e) }, 502);
