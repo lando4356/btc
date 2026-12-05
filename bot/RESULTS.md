@@ -1,39 +1,39 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Sat, 05 Dec 2026 01:06:15 GMT_
+_Updated Sat, 05 Dec 2026 06:51:42 GMT_
 
-## 🔍 Evidence checks: NOT PROVEN yet
+## 🔍 Evidence checks: DON'T TRUST these results
 
 - ✅ **Live prices**
   - expected: prices change on 8%+ of seconds
   - saw: Kalshi prices changed on 46% of seconds
 - ⚠️ **Data coverage**
   - expected: 80%+ of seconds recorded, 5 or fewer gaps
-  - saw: 92% of seconds recorded, 6 gap(s) over 30s
+  - saw: 91% of seconds recorded, 6 gap(s) over 30s
   - look at: the run log for data errors; Kalshi/Coinbase blocking or rate limits
 - ✅ **Fills were real**
   - expected: the buy price still there 1-2s later on 85%+ of buys
   - saw: 34 of 37 buys: the price was still there 1-2s later (3 were gone)
 - ✅ **Believable win rate**
   - expected: under 80% (real edges here are small)
-  - saw: 42% won over 77 trades
-- ⚠️ **Both halves profitable**
+  - saw: 41% won over 78 trades
+- ❌ **Both halves profitable**
   - expected: profit in both the first and second half of trades
-  - saw: first half $-15.57, second half $2.35
+  - saw: first half $-14.07, second half $-0.69
   - look at: trades by rule in RESULTS.md: which rule loses in which half
 - ⚠️ **Enough trades**
   - expected: 100+ trades
-  - saw: 77 of 100
+  - saw: 78 of 100
 
 
-## NOT PROVEN — 77/100 paper trades
+## NOT PROVEN — 78/100 paper trades
 
-**Paper balance:** $16.78 (started $30) · **P&L:** $-13.22 · **32/77 won (41.6%)** · break-even 46%
+**Paper balance:** $15.24 (started $30) · **P&L:** $-14.76 · **32/78 won (41%)** · break-even 45.7%
 
 | Rule | Trades | Won | P&L |
 |---|---|---|---|
 | Dip buys | 26 | 14 | $-1.35 |
-| Bounce rule | 40 | 11 | $-10.46 |
+| Bounce rule | 41 | 11 | $-12.00 |
 | 🚀 Takeoffs | 7 | 5 | $0.65 |
 | Learned: Down · 3-6m left + BTC 60+ under strike + 3m: down 30+ | 3 | 2 | $-0.41 |
 | Learned: Down · 3-6m left + 3m: down 30+ + price 81¢+ | 1 | 0 | $-1.65 |
@@ -42,7 +42,7 @@ _Updated Sat, 05 Dec 2026 01:06:15 GMT_
 
 | Hour | Trades | Won | P&L |
 |---|---|---|---|
-| 12 am | 15 | 7 | $-5.78 |
+| 12 am | 16 | 7 | $-7.32 |
 | 1 am | 10 | 2 | $-6.04 |
 | 2 am | 4 | 1 | $-4.22 |
 | 3 am | 4 | 1 | $-0.44 |
@@ -66,12 +66,13 @@ _Updated Sat, 05 Dec 2026 01:06:15 GMT_
 | 10 pm | 3 | 2 | $-0.02 |
 | 11 pm | 2 | 2 | $5.66 |
 
-**Brakes:** stop for the day after losing 10%; sit out 30 min after 3 losses in a row. **Now:** daily stop: down 10% today, done until tomorrow
+**Brakes:** stop for the day after losing 10%; sit out 30 min after 3 losses in a row.
 
 **Last 15 trades**
 
 | Closed (UTC) | Rule | Side | Buy → Sell | Why | P&L |
 |---|---|---|---|---|---|
+| 12-05 06:15 | Bounce rule | Down | 22¢ → 0¢ | settled | $-1.54 |
 | 12-04 07:28 | Bounce rule | Down | 25¢ → 1¢ | loser exit | $-1.69 |
 | 12-04 06:13 | Bounce rule | Down | 30¢ → 1¢ | loser exit | $-1.75 |
 | 12-03 06:43 | Bounce rule | Up | 30¢ → 20¢ | loser exit | $-0.67 |
@@ -86,6 +87,5 @@ _Updated Sat, 05 Dec 2026 01:06:15 GMT_
 | 12-03 02:40 | Dip buys | Down | 70¢ → 86¢ | profit (rode to 93c, came off the top) | $0.27 |
 | 12-03 02:35 | 🚀 Takeoffs | Down | 80¢ → 76¢ | stale (3 min, never took off) | $-0.14 |
 | 12-03 02:08 | Dip buys | Up | 71¢ → 76¢ | profit (rode to 80c, came off the top) | $0.04 |
-| 12-03 01:11 | Dip buys | Up | 67¢ → 51¢ | cut (stop) | $-0.4 |
 
-**Patterns the finder has proven:** Down | 6-9m left + BTC 20-60 over + price 21-35¢ · days of data recorded: 10
+**Patterns the finder has proven:** Down | BTC 20-60 over + 3m: down 30+ · days of data recorded: 10
