@@ -1,5 +1,11 @@
 {
- "createdAt": "2026-12-05T06:52:07.983Z",
- "windows": 799,
- "patterns": []
+ "createdAt": "2026-12-05T12:37:31.821Z",
+ "windows": 822,
+ "patterns": [
+  {
+   "key": "Down | BTC 20-60 over + 3m: down 30+",
+   "testTrades": 58,
+   "testEdgeCents": 9.94
+  }
+ ]
 }
