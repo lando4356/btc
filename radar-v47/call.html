@@ -56,7 +56,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--bd);outline-o
 .state{font-weight:700;margin-top:12px}
 .why{margin:4px 0 0;font-size:15px;color:var(--mu);max-width:62ch}
 .hero.wait .call{color:var(--mu)}
-.hero.build{border-color:var(--bd)}.hero.build.up .call{color:var(--up)}.hero.build.down .call{color:var(--dn)}
+.hero.build{border-color:var(--bd)}.hero.build .call{color:var(--bd)}
 .hero.go.up{background:var(--up);border-color:var(--up);color:#06262e}
 .hero.go.down{background:var(--dn);border-color:var(--dn);color:#fff}
 .hero.go .why,.hero.go .clock .sub,.hero.sell .why,.hero.sell .clock .sub{color:inherit;opacity:.88}
@@ -272,7 +272,7 @@ body.whale-b::after{box-shadow:inset 0 0 0 4px var(--up),inset 0 0 70px rgba(79,
 </style>
 <section class="card">
  <h2>Alerts</h2>
- <p class="sub" style="margin:0">Beeps, buzzes and flashes when a Long or Short starts building, and again when it's confirmed. Rising tones mean Up, falling tones mean Down. <b>Talk me through it</b> reads out the calls plus a running commentary (leaning high or low, volume, each new window, one minute left), so you can listen instead of watching.</p>
+ <p class="sub" style="margin:0">Beeps, buzzes and flashes on a call (price breaks through or bounces off a support/resistance line) and when it's time to sell. Rising tones mean Up, falling tones mean Down. <b>Talk me through it</b> reads out the calls plus a running commentary (leaning high or low, volume, each new window, one minute left), so you can listen instead of watching. <b>One call at a time:</b> after a LONG or SHORT it holds that call (sell target and cut-loss) and won't call the other way until it's sold or the window ends.</p>
  <div class="tgs">
   <button class="tg" id="tSound" aria-pressed="true">Sound</button>
   <button class="tg" id="tVoice" aria-pressed="false">Voice calls</button>
@@ -311,24 +311,15 @@ body.whale-b::after{box-shadow:inset 0 0 0 4px var(--up),inset 0 0 70px rgba(79,
 <details class="card how">
  <summary>How the call works</summary>
  <ul>
-  <li><b>Support and resistance:</b> found from the turning points (swing highs and lows) of the last 90 one-minute candles; levels touched more than once count more. <b>Broke:</b> price goes past the line by a set margin and stays there almost a second, so it says buy that way. <b>Bounced:</b> price tags the line, doesn't break it, and pushes back off it. A broken floor becomes the new ceiling, and the other way round.</li>
-  <li><b>EMA cross:</b> your TradingView strategy. LONG when the fast EMA (14) crosses above the slow EMA (28), SHORT when it crosses below, checked when each bar closes. Change the lengths and bar size in its card.</li>
-  <li><b>Speed:</b> like aggr.trade, the page connects straight to each exchange's live trades: futures on Binance, Bybit, OKX, BitMEX and Deribit, and spot on Coinbase, Kraken and Bitstamp. Futures move first, so the price you see is the futures price with each exchange's normal gap to spot taken out. It checks 4 times a second. Exchanges that block your location just stay grey at the bottom.</li>
-  <li><b>Buddy:</b> the little radar bot walks around, runs to the big box on every call, dances on a take-profit, droops on a cut, naps when volume is low and sweats in the last minute. Everything it says shows in its bubble (and is read out with Talk me through it). Tap it for a quick update. Turn it off with the Buddy button.</li>
-  <li><b>Talk me through it:</b> says "leaning high" or "leaning low" when the combined push holds that way for 3 seconds ("strong" when it's big), "high" or "extremely high volume" when the last 15 seconds trade 1.8× or 3× the usual dollar volume (and whether buyers or sellers lead), "volume is low" when it's under a third, plus each new window's bias and price to beat, and one minute left. When extremely high volume and a strong lean agree, it calls it: "Extremely high volume, leaning low. Buy down now." (scored as Volume surge).</li>
-  <li><b>Window bias (Bucko-style):</b> at the start of each window it looks at how BTC, ETH and SOL finished the last one. Took the last window's high and closed back under it = Down; closed above it = Up (and the same for lows). Two of three agreeing sets the bias. The Bias card counts how often it was right.</li>
-  <li><b>SMT + CISD:</b> SMT is BTC taking the last window's high or low while ETH doesn't (or the other way round): one market grabs the level, the other doesn't back it. If price then closes back through the open of the run of candles that made the sweep (a CISD) within 5 minutes, it calls LONG or SHORT. Grade A goes with the bias, B has no bias, C goes against it.</li>
-  <li><b>Sell and cut:</b> break, bounce and SMT calls come with a sell target (the next level its way) and a cut-loss (back through the level it bought on). When price hits either, the big box turns into SELL ✓ take profit or SELL ✗ cut it, with two short beeps.</li>
-  <li><b>Key levels:</b> yesterday's high and low, the daily open (6 PM Central), last hour's and last window's high and low. Calls say when they happened at one.</li>
-  <li><b>Poly lag:</b> the page streams Polymarket's live order book and measures, every 5 seconds, how long Poly's Up price takes to follow a futures move (it lines the two up at delays from 0 to 6 seconds and keeps the best match). When futures move enough that the model's fair price for Up sits 5¢ or more away from Poly's price, and the gap opened in the last 3 seconds, it calls BUY right away. The usual difference between the model and Poly is averaged out first, so only fresh gaps count.</li>
-  <li><b>JUMP:</b> the futures-led price moves about 3 times its normal 3-second swing (at least $20) in 3 seconds. It fires at once, before the contracts usually reprice.</li>
-  <li><b>Six signals:</b> the 5-second, 15-second and 1-minute moves and the 5-minute trend (each measured against how much BTC normally moves), buy vs sell pressure in dollars across every exchange, and the futures lead (futures move minus spot move over 10 seconds).</li>
-  <li><b>Building:</b> the combined push is strong and all but one signal agree. <b>Confirmed:</b> it holds for 2 seconds and gets stronger.</li>
-  <li><b>WAIT:</b> signals disagree, under 75 seconds left, the side already costs 88¢ or more, or the price feed stalled.</li>
-  <li><b>Grade:</b> for a jump, A = the last 5 seconds of dollar flow agrees strongly. Otherwise A = every signal agrees, a strong push, held 15s or more, and Kalshi's price is at or below the model's fair price. B = most of that. C = thin.</li>
-  <li><b>At the bell:</b> the chance the final 60-second average finishes above the price to beat, from where BTC is now and how much it normally moves.</li>
+  <li><b>Calls come only from support and resistance</b>, with the same rules as the TradingView indicator: the lines are recent swing highs and lows of 1-minute candles plus the key levels (yesterday's high/low, the daily open, last hour's and last window's high/low).</li>
+  <li><b>Break:</b> price goes past a line by 0.3 × the 1-minute ATR and stays there almost a second. Through support = SHORT (buy Down); through resistance = LONG (buy Up). A broken line flips: broken support becomes resistance.</li>
+  <li><b>Bounce:</b> price tags a line (within that margin) and comes back off it by the margin on a candle going that way. Off support = LONG; off resistance = SHORT.</li>
+  <li><b>Checked first:</b> if momentum and buyers vs sellers are clearly against it, it skips it as a likely fake-out. <b>Grade</b> (as in the Pine code): A = 3 or 4 of the EMA 14/28 trend, the last candle's move, a busy candle or high volume, and this candle's color agree; B = 2; C = fewer.</li>
+  <li><b>One call at a time:</b> each call comes with a sell target (the next line its way, or 2 × ATR) and a cut-loss (back through the line). No new calls either way until it's sold or the window ends, and none the other way for 30 seconds after a sell.</li>
+  <li><b>Keeps checking:</b> while holding, it rechecks the data 4 times a second. If momentum, buyers vs sellers and futures all turn against it for 6 seconds (after the first 20), it says "Sell now".</li>
+  <li><b>Everything else is information, not calls:</b> the window bias and SMT card, the EMA card, jumps and volume in the commentary, Poly's lag, the Kalshi prices and the "at the bell" odds.</li>
  </ul>
- <p>It's a heads-up, not a guarantee. Your repo's notes show most single indicators did no better than chance, so check the scorecard before trusting a grade with real money.</p>
+ <p>It's a heads-up, not a guarantee. Watch the Breaks and Bounces rows on the scorecard before trusting it with real money.</p>
 </details>
 <footer class="feeds" id="feeds"></footer>
 </div>
@@ -470,9 +461,9 @@ function lagWatch(now,G,left,S0,ws){ // futures moved, Poly hasn't caught up yet
  if(!G||left<45)return;const dir=G.gap>0?'up':'down',g0=GH.find(h=>h.t>=now-3000);
  if(Math.abs(G.gap)<5||!g0||Math.abs(g0.g)>=2.5||now-lastLagT[dir]<15000)return;
  const ask=dir==='up'?PB.ask:100-PB.bid,fair=dir==='up'?G.fair:100-G.fair;
- if(!(ask>=5&&ask<=92&&ask<=fair))return;lastLagT[dir]=now;
+ if(!(ask>=5&&ask<=92&&ask<=fair)||!canCall(dir,now,'lag'))return;lastLagT[dir]=now;
  const gr=Math.abs(G.gap)>=8&&lagMs>=750&&lagFit>=.2?'A':Math.abs(G.gap)>=6?'B':'C';
- evt={kind:'lag',dir,p:fastPx(),t:now,g:gr,gap:Math.abs(G.gap),ask:Math.round(ask),fair:Math.round(fair)};
+ evt={kind:'lag',dir,p:fastPx(),t:now,g:gr,gap:Math.abs(G.gap),ask:Math.round(ask),fair:Math.round(fair)};defTrade(dir,fastPx(),now,'lag',gr);
  alertFx('go',dir,gr,`Poly is behind. Buy ${dir} now.`);
  LOG.push({k:'lag',t:now,win:ws,dir,g:gr,p:+fastPx().toFixed(2),s:S0?S0.s:null,q0:G.q,gap:Math.round(Math.abs(G.gap)),ask:Math.round(ask)});
  LOG=LOG.slice(-400);LS.set('callLog',LOG);renderLog();
@@ -551,6 +542,15 @@ function flow(now,price,sigD){
  return {A,S,agree,n:A.length,c5,c15,c60,c300,lead};
 }
 
+// ---------- support / resistance: the same rules as the TradingView indicator (tradingview/btc-15min-call.pine) ----------
+function bars1m(n){const m=Math.floor(Date.now()/60000)*60000,out=[];for(let k=m-n*60000;k<m;k+=60000){const b=MB.BTC.get(k);if(b)out.push(b)}return out} // closed 1-minute candles
+function atr1m(){const b=bars1m(15);if(b.length<8)return null;let s=0;for(let i=1;i<b.length;i++)s+=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c));return s/(b.length-1)} // ATR(14)
+function emaTrend(){const b=bars1m(90);if(b.length<30)return 0;let f=null,sl=null;const af=2/15,as=2/29;for(const x of b){f=f==null?x.c:f+af*(x.c-f);sl=sl==null?x.c:sl+as*(x.c-sl)}return f>sl?1:f<sl?-1:0} // EMA 14 vs 28
+function candleNow(){const m=Math.floor(Date.now()/60000)*60000,b=MB.BTC.get(m);return b||null}
+function volHot(){const b=bars1m(21),cur=candleNow();if(b.length<10||!cur)return false;const avg=b.reduce((a,x)=>a+(x.h-x.l),0)/b.length;return (cur.h-cur.l)>avg*1.3} // candle range as the volume stand-in where trade sizes aren't in the bars
+// grade, as in the Pine code: A = 3-4 of these agree, B = 2, C = fewer (EMA 14/28 trend, last candle's move, busy candle, this candle's color)
+function pineGrade(dir){const d=dir==='up'?1:-1,b=bars1m(2),cur=candleNow();let p=0;if(emaTrend()===d)p++;if(b.length===2&&Math.sign(b[1].c-b[0].c)===d)p++;if(volHot()||NR.vl==='h'||NR.vl==='x')p++;if(cur&&Math.sign(cur.c-cur.o)===d)p++;return p>=3?'A':p===2?'B':'C'}
+
 // ---------- support / resistance (floor / ceiling) ----------
 function srLevels(price,sigD){ // swing highs/lows of 1-minute bars, clustered; touched more than once = stronger
  const bars=candles.slice(-90).map(c=>({t:c.t,h:c.h,l:c.l})),nm=Math.floor(Date.now()/60000)*60000,hs=hist.filter(h=>h.t>=nm).map(h=>h.p);
@@ -559,7 +559,8 @@ function srLevels(price,sigD){ // swing highs/lows of 1-minute bars, clustered; 
  for(let i=k;i<bars.length;i++){const r=Math.min(k,bars.length-1-i);if(r<2)continue;let H=true,L=true;
   for(let j=i-k;j<=i+r;j++){if(j===i)continue;if(bars[j].h>bars[i].h)H=false;if(bars[j].l<bars[i].l)L=false}
   if(H)piv.push({p:bars[i].h,t:bars[i].t});if(L)piv.push({p:bars[i].l,t:bars[i].t})}
- const tol=Math.max(8,sigD*Math.sqrt(60)*.5),cl=[];
+ const a1=atr1m(),tol=a1?Math.max(5,a1*.3):Math.max(8,sigD*Math.sqrt(60)*.5),cl=[];
+ if(typeof keyLevels==='function')keyLevels(Date.now()).forEach(x=>{if(x.p>0)piv.push({p:x.p,t:0},{p:x.p,t:0})}); // yesterday/daily/hour/window levels count as touched twice
  piv.sort((a,b)=>a.p-b.p).forEach(v=>{const c=cl[cl.length-1];if(c&&v.p-c.max<=tol){c.ps.push(v);c.max=v.p}else cl.push({ps:[v],max:v.p})});
  const L=cl.map(c=>({p:c.ps.reduce((a,v)=>a+v.p,0)/c.ps.length,n:c.ps.length}));
  const pick=arr=>arr.slice(0,3).find(l=>l.n>=2)||arr[0]||null;
@@ -571,24 +572,28 @@ function levelWatch(now,price,sigD,F,S0,ws){
  if(now-LV.at>5000){const c=srLevels(price,sigD);LV.tol=c.tol;LV.at=now; // a level being tested stays put until it breaks or bounces
   const busy=s=>LV[s]&&!LV[s].done&&Math.abs(price-LV[s].p)<2*c.tol,same=(l,o)=>l&&o&&Math.abs(l.p-o.p)<c.tol/2; // one line is never both support and resistance
   if(!busy('S'))swapLevel('S',same(c.sup,LV.R)?null:c.sup);if(!busy('R'))swapLevel('R',same(c.res,LV.S)?null:c.res)}
- const tol=LV.tol,S=LV.S,R=LV.R,m15=F.c15||0,fire=(kind,lvl,dir,p)=>fireLevel(kind,lvl,dir,p,F,now,price,S0,ws);
+ const tol=LV.tol,S=LV.S,R=LV.R,cn=candleNow(),fire=(kind,lvl,dir,p)=>fireLevel(kind,lvl,dir,p,F,now,price,S0,ws);
  if(S&&!S.done){
-  if(price<=S.p+tol*.6&&price>=S.p-tol)touch.S=now;
+  if(price<=S.p+tol&&price>=S.p-tol)touch.S=now;
   beyond.S=price<S.p-tol?(beyond.S||now):0;
   if(beyond.S&&now-beyond.S>=800){S.done=1;fire('break','support','down',S.p)}
-  else if(touch.S&&now-touch.S<90000&&price>=S.p+1.6*tol&&m15>0){S.done=1;touch.S=0;fire('bounce','support','up',S.p)}
+  else if(touch.S&&now-touch.S<90000&&price>=S.p+tol&&cn&&price>cn.o){S.done=1;touch.S=0;fire('bounce','support','up',S.p)}
  }
  if(R&&!R.done){
-  if(price>=R.p-tol*.6&&price<=R.p+tol)touch.R=now;
+  if(price>=R.p-tol&&price<=R.p+tol)touch.R=now;
   beyond.R=price>R.p+tol?(beyond.R||now):0;
   if(beyond.R&&now-beyond.R>=800){R.done=1;fire('break','resistance','up',R.p)}
-  else if(touch.R&&now-touch.R<90000&&price<=R.p-1.6*tol&&m15<0){R.done=1;touch.R=0;fire('bounce','resistance','down',R.p)}
+  else if(touch.R&&now-touch.R<90000&&price<=R.p-tol&&cn&&price<cn.o){R.done=1;touch.R=0;fire('bounce','resistance','down',R.p)}
  }
 }
 function fireLevel(kind,lvl,dir,p,F,now,price,S0,ws){
- const ag=Math.sign(F.S)===(dir==='up'?1:-1),g=ag&&Math.abs(F.S)>=.3?'A':ag?'B':'C',ko=kOK(now);
- const tgt=nextLevel(dir,price,LV.tol)??(dir==='up'?price+4*LV.tol:price-4*LV.tol),cut=dir==='up'?p-LV.tol:p+LV.tol;
- evt={kind,lvl,dir,p,t:now,g,key:keyNear(p,LV.tol)};LV.at=0;openTrade(dir,kind,price,tgt,cut,now);
+ if(!canCall(dir,now,kind))return;
+ // check the data before calling: the push (momentum + buyers vs sellers + futures), volume and the window's bias
+ const sd=F.S*(dir==='up'?1:-1),I=imbW(now,15000),fl=I?I.i*(dir==='up'?1:-1):0,vh=NR.vl==='h'||NR.vl==='x',bias=QB.ok&&QB.b===(dir==='up'?1:-1);
+ if(sd<=-.25||(kind==='break'&&sd<.05&&fl<.1))return; // the data says no: likely a fake-out, skip it
+ const g=pineGrade(dir),ko=kOK(now);
+ const A=atr1m()||LV.tol*3,tgt=nextLevel(dir,price,LV.tol)??(dir==='up'?price+2*A:price-2*A),cut=dir==='up'?p-LV.tol:p+LV.tol;
+ evt={kind,lvl,dir,p,t:now,g,key:keyNear(p,LV.tol),conf:[sd>=.2?'momentum':'',fl>=.2?(dir==='up'?'buyers':'sellers'):'',vh?'high volume':'',bias?'the bias':''].filter(Boolean)};LV.at=0;openTrade(dir,kind,price,tgt,cut,now,g);
  alertFx('go',dir,g,kind==='break'?`Broke ${lvl}. Buy ${dir} now.`:`Bounced off ${lvl}. Buy ${dir}.`);
  LOG.push({k:kind,t:now,win:ws,dir,g,lv:Math.round(p),p:+price.toFixed(2),s:S0?S0.s:null,tk:ko?K.tk:null,ask:ko?(dir==='up'?K.ya:K.na):null});
  LOG=LOG.slice(-400);LS.set('callLog',LOG);renderLog();
@@ -598,9 +603,9 @@ function jumpWatch(now,price,sigD,F,S0,ws,left){ // futures-led price spikes bef
  if(!hist.length||hist[0].t>now-3000)return; // needs 3 seconds of live prints, not old candles
  const p3=priceAt(now-3000);if(p3==null||left<45||!Object.values(PERP).some(P=>now-P.t<2500))return;
  const d=price-p3,th=Math.max(20,3*sigD*Math.sqrt(3)),dir=d>0?'up':'down';
- if(Math.abs(d)<th||now-lastJump[dir]<20000)return;lastJump[dir]=now;
+ if(Math.abs(d)<th||now-lastJump[dir]<20000)return;if(!canCall(dir,now,'jump')){lastJump[dir]=now;narrate(`Futures jumped ${Math.round(Math.abs(d))} dollars ${dir}.`);shake();return}lastJump[dir]=now;
  const I=imbW(now,5000),ag=I&&Math.sign(I.i)===Math.sign(d),g=ag&&Math.abs(I.i)>=.3?'A':ag?'B':'C',ko=kOK(now);
- evt={kind:'jump',dir,p:price,t:now,g,d};
+ evt={kind:'jump',dir,p:price,t:now,g,d};defTrade(dir,price,now,'jump',g);
  alertFx('go',dir,g,`Jump ${dir}. Buy ${dir} now.`);shake();
  LOG.push({k:'jump',t:now,win:ws,dir,g,p:+price.toFixed(2),s:S0?S0.s:null,tk:ko?K.tk:null,ask:ko?(dir==='up'?K.ya:K.na):null,d:Math.round(d)});
  LOG=LOG.slice(-400);LS.set('callLog',LOG);renderLog();
@@ -612,7 +617,9 @@ function eventCall(now,F,left){ // a fresh break/bounce takes over the big call 
  if(ask!=null&&ask>=88)why+=` That's expensive: a win pays ${100-ask}¢ or less.`;
  if(left<75)why+=' Late: under 75 seconds left.';
  if(TR&&TR.t===evt.t)why+=` Sell at ${usd0(TR.tgt)}, cut at ${usd0(TR.cut)}.`;
- if(evt.key)why+=` It happened at ${evt.key}.`;
+ if(evt.key)why+=` That line is ${evt.key}.`;
+ if(evt.conf)why=(evt.conf.length?`Checked: ${evt.conf.join(', ')} agree.`:'Checked: nothing strongly against it.')+(ask!=null?` ${nm} asks ${ask}¢.`:'')+(TR&&TR.t===evt.t?` Sell at ${usd0(TR.tgt)}, cut at ${usd0(TR.cut)}.`:'')+(evt.key?` That line is ${evt.key}.`:'')+(left<75?' Late: under 75 seconds left.':'');
+ if(evt.kind==='flow')return {mode:'go',dir:evt.dir,g:evt.g,ev:evt,why:evt.why+(TR&&TR.t===evt.t?` Sell at ${usd0(TR.tgt)}, cut at ${usd0(TR.cut)}.`:''),state:`Confirmed ${nm} (${evt.dir==='up'?'Yes':'No'}) setup: buy ${nm} now · grade ${evt.g}`};
  if(evt.kind==='surge')return {mode:'go',dir:evt.dir,g:evt.g,ev:evt,why,state:`Extremely high volume (${evt.r.toFixed(1)}× normal), leaning ${evt.dir==='up'?'high':'low'}: buy ${nm} now · grade ${evt.g}`};
  if(evt.kind==='smt')return {mode:'go',dir:evt.dir,g:evt.g,ev:evt,why:`Grade ${evt.g}: ${evt.g==='A'?'goes with':evt.g==='B'?'no':'goes against'} this window's bias.`+(evt.key?` The sweep hit ${evt.key}.`:'')+(TR&&TR.t===evt.t?` Sell at ${usd0(TR.tgt)}, cut at ${usd0(TR.cut)}.`:''),state:`${evt.txt}, then a CISD close: buy ${nm} now · grade ${evt.g}`};
  if(evt.kind==='lag')return {mode:'go',dir:evt.dir,g:evt.g,ev:evt,why:`Futures say ${nm} is worth ${evt.fair}¢ and Poly still asks ${evt.ask}¢.`+(lagMs!=null?` Poly usually catches up in about ${(lagMs/1000).toFixed(1)}s.`:'')+' Tap fast or skip it.',state:`Poly is ${Math.round(evt.gap)}¢ behind futures: buy ${nm} now · grade ${evt.g}`};
@@ -670,30 +677,57 @@ function smtEntry(now,price,S0,ws,left,sigD){ // SMT, then price closes back thr
  const C=cisdLevels(now),prev=lastPx;lastPx=price;if(prev==null||left<45||!SM.win)return;
  const armB=SM.bear&&!SM.bearUsed&&now-SM.bear<=300000,armU=SM.bull&&!SM.bullUsed&&now-SM.bull<=300000;
  let dir=null;if(armB&&C.up!=null&&price<C.up&&prev>=C.up)dir='down';else if(armU&&C.dn!=null&&price>C.dn&&prev<=C.dn)dir='up';
- const b=wst('BTC',ws),bp=wst('BTC',ws-W15);if(!dir||!b)return;
+ const b=wst('BTC',ws),bp=wst('BTC',ws-W15);if(!dir||!b||!canCall(dir,now,'smt'))return;
  if(dir==='down')SM.bearUsed=true;else SM.bullUsed=true;
  const d=dir==='up'?1:-1,g=QB.b===d?'A':QB.b===0?'B':'C',s1=sigD*Math.sqrt(60),ext=dir==='up'?b.l:b.h,key=keyNear(ext,s1*.5);
  const tgt=(dir==='up'?(bp&&bp.h>price+s1*.3?bp.h:null):(bp&&bp.l<price-s1*.3?bp.l:null))??nextLevel(dir,price,s1*.3)??(dir==='up'?price+2*s1:price-2*s1),cut=dir==='up'?ext-s1*.1:ext+s1*.1;
- evt={kind:'smt',dir,p:price,t:now,g,key,txt:dir==='up'?SM.bullTxt:SM.bearTxt};openTrade(dir,'smt',price,tgt,cut,now);
+ evt={kind:'smt',dir,p:price,t:now,g,key,txt:dir==='up'?SM.bullTxt:SM.bearTxt};openTrade(dir,'smt',price,tgt,cut,now,g);
  alertFx('go',dir,g,`${dir==='up'?'Long':'Short'}. S M T setup. Buy ${dir} now.`);
  const ko=kOK(now);LOG.push({k:'smt',t:now,win:ws,dir,g,p:+price.toFixed(2),s:S0?S0.s:null,tk:ko?K.tk:null,ask:ko?(dir==='up'?K.ya:K.na):null});LOG=LOG.slice(-400);LS.set('callLog',LOG);renderLog();
 }
 // ---------- the open trade: where to sell (take profit) and where to cut it ----------
-let TR=null,TRn={take:0,cut:0},SELL=null;
-function openTrade(dir,kind,entry,tgt,cut,now){TR={dir,kind,entry,tgt,cut,t:now,win:Math.floor(now/W15)*W15}}
-function tradeWatch(now,price,ws){
- if(!TR)return;if(TR.win!==ws){TR=null;return} // the window ended: it settled at the bell
- const up=TR.dir==='up',hitT=up?price>=TR.tgt:price<=TR.tgt,hitC=up?price<=TR.cut:price>=TR.cut;if(!hitT&&!hitC)return;
- const good=hitT&&!hitC;TRn[good?'take':'cut']++;SELL={good,t:now,T:TR,px:price};TR=null;
- const bd=document.body;bd.classList.remove('fx-up','fx-down');void bd.offsetWidth;bd.classList.add(good?'fx-up':'fx-down');fxSell(good);botAct('sell',good?'happy':'sad',good?'Take profit! Sell it now.':'Cut it. Sell and wait for the next one.');
+let TR=null,TRn={take:0,cut:0},SELL=null,lastExit={dir:null,t:0};
+function openTrade(dir,kind,entry,tgt,cut,now,g){TR={dir,kind,entry,tgt,cut,t:now,g:g||'',win:Math.floor(now/W15)*W15}}
+// One call at a time: while a call is open there are no new calls either way, until it's sold (target or cut) or the
+// window ends. For 30 seconds after a sell it won't call the other way. Reversal calls (bounces, SMT) only if turned on.
+function canCall(dir,now,kind){
+ if(TR)return false;
+ if(kind!=='break'&&kind!=='bounce')return false; // calls come only from support/resistance: a break through or a bounce off
+ if(lastExit.dir&&lastExit.dir!==dir&&now-lastExit.t<30000)return false;
+ return true;
+}
+function defTrade(dir,price,now,kind,g){ // sell at the next level its way; cut about 1.5 normal one-minute moves against it
+ const t=LV.tol||10,tgt=nextLevel(dir,price,t)??(dir==='up'?price+4*t:price-4*t),cut=dir==='up'?price-3*t:price+3*t;openTrade(dir,kind,price,tgt,cut,now,g);
+}
+function idleCall(now,price){
+ const t=LV.tol,near=x=>x&&!x.done&&Math.abs(price-x.p)<=t,s=near(LV.S)?LV.S:null,r=near(LV.R)?LV.R:null,l=s||r;
+ const lines=`Support ${LV.S?usd0(LV.S.p):'—'} · resistance ${LV.R?usd0(LV.R.p):'—'}`;
+ if(l)return {mode:'build',dir:l===s?'up':'down',state:`Testing ${l===s?'support':'resistance'} at ${usd0(l.p)}: get ready`,why:`A break through it calls ${l===s?'SHORT':'LONG'}; a bounce off it calls ${l===s?'LONG':'SHORT'}. ${lines}.`};
+ return {mode:'wait',state:'Watching the lines',why:`Calls come when price breaks through a line or bounces off it. ${lines}.`};
+}
+function holdCall(now,F){
+ if(!TR)return null;const up=TR.dir==='up',nm=up?'Up':'Down',px=fastPx(),toGo=Math.max(0,up?TR.tgt-px:px-TR.tgt),against=Math.sign(F.S)===(up?-1:1)&&Math.abs(F.S)>=.3;
+ return {mode:'go',dir:TR.dir,g:TR.g,hold:1,state:`Holding ${nm}: sell at ${usd0(TR.tgt)} · cut at ${usd0(TR.cut)}`,
+  why:`$${Math.round(toGo)} to the sell target. `+(TR.health==='with'?'Still going your way: the data keeps checking out.':TR.health==='against'?`Turning against it${TR.agT?` (${Math.max(0,6-Math.round((now-TR.agT)/1000))}s)`:''}: if it keeps turning, it'll say sell.`:'The push is fading. Holding for now.')+' No new calls until this one is sold or the window ends.'};
+}
+function tradeWatch(now,price,ws,F){
+ if(!TR)return;if(TR.win!==ws){lastExit={dir:TR.dir,t:now};TR=null;return} // the window ended: it settled at the bell
+ const up=TR.dir==='up',hitT=up?price>=TR.tgt:price<=TR.tgt,hitC=up?price<=TR.cut:price>=TR.cut;
+ // keep checking the data: push, momentum and buyers vs sellers all turned against it and holding for 6s = sell now
+ const sd=F?F.S*(up?1:-1):0,ag=F&&sd<=-.4&&F.agree>=Math.max(3,F.n-1);
+ TR.health=sd>=.25?'with':sd<=-.25?'against':'fading';TR.agT=ag?(TR.agT||now):0;
+ const early=!hitT&&!hitC&&TR.agT&&now-TR.agT>=6000&&now-TR.t>=20000; // a fresh call gets 20 seconds before it's judged
+ if(!hitT&&!hitC&&!early)return;
+ const good=hitT&&!hitC;TRn[good?'take':'cut']++;SELL={good,early:!!early&&!hitT&&!hitC,t:now,T:TR,px:price};lastExit={dir:TR.dir,t:now};TR=null;
+ const bd=document.body;bd.classList.remove('fx-up','fx-down');void bd.offsetWidth;bd.classList.add(good?'fx-up':'fx-down');fxSell(good);botAct('sell',good?'happy':'sad',good?'Take profit! Sell it now.':SELL.early?'It\'s turning against us. Sell now.':'Cut it. Sell and wait for the next one.');
  if(!opt.on)return;
  if(AC&&opt.sound)try{const t=AC.currentTime+.02;tone(523,t,.12);tone(523,t+.17,.12)}catch(e){}
  try{navigator.vibrate&&navigator.vibrate([300])}catch(e){}
- if(opt.voice||opt.talk)say(good?'Sell. Take profit.':'Sell. Cut it.');
+ if(opt.voice||opt.talk)say(good?'Sell. Take profit.':SELL.early?'Sell now. It\'s turning against you.':'Sell. Cut it.');
 }
 function sellCall(now){
  if(!SELL||now-SELL.t>15000)return null;const T=SELL.T,nm=T.dir==='up'?'Up':'Down';
- return {mode:'sell',dir:SELL.good?'tp':'cut',sell:1,good:SELL.good,g:'',state:SELL.good?`Take profit: your ${nm} reached its target, ${usd0(T.tgt)}`:`Cut it: price went back past ${usd0(T.cut)}`,why:`Bought ${nm} with BTC at ${usd0(T.entry)}. Sell the contract now; the next call will show up here.`};
+ return {mode:'sell',dir:SELL.good?'tp':'cut',sell:1,good:SELL.good,g:'',state:SELL.good?`Take profit: your ${nm} reached its target, ${usd0(T.tgt)}`:SELL.early?`Sell now: the data turned against your ${nm}`:`Cut it: price went back past ${usd0(T.cut)}`,why:`Bought ${nm} with BTC at ${usd0(T.entry)}. Sell the contract now; the next call will show up here.`};
 }
 function renderBias(now){
  const a=s=>QB.v&&QB.v[s]>0?'▲':QB.v&&QB.v[s]<0?'▼':'–';
@@ -722,9 +756,9 @@ function emaRun(now,price){ // on CLOSED bars, like Pine's default; the live tip
 function emaWatch(now,price,F,S0,ws){
  const E=EMAx=emaRun(now,price);if(!E)return;
  if(E.bar!==emaLastBar){
-  if(emaLastBar&&E.cross&&E.n>=EM.slow){ // a fresh crossover on the bar that just closed
+  if(emaLastBar&&E.cross&&E.n>=EM.slow&&canCall(E.cross,now,'ema')){ // a fresh crossover on the bar that just closed
    const ag=Math.sign(F.S)===(E.cross==='up'?1:-1),g=ag&&Math.abs(F.S)>=.3?'A':ag?'B':'C',ko=kOK(now);
-   evt={kind:'ema',dir:E.cross,p:price,t:now,g};
+   evt={kind:'ema',dir:E.cross,p:price,t:now,g};defTrade(E.cross,price,now,'ema',g);
    alertFx('go',E.cross,g,`EMA cross. ${E.cross==='up'?'Long':'Short'}.`);
    LOG.push({k:'ema',t:now,win:ws,dir:E.cross,g,p:+price.toFixed(2),s:S0?S0.s:null,tk:ko?K.tk:null,ask:ko?(E.cross==='up'?K.ya:K.na):null});
    LOG=LOG.slice(-400);LS.set('callLog',LOG);renderLog();
@@ -773,11 +807,9 @@ function decide(now,F,left,pUp,stale){
 function step(D,now,price,S0,ws){
  if(D.mode==='wait'){st={mode:'wait',dir:null,since:0};return}
  const changed=st.mode!==D.mode||st.dir!==D.dir;st={mode:D.mode,dir:D.dir,since:D.since};
- if(!changed)return;
- const quiet=evt&&now-evt.t<25000;
- if(D.mode==='build'&&!quiet&&now-lastAlert[D.dir]>45000){lastAlert[D.dir]=now;alertFx('build',D.dir,D.g)}
+ if(!changed||!canCall(D.dir,now,'flow'))return;
  if(D.mode==='go'){
-  if(!quiet&&now-lastGo[D.dir]>45000){lastGo[D.dir]=now;alertFx('go',D.dir,D.g)}
+  if(now-lastGo[D.dir]>45000){lastGo[D.dir]=now;evt={kind:'flow',dir:D.dir,p:price,t:now,g:D.g,why:D.why};alertFx('go',D.dir,D.g);defTrade(D.dir,price,now,'flow',D.g)}
   const ko=kOK(now);
   const lf=LOG.filter(e=>(e.k||'flow')==='flow').pop();if(!lf||lf.win!==ws||lf.dir!==D.dir||now-lf.t>180000){
    LOG.push({k:'flow',t:now,win:ws,dir:D.dir,g:D.g,p:+price.toFixed(2),s:S0?S0.s:null,tk:ko?K.tk:null,ask:ko?(D.dir==='up'?K.ya:K.na):null});
@@ -795,7 +827,7 @@ function say(t){try{if(!('speechSynthesis' in window))return;speechSynthesis.can
 async function wake(){if(!opt.on||!opt.wake||!('wakeLock' in navigator)||wl)return;try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){}}
 function relWake(){try{wl&&wl.release()}catch(e){}wl=null}
 function alertFx(kind,dir,g,speech){
- const b=document.body;b.classList.remove('fx-up','fx-down');void b.offsetWidth;b.classList.add(dir==='up'?'fx-up':'fx-down');fxCall(kind,dir);botAct(kind==='go'?'call':'build',kind==='go'?dir:'build',kind==='go'?`${dir==='up'?'LONG':'SHORT'}${g?' · grade '+g:''}! `+(speech||`Buy ${dir==='up'?'Up':'Down'} now.`):`Something's building ${dir==='up'?'up':'down'}… hold on.`);
+ const b=document.body;b.classList.remove('fx-up','fx-down');void b.offsetWidth;b.classList.add(dir==='up'?'fx-up':'fx-down');fxCall(kind,dir);botAct('call',dir,`${dir==='up'?'LONG':'SHORT'}${g?' · grade '+g:''}! `+(speech||`Buy ${dir==='up'?'Up':'Down'} now.`));
  if(!opt.on)return;
  beep(dir,kind==='go'?3:2);
  try{navigator.vibrate&&navigator.vibrate(kind==='go'?[150,80,150,80,150]:[120])}catch(e){}
@@ -858,19 +890,19 @@ const LEAN={2:'Leaning high, strong',1:'Leaning high',0:'Neutral','-1':'Leaning 
 function commentary(now,F,left,price,S0,ws){
  const a=F.S,lv=F.n<3?0:a>=.5?2:a>=.22?1:a<=-.5?-2:a<=-.22?-1:0; // lean must hold 3s; lean updates at most every 12s
  if(lv!==NR.leanCand){NR.leanCand=lv;NR.leanCandT=now}
- if(lv!==NR.lean&&now-NR.leanCandT>=3000&&now-NR.leanSaid>=12000){NR.lean=lv;NR.leanSaid=now;narrate(LEAN[lv]+'.')}
+ if(lv!==NR.lean&&now-NR.leanCandT>=3000&&now-NR.leanSaid>=12000){NR.lean=lv;NR.leanSaid=now;narrate(TR&&lv&&(lv>0)!==(TR.dir==='up')?`Careful: ${LEAN[lv].toLowerCase()}, against your ${TR.dir==='up'?'Up':'Down'}.`:LEAN[lv]+'.')}
  const V=volRatio(now);
  if(V&&BOT.mood!=='sleep'&&V.r<=.35&&now-BOT.busyT>9000)botMood('sleep');else if(V&&BOT.mood==='sleep'&&V.r>.5)botMood('');
  if(V){const vl=V.r>=3?'x':V.r>=1.8?'h':V.r<=.35?'l':'n',side=V.i>=.15?'buyers':V.i<=-.15?'sellers':'';NR.vr=V.r;NR.vside=side;NR.vl=vl;
   const dir=lv>=1&&V.i>=.2?'up':lv<=-1&&V.i<=-.2?'down':null,R={l:0,n:1,h:2,x:3};
-  let surged=false;if(vl==='x'&&dir&&Math.abs(a)>=.45&&left>=60&&now-NR.surge[dir]>=60000){NR.surge[dir]=now;surged=true;surgeCall(dir,now,price,S0,ws,V)}
+  let surged=false;if(vl==='x'&&dir&&Math.abs(a)>=.45&&left>=60&&now-NR.surge[dir]>=60000&&canCall(dir,now,'surge')){NR.surge[dir]=now;surged=true;surgeCall(dir,now,price,S0,ws,V)}
   if(vl!==NR.vol&&(R[vl]>R[NR.vol||'n']||now-NR.volSaid>=20000)){NR.vol=vl;NR.volSaid=now; // stepping up is said at once; stepping down waits 20s
    if(!surged&&vl!=='n')narrate(vl==='x'?`Extremely high volume${side?', '+side+' in control':''}.`:vl==='h'?`High volume${side?', '+side:''}.`:'Volume is low. Quiet market.')}}
  if(NR.winSaid!==ws&&now-ws<20000&&QB.ok){NR.winSaid=ws;narrate(`New window. ${QB.b>0?'Bias up':QB.b<0?'Bias down':'No bias'}.${S0?` Price to beat, ${Math.round(S0.s).toLocaleString('en-US')}.`:''}`,true)}
  if(NR.minSaid!==ws&&left<=60&&left>50&&S0){NR.minSaid=ws;botMood('sweat',12000);const d=Math.round(price-S0.s);narrate(`One minute left. ${d>=0?'Up':'Down'} is ahead by ${Math.abs(d)} dollars.`,true)}
 }
 function surgeCall(dir,now,price,S0,ws,V){
- const g=QB.b===(dir==='up'?1:-1)?'A':'B',ko=kOK(now);evt={kind:'surge',dir,p:price,t:now,g,r:V.r};
+ const g=QB.b===(dir==='up'?1:-1)?'A':'B',ko=kOK(now);evt={kind:'surge',dir,p:price,t:now,g,r:V.r};defTrade(dir,price,now,'surge',g);
  alertFx('go',dir,g,`Extremely high volume, leaning ${dir==='up'?'high':'low'}. Buy ${dir} now.`);
  LOG.push({k:'surge',t:now,win:ws,dir,g,p:+price.toFixed(2),s:S0?S0.s:null,tk:ko?K.tk:null,ask:ko?(dir==='up'?K.ya:K.na):null});LOG=LOG.slice(-400);LS.set('callLog',LOG);renderLog();
 }
@@ -900,7 +932,7 @@ let LOG=LS.get('callLog',[]),winAvg={},krBusy=new Set();
 const mark=v=>v==null?'pending':v===1?'✓':v===0?'✗':'not checked';
 function renderLog(){
  const f=(arr,key)=>{const ok=arr.filter(e=>e[key]===1).length;return arr.length?`${ok}/${arr.length} (${Math.round(ok/arr.length*100)}%)`:'—'};
- const fl=e=>(e.k||'flow')==='flow',cats=[['Window bias',e=>e.k==='bias'],['Volume surge',e=>e.k==='surge'],['SMT + CISD',e=>e.k==='smt'],['Poly lag',e=>e.k==='lag'],['Jumps',e=>e.k==='jump'],['Breaks',e=>e.k==='break'],['Bounces',e=>e.k==='bounce'],['EMA cross',e=>e.k==='ema'],['Flow A',e=>fl(e)&&e.g==='A'],['Flow B',e=>fl(e)&&e.g==='B'],['Flow C',e=>fl(e)&&e.g==='C']];
+ const cats=[['Breaks',e=>e.k==='break'],['Bounces',e=>e.k==='bounce'],['Window bias',e=>e.k==='bias']];
  $('scb').innerHTML=cats.map(([nm,fn])=>{const x=LOG.filter(fn);return `<tr><td>${nm}</td><td class="n">${x.length}</td><td class="n">${f(x.filter(e=>e.r2>=0),'r2')}</td><td class="n">${f(x.filter(e=>e.bell>=0),'bell')}</td></tr>`}).join('');
  $('scl').innerHTML=LOG.length?LOG.slice(-6).reverse().map(e=>`<div>${hm(e.t)} · ${e.k==='surge'?'Volume surge, ':e.k==='bias'?'Window bias, ':e.k==='smt'?'SMT + CISD, ':e.k==='lag'?'Poly '+e.gap+'¢ behind, ':e.k==='jump'?'Jump '+dl(e.d)+', ':e.k==='break'?'Broke '+usd0(e.lv)+', ':e.k==='bounce'?'Bounced off '+usd0(e.lv)+', ':e.k==='ema'?'EMA cross, ':''}${e.dir==='up'?'Up':'Down'} ${String(e.g).slice(0,1)}${e.ask!=null?' at '+(+e.ask)+'¢':''} · 2 min: ${mark(e.r2)} · bell: ${mark(e.bell)}</div>`).join(''):'<div>No confirmed calls yet. Leave the page open and they show up here.</div>';
 }
@@ -924,11 +956,11 @@ $('scClear').onclick=()=>{if(confirm('Clear the scorecard on this phone?')){LOG=
 // ---------- drawing ----------
 function renderCall(D,left){
  const h=$('hero'),nm=D.dir==='up'?'Up':'Down';h.className='hero '+D.mode+(D.dir?' '+D.dir:'');
- $('call').textContent=D.sell?(D.good?'SELL ✓':'SELL ✗'):D.mode==='wait'?'WAIT':D.dir==='up'?'LONG ▲':'SHORT ▼';
- $('grade').hidden=D.mode==='wait'||!!D.sell;if(D.g)$('grade').textContent=D.g;
- $('state').textContent=D.state?D.state:D.mode==='wait'?'No setup right now':D.mode==='build'?`${nm} setup building, not confirmed yet`:`Confirmed ${nm} (${D.dir==='up'?'Yes':'No'}) setup · grade ${D.g}`;
- $('why').textContent=D.why;
- document.title=D.sell?(D.good?'SELL ✓ take profit':'SELL ✗ cut it')+' · '+mmss(left):D.ev?(D.dir==='up'?'LONG':'SHORT')+' · '+mmss(left):(D.mode==='wait'?'WAIT':(D.mode==='build'?'… ':'')+(D.dir==='up'?'LONG ':'SHORT ')+D.g)+' · '+mmss(left);
+ $('call').textContent=D.sell?(D.good?'SELL ✓':'SELL ✗'):D.mode==='wait'||D.mode==='build'?'WAIT':D.dir==='up'?'LONG ▲':'SHORT ▼';
+ $('grade').hidden=D.mode==='wait'||D.mode==='build'||!!D.sell||!D.g;if(D.g)$('grade').textContent=D.g;
+ $('state').textContent=D.state!=null?D.state:D.mode==='wait'?'No setup right now':D.mode==='build'?`${nm} setup building, not a call yet`:`Confirmed ${nm} (${D.dir==='up'?'Yes':'No'}) setup · grade ${D.g}`;
+ $('why').textContent=D.why||'';
+ document.title=D.sell?(D.good?'SELL ✓ take profit':'SELL ✗ cut it')+' · '+mmss(left):D.hold?'HOLD '+(D.dir==='up'?'LONG':'SHORT')+' · '+mmss(left):D.ev?(D.dir==='up'?'LONG':'SHORT')+' · '+mmss(left):(D.mode==='wait'||D.mode==='build'?'WAIT':(D.dir==='up'?'LONG ':'SHORT ')+D.g)+' · '+mmss(left);
 }
 let shownPx=null;
 function renderPrice(price,S0,pUp){
@@ -1059,8 +1091,8 @@ function tick(){ // runs 4 times a second; the chart and lists redraw once a sec
  const pUp=S0?clamp(1-tcdf4((S0.s-cone.m)/cone.sd),.005,.995):null;
  const F=flow(now,price,sigD),D=decide(now,F,left,pUp,now-lastT>8000);
  const G=lagTrack(now,price,pUp,S0,cone),ev0=evt;step(D,now,price,S0,ws);jumpWatch(now,price,sigD,F,S0,ws,left);lagWatch(now,G,left,S0,ws);levelWatch(now,price,sigD,F,S0,ws);emaWatch(now,price,F,S0,ws);
- biasWatch(now,price,S0,ws);smtWatch(now,ws);smtEntry(now,price,S0,ws,left,sigD);tradeWatch(now,price,ws);commentary(now,F,left,price,S0,ws);
- renderCall(sellCall(now)||eventCall(now,F,left)||D,left);renderPrice(price,S0,pUp);drawLag(now);
+ biasWatch(now,price,S0,ws);smtWatch(now,ws);smtEntry(now,price,S0,ws,left,sigD);tradeWatch(now,price,ws,F);commentary(now,F,left,price,S0,ws);
+ renderCall(sellCall(now)||eventCall(now,F,left)||holdCall(now,F)||idleCall(now,price),left);renderPrice(price,S0,pUp);drawLag(now);
  if(full||evt!==ev0){renderMarket(pUp,now);renderFlow(F,now);renderLevels(price,S0,cone,ws,now);renderEma(price);renderTape(now);renderLag(now,G);renderBias(now);renderTalk();drawChart(now,price,S0,cone,pUp);score(now,price)}
 }
 syncOpt();renderLog();startFeeds();loadCandles();loadMore();pollK();pollPM();

@@ -1,6 +1,7 @@
 // Checks radar-v47/call.html (the 15-min call page) with fake market data and a fake clock.
 // Run: NODE_PATH="$(npm root -g)" node bot/test/call-page.check.mjs   (needs Playwright + Chrome; not part of the paper-bot Action)
-// Passes when: support break -> "BUY DOWN", support bounce -> "BUY UP", steady climb with buyers -> "LONG",
+// Passes when: support break -> SHORT then a SELL when it reverses, support bounce -> LONG, momentum / jumps / volume / Poly lag make no calls,
+// and in every run the page never flips LONG <-> SHORT without a SELL in between,
 // a rally after a slide -> "EMA 14 crossed above EMA 28", a $50 futures spike in 2s -> "Futures jumped",
 // Polymarket trailing futures by 1.4s -> lag measured ~1.x s and "Poly is N¢ behind futures",
 // BTC sweeping the last window's high without ETH, then closing back down -> SMT + CISD SHORT, and a SELL after,
@@ -44,7 +45,7 @@ function events(legs, walk = false) {
   return ev;
 }
 
-async function run(browser, name, legs, expect, polyLag = 0, expectLag = null, ethCap = 0) {
+async function run(browser, name, legs, expect, polyLag = 0, expectLag = null, ethCap = 0, opts = {}) {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2 });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -74,15 +75,20 @@ async function run(browser, name, legs, expect, polyLag = 0, expectLag = null, e
       if (ethCap) __send("coinbase", { type: "match", product_id: "ETH-USD", price: String(Math.min(e.p / 30, ethCap).toFixed(2)), size: "3", side: e.side });
       __send("okx", { arg: { channel: "trades" }, data: [{ px: String(e.perp), sz: String(5 * (e.v || 1)), side: e.side === "sell" ? "buy" : "sell" }] }); }, 200); };
   });
+  if (opts.more) await page.addInitScript(() => { try { localStorage.setItem("callOpt", JSON.stringify({ more: true })); } catch (e) {} });
+  else await page.addInitScript(() => { try { localStorage.removeItem("callOpt"); } catch (e) {} });
   await page.goto(PAGE);
   const ev = events(legs, polyLag > 0);
   await page.evaluate(([e, l, c]) => window.__play(e, l, c), [ev, polyLag, ethCap]);
-  const seen = new Set();
+  const seen = new Set(), seq = [];
   for (let s = 0; s < ev.length / 5 + 10; s++) {
     await page.clock.runFor(1000);
     await page.waitForTimeout(15); // let the fake fetches land
     const t = await page.evaluate(() => document.getElementById("call").textContent + " | " + document.getElementById("state").textContent);
     seen.add(t);
+    if (seq[seq.length - 1] !== t) seq.push(t);
+    const extra = await page.evaluate(() => ["EMA: " + document.getElementById("emaPos").textContent, "TALK: " + document.getElementById("talk").textContent, "SMTCARD: " + document.getElementById("smtT").textContent]);
+    extra.forEach((x) => seen.add(x));
     const bub = await page.evaluate(() => document.getElementById("bot").classList.contains("say") ? "BUDDY: " + document.getElementById("botBub").textContent : "");
     if (bub) seen.add(bub);
   }
@@ -97,8 +103,11 @@ async function run(browser, name, legs, expect, polyLag = 0, expectLag = null, e
   await page.locator("#lagch").evaluate((e) => e.closest(".tile").scrollIntoView());
   await page.locator("#lagch").evaluate((e) => e.closest(".tile")).then(() => page.locator(".tile:has(#lagch)").screenshot({ path: `/tmp/lag-${name}.png` }));
   await page.close();
-  const ok = expect.every((re) => re.test(all)) && !errors.length && wide <= 360 && /Support \(floor\)|Resistance \(ceiling\)/.test(lv) && !/Support \(floor\)\$([\d,.]+).*Resistance \(ceiling\)\$\1/.test(lv) && (!expectLag || expectLag.test(lagTxt));
-  console.log(`${ok ? "✅" : "❌"} ${name}${ok ? "" : `\n  states seen:\n  ${all.replace(/\n/g, "\n  ")}\n  errors: ${errors.join(" / ") || "none"}\n  page width: ${wide}px ${wideBy}\n  levels: ${lv}\n  poly lag: ${lagTxt}`}`);
+  let cur = null, flip = "";
+  for (const line of seq) { if (/^SELL/.test(line)) cur = null; const d = /^LONG ▲/.test(line) ? "up" : /^SHORT ▼/.test(line) ? "down" : null; if (d && cur && d !== cur && !flip) flip = line; if (d) cur = d; }
+  const called = seq.some((l) => /^(LONG ▲|SHORT ▼)/.test(l));
+  const ok = !flip && !(opts.noCall && called) && expect.every((re) => re.test(all)) && !errors.length && wide <= 360 && /Support \(floor\)|Resistance \(ceiling\)/.test(lv) && !/Support \(floor\)\$([\d,.]+).*Resistance \(ceiling\)\$\1/.test(lv) && (!expectLag || expectLag.test(lagTxt));
+  console.log(`${ok ? "✅" : "❌"} ${name}${ok ? "" : `\n  states seen:\n  ${all.replace(/\n/g, "\n  ")}\n  flipped without a sell: ${flip || "no"}${opts.noCall ? "\n  made a call (it shouldn't here): " + called : ""}\n  errors: ${errors.join(" / ") || "none"}\n  page width: ${wide}px ${wideBy}\n  levels: ${lv}\n  poly lag: ${lagTxt}`}`);
   return ok;
 }
 
@@ -107,14 +116,16 @@ const flat = [90, 95100, 95100, 0.5];
 const win0 = Math.floor(START / 900000) * 900000, prevBars = candles().filter((c) => c[0] * 1000 >= win0 - 900000 && c[0] * 1000 < win0);
 const pH = Math.max(...prevBars.map((c) => c[2])), pL = Math.min(...prevBars.map((c) => c[1])); // last window's high / low
 const results = [
-  await run(browser, "support-break", [flat, [30, 95100, 95004, 0.3], [8, 95004, 94975, 0.2]], [/SHORT ▼ \| Broke support at \$[\d,]+: buy Down now/]),
-  await run(browser, "support-bounce", [flat, [30, 95100, 95003, 0.35], [5, 95003, 95003, 0.5], [8, 95003, 95032, 0.8]], [/LONG ▲ \| Bounced off support at \$[\d,]+: buy Up/]),
-  await run(browser, "flow-long", [flat, [70, 95100, 95190, 0.8, 6]], [/LONG ▲ \| Up setup building/, /LONG ▲ \| Confirmed Up/]),
-  await run(browser, "jump", [flat, [2, 95100, 95150, 0.8, 0]], [/LONG ▲ \| Futures jumped \+\$\d+ in 3 seconds/]),
-  await run(browser, "poly-lag", [flat, [3, 95100, 95160, 0.8, 0]], [/LONG ▲ \| Poly is \d+¢ behind futures/], 7, /Poly lags ~1\.[0-9]+s|Poly lags ~1s/),
-  await run(browser, "smt-cisd", [[60, 95100, 95100, 0.5], [120, 95100, pH + 12, 0.6], [100, pH + 12, pL + 2, 0.4], [25, pL + 2, pL - 75, 0.3]], [/SHORT ▼ \| BTC took the last window's high, ETH didn't, then a CISD close: buy Down now/, /SELL [✓✗] \|/], 0, null, pH / 30 - 0.5),
-  await run(browser, "volume-surge", [[200, 95100, 95100, 0.5], [12, 95100, 95150, 0.9, 0, 7]], [/(LONG ▲ \| Extremely high volume \([\d.]+× normal\), leaning high: buy Up now)/, /BUDDY: LONG/]),
-  await run(browser, "ema-cross", [[60, 95100, 95100, 0.5], [300, 95100, 95285, 0.6]], [/LONG ▲ \| EMA 14 crossed above EMA 28/]),
+  // calls come only from support/resistance: a break through, or a bounce off
+  await run(browser, "support-break", [flat, [30, 95100, 95004, 0.3], [8, 95004, 94975, 0.2], [12, 94975, 95085, 0.85]], [/WAIT \| Testing support at/, /SHORT ▼ \| Broke support at \$[\d,]+: buy Down now/, /SELL ✗ \|/]),
+  await run(browser, "support-bounce", [flat, [30, 95100, 95058, 0.35], [5, 95058, 95058, 0.5], [8, 95058, 95092, 0.8]], [/LONG ▲ \| Bounced off support at \$[\d,]+: buy Up/]),
+  // everything else is information only: no calls from momentum, jumps, volume, Poly lag, SMT or EMA
+  await run(browser, "momentum-no-call", [flat, [70, 95100, 95190, 0.8, 6]], [/TALK: Leaning high/, /WAIT \| Watching the lines/], 0, null, 0, { noCall: true }),
+  await run(browser, "jump-no-call", [flat, [2, 95100, 95150, 0.8, 0]], [/BUDDY: Futures jumped \d+ dollars up/], 0, null, 0, { noCall: true }),
+  await run(browser, "poly-lag", [flat, [3, 95100, 95160, 0.8, 0]], [/WAIT \|/], 7, /Poly lags ~1\.[0-9]+s|Poly lags ~1s/, 0, { noCall: true }),
+  await run(browser, "smt-cisd", [[60, 95100, 95100, 0.5], [120, 95100, pH + 12, 0.6], [100, pH + 12, pL + 2, 0.4], [25, pL + 2, pL - 75, 0.3]], [/SMTCARD: SMT ▼ BTC took the last window's high, ETH didn't/], 0, null, pH / 30 - 0.5),
+  await run(browser, "volume-surge", [[200, 95100, 95100, 0.5], [12, 95100, 95150, 0.9, 0, 7]], [/TALK: .*Extremely high volume/], 0, null, 0, { noCall: true }),
+  await run(browser, "ema-cross", [[60, 95100, 95100, 0.5], [300, 95100, 95285, 0.6]], [/EMA: LONG ▲ fast above slow/]),
 ];
 await browser.close();
 process.exit(results.every(Boolean) ? 0 : 1);
