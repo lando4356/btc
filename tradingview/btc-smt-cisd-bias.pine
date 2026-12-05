@@ -7,9 +7,11 @@
 //    other way round). Two of three agreeing = the bias. The box tracks how often the bias was right.
 // 2. SMT: BTC takes the last quarter's high (or low) but ETH doesn't, or ETH does and BTC doesn't.
 //    One market grabbing the level without the other = the move isn't backed, often a turn.
-// 3. Model entry: SMT, then a CISD (a candle closes back through the open of the run of candles that made the
-//    sweep) within a few bars = BUY in the turn's direction. Sell at the other side of the last quarter,
+// 3. LONG / SHORT: SMT, then a CISD (a candle closes back through the open of the run of candles that made the
+//    sweep) within a few bars = LONG or SHORT, graded A (with the bias) / B (no bias) / C (against it). Sell at the other side of the last quarter,
 //    cut it if price goes past the sweep's extreme.
+//
+// 4. Key levels: yesterday's high/low, today's open, last hour's high/low. A call says when its sweep hit one.
 //
 // Use a 1-minute BTC chart (COINBASE:BTCUSD). Works with the "BTC 15-min call" indicator: two indicators is
 // the free plan's limit per chart. Alerts need a paid plan: Create alert > this indicator > "Any alert() function call".
@@ -21,6 +23,7 @@ symC = input.symbol("COINBASE:SOLUSD", "Third market for the bias vote")
 qMin = input.int(15, "Quarter length (minutes)", options = [5, 15, 60])
 cisdWin = input.int(6, "Bars allowed from SMT to CISD", minval = 1)
 fastMode = input.bool(false, "Call before the candle closes (faster, but can flip back)")
+showKeys = input.bool(true, "Show key levels (yesterday's high/low, today's open, last hour's high/low)")
 
 cUp = color.rgb(79, 193, 198)
 cDn = color.rgb(232, 69, 44)
@@ -77,6 +80,42 @@ biasOf(float pH, float pL, float pC, float ppH, float ppL) =>
 
 atr = ta.atr(14)
 ok = barstate.isconfirmed or fastMode
+
+// ---------- key levels (yesterday's high/low, today's open, last hour's high/low) ----------
+[pdh, pdl] = request.security(syminfo.tickerid, "D", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+dOpen = request.security(syminfo.tickerid, "D", open, lookahead = barmerge.lookahead_on)
+[phh, phl] = request.security(syminfo.tickerid, "60", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+plot(showKeys ? pdh : na, "Yesterday's high", color = color.new(color.white, 35), linewidth = 1, style = plot.style_stepline)
+plot(showKeys ? pdl : na, "Yesterday's low", color = color.new(color.white, 35), linewidth = 1, style = plot.style_stepline)
+plot(showKeys ? dOpen : na, "Today's open", color = color.new(color.orange, 20), linewidth = 1, style = plot.style_stepline)
+plot(showKeys ? phh : na, "Last hour's high", color = color.new(color.fuchsia, 35), linewidth = 1, style = plot.style_stepline)
+plot(showKeys ? phl : na, "Last hour's low", color = color.new(color.fuchsia, 35), linewidth = 1, style = plot.style_stepline)
+var array<label> keyLbls = array.new<label>()
+if barstate.islast and showKeys
+    for k in keyLbls
+        label.delete(k)
+    array.clear(keyLbls)
+    array.push(keyLbls, label.new(bar_index + 2, pdh, "Yesterday's high " + str.tostring(pdh, "#,###"), style = label.style_label_left, color = color.new(color.black, 100), textcolor = color.new(color.white, 20), size = size.tiny))
+    array.push(keyLbls, label.new(bar_index + 2, pdl, "Yesterday's low " + str.tostring(pdl, "#,###"), style = label.style_label_left, color = color.new(color.black, 100), textcolor = color.new(color.white, 20), size = size.tiny))
+    array.push(keyLbls, label.new(bar_index + 2, dOpen, "Today's open " + str.tostring(dOpen, "#,###"), style = label.style_label_left, color = color.new(color.black, 100), textcolor = color.orange, size = size.tiny))
+    array.push(keyLbls, label.new(bar_index + 2, phh, "Last hour's high " + str.tostring(phh, "#,###"), style = label.style_label_left, color = color.new(color.black, 100), textcolor = color.fuchsia, size = size.tiny))
+    array.push(keyLbls, label.new(bar_index + 2, phl, "Last hour's low " + str.tostring(phl, "#,###"), style = label.style_label_left, color = color.new(color.black, 100), textcolor = color.fuchsia, size = size.tiny))
+
+// which key level a price sits on (within half an ATR), for the call's label
+keyNear(float px) =>
+    float k = atr * 0.5
+    string s = ""
+    if not na(pdh) and math.abs(px - pdh) <= k
+        s := "at yesterday's high"
+    else if not na(pdl) and math.abs(px - pdl) <= k
+        s := "at yesterday's low"
+    else if not na(phh) and math.abs(px - phh) <= k
+        s := "at last hour's high"
+    else if not na(phl) and math.abs(px - phl) <= k
+        s := "at last hour's low"
+    else if not na(dOpen) and math.abs(px - dOpen) <= k
+        s := "at today's open"
+    s
 arrow(int b) => b > 0 ? "▲" : b < 0 ? "▼" : "–"
 
 // ---------- state ----------
@@ -176,7 +215,9 @@ goDn = armedBear and cisdBear and ok
 if goUp != goDn
     int d = goUp ? 1 : -1
     bool withBias = qBias == d
-    string g = withBias ? "A (with the bias)" : qBias == 0 ? "B (no bias)" : "C (against the bias)"
+    string g = withBias ? "A" : qBias == 0 ? "B" : "C"
+    string gWhy = withBias ? "with the bias" : qBias == 0 ? "no bias" : "against the bias"
+    string key = keyNear(d == 1 ? bqL : bqH)
     if pos == -d
         label.new(bar_index, close, "SELL · flip", yloc = d == 1 ? yloc.abovebar : yloc.belowbar, style = d == 1 ? label.style_label_down : label.style_label_up, color = color.gray, textcolor = color.white, size = size.tiny)
     pos := d
@@ -189,14 +230,14 @@ if goUp != goDn
         stopPx := bqH + atr * 0.1
         tgtPx := not na(bpL) and bpL < close ? bpL : close - 2 * atr
         smtBearBar := na
-    string head = d == 1 ? "BUY UP ▲" : "BUY DOWN ▼"
-    label.new(bar_index, close, head + "\nSMT + CISD · " + g, yloc = d == 1 ? yloc.belowbar : yloc.abovebar, style = d == 1 ? label.style_label_up : label.style_label_down, color = d == 1 ? cUp : cDn, textcolor = d == 1 ? cBg : color.white, size = size.small)
-    alert(head + " · SMT + CISD · grade " + g + " · sell " + str.tostring(tgtPx, "#,###") + " · cut " + str.tostring(stopPx, "#,###"), alert.freq_once_per_bar)
+    string head = d == 1 ? "LONG ▲" : "SHORT ▼"
+    label.new(bar_index, close, head + " · " + g + "\n" + (d == 1 ? "buy Up" : "buy Down") + " · SMT + CISD · " + gWhy + (key == "" ? "" : "\nswept " + key), yloc = d == 1 ? yloc.belowbar : yloc.abovebar, style = d == 1 ? label.style_label_up : label.style_label_down, color = d == 1 ? cUp : cDn, textcolor = d == 1 ? cBg : color.white, size = size.small)
+    alert(head + " (" + (d == 1 ? "buy Up" : "buy Down") + ") · SMT + CISD · grade " + g + " (" + gWhy + ")" + (key == "" ? "" : " · swept " + key) + " · sell " + str.tostring(tgtPx, "#,###") + " · cut " + str.tostring(stopPx, "#,###"), alert.freq_once_per_bar)
 plot(pos != 0 ? tgtPx : na, "Model sell target", color = cBd, linewidth = 2, style = plot.style_circles)
 plot(pos != 0 ? stopPx : na, "Model cut-loss", color = color.gray, linewidth = 2, style = plot.style_circles)
 
-alertcondition(goUp and not goDn, "SMT + CISD: buy Up", "BTC SMT + CISD: BUY UP ({{close}})")
-alertcondition(goDn and not goUp, "SMT + CISD: buy Down", "BTC SMT + CISD: BUY DOWN ({{close}})")
+alertcondition(goUp and not goDn, "SMT + CISD: LONG", "BTC SMT + CISD: LONG (buy Up) ({{close}})")
+alertcondition(goDn and not goUp, "SMT + CISD: SHORT", "BTC SMT + CISD: SHORT (buy Down) ({{close}})")
 alertcondition(newQ and qBias != 0, "New quarter bias", "BTC new 15-min quarter: bias set ({{close}})")
 
 // ---------- info box ----------

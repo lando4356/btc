@@ -1,5 +1,5 @@
 //@version=6
-// BTC 15-min call: where to buy in, where to sell, support/resistance lines, and buy vs sell volume,
+// BTC 15-min call: LONG/SHORT calls (where to buy in), where to sell, support/resistance lines, and buy vs sell volume,
 // for Kalshi / Polymarket BTC 15-minute Up/Down markets. Same rules as the 15-min call page
 // (radar-v47/call.html), rebuilt in Pine.
 //
@@ -152,9 +152,9 @@ var array<int> lastT = array.new<int>(1, 0)
 fire(bool cond, bool up, int kind, string what) =>
     if cond
         string g = gradeOf(up)
-        string head = up ? "BUY UP ▲" : "BUY DOWN ▼"
-        label.new(bar_index, close, head + "\n" + what + " · " + g, yloc = up ? yloc.belowbar : yloc.abovebar, style = up ? label.style_label_up : label.style_label_down, color = up ? cUp : cDn, textcolor = up ? cBg : color.white, size = size.small, force_overlay = true)
-        alert(head + " · " + what + " · grade " + g + " · BTC " + str.tostring(close, "#,###"), alert.freq_once_per_bar)
+        string head = up ? "LONG ▲" : "SHORT ▼"
+        label.new(bar_index, close, head + " · " + g + "\n" + (up ? "buy Up · " : "buy Down · ") + what, yloc = up ? yloc.belowbar : yloc.abovebar, style = up ? label.style_label_up : label.style_label_down, color = up ? cUp : cDn, textcolor = up ? cBg : color.white, size = size.small, force_overlay = true)
+        alert(head + " (buy " + (up ? "Up" : "Down") + ") · " + what + " · grade " + g + " · BTC " + str.tostring(close, "#,###"), alert.freq_once_per_bar)
         array.set(up ? pendU : pendD, kind, array.get(up ? pendU : pendD, kind) + 1)
         array.set(lastCall, 0, head + " · " + what + " · " + g)
         array.set(lastT, 0, time)
@@ -202,12 +202,12 @@ plot(pos != 0 ? tgtPx : na, "Sell target", color = cBd, linewidth = 2, style = p
 plot(pos != 0 ? stopPx : na, "Cut-loss line", color = color.gray, linewidth = 2, style = plot.style_circles, force_overlay = true)
 
 // fixed-text alerts too, for anyone who prefers one alert per kind of call
-alertcondition(brkDn and ok, "Broke support: buy Down", "BTC broke support: BUY DOWN now ({{close}})")
-alertcondition(brkUp and ok, "Broke resistance: buy Up", "BTC broke resistance: BUY UP now ({{close}})")
-alertcondition(bncUp and ok, "Bounced off support: buy Up", "BTC bounced off support: BUY UP ({{close}})")
-alertcondition(bncDn and ok, "Bounced off resistance: buy Down", "BTC bounced off resistance: BUY DOWN ({{close}})")
-alertcondition(goUp and not goDn, "Any Up call", "BTC 15-min call: BUY UP ({{close}})")
-alertcondition(goDn and not goUp, "Any Down call", "BTC 15-min call: BUY DOWN ({{close}})")
+alertcondition(brkDn and ok, "Broke support: SHORT", "BTC broke support: SHORT (buy Down) now ({{close}})")
+alertcondition(brkUp and ok, "Broke resistance: LONG", "BTC broke resistance: LONG (buy Up) now ({{close}})")
+alertcondition(bncUp and ok, "Bounced off support: LONG", "BTC bounced off support: LONG (buy Up) ({{close}})")
+alertcondition(bncDn and ok, "Bounced off resistance: SHORT", "BTC bounced off resistance: SHORT (buy Down) ({{close}})")
+alertcondition(goUp and not goDn, "Any LONG", "BTC 15-min call: LONG (buy Up) ({{close}})")
+alertcondition(goDn and not goUp, "Any SHORT", "BTC 15-min call: SHORT (buy Down) ({{close}})")
 
 // ---------- info box on the price chart ----------
 statTxt(int i) =>
