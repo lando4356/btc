@@ -3,6 +3,7 @@
 // Passes when: support break -> "BUY DOWN", support bounce -> "BUY UP", steady climb with buyers -> "LONG",
 // a rally after a slide -> "EMA 14 crossed above EMA 28", a $50 futures spike in 2s -> "Futures jumped",
 // Polymarket trailing futures by 1.4s -> lag measured ~1.x s and "Poly is N¢ behind futures",
+// BTC sweeping the last window's high without ETH, then closing back down -> SMT + CISD SHORT, and a SELL after,
 // no script errors, and nothing is wider than a 360px phone.
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -42,13 +43,19 @@ function events(legs, walk = false) {
   return ev;
 }
 
-async function run(browser, name, legs, expect, polyLag = 0, expectLag = null) {
+async function run(browser, name, legs, expect, polyLag = 0, expectLag = null, ethCap = 0) {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 2 });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error" && !/net::|Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
-  await page.route(/api\.exchange\.coinbase\.com/, (r) => r.fulfill({ json: candles(), headers: { "Access-Control-Allow-Origin": "*" } }));
+  await page.route(/api\.exchange\.coinbase\.com/, (r) => {
+    const u = r.request().url(), day = Math.floor(START / 86400000) * 86400;
+    const json = /granularity=86400/.test(u) ? [[day, 94800, 95600, 95000, 95100, 1], [day - 86400, 94500, 95900, 94700, 95000, 1]]
+      : /ETH-USD/.test(u) ? candles().map((c) => [c[0], c[1] / 30, c[2] / 30, c[3] / 30, c[4] / 30, c[5]])
+      : /SOL-USD/.test(u) ? candles().map((c) => [c[0], c[1] / 600, c[2] / 600, c[3] / 600, c[4] / 600, c[5]]) : candles();
+    r.fulfill({ json, headers: { "Access-Control-Allow-Origin": "*" } });
+  });
   await page.route(/workers\.dev\/k$/, (r) => r.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json: {
     ticker: "KXBTC15M-26DEC031945-45", floor_strike: 95080, close_time: new Date(WIN_END).toISOString(),
     yes_ask_dollars: "0.4500", yes_bid_dollars: "0.4300", no_ask_dollars: "0.5700", no_bid_dollars: "0.5500", price_source: "order book" } }));
@@ -59,15 +66,16 @@ async function run(browser, name, legs, expect, polyLag = 0, expectLag = null) {
     window.__ws = [];
     window.WebSocket = class { constructor(u) { this.url = u; this.readyState = 0; __ws.push(this); setTimeout(() => { this.readyState = 1; this.onopen && this.onopen(); }, 0); } send() {} close() { this.readyState = 3; } };
     window.__send = (m, o) => { for (const w of __ws) if (w.url.includes(m) && w.onmessage) w.onmessage({ data: JSON.stringify(o) }); };
-    window.__play = (ev, lag) => { const q = ev.slice(), seen = []; const id = setInterval(() => { const e = q.shift(); if (!e) return clearInterval(id);
+    window.__play = (ev, lag, ethCap) => { const q = ev.slice(), seen = []; const id = setInterval(() => { const e = q.shift(); if (!e) return clearInterval(id);
       seen.push(e.p); const d = seen[Math.max(0, seen.length - 1 - lag)], up = Math.min(0.97, Math.max(0.03, 0.5 + (d - 95080) / 150)), bid = (Math.round(up * 100) - 1) / 100;
       if (lag) __send("polymarket", { event_type: "price_change", price_changes: [{ asset_id: "111", price: String(bid), size: "50", side: "BUY", best_bid: String(bid), best_ask: (bid + 0.02).toFixed(2) }] });
-      __send("coinbase", { type: "match", price: String(e.p), size: "0.4", side: e.side });
+      __send("coinbase", { type: "match", product_id: "BTC-USD", price: String(e.p), size: "0.4", side: e.side });
+      if (ethCap) __send("coinbase", { type: "match", product_id: "ETH-USD", price: String(Math.min(e.p / 30, ethCap).toFixed(2)), size: "3", side: e.side });
       __send("okx", { arg: { channel: "trades" }, data: [{ px: String(e.perp), sz: "5", side: e.side === "sell" ? "buy" : "sell" }] }); }, 200); };
   });
   await page.goto(PAGE);
   const ev = events(legs, polyLag > 0);
-  await page.evaluate(([e, l]) => window.__play(e, l), [ev, polyLag]);
+  await page.evaluate(([e, l, c]) => window.__play(e, l, c), [ev, polyLag, ethCap]);
   const seen = new Set();
   for (let s = 0; s < ev.length / 5 + 10; s++) {
     await page.clock.runFor(1000);
@@ -93,12 +101,15 @@ async function run(browser, name, legs, expect, polyLag = 0, expectLag = null) {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome" });
 const flat = [90, 95100, 95100, 0.5];
+const win0 = Math.floor(START / 900000) * 900000, prevBars = candles().filter((c) => c[0] * 1000 >= win0 - 900000 && c[0] * 1000 < win0);
+const pH = Math.max(...prevBars.map((c) => c[2])), pL = Math.min(...prevBars.map((c) => c[1])); // last window's high / low
 const results = [
-  await run(browser, "support-break", [flat, [30, 95100, 95004, 0.3], [8, 95004, 94975, 0.2]], [/BUY DOWN ▼ \| Broke support/]),
-  await run(browser, "support-bounce", [flat, [30, 95100, 95003, 0.35], [5, 95003, 95003, 0.5], [8, 95003, 95032, 0.8]], [/BUY UP ▲ \| Bounced off support/]),
+  await run(browser, "support-break", [flat, [30, 95100, 95004, 0.3], [8, 95004, 94975, 0.2]], [/SHORT ▼ \| Broke support at \$[\d,]+: buy Down now/]),
+  await run(browser, "support-bounce", [flat, [30, 95100, 95003, 0.35], [5, 95003, 95003, 0.5], [8, 95003, 95032, 0.8]], [/LONG ▲ \| Bounced off support at \$[\d,]+: buy Up/]),
   await run(browser, "flow-long", [flat, [70, 95100, 95190, 0.8, 6]], [/LONG ▲ \| Up setup building/, /LONG ▲ \| Confirmed Up/]),
-  await run(browser, "jump", [flat, [2, 95100, 95150, 0.8, 0]], [/BUY UP ▲ \| Futures jumped \+\$\d+ in 3 seconds/]),
-  await run(browser, "poly-lag", [flat, [3, 95100, 95160, 0.8, 0]], [/BUY UP ▲ \| Poly is \d+¢ behind futures/], 7, /Poly lags ~1\.[0-9]+s|Poly lags ~1s/),
+  await run(browser, "jump", [flat, [2, 95100, 95150, 0.8, 0]], [/LONG ▲ \| Futures jumped \+\$\d+ in 3 seconds/]),
+  await run(browser, "poly-lag", [flat, [3, 95100, 95160, 0.8, 0]], [/LONG ▲ \| Poly is \d+¢ behind futures/], 7, /Poly lags ~1\.[0-9]+s|Poly lags ~1s/),
+  await run(browser, "smt-cisd", [[60, 95100, 95100, 0.5], [120, 95100, pH + 12, 0.6], [100, pH + 12, pL + 2, 0.4], [25, pL + 2, pL - 75, 0.3]], [/SHORT ▼ \| BTC took the last window's high, ETH didn't, then a CISD close: buy Down now/, /SELL [✓✗] \|/], 0, null, pH / 30 - 0.5),
   await run(browser, "ema-cross", [[60, 95100, 95100, 0.5], [300, 95100, 95285, 0.6]], [/LONG ▲ \| EMA 14 crossed above EMA 28/]),
 ];
 await browser.close();
