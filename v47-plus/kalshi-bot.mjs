@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import os from "node:os";
 import { readVersion, checkForUpdate, updateIfNeeded } from "./update.mjs";
 import { startAggrFeeds, getAggrLiteSnapshot, applyDesktopAggrSnapshot } from "./aggr-feeds.mjs";
+import { startPositionFeeds, getPositionSnapshot } from "./position-feeds.mjs";
 import { startPracticeEngine, getUiSnapshot, practiceReset, practiceUnstop, practiceSeed } from "./practice-engine.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -69,6 +70,7 @@ function loadOldBrainFile() {
 const OLD_BRAIN = loadOldBrainFile();
 
 try { startAggrFeeds(); } catch (e) { console.log("aggr feeds failed to start: " + (e && e.message || e)); }
+try { startPositionFeeds(); } catch (e) { console.log("position feeds failed to start: " + (e && e.message || e)); }
 
 // ---- signing ----
 const keyPath = path.isAbsolute(CFG.privateKeyPath) ? CFG.privateKeyPath : path.join(DIR, CFG.privateKeyPath);
@@ -604,15 +606,21 @@ function proChartBrowserSrc() {
     return raw.replace(/export\s+default[\s\S]*$/m, "").replace(/export\s+\{[\s\S]*$/m, "");
   } catch (e) { return "window.ProChart=window.ProChart||{};"; }
 }
+function attachPos(snap) {
+  const out = snap && typeof snap === "object" ? snap : { ok: true, t: Date.now() };
+  try { out.pos = getPositionSnapshot(); }
+  catch (e) { out.pos = { ok: false, err: String(e && e.message || e) }; }
+  return out;
+}
 function safeUiSnapshot() {
-  try { return getUiSnapshot(); }
+  try { return attachPos(getUiSnapshot()); }
   catch (e) {
     console.log("getUiSnapshot failed: " + (e && e.message || e));
     try {
       const snap = (typeof getAggrLiteSnapshot === "function" && getAggrLiteSnapshot()) || { ok: true, t: Date.now() };
-      return { ...snap, t: Date.now(), paper: { live: REAL, err: String(e && e.message || e), serverDriven: true } };
+      return attachPos({ ...snap, t: Date.now(), paper: { live: REAL, err: String(e && e.message || e), serverDriven: true } });
     } catch (e2) {
-      return { ok: true, t: Date.now(), venues: { n: 0, total: 16, live: [] }, paper: { live: REAL, err: String(e && e.message || e), serverDriven: true } };
+      return attachPos({ ok: true, t: Date.now(), venues: { n: 0, total: 16, live: [] }, paper: { live: REAL, err: String(e && e.message || e), serverDriven: true } });
     }
   }
 }
@@ -830,6 +838,11 @@ function startServer() {
         return send(res, 200, { ok: !!r.ok, updated: false, ...VER, updateAvailable: !!r.updateAvailable, remote: r.remote || null, message: r.message, privateOrMissing: !!r.privateOrMissing, offline: !!r.offline });
       } finally { updateBusy = false; }
     }
+    if (req.method === "GET" && u.pathname === "/bot/position") {
+      // Display-only positioning panel. No Origin lock — same as /bot/aggr-lite.
+      try { return send(res, 200, getPositionSnapshot()); }
+      catch (e) { return send(res, 200, { ok: false, err: String(e && e.message || e) }); }
+    }
     if (req.method === "GET" && u.pathname === "/bot/aggr-lite") {
       // Thin main page and phone lite poll this. No Origin lock — the page may be opened at a LAN IP.
       return send(res, 200, safeUiSnapshot());
@@ -881,6 +894,7 @@ function startServer() {
     return urls;
   }
   try { startAggrFeeds(); } catch (e) { console.log("aggr feeds failed to start: " + (e && e.message || e)); }
+try { startPositionFeeds(); } catch (e) { console.log("position feeds failed to start: " + (e && e.message || e)); }
   try {
     startPracticeEngine({
       paper: true,

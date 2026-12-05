@@ -65,6 +65,23 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
 #proPanel th,#proPanel td{text-align:left;padding:3px 5px;border-bottom:1px solid #2a3550;vertical-align:top}
 #proPanel th{color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em;font-size:10px}
 #proPanel .up{color:var(--g)}#proPanel .dn{color:var(--r)}#proPanel .sw{color:var(--mu)}
+
+@media(min-width:1100px){
+ body{max-width:1100px}
+ #scoreboard,#flowPanel,#marketCard,#tradeCard,#proPanel{max-width:1080px}
+ #posChartRow{display:grid;grid-template-columns:1fr minmax(280px,340px);gap:12px;align-items:start}
+}
+#posChartRow{margin-top:8px}
+#posPanel{background:#0b0f17;border:1px solid #2a3550;border-radius:10px;padding:10px 10px 8px}
+#posPanel h4{margin:0 0 4px;font:10px system-ui;color:#8795ab;text-transform:uppercase;letter-spacing:.05em}
+#posPanel .posSec{border-top:1px solid #1a2233;margin-top:8px;padding-top:8px}
+#posPanel .posSec:first-of-type{border-top:0;margin-top:0;padding-top:0}
+#posPanel .posRead{font-size:13px;font-weight:700;margin-top:4px;line-height:1.35;color:var(--tx)}
+#posPanel .posGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:4px}
+#posPanel .posBurst{color:#fecaca;font-weight:800}
+#posTape{max-height:150px;overflow:auto;font:11px ui-monospace,Menlo,monospace;margin-top:4px}
+#posTape .row{display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-bottom:1px solid #1a2233}
+html.lite #posTape{max-height:110px}
 </style></head><body>
 <div id="scoreboard">
  <div id="modeLabel" class="l">Paper chart-only · America/Chicago</div>
@@ -107,8 +124,46 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
  <div class="s" id="aggSlope" style="margin-top:6px">CVD slope 5s — · 30s —</div>
  <div id="bigPrints" class="s" style="margin-top:4px">big trades (≥$100k, 30s): —</div>
  <div id="liqSpike" class="s">liquidations (≥$50k, 30s): —</div>
+ <div id="posChartRow">
+ <div>
  <canvas id="aggr1s" width="720" height="170"></canvas>
  <div class="s" id="aggr1sOhlc">1s aggregated O — · H — · L — · C — · Vol —</div>
+ </div>
+ <aside id="posPanel">
+  <div class="l">LIVE positioning · display only</div>
+  <div class="s" id="posVenues" style="margin-top:3px">feeds: connecting…</div>
+  <div class="posSec">
+   <h4>Liquidations</h4>
+   <div class="posGrid">
+    <div><div class="l">1m longs liq</div><div id="posLiq1mL" class="v" style="font-size:18px">n/a</div></div>
+    <div><div class="l">1m shorts liq</div><div id="posLiq1mS" class="v" style="font-size:18px">n/a</div></div>
+    <div><div class="l">5m longs liq</div><div id="posLiq5mL" class="v" style="font-size:16px">n/a</div></div>
+    <div><div class="l">5m shorts liq</div><div id="posLiq5mS" class="v" style="font-size:16px">n/a</div></div>
+   </div>
+   <div class="s" id="posLiqBurst" style="margin-top:4px">30s cascade: —</div>
+   <div class="s" id="posLiqSrc" style="margin-top:2px">liq venues: —</div>
+   <div id="posTape" class="s">waiting for liquidations…</div>
+  </div>
+  <div class="posSec">
+   <h4>Open interest (BTC perp)</h4>
+   <div id="posOiUsd" class="v" style="font-size:20px">n/a</div>
+   <div class="s" id="posOiChg">1m n/a · 5m n/a · 15m n/a</div>
+   <div class="posRead" id="posOiRead">waiting for OI…</div>
+   <div class="s" id="posOiSrc">OI venues: —</div>
+  </div>
+  <div class="posSec">
+   <h4>Accounts &amp; funding</h4>
+   <div class="s" id="posRatio">long/short: n/a</div>
+   <div class="s" id="posFunding" style="margin-top:3px">funding: n/a</div>
+  </div>
+  <div class="posSec">
+   <h4>Order book walls (~$300)</h4>
+   <div class="s" id="posWallBid">bid wall: n/a</div>
+   <div class="s" id="posWallAsk">ask wall: n/a</div>
+   <div class="s" id="posWallSrc">book: —</div>
+  </div>
+ </aside>
+ </div>
  <div id="aggPush" style="border-top:1px solid #2a3550;margin-top:8px;padding-top:8px">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
    <div class="l">Big-trade tape ($100k / $250k / $1M) and liquidations (REKTS &gt; $50k)</div>
@@ -4115,7 +4170,7 @@ function pReset(){if(!confirm('Reset the practice bot to $'+PCFG.start+' and cle
 function pUnstop(){if(thinClient()){fetch('/bot/practice-unstop',{method:'POST'}).then(r=>r.json()).then(()=>{}).catch(()=>{});return}PB.stopped=null;PB.streak=0;pSave();pDraw()}
 if(PRACTICE){const _f=window.fetch.bind(window);
  window.fetch=(u,o)=>{if(typeof u==='string'&&u.startsWith('/bot/')){const path=u.split('?')[0];
-  if(path==='/bot/gate'||path==='/bot/why'||path==='/bot/snap'||path==='/bot/tick'||path==='/bot/flow'||path==='/bot/window-flow'||path==='/bot/window-ma'||path==='/bot/bybit-kline'||path==='/bot/chart-only'||path==='/bot/aggr-lite'||path==='/bot/events'||path==='/bot/practice-reset'||path==='/bot/practice-unstop'||path==='/bot/practice-seed'||path==='/bot/version'||path==='/bot/update'||path==='/bot/oldbrain'||path==='/bot/settle-check'||path==='/bot/calls'||path==='/bot/manual-call')return _f(u,o); // log/update: let the Mac bot handle these
+  if(path==='/bot/gate'||path==='/bot/why'||path==='/bot/snap'||path==='/bot/tick'||path==='/bot/flow'||path==='/bot/window-flow'||path==='/bot/window-ma'||path==='/bot/bybit-kline'||path==='/bot/chart-only'||path==='/bot/aggr-lite'||path==='/bot/position'||path==='/bot/events'||path==='/bot/practice-reset'||path==='/bot/practice-unstop'||path==='/bot/practice-seed'||path==='/bot/version'||path==='/bot/update'||path==='/bot/oldbrain'||path==='/bot/settle-check'||path==='/bot/calls'||path==='/bot/manual-call')return _f(u,o); // log/update: let the Mac bot handle these
   let b={};try{b=o&&o.body?JSON.parse(o.body):{}}catch(e){}
   const res=path==='/bot/bet'?pBet(b):path==='/bot/sell'?pSell(b.why):path==='/bot/status'?pStatus():{ok:true,practice:true};
   return Promise.resolve(new Response(JSON.stringify(res),{headers:{'Content-Type':'application/json'}}))}
@@ -5482,7 +5537,106 @@ function applyAggrLiteSnap(j){
   try{if(typeof PX!=='undefined'){if(j.proxy>0)PX.proxy=j.proxy;if(j.price>0)PX.price=j.price;if(j.kalshi.strike)PX.S=j.kalshi.strike;if(j.gap!=null)PX.distToStrike=j.gap}}catch(e){}
   try{paintKalshiMarket()}catch(e){}
  }
+ try{paintPosPanel(j.pos)}catch(e){}
  try{drawAggr1s()}catch(e){}
+}
+function fmtPosUsd(n,signed){
+ if(n==null||!isFinite(n))return 'n/a';
+ const a=Math.abs(n);
+ const s=signed?(n<0?'−':(n>0?'+':'')):'';
+ if(a>=1e9)return s+'$'+(a/1e9).toFixed(2)+'B';
+ if(a>=1e6)return s+'$'+(a/1e6).toFixed(2)+'M';
+ if(a>=1e3)return s+'$'+(a/1e3).toFixed(a>=10000?0:1)+'K';
+ return s+'$'+Math.round(a);
+}
+function fmtPosPx(n){return (n==null||!isFinite(n))?'n/a':('$'+(+n).toLocaleString(undefined,{maximumFractionDigits:0}))}
+function fmtPosRate(r){if(r==null||!isFinite(r))return 'n/a';return ((r*100)>=0?'+':'')+(r*100).toFixed(4)+'%'}
+function paintPosPanel(p){
+ const set=(id,txt,cls)=>{const el=$(id);if(!el)return;el.textContent=txt;if(cls!=null)el.className=cls};
+ if(!p||p.ok===false){
+  if($('posVenues'))$('posVenues').textContent='feeds: '+(p&&p.err?p.err:'n/a');
+  return;
+ }
+ const liq=p.liq||{};
+ const sideCls=(usd,kind)=>{const el=$(kind);if(!el)return;el.textContent=fmtPosUsd(usd);el.className='v '+(usd>0?(kind.slice(-1)==='L'?'r':'g'):'');el.style.fontSize=el.style.fontSize||'18px'};
+ sideCls(liq.m1&&liq.m1.longUsd,'posLiq1mL');
+ sideCls(liq.m1&&liq.m1.shortUsd,'posLiq1mS');
+ const a=$('posLiq5mL'),b=$('posLiq5mS');
+ if(a){a.textContent=fmtPosUsd(liq.m5&&liq.m5.longUsd);a.className='v r';a.style.fontSize='16px'}
+ if(b){b.textContent=fmtPosUsd(liq.m5&&liq.m5.shortUsd);b.className='v g';b.style.fontSize='16px'}
+ const br=liq.burst30||{};
+ const burstEl=$('posLiqBurst');
+ if(burstEl){
+  const txt=br.flag?('CASCADE · $250k+ in 30s · '+fmtPosUsd(br.usd)+' · '+(br.n||0)+' prints'):('30s: '+fmtPosUsd(br.usd||0)+' · '+(br.n||0)+' prints');
+  burstEl.textContent=txt;burstEl.className='s'+(br.flag?' posBurst':'');
+ }
+ const ls=$('posLiqSrc');
+ if(ls){
+  const vs=liq.venues||[];
+  const parts=vs.map(v=>v.label+(v.ok?'':' · n/a'));
+  ls.textContent='liq venues: '+(liq.src||(parts.length?parts.join(' · '):'n/a'));
+ }
+ const tape=$('posTape');
+ if(tape){
+  const rows=liq.tape||[];
+  if(!rows.length)tape.textContent=liq.err||'waiting for liquidations…';
+  else tape.innerHTML=rows.map(r=>{
+   const side=r.side==='shorts'?'SHORTS liq':'LONGS liq';
+   const cls=r.side==='shorts'?'g':'r';
+   const when=r.t?new Date(r.t).toLocaleTimeString([],{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
+   return '<div class="row"><span class="'+cls+'">'+side+' '+fmtPosUsd(r.usd)+'</span><span>'+fmtPosPx(r.px)+' · '+(r.label||r.ex||'')+' · '+when+'</span></div>';
+  }).join('');
+ }
+ const oi=p.oi||{};
+ const oiEl=$('posOiUsd');if(oiEl)oiEl.textContent=oi.usd!=null?fmtPosUsd(oi.usd):'n/a';
+ const ch=$('posOiChg');
+ if(ch)ch.textContent='1m '+fmtPosUsd(oi.chg1m,true)+' · 5m '+fmtPosUsd(oi.chg5m,true)+' · 15m '+fmtPosUsd(oi.chg15m,true);
+ const rd=$('posOiRead');
+ if(rd)rd.textContent=oi.read||(oi.err||'waiting for OI…');
+ const os=$('posOiSrc');
+ if(os){
+  const vs=oi.venues||[];
+  os.textContent='OI venues: '+(vs.length?vs.map(v=>v.label+(v.ok?'':' · n/a')).join(' · '):(oi.src||'n/a'));
+ }
+ const ratio=p.ratio||{};
+ const rt=$('posRatio');
+ if(rt){
+  const bits=[];
+  const rb=ratio.bybit;if(rb&&rb.ok)bits.push('Bybit accounts '+rb.longPct.toFixed(1)+'% long / '+rb.shortPct.toFixed(1)+'% short');
+  else bits.push('Bybit accounts n/a'+(rb&&rb.err?(' ('+rb.err+')'):''));
+  const ro=ratio.okx;if(ro&&ro.ok){bits.push('OKX accounts '+ro.longPct.toFixed(1)+'% long / '+ro.shortPct.toFixed(1)+'% short');if(ro.contract)bits.push('OKX BTC-USDT-SWAP '+ro.contract.longPct.toFixed(1)+'% long / '+ro.contract.shortPct.toFixed(1)+'% short')}else bits.push('OKX accounts n/a'+(ro&&ro.err?(' ('+ro.err+')'):''));
+  rt.textContent=bits.join(' · ');
+ }
+ const fd=$('posFunding');
+ if(fd){
+  const f=ratio.funding||{};
+  const bits=[];
+  bits.push('Bybit '+((f.bybit&&f.bybit.ok)?fmtPosRate(f.bybit.rate):'n/a'));
+  bits.push('OKX '+((f.okx&&f.okx.ok)?fmtPosRate(f.okx.rate):'n/a'));
+  fd.textContent='funding: '+bits.join(' · ');
+ }
+ const w=p.walls||{};
+ const wallLine=(wall,side)=>{
+  if(!wall||wall.usd==null)return side+' wall: n/a';
+  const dir=wall.dist==null?'':(wall.dist===0?' at mid':(wall.dist>0?(' $'+Math.abs(wall.dist).toFixed(0)+' above'):(' $'+Math.abs(wall.dist).toFixed(0)+' below')));
+  return side+' wall: '+fmtPosUsd(wall.usd)+' at '+fmtPosPx(wall.px)+dir;
+ };
+ const wb=$('posWallBid');if(wb){wb.textContent=wallLine(w.bid,'bid');wb.className='s g'}
+ const wa=$('posWallAsk');if(wa){wa.textContent=wallLine(w.ask,'ask');wa.className='s r'}
+ const ws=$('posWallSrc');
+ if(ws){
+  const vs=w.venues||[];
+  ws.textContent='book: '+(w.src||'n/a')+(vs.length?(' · '+vs.map(v=>v.label+(v.ok?'':' · n/a')).join(' · ')):'' );
+ }
+ const pv=$('posVenues');
+ if(pv){
+  const live=[];
+  (liq.venues||[]).forEach(v=>{if(v.ok)live.push(v.label)});
+  (oi.venues||[]).forEach(v=>{if(v.ok)live.push(v.label)});
+  (w.venues||[]).forEach(v=>{if(v.ok)live.push(v.label)});
+  const uniq=[...new Set(live)];
+  pv.textContent='feeds: '+(uniq.length?uniq.join(' · '):'connecting…');
+ }
 }
 function seedPracticeFromLocal(){
  if(!thinClient()||window.__PAPER__!==true)return;

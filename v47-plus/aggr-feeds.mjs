@@ -346,6 +346,70 @@ function buildServerSnapshot() {
   };
 }
 
+const LIQ_FEED_VENUES = [
+  ["Binance liq", "Binance USDT-M"],
+  ["Binance coin-m liq", "Binance COIN-M"],
+  ["Bybit liq", "Bybit linear"],
+  ["Bybit inverse liq", "Bybit inverse"],
+  ["OKX liq", "OKX"],
+  ["BitMEX liq", "BitMEX"],
+  ["Deribit perp", "Deribit"],
+];
+const LIQ_EX_LABEL = {
+  "BINANCE_FUTURES:btcusdt": "Binance USDT-M",
+  "BINANCE_FUTURES:btcusd_perp": "Binance COIN-M",
+  "BYBIT:BTCUSDT": "Bybit linear",
+  "BYBIT:BTCUSD": "Bybit inverse",
+  "OKEX:BTC-USDT-SWAP": "OKX USDT",
+  "OKEX:BTC-USD-SWAP": "OKX USD",
+  "BITMEX:XBTUSD": "BitMEX XBTUSD",
+  "BITMEX:XBTUSDT": "BitMEX XBTUSDT",
+  "DERIBIT:BTC-PERPETUAL": "Deribit",
+};
+
+export function getLiqPositionSnapshot(now = Date.now()) {
+  const sum = (from) => {
+    let longUsd = 0, shortUsd = 0, n = 0;
+    for (const r of liqHist) {
+      if (r.t < from || r.t > now) continue;
+      n++;
+      if (r.buy) shortUsd += r.usd || 0; // buy-side liq = shorts liquidated
+      else longUsd += r.usd || 0; // sell-side liq = longs liquidated
+    }
+    return { longUsd, shortUsd, n };
+  };
+  const m1 = sum(now - 60 * 1000);
+  const m5 = sum(now - 5 * 60 * 1000);
+  const burst = sum(now - 30 * 1000);
+  const burstUsd = (burst.longUsd || 0) + (burst.shortUsd || 0);
+  const tape = liqHist.slice(-15).reverse().map((r) => ({
+    t: r.t,
+    ex: r.ex,
+    label: LIQ_EX_LABEL[r.ex] || r.ex,
+    usd: r.usd,
+    buy: !!r.buy,
+    side: r.buy ? "shorts" : "longs",
+    px: r.px || r.p,
+  }));
+  const venues = LIQ_FEED_VENUES.map(([id, label]) => {
+    const c = aggrConn[id];
+    const ok = !!(c && c.ok);
+    let state = "n/a";
+    if (c && c.ok) state = "live";
+    else if (c && !c.ok) state = "down";
+    return { id, label, ok, state, note: (c && c.why) || null };
+  });
+  const live = venues.filter((v) => v.ok).map((v) => v.label);
+  return {
+    m1, m5,
+    burst30: { usd: burstUsd, n: burst.n, flag: burstUsd >= 250000, longUsd: burst.longUsd, shortUsd: burst.shortUsd },
+    tape,
+    venues,
+    src: live.length ? live.join(", ") : null,
+    err: live.length ? null : "waiting for liquidation sockets",
+  };
+}
+
 export function getBars1s() {
   carryForward1s(bars1s, Date.now() / 1000, 1800);
   return bars1s;
