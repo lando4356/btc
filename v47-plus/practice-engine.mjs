@@ -23,6 +23,7 @@ const MID_KEEP = 30;
 let opts = { paper: true, dir: ".", apiBase: "https://api.elections.kalshi.com/trade-api/v2" };
 let stateFile = null;
 let timer = null;
+let recTimer = null;
 let started = false;
 let state = null;
 let market = null;
@@ -411,7 +412,7 @@ function sizeCountStake(ask, stake) {
   return count;
 }
 function emptyState() {
-  return { bank: START_BANK, open: null, run70: null, fav75: [], lastFav75Entry: 0, trades: [], win: {}, lastExit: 0, lastLagExit: 0, lastDivExit: 0, streak: 0, stopped: null, started: Date.now(), rulesVer: RULES_VER };
+  return { bank: START_BANK, open: null, run70: null, fav75: [], lastFav75Entry: 0, trades: [], win: {}, lastExit: 0, lastLagExit: 0, lastDivExit: 0, streak: 0, stopped: null, started: Date.now(), rulesVer: RULES_VER, external: [] };
 }
 function loadState() {
   try {
@@ -421,6 +422,7 @@ function loadState() {
         if (!Array.isArray(s.fav75)) s.fav75 = [];
         if (s.lastFav75Entry == null) s.lastFav75Entry = 0;
         if (s.run70 === undefined) s.run70 = null;
+        if (!Array.isArray(s.external)) s.external = [];
         return s;
       }
     }
@@ -547,7 +549,8 @@ async function openPos({ setup, side, ask, now, ticker, strike, close, why, entr
 async function closeLeg(P, { now, exitPx, ev, why }) {
   if (!P) return;
   const settle = ev === "WINDOW" || ev === "SETTLE_WIN" || ev === "SETTLE_LOSS";
-  if (P.live && !settle && opts.liveApi && typeof opts.liveApi.sell === "function") {
+  const skipLive = ev === "MANUAL" || ev === "manual";
+  if (P.live && !settle && !skipLive && opts.liveApi && typeof opts.liveApi.sell === "function") {
     let sold;
     try { sold = await opts.liveApi.sell({ ticker: P.ticker, side: P.side, count: P.count, bid: exitPx, setup: P.setup, ev }); }
     catch (e) { lastStatus = "LIVE sell failed: " + (e && e.message || e); lastTickErr = String(e && e.message || e); return; }
@@ -563,10 +566,12 @@ async function closeLeg(P, { now, exitPx, ev, why }) {
   const rec = { t: now, ticker: P.ticker, setup: P.setup, side: P.side, count: P.origCount || P.count, entry: P.entry, exit: px, peak: P.peak, pnl, how: why, ev, hold: (now - P.t) / 1000, live: !!P.live };
   state.trades.unshift(rec);
   if (state.trades.length > 300) state.trades.length = 300;
-  if (pnl > 0) state.streak = 0;
-  else {
-    state.streak = (state.streak || 0) + 1;
-    if (state.streak >= STOP_AFTER) state.stopped = STOP_AFTER + " losses in a row";
+  if (ev !== "MANUAL" && ev !== "manual") {
+    if (pnl > 0) state.streak = 0;
+    else {
+      state.streak = (state.streak || 0) + 1;
+      if (state.streak >= STOP_AFTER) state.stopped = STOP_AFTER + " losses in a row";
+    }
   }
   state.lastExit = now;
   if (P.setup === "chartDiv") state.lastDivExit = now;
@@ -601,6 +606,7 @@ async function manageFav75Legs({ now, ticker, closeTs, lastPx, bidUp, bidDown })
       await closeLeg(P, { now, exitPx, ev: won == null ? "WINDOW" : (won ? "SETTLE_WIN" : "SETTLE_LOSS"), why: "window close" });
       continue;
     }
+    if (P.manualHold) { lastStatus = "manual — fav75 remainder not managed (no take-profit)"; continue; }
     if (hitsTakeProfit(P.entry, bid, FAV75)) {
       const feeC = practiceFeeCents(bid);
       await closeLeg(P, { now, exitPx: bid, ev: "TP", why: "fav75: +75% target, bid " + bid + "c minus " + feeC + "¢ fee (cap 99¢)" });
@@ -647,6 +653,7 @@ async function manageRun70({ now, ticker, closeTs, lastPx, bidUp, bidDown }) {
     await closeLeg(P, { now, exitPx, ev: won == null ? "WINDOW" : (won ? "SETTLE_WIN" : "SETTLE_LOSS"), why: "window close — run70 held to settlement" });
     return;
   }
+  if (P.manualHold) { lastStatus = "manual — run70 remainder not managed (no take-profit)"; return; }
   lastStatus = "holding run70 " + ((P.side === "up" || P.side === "yes") ? "up" : "down") + " @ " + P.entry + "¢ to settlement" + (bid != null ? " · now " + bid + "c" : "") + " · held " + ((now - P.t) / 1000).toFixed(0) + "s";
 }
 
@@ -664,7 +671,9 @@ function paperScore(kalshi) {
   const bid = O && kalshi && kalshi.tk === O.ticker ? (O.side === "up" || O.side === "yes" ? kalshi.yb : kalshi.nb) : null;
   return {
     w, l, n: today.length, net, wr: today.length ? Math.round(100 * w / today.length) : null,
-    last: T[0] || null, open: O ? view(O) : null, opens: legs.map(view), bid, bank: state.bank, stopped: state.stopped, recent: T.slice(0, 30),
+    last: T[0] || null, open: O ? view(O) : null, opens: legs.map(view),
+    external: Array.isArray(state.external) ? state.external.map((e) => ({ ...e, unmanaged: true })) : [],
+    bid, bank: state.bank, stopped: state.stopped, recent: T.slice(0, 30),
   };
 }
 
@@ -763,6 +772,172 @@ export function practiceSeed(incoming) {
   return { ok: true, bank: state.bank, trades: state.trades.length };
 }
 
+
+function ksSide(s) { return (s === "up" || s === "yes") ? "yes" : "no"; }
+function liveManagedLegs() {
+  const out = [];
+  if (state && state.open && state.open.live && !state.open.external) out.push(state.open);
+  if (state && state.run70 && state.run70.live && !state.run70.external) out.push(state.run70);
+  if (state && Array.isArray(state.fav75)) {
+    for (const P of state.fav75) if (P && P.live && !P.external) out.push(P);
+  }
+  return out;
+}
+function dollarsToCents(d) {
+  if (d == null || d === "") return null;
+  const n = Number(d);
+  if (!Number.isFinite(n)) return null;
+  if (n >= 0 && n <= 1) return Math.round(n * 100);
+  return Math.round(n);
+}
+function fillTime(f) {
+  if (f && f.created_time) { const n = Date.parse(f.created_time); if (n > 0) return n; }
+  const ts = f && +f.ts;
+  if (ts > 1e12) return ts;
+  if (ts > 1e9) return ts * 1000;
+  return 0;
+}
+function fillCount(f) { return Math.max(0, Math.round(Number((f && (f.count_fp ?? f.count)) || 0))); }
+function fillCentsOf(f, side) {
+  const yes = dollarsToCents(f && (f.yes_price_dollars ?? f.yes_price));
+  const no = dollarsToCents(f && (f.no_price_dollars ?? f.no_price));
+  if (side === "yes") return yes != null ? yes : (no != null ? 100 - no : null);
+  return no != null ? no : (yes != null ? 100 - yes : null);
+}
+function isSellFill(f, ticker, side) {
+  if (!f) return false;
+  const tk = f.ticker || f.market_ticker;
+  if (tk && ticker && tk !== ticker) return false;
+  const want = ksSide(side);
+  if (f.action === "sell" && f.side && ksSide(f.side) === want) return true;
+  if (f.action === "buy" && f.side && ksSide(f.side) !== want) return true;
+  if (f.book_side === "ask" && want === "yes") return true;
+  if (f.book_side === "bid" && want === "no") return true;
+  return false;
+}
+export function parseKalshiPositions(raw) {
+  const rows = Array.isArray(raw) ? raw : (raw && (raw.market_positions || raw.marketPositions)) || [];
+  const out = [];
+  for (const row of rows) {
+    if (!row || !row.ticker) continue;
+    const n = Number(row.position_fp ?? row.position);
+    if (!Number.isFinite(n) || n === 0) continue;
+    out.push({ ticker: row.ticker, side: n > 0 ? "yes" : "no", count: Math.abs(Math.round(n)) });
+  }
+  return out;
+}
+function vwapSellCents(fills, ticker, side, afterTs, soldCount, skipOrderIds) {
+  if (!(soldCount > 0) || !Array.isArray(fills)) return null;
+  const skip = skipOrderIds || new Set();
+  const rows = fills.filter((f) => isSellFill(f, ticker, side) && fillTime(f) >= (afterTs || 0) && fillCount(f) > 0 && !skip.has(f.order_id || f.orderId)).sort((a, b) => fillTime(b) - fillTime(a));
+  let need = soldCount, num = 0, den = 0;
+  for (const f of rows) {
+    const c = Math.min(need, fillCount(f));
+    const px = fillCentsOf(f, ksSide(side));
+    if (!(px > 0) || !(c > 0)) continue;
+    num += px * c; den += c; need -= c;
+    if (need <= 0) break;
+  }
+  return den > 0 ? Math.round(num / den) : null;
+}
+function recordManualSlice(P, sold, exitPx, now) {
+  if (!P || !(sold > 0)) return;
+  const have = P.count;
+  const sliceCost = +(P.cost * (sold / have)).toFixed(4);
+  const px = exitPx == null ? P.entry : exitPx;
+  const proceeds = sold * px / 100 - (px > 0 && px < 100 ? feeDollars(sold, px) : 0);
+  state.bank = +(state.bank + proceeds).toFixed(4);
+  const pnl = +(proceeds - sliceCost).toFixed(2);
+  const rec = {
+    t: now, ticker: P.ticker, setup: P.setup, side: P.side, count: sold, entry: P.entry, exit: px, peak: P.peak, pnl,
+    how: "manual", ev: "MANUAL", hold: (now - P.t) / 1000, live: !!P.live,
+  };
+  state.trades.unshift(rec);
+  if (state.trades.length > 300) state.trades.length = 300;
+  state.lastExit = now;
+  P.cost = +(P.cost - sliceCost).toFixed(4);
+  P.count = have - sold;
+  if (P.origCount == null) P.origCount = have;
+  lastStatus = (P.live ? "LIVE " : "") + "MANUAL " + typeLabel(P.setup) + " " + P.side + " " + P.entry + "¢→" + px + "¢  " + (pnl >= 0 ? "+" : "") + "$" + pnl.toFixed(2);
+  return rec;
+}
+function clearLeg(P) {
+  if (state.open === P) state.open = null;
+  if (state.run70 === P) state.run70 = null;
+  if (Array.isArray(state.fav75)) {
+    const i = state.fav75.indexOf(P);
+    if (i >= 0) state.fav75.splice(i, 1);
+  }
+}
+
+// Real mode only: every 5s, match the engine's live legs to Kalshi's actual positions.
+// Paper mode is a no-op. Never places a take-profit (or any) order from this path.
+export async function reconcileLivePositions(now = Date.now()) {
+  if (!liveOn()) return { ok: true, skipped: "paper" };
+  if (!state) state = loadState();
+  if (opts.liveApi && typeof opts.liveApi.busy === "function" && opts.liveApi.busy()) return { ok: true, skipped: "busy" };
+  if (typeof opts.liveApi.positions !== "function") return { ok: false, why: "no positions api" };
+  let raw;
+  try { raw = await opts.liveApi.positions(); }
+  catch (e) {
+    lastTickErr = "reconcile: " + (e && e.message || e);
+    return { ok: false, why: String(e && e.message || e) };
+  }
+  const actual = parseKalshiPositions(raw);
+  const pool = new Map();
+  for (const p of actual) {
+    const k = p.ticker + ":" + p.side;
+    const e = pool.get(k) || { ticker: p.ticker, side: p.side, count: 0 };
+    e.count += p.count;
+    pool.set(k, e);
+  }
+  const legs = liveManagedLegs().slice().sort((a, b) => (a.t || 0) - (b.t || 0));
+  const tickers = [...new Set(legs.map((P) => P.ticker).filter(Boolean))];
+  let fills = [];
+  if (tickers.length && typeof opts.liveApi.fills === "function") {
+    const minTs = Math.min(...legs.map((P) => P.t || now));
+    try { fills = (await opts.liveApi.fills({ tickers, minTs })) || []; }
+    catch (e) { fills = []; }
+  }
+  const used = new Set();
+  const closed = [], reduced = [];
+  // Assign Kalshi contracts to bot legs, oldest first. Leftover count is "external".
+  for (const P of legs) {
+    const k = P.ticker + ":" + ksSide(P.side);
+    const ev = pool.get(k);
+    const have = ev ? ev.count : 0;
+    const take = Math.min(P.count, have);
+    if (ev) ev.count -= take;
+    used.add(k);
+    if (take >= P.count) continue;
+    const sold = P.count - take;
+    const px = vwapSellCents(fills, P.ticker, P.side, P.t || 0, sold, new Set([P.orderId, P.order_id].filter(Boolean)));
+    const settled = P.close && now >= P.close;
+    if (settled) {
+      const exitPx = px != null ? px : (((P.side === "up" || P.side === "yes") ? 100 : 0));
+      await closeLeg(P, { now, exitPx, ev: "WINDOW", why: "window ended" });
+      closed.push(P.ticker);
+      continue;
+    }
+    recordManualSlice(P, sold, px, now);
+    if (P.count <= 0) {
+      clearLeg(P);
+      closed.push(P.ticker);
+    } else {
+      P.manualHold = true;
+      reduced.push(P.ticker);
+      lastStatus = "LIVE MANUAL reduced " + typeLabel(P.setup) + " — remaining " + P.count + " not managed (no take-profit)";
+    }
+  }
+  const external = [];
+  for (const ev of pool.values()) {
+    if (ev.count > 0) external.push({ ticker: ev.ticker, side: ev.side, count: ev.count, unmanaged: true, t: now });
+  }
+  state.external = external;
+  saveState();
+  return { ok: true, closed, reduced, external };
+}
+
 export async function practiceTick() {
   if (!opts.paper && !opts.live) return;
   if (!state) state = loadState();
@@ -823,6 +998,10 @@ export async function practiceTick() {
       const won = lastPx != null && P.strike > 0 ? (((P.side === "up" || P.side === "yes") ? lastPx > P.strike : lastPx < P.strike)) : null;
       const exitPx = won == null ? ((P.side === "up" || P.side === "yes") ? bidUp : bidDown) : (won ? 100 : 0);
       await closePos({ now, exitPx, ev: won == null ? "WINDOW" : (won ? "SETTLE_WIN" : "SETTLE_LOSS"), why: "window close" });
+      return;
+    }
+    if (P.manualHold) {
+      lastStatus = "manual — " + typeLabel(P.setup) + " remainder " + P.count + " not managed (no take-profit)";
       return;
     }
     if (P.setup === "lateGap") {
@@ -947,18 +1126,31 @@ export function startPracticeEngine(cfg = {}) {
   };
   loop();
   timer = setInterval(loop, opts.intervalMs);
+  if (recTimer) { clearInterval(recTimer); recTimer = null; }
+  if (opts.live && opts.liveApi) {
+    const rec = async () => {
+      if (!started) return;
+      try { await reconcileLivePositions(); }
+      catch (e) { lastTickErr = "reconcile: " + (e && e.message || e); }
+    };
+    rec();
+    recTimer = setInterval(rec, 5000);
+  }
 }
 
 export function stopPracticeEngine() {
   started = false;
   if (timer) { clearInterval(timer); timer = null; }
+  if (recTimer) { clearInterval(recTimer); recTimer = null; }
 }
 
 // Test helpers (no network)
-export function _setTestDeps({ state: s, market: m, book: b, fetchImpl } = {}) {
+export function _setTestDeps({ state: s, market: m, book: b, fetchImpl, live, liveApi } = {}) {
   if (s) state = s;
   if (m !== undefined) market = m;
   if (b !== undefined) book = b;
+  if (live != null) opts.live = !!live;
+  if (liveApi !== undefined) opts.liveApi = liveApi;
   if (fetchImpl) {
     // not replacing global fetch here; tests can pass market+book
   }

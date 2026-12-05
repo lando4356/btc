@@ -362,6 +362,21 @@ function fillCents(side, avg, fallback) {
   if (!Number.isFinite(paid)) return fallback;
   return side === "yes" ? paid : (100 - paid);
 }
+async function fetchLivePositions() {
+  return kalshi("GET", "/portfolio/positions?settlement_status=unsettled&count_filter=position&limit=200");
+}
+async function fetchLiveFills({ tickers, ticker, minTs } = {}) {
+  const qs = new URLSearchParams();
+  qs.set("limit", "200");
+  const tk = ticker || (Array.isArray(tickers) ? tickers.filter(Boolean).join(",") : "");
+  if (tk) qs.set("ticker", tk);
+  if (minTs) {
+    const n = Number(minTs);
+    qs.set("min_ts", String(Math.floor(n > 1e12 ? n / 1000 : n)));
+  }
+  const j = await kalshi("GET", "/portfolio/fills?" + qs.toString());
+  return j.fills || [];
+}
 async function engineLiveQuote(ticker) {
   if (!ticker) return null;
   return liveQuote(ticker);
@@ -902,7 +917,7 @@ try { startPositionFeeds(); } catch (e) { console.log("position feeds failed to 
       dir: DIR,
       apiBase: API,
       intervalMs: 1000,
-      liveApi: REAL ? { buy: engineLiveBuy, sell: engineLiveSell, quote: engineLiveQuote, killed: () => fs.existsSync(STOP_FILE) } : null,
+      liveApi: REAL ? { buy: engineLiveBuy, sell: engineLiveSell, quote: engineLiveQuote, killed: () => fs.existsSync(STOP_FILE), positions: fetchLivePositions, fills: fetchLiveFills, busy: () => !!status.busy } : null,
     });
   } catch (e) { console.log("practice engine failed to start: " + (e && e.message || e)); }
   const announced = { n: 0 };

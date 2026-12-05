@@ -4142,17 +4142,24 @@ function paintScoreboard(sc){
  const openEl=$('sbOpen');
  if(openEl){
   if(sc.stopped)openEl.innerHTML='<b class="r">Stopped: '+sc.stopped+'</b> <button class="clr" onclick="pUnstop()">restart</button>';
-  else if(!(sc.opens&&sc.opens.length)&&!sc.open)openEl.textContent='No open position · waiting for turn or run70';
   else{
-   const legs=(sc.opens&&sc.opens.length)?sc.opens:[sc.open];
-   openEl.innerHTML=legs.map((O,i)=>{
+   const legs=(sc.opens&&sc.opens.length)?sc.opens:(sc.open?[sc.open]:[]);
+   const ext=sc.external||[];
+   const parts=[];
+   if(legs.length)parts.push(legs.map((O,i)=>{
     const side=(O.side==='yes'||O.side==='up')?'Up':'Down';
     const now=(i===0&&sc.bid!=null)?(' · now '+sc.bid+'¢'):'';
     const peak=O.peak?(' · peak '+O.peak+'¢'):'';
     const left=O.close?Math.max(0,(O.close-Date.now())/1000):null;
     const mm=left==null?'':(' · '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')+' left');
-    return (practiceSetupName(O)||'Open')+' <b class="'+(side==='Up'?'g':'r')+'">'+side+'</b> · '+(O.count||1)+' @ '+O.entry+'¢'+now+peak+mm;
-   }).join('<br>');
+    const manual=O.manualHold?' · manual — not managed':'';
+    return (practiceSetupName(O)||'Open')+' <b class="'+(side==='Up'?'g':'r')+'">'+side+'</b> · '+(O.count||1)+' @ '+O.entry+'¢'+now+peak+mm+manual;
+   }).join('<br>'));
+   if(ext.length)parts.push(ext.map(E=>{
+    const side=(E.side==='yes'||E.side==='up')?'Up':'Down';
+    return 'On Kalshi (not managed) <b class="'+(side==='Up'?'g':'r')+'">'+side+'</b> · '+(E.count||1)+' on '+(E.ticker||'');
+   }).join('<br>'));
+   openEl.innerHTML=parts.length?parts.join('<br>'):'No open position · waiting for turn or run70';
   }
  }
  const list=$('tradeList');
