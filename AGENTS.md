@@ -31,6 +31,7 @@ done_when:    a check that FAILS before the change and PASSES after it
 | Current radar page (v47.3) + Cloudflare relay | `radar-v47/` (upload `index.html` + `_worker.js` only) |
 | 15-min call page: futures-led price from 8 exchanges (aggr.trade style), Poly lag meter + "Poly is behind" calls, jump/break/bounce/EMA/flow alerts, scorecard (display only, no trading) | `radar-v47/call.html` · check: `NODE_PATH="$(npm root -g)" node bot/test/call-page.check.mjs` |
 | TradingView indicator: same calls in Pine, with sell targets/cut-loss lines and buy/sell volume (display + alerts only) | `tradingview/btc-15min-call.pine` (paste into the Pine Editor) |
+| TradingView "Bucko-style" indicator: quarter bias (BTC/ETH/SOL), SMT vs ETH, SMT + CISD entries with sell/cut lines (our build from Bucko's public descriptions) | `tradingview/btc-smt-cisd-bias.pine` |
 | Owner's REAL-money Mac bot (runs only on his Mac, never in Actions) | `mac-bot/` (no key or config.json in the repo, ever) |
 | Brain backup from Nov 22 + analysis | `backups/` |
 | GitHub Action | `.github/workflows/paper-bot.yml` |

@@ -1,0 +1,222 @@
+//@version=6
+// BTC SMT + CISD bias: our own build of the ideas behind Bucko's Oracle scripts (written from their public
+// descriptions, not their code). Made for BTC 15-minute Up/Down markets (Kalshi / Polymarket).
+//
+// 1. Bias for each quarter (15-min window): from how BTC, ETH and SOL finished the last quarter.
+//    Took the last high and closed back under it = reversal down; closed above it = continuation up (and the
+//    other way round). Two of three agreeing = the bias. The box tracks how often the bias was right.
+// 2. SMT: BTC takes the last quarter's high (or low) but ETH doesn't, or ETH does and BTC doesn't.
+//    One market grabbing the level without the other = the move isn't backed, often a turn.
+// 3. Model entry: SMT, then a CISD (a candle closes back through the open of the run of candles that made the
+//    sweep) within a few bars = BUY in the turn's direction. Sell at the other side of the last quarter,
+//    cut it if price goes past the sweep's extreme.
+//
+// Use a 1-minute BTC chart (COINBASE:BTCUSD). Works with the "BTC 15-min call" indicator: two indicators is
+// the free plan's limit per chart. Alerts need a paid plan: Create alert > this indicator > "Any alert() function call".
+indicator("BTC SMT + CISD bias", overlay = true, max_labels_count = 500)
+
+// ---------- settings ----------
+symB = input.symbol("COINBASE:ETHUSD", "Compare with for SMT")
+symC = input.symbol("COINBASE:SOLUSD", "Third market for the bias vote")
+qMin = input.int(15, "Quarter length (minutes)", options = [5, 15, 60])
+cisdWin = input.int(6, "Bars allowed from SMT to CISD", minval = 1)
+fastMode = input.bool(false, "Call before the candle closes (faster, but can flip back)")
+
+cUp = color.rgb(79, 193, 198)
+cDn = color.rgb(232, 69, 44)
+cBd = color.rgb(247, 228, 99)
+cBg = color.rgb(11, 20, 51)
+
+// ---------- quarters ----------
+int qms = qMin * 60000
+int qStart = math.floor(time / (qMin * 60000.0)) * qms
+newQ = not na(qStart[1]) and qStart != qStart[1]
+
+[eH, eL, eC] = request.security(symB, timeframe.period, [high, low, close])
+[sH, sL, sC] = request.security(symC, timeframe.period, [high, low, close])
+
+// this quarter's high/low, the last quarter's high/low/close, and the one before it
+qTrack(float h, float l, float c, bool nq) =>
+    var float qH = na
+    var float qL = na
+    var float pH = na
+    var float pL = na
+    var float pC = na
+    var float ppH = na
+    var float ppL = na
+    if nq
+        ppH := pH
+        ppL := pL
+        pH := qH
+        pL := qL
+        pC := c[1]
+        qH := h
+        qL := l
+    else
+        qH := na(qH) ? h : math.max(qH, h)
+        qL := na(qL) ? l : math.min(qL, l)
+    [qH, qL, pH, pL, pC, ppH, ppL]
+
+[bqH, bqL, bpH, bpL, bpC, bppH, bppL] = qTrack(high, low, close, newQ)
+[eqH, eqL, epH, epL, epC, eppH, eppL] = qTrack(eH, eL, eC, newQ)
+[sqH, sqL, spH, spL, spC, sppH, sppL] = qTrack(sH, sL, sC, newQ)
+
+// how a market finished the last quarter: +1 up, -1 down, 0 no read
+biasOf(float pH, float pL, float pC, float ppH, float ppL) =>
+    int b = 0
+    if not na(ppH) and not na(ppL) and not na(pC)
+        if pH > ppH and pC < ppH
+            b := -1
+        else if pL < ppL and pC > ppL
+            b := 1
+        else if pC > ppH
+            b := 1
+        else if pC < ppL
+            b := -1
+    b
+
+atr = ta.atr(14)
+ok = barstate.isconfirmed or fastMode
+arrow(int b) => b > 0 ? "▲" : b < 0 ? "▼" : "–"
+
+// ---------- state ----------
+var float qOpen = na
+var int qBias = 0
+var int vB = 0
+var int vE = 0
+var int vS = 0
+var int biasW = 0
+var int biasN = 0
+var bool bearDone = false
+var bool bullDone = false
+var int smtBearBar = na
+var int smtBullBar = na
+var int pos = 0
+var float entry = na
+var float stopPx = na
+var float tgtPx = na
+var int nTake = 0
+var int nCut = 0
+var int nBellW = 0
+var int nBellL = 0
+
+if newQ
+    if not na(qOpen)
+        bool upWon = close[1] > qOpen
+        if qBias != 0
+            biasN += 1
+            biasW += (qBias == 1) == upWon ? 1 : 0
+        if pos != 0
+            bool won = pos == 1 ? upWon : not upWon
+            label.new(bar_index - 1, close[1], won ? "BELL ✓ won" : "BELL ✗ lost", yloc = pos == 1 ? yloc.abovebar : yloc.belowbar, style = pos == 1 ? label.style_label_down : label.style_label_up, color = color.new(won ? cUp : cDn, 40), textcolor = color.white, size = size.tiny)
+            nBellW += won ? 1 : 0
+            nBellL += won ? 0 : 1
+    pos := 0
+    vB := biasOf(bpH, bpL, bpC, bppH, bppL)
+    vE := biasOf(epH, epL, epC, eppH, eppL)
+    vS := biasOf(spH, spL, spC, sppH, sppL)
+    int vote = vB + vE + vS
+    qBias := vote >= 2 ? 1 : vote <= -2 ? -1 : 0
+    qOpen := open
+    bearDone := false
+    bullDone := false
+    smtBearBar := na
+    smtBullBar := na
+
+bgcolor(newQ ? color.new(color.white, 90) : na, title = "Quarter start")
+bgcolor(qBias == 1 ? color.new(cUp, 94) : qBias == -1 ? color.new(cDn, 94) : na, title = "Bias tint")
+plot(newQ ? na : qOpen, "Price to beat (quarter open)", color = cBd, linewidth = 2, style = plot.style_linebr)
+plot(newQ ? na : bpH, "Last quarter high", color = color.new(cDn, 30), linewidth = 1, style = plot.style_linebr)
+plot(newQ ? na : bpL, "Last quarter low", color = color.new(cUp, 30), linewidth = 1, style = plot.style_linebr)
+
+// ---------- SMT: one market takes the last quarter's high/low, the other doesn't ----------
+bSweptHi = not na(bpH) and bqH > bpH
+eSweptHi = not na(epH) and eqH > epH
+bSweptLo = not na(bpL) and bqL < bpL
+eSweptLo = not na(epL) and eqL < epL
+smtBear = (bSweptHi != eSweptHi) and not bearDone and ok
+smtBull = (bSweptLo != eSweptLo) and not bullDone and ok
+if smtBear
+    bearDone := true
+    smtBearBar := bar_index
+    label.new(bar_index, high, "SMT ▼\n" + (bSweptHi ? "BTC took the high, ETH didn't" : "ETH took the high, BTC didn't"), yloc = yloc.abovebar, style = label.style_label_down, color = color.new(cDn, 60), textcolor = color.white, size = size.tiny)
+if smtBull
+    bullDone := true
+    smtBullBar := bar_index
+    label.new(bar_index, low, "SMT ▲\n" + (bSweptLo ? "BTC took the low, ETH didn't" : "ETH took the low, BTC didn't"), yloc = yloc.belowbar, style = label.style_label_up, color = color.new(cUp, 60), textcolor = cBg, size = size.tiny)
+
+// ---------- CISD: a close back through the open of the run of candles that made the move ----------
+var float dnRunOpen = na
+var float upRunOpen = na
+if close < open and not (close[1] < open[1])
+    dnRunOpen := open
+if close > open and not (close[1] > open[1])
+    upRunOpen := open
+cisdBull = not na(dnRunOpen) and close > dnRunOpen and close[1] <= dnRunOpen
+cisdBear = not na(upRunOpen) and close < upRunOpen and close[1] >= upRunOpen
+armedBear = not na(smtBearBar) and bar_index - smtBearBar <= cisdWin
+armedBull = not na(smtBullBar) and bar_index - smtBullBar <= cisdWin
+
+// ---------- where to sell: the other side of the last quarter; cut past the sweep's extreme ----------
+if pos != 0 and ok
+    bool hitStop = pos == 1 ? low <= stopPx : high >= stopPx
+    bool hitTgt = pos == 1 ? high >= tgtPx : low <= tgtPx
+    if hitStop or hitTgt
+        float px = hitStop ? stopPx : tgtPx
+        string what = hitStop ? "SELL ✗ cut it" : "SELL ✓ take profit"
+        label.new(bar_index, px, what + "\n" + str.tostring(px, "#,###"), yloc = pos == 1 ? yloc.abovebar : yloc.belowbar, style = pos == 1 ? label.style_label_down : label.style_label_up, color = hitStop ? color.gray : cBd, textcolor = hitStop ? color.white : cBg, size = size.small)
+        alert(what + " · model " + (pos == 1 ? "Up" : "Down") + " from " + str.tostring(entry, "#,###") + " · BTC " + str.tostring(px, "#,###"), alert.freq_once_per_bar)
+        nTake += hitStop ? 0 : 1
+        nCut += hitStop ? 1 : 0
+        pos := 0
+
+// ---------- model entry: SMT, then CISD the same way ----------
+goUp = armedBull and cisdBull and ok
+goDn = armedBear and cisdBear and ok
+if goUp != goDn
+    int d = goUp ? 1 : -1
+    bool withBias = qBias == d
+    string g = withBias ? "A (with the bias)" : qBias == 0 ? "B (no bias)" : "C (against the bias)"
+    if pos == -d
+        label.new(bar_index, close, "SELL · flip", yloc = d == 1 ? yloc.abovebar : yloc.belowbar, style = d == 1 ? label.style_label_down : label.style_label_up, color = color.gray, textcolor = color.white, size = size.tiny)
+    pos := d
+    entry := close
+    if d == 1
+        stopPx := bqL - atr * 0.1
+        tgtPx := not na(bpH) and bpH > close ? bpH : close + 2 * atr
+        smtBullBar := na
+    else
+        stopPx := bqH + atr * 0.1
+        tgtPx := not na(bpL) and bpL < close ? bpL : close - 2 * atr
+        smtBearBar := na
+    string head = d == 1 ? "BUY UP ▲" : "BUY DOWN ▼"
+    label.new(bar_index, close, head + "\nSMT + CISD · " + g, yloc = d == 1 ? yloc.belowbar : yloc.abovebar, style = d == 1 ? label.style_label_up : label.style_label_down, color = d == 1 ? cUp : cDn, textcolor = d == 1 ? cBg : color.white, size = size.small)
+    alert(head + " · SMT + CISD · grade " + g + " · sell " + str.tostring(tgtPx, "#,###") + " · cut " + str.tostring(stopPx, "#,###"), alert.freq_once_per_bar)
+plot(pos != 0 ? tgtPx : na, "Model sell target", color = cBd, linewidth = 2, style = plot.style_circles)
+plot(pos != 0 ? stopPx : na, "Model cut-loss", color = color.gray, linewidth = 2, style = plot.style_circles)
+
+alertcondition(goUp and not goDn, "SMT + CISD: buy Up", "BTC SMT + CISD: BUY UP ({{close}})")
+alertcondition(goDn and not goUp, "SMT + CISD: buy Down", "BTC SMT + CISD: BUY DOWN ({{close}})")
+alertcondition(newQ and qBias != 0, "New quarter bias", "BTC new 15-min quarter: bias set ({{close}})")
+
+// ---------- info box ----------
+var table tb = table.new(position.bottom_right, 2, 7, bgcolor = color.new(cBg, 5), border_color = color.new(color.white, 85), border_width = 1, frame_color = color.new(color.white, 70), frame_width = 1)
+if barstate.islast
+    int sLeft = math.max(0, math.floor((qStart + qms - timenow) / 1000.0))
+    int mm = math.floor(sLeft / 60.0)
+    int ss = sLeft - mm * 60
+    string smtNow = bearDone ? (bSweptHi ? "Bearish: BTC took the high, ETH didn't" : "Bearish: ETH took the high, BTC didn't") : bullDone ? (bSweptLo ? "Bullish: BTC took the low, ETH didn't" : "Bullish: ETH took the low, BTC didn't") : "none this quarter"
+    table.cell(tb, 0, 0, "Quarter", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 0, str.tostring(mm) + ":" + str.tostring(ss, "00") + " left · to beat " + (na(qOpen) ? "–" : str.tostring(qOpen, "#,###")), text_color = color.white, text_size = size.small)
+    table.cell(tb, 0, 1, "Bias", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 1, (qBias == 1 ? "UP" : qBias == -1 ? "DOWN" : "none") + "   BTC " + arrow(vB) + "  ETH " + arrow(vE) + "  SOL " + arrow(vS), text_color = qBias == 1 ? cUp : qBias == -1 ? cDn : color.silver, text_size = size.small)
+    table.cell(tb, 0, 2, "Bias was right", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 2, biasN == 0 ? "no quarters yet" : str.tostring(biasW) + "/" + str.tostring(biasN) + " quarters (" + str.tostring(math.round(100.0 * biasW / biasN)) + "%)", text_color = color.white, text_size = size.small)
+    table.cell(tb, 0, 3, "SMT", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 3, smtNow, text_color = bearDone ? cDn : bullDone ? cUp : color.silver, text_size = size.small)
+    table.cell(tb, 0, 4, "Model trade", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 4, pos == 0 ? "none open" : (pos == 1 ? "Up" : "Down") + " from " + str.tostring(entry, "#,###") + " · sell " + str.tostring(tgtPx, "#,###") + " · cut " + str.tostring(stopPx, "#,###"), text_color = pos == 0 ? color.silver : pos == 1 ? cUp : cDn, text_size = size.small)
+    table.cell(tb, 0, 5, "Model results", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 5, str.tostring(nTake) + " profit · " + str.tostring(nCut) + " cut · bell " + str.tostring(nBellW) + " won / " + str.tostring(nBellL) + " lost", text_color = color.white, text_size = size.small)
+    table.cell(tb, 0, 6, "Compared with", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 6, symB + " · " + symC, text_color = color.white, text_size = size.small)
