@@ -4,6 +4,7 @@
 // a rally after a slide -> "EMA 14 crossed above EMA 28", a $50 futures spike in 2s -> "Futures jumped",
 // Polymarket trailing futures by 1.4s -> lag measured ~1.x s and "Poly is N¢ behind futures",
 // BTC sweeping the last window's high without ETH, then closing back down -> SMT + CISD SHORT, and a SELL after,
+// 7x normal volume with buyers and a strong push up -> "Extremely high volume … leaning high: buy Up now" + the buddy says LONG,
 // no script errors, and nothing is wider than a 360px phone.
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -32,12 +33,12 @@ function events(legs, walk = false) {
   const ev = [];
   let rw = 0, seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (const [sec, a, b, buy, lead = 0] of legs) {
+  for (const [sec, a, b, buy, lead = 0, vol = 1] of legs) {
     const n = Math.round(sec * 5);
     for (let i = 0; i < n; i++) {
       if (walk) rw = Math.max(-8, Math.min(8, rw + (rnd() - 0.5) * 3)); // random-walk wiggle (real BTC doesn't repeat on a rhythm)
       const p = a + ((b - a) * (i + 1)) / n + (walk ? rw : Math.sin(ev.length * 1.7) * 1.5);
-      ev.push({ p: +p.toFixed(2), side: ev.length % 10 < buy * 10 ? "sell" : "buy", perp: +(p + lead).toFixed(2) }); // maker "sell" = taker buy
+      ev.push({ p: +p.toFixed(2), side: ev.length % 10 < buy * 10 ? "sell" : "buy", perp: +(p + lead).toFixed(2), v: vol }); // maker "sell" = taker buy
     }
   }
   return ev;
@@ -69,9 +70,9 @@ async function run(browser, name, legs, expect, polyLag = 0, expectLag = null, e
     window.__play = (ev, lag, ethCap) => { const q = ev.slice(), seen = []; const id = setInterval(() => { const e = q.shift(); if (!e) return clearInterval(id);
       seen.push(e.p); const d = seen[Math.max(0, seen.length - 1 - lag)], up = Math.min(0.97, Math.max(0.03, 0.5 + (d - 95080) / 150)), bid = (Math.round(up * 100) - 1) / 100;
       if (lag) __send("polymarket", { event_type: "price_change", price_changes: [{ asset_id: "111", price: String(bid), size: "50", side: "BUY", best_bid: String(bid), best_ask: (bid + 0.02).toFixed(2) }] });
-      __send("coinbase", { type: "match", product_id: "BTC-USD", price: String(e.p), size: "0.4", side: e.side });
+      __send("coinbase", { type: "match", product_id: "BTC-USD", price: String(e.p), size: String(0.4 * (e.v || 1)), side: e.side });
       if (ethCap) __send("coinbase", { type: "match", product_id: "ETH-USD", price: String(Math.min(e.p / 30, ethCap).toFixed(2)), size: "3", side: e.side });
-      __send("okx", { arg: { channel: "trades" }, data: [{ px: String(e.perp), sz: "5", side: e.side === "sell" ? "buy" : "sell" }] }); }, 200); };
+      __send("okx", { arg: { channel: "trades" }, data: [{ px: String(e.perp), sz: String(5 * (e.v || 1)), side: e.side === "sell" ? "buy" : "sell" }] }); }, 200); };
   });
   await page.goto(PAGE);
   const ev = events(legs, polyLag > 0);
@@ -82,6 +83,8 @@ async function run(browser, name, legs, expect, polyLag = 0, expectLag = null, e
     await page.waitForTimeout(15); // let the fake fetches land
     const t = await page.evaluate(() => document.getElementById("call").textContent + " | " + document.getElementById("state").textContent);
     seen.add(t);
+    const bub = await page.evaluate(() => document.getElementById("bot").classList.contains("say") ? "BUDDY: " + document.getElementById("botBub").textContent : "");
+    if (bub) seen.add(bub);
   }
   const all = [...seen].join("\n");
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -110,6 +113,7 @@ const results = [
   await run(browser, "jump", [flat, [2, 95100, 95150, 0.8, 0]], [/LONG ▲ \| Futures jumped \+\$\d+ in 3 seconds/]),
   await run(browser, "poly-lag", [flat, [3, 95100, 95160, 0.8, 0]], [/LONG ▲ \| Poly is \d+¢ behind futures/], 7, /Poly lags ~1\.[0-9]+s|Poly lags ~1s/),
   await run(browser, "smt-cisd", [[60, 95100, 95100, 0.5], [120, 95100, pH + 12, 0.6], [100, pH + 12, pL + 2, 0.4], [25, pL + 2, pL - 75, 0.3]], [/SHORT ▼ \| BTC took the last window's high, ETH didn't, then a CISD close: buy Down now/, /SELL [✓✗] \|/], 0, null, pH / 30 - 0.5),
+  await run(browser, "volume-surge", [[200, 95100, 95100, 0.5], [12, 95100, 95150, 0.9, 0, 7]], [/(LONG ▲ \| Extremely high volume \([\d.]+× normal\), leaning high: buy Up now)/, /BUDDY: LONG/]),
   await run(browser, "ema-cross", [[60, 95100, 95100, 0.5], [300, 95100, 95285, 0.6]], [/LONG ▲ \| EMA 14 crossed above EMA 28/]),
 ];
 await browser.close();
