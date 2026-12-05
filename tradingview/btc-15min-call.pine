@@ -1,0 +1,251 @@
+//@version=6
+// BTC 15-min call: where to buy in, where to sell, support/resistance lines, and buy vs sell volume,
+// for Kalshi / Polymarket BTC 15-minute Up/Down markets. Same rules as the 15-min call page
+// (radar-v47/call.html), rebuilt in Pine.
+//
+// Use it on a 1-minute BTC chart. COINBASE:BTCUSD is closest to the price Kalshi settles on.
+// It is ONE indicator: calls, lines and the info box go on the price chart; buy/sell volume gets its own panel.
+// Free plan: everything shows on the chart. Paid plan (Essential or higher): Create alert > Condition
+// "BTC 15-min call" > "Any alert() function call" to get every buy and sell on your phone.
+indicator("BTC 15-min call", overlay = false, max_labels_count = 500)
+
+// ---------- settings ----------
+fastLen  = input.int(14, "Fast EMA", minval = 2)
+slowLen  = input.int(28, "Slow EMA", minval = 3)
+pivLen   = input.int(3, "Swing size for support/resistance (bars each side)", minval = 2)
+tolMult  = input.float(0.3, "Break/bounce margin (x ATR)", minval = 0.05, step = 0.05)
+jumpMult = input.float(2.0, "Jump size (x ATR over 2 bars)", minval = 0.5, step = 0.1)
+stopMult = input.float(1.5, "Cut-loss distance when there's no level to use (x ATR)", minval = 0.3, step = 0.1)
+fastMode = input.bool(true, "Call before the candle closes (faster, but can flip back)")
+showEma  = input.bool(true, "Show EMA lines")
+
+cUp = color.rgb(79, 193, 198)
+cDn = color.rgb(232, 69, 44)
+cBd = color.rgb(247, 228, 99)
+cBg = color.rgb(11, 20, 51)
+cEf = color.rgb(142, 203, 255)
+cEs = color.rgb(255, 159, 67)
+
+// ---------- the trade the indicator is "in" (for the SELL marks) ----------
+var int pos = 0          // 1 = holding Up, -1 = holding Down, 0 = none
+var float entry = na
+var float stopPx = na    // cut-loss line
+var float tgtPx = na     // take-profit line
+var int nTake = 0
+var int nCut = 0
+var int nBellW = 0
+var int nBellL = 0
+
+// ---------- the 15-minute window and its price to beat (the open of the window) ----------
+int W = 900000
+int winStart = math.floor(time / 900000.0) * 900000
+newWin = not na(winStart[1]) and winStart != winStart[1]
+var float beat = na
+
+// scorecard: calls fired this window (by kind), graded when the window closes
+// kinds: 0 = break, 1 = bounce, 2 = EMA cross, 3 = jump
+var array<int> pendU = array.new<int>(4, 0)
+var array<int> pendD = array.new<int>(4, 0)
+var array<int> wins = array.new<int>(4, 0)
+var array<int> tot = array.new<int>(4, 0)
+if newWin
+    if not na(beat)
+        bool upWon = close[1] > beat
+        for i = 0 to 3
+            int u = array.get(pendU, i)
+            int d = array.get(pendD, i)
+            array.set(tot, i, array.get(tot, i) + u + d)
+            array.set(wins, i, array.get(wins, i) + (upWon ? u : d))
+        // a trade still open at the bell settles there
+        if pos != 0
+            bool won = pos == 1 ? upWon : not upWon
+            label.new(bar_index - 1, close[1], won ? "BELL ✓ won" : "BELL ✗ lost", yloc = pos == 1 ? yloc.abovebar : yloc.belowbar, style = pos == 1 ? label.style_label_down : label.style_label_up, color = color.new(won ? cUp : cDn, 40), textcolor = color.white, size = size.tiny, force_overlay = true)
+            nBellW += won ? 1 : 0
+            nBellL += won ? 0 : 1
+    pos := 0
+    for i = 0 to 3
+        array.set(pendU, i, 0)
+        array.set(pendD, i, 0)
+    beat := open
+
+bgcolor(newWin ? color.new(color.white, 90) : na, title = "Window start", force_overlay = true)
+bgcolor(time >= winStart + W - 60000 ? color.new(cBd, 90) : na, title = "Last minute (sets the result)", force_overlay = true)
+plot(newWin ? na : beat, "Price to beat", color = cBd, linewidth = 2, style = plot.style_linebr, force_overlay = true)
+
+// ---------- EMA cross (your TradingView strategy) ----------
+fastE = ta.ema(close, fastLen)
+slowE = ta.ema(close, slowLen)
+plot(showEma ? fastE : na, "Fast EMA", color = cEf, linewidth = 1, force_overlay = true)
+plot(showEma ? slowE : na, "Slow EMA", color = cEs, linewidth = 1, force_overlay = true)
+
+// ---------- support (floor) and resistance (ceiling) from recent swing highs and lows ----------
+atr = ta.atr(14)
+tol = atr * tolMult
+ph = ta.pivothigh(high, pivLen, pivLen)
+pl = ta.pivotlow(low, pivLen, pivLen)
+var array<float> lv = array.new<float>()
+if not na(ph)
+    array.push(lv, ph)
+if not na(pl)
+    array.push(lv, pl)
+while array.size(lv) > 40
+    array.shift(lv)
+float sup = na
+float res = na
+for v in lv
+    if v < close - tol * 0.3 and (na(sup) or v > sup)
+        sup := v
+    if v > close + tol * 0.3 and (na(res) or v < res)
+        res := v
+plot(sup, "Support (floor)", color = cUp, linewidth = 2, style = plot.style_linebr, force_overlay = true)
+plot(res, "Resistance (ceiling)", color = cDn, linewidth = 2, style = plot.style_linebr, force_overlay = true)
+
+// ---------- buy vs sell volume (own panel) ----------
+// TradingView's free data has no buyer/seller tag on each trade, so this splits each candle's volume
+// by where it closed: closing near the high = mostly buyers, near the low = mostly sellers.
+rng = high - low
+buyV = rng > 0 ? volume * (close - low) / rng : volume * 0.5
+sellV = volume - buyV
+plot(buyV, "Buy volume", color = color.new(cUp, 15), style = plot.style_columns)
+plot(-sellV, "Sell volume", color = color.new(cDn, 15), style = plot.style_columns)
+hline(0, "Zero", color = color.new(color.white, 75))
+buy5 = math.sum(buyV, 5)
+all5 = math.sum(volume, 5)
+
+// ---------- the calls ----------
+supP = sup[1]
+resP = res[1]
+volHot = volume > ta.sma(volume, 20) * 1.3
+upBar = close > open
+dnBar = close < open
+
+brkDn = not na(supP) and close < supP - tol
+brkUp = not na(resP) and close > resP + tol
+bncUpRaw = not na(supP) and low <= supP + tol and low >= supP - tol and close >= supP + tol and upBar
+bncDnRaw = not na(resP) and high >= resP - tol and high <= resP + tol and close <= resP - tol and dnBar
+bncUp = bncUpRaw and not bncUpRaw[1]
+bncDn = bncDnRaw and not bncDnRaw[1]
+emaUp = ta.crossover(fastE, slowE)
+emaDn = ta.crossunder(fastE, slowE)
+jmpUpRaw = close - close[2] > jumpMult * atr
+jmpDnRaw = close[2] - close > jumpMult * atr
+jmpUp = jmpUpRaw and not jmpUpRaw[1]
+jmpDn = jmpDnRaw and not jmpDnRaw[1]
+ok = barstate.isconfirmed or fastMode
+
+// grade: A = 3-4 of these agree, B = 2, C = fewer (EMA trend, last candle's move, volume above normal, candle color)
+gradeOf(bool up) =>
+    int p = 0
+    if up ? fastE > slowE : fastE < slowE
+        p += 1
+    if up ? close > close[1] : close < close[1]
+        p += 1
+    if volHot
+        p += 1
+    if up ? upBar : dnBar
+        p += 1
+    p >= 3 ? "A" : p == 2 ? "B" : "C"
+
+var array<string> lastCall = array.new<string>(1, "none yet")
+var array<int> lastT = array.new<int>(1, 0)
+
+fire(bool cond, bool up, int kind, string what) =>
+    if cond
+        string g = gradeOf(up)
+        string head = up ? "BUY UP ▲" : "BUY DOWN ▼"
+        label.new(bar_index, close, head + "\n" + what + " · " + g, yloc = up ? yloc.belowbar : yloc.abovebar, style = up ? label.style_label_up : label.style_label_down, color = up ? cUp : cDn, textcolor = up ? cBg : color.white, size = size.small, force_overlay = true)
+        alert(head + " · " + what + " · grade " + g + " · BTC " + str.tostring(close, "#,###"), alert.freq_once_per_bar)
+        array.set(up ? pendU : pendD, kind, array.get(up ? pendU : pendD, kind) + 1)
+        array.set(lastCall, 0, head + " · " + what + " · " + g)
+        array.set(lastT, 0, time)
+
+// ---------- where to sell: take profit at the next level, cut it if price goes back through ----------
+if pos != 0 and ok
+    bool hitStop = pos == 1 ? low <= stopPx : high >= stopPx
+    bool hitTgt = pos == 1 ? high >= tgtPx : low <= tgtPx
+    if hitStop or hitTgt
+        float px = hitStop ? stopPx : tgtPx
+        string what = hitStop ? "SELL ✗ cut it" : "SELL ✓ take profit"
+        label.new(bar_index, px, what + "\n" + str.tostring(px, "#,###"), yloc = pos == 1 ? yloc.abovebar : yloc.belowbar, style = pos == 1 ? label.style_label_down : label.style_label_up, color = hitStop ? color.gray : cBd, textcolor = hitStop ? color.white : cBg, size = size.small, force_overlay = true)
+        alert(what + " · your " + (pos == 1 ? "Up" : "Down") + " from " + str.tostring(entry, "#,###") + " · BTC " + str.tostring(px, "#,###"), alert.freq_once_per_bar)
+        nTake += hitStop ? 0 : 1
+        nCut += hitStop ? 1 : 0
+        pos := 0
+
+fire(brkDn and ok, false, 0, "Broke support " + str.tostring(supP, "#,###"))
+fire(brkUp and ok, true, 0, "Broke resistance " + str.tostring(resP, "#,###"))
+fire(bncUp and ok, true, 1, "Bounced off support " + str.tostring(supP, "#,###"))
+fire(bncDn and ok, false, 1, "Bounced off resistance " + str.tostring(resP, "#,###"))
+fire(emaUp and ok, true, 2, "EMA " + str.tostring(fastLen) + " crossed above " + str.tostring(slowLen))
+fire(emaDn and ok, false, 2, "EMA " + str.tostring(fastLen) + " crossed below " + str.tostring(slowLen))
+fire(jmpUp and ok, true, 3, "Jump")
+fire(jmpDn and ok, false, 3, "Jump")
+
+// open (or flip) the trade: sell target = the next level in its direction, cut-loss = back through the level
+goUp = (brkUp or bncUp or emaUp or jmpUp) and ok
+goDn = (brkDn or bncDn or emaDn or jmpDn) and ok
+if goUp != goDn
+    int d = goUp ? 1 : -1
+    if pos == -d
+        label.new(bar_index, close, "SELL · flip", yloc = d == 1 ? yloc.abovebar : yloc.belowbar, style = d == 1 ? label.style_label_down : label.style_label_up, color = color.gray, textcolor = color.white, size = size.tiny, force_overlay = true)
+        alert("SELL · flip: the call turned " + (d == 1 ? "Up" : "Down"), alert.freq_once_per_bar)
+    if pos != d
+        pos := d
+        entry := close
+        if d == 1
+            tgtPx := not na(res) ? res : close + 2 * atr
+            stopPx := brkUp ? resP - tol : bncUp ? supP - tol : close - stopMult * atr
+        else
+            tgtPx := not na(sup) ? sup : close - 2 * atr
+            stopPx := brkDn ? supP + tol : bncDn ? resP + tol : close + stopMult * atr
+plot(pos != 0 ? tgtPx : na, "Sell target", color = cBd, linewidth = 2, style = plot.style_circles, force_overlay = true)
+plot(pos != 0 ? stopPx : na, "Cut-loss line", color = color.gray, linewidth = 2, style = plot.style_circles, force_overlay = true)
+
+// fixed-text alerts too, for anyone who prefers one alert per kind of call
+alertcondition(brkDn and ok, "Broke support: buy Down", "BTC broke support: BUY DOWN now ({{close}})")
+alertcondition(brkUp and ok, "Broke resistance: buy Up", "BTC broke resistance: BUY UP now ({{close}})")
+alertcondition(bncUp and ok, "Bounced off support: buy Up", "BTC bounced off support: BUY UP ({{close}})")
+alertcondition(bncDn and ok, "Bounced off resistance: buy Down", "BTC bounced off resistance: BUY DOWN ({{close}})")
+alertcondition(goUp and not goDn, "Any Up call", "BTC 15-min call: BUY UP ({{close}})")
+alertcondition(goDn and not goUp, "Any Down call", "BTC 15-min call: BUY DOWN ({{close}})")
+
+// ---------- info box on the price chart ----------
+statTxt(int i) =>
+    int t = array.get(tot, i)
+    int w = array.get(wins, i)
+    t == 0 ? "no calls yet" : str.tostring(w) + "/" + str.tostring(t) + "  (" + str.tostring(math.round(100.0 * w / t)) + "%)"
+
+var table tb = table.new(position.top_right, 2, 12, bgcolor = color.new(cBg, 5), border_color = color.new(color.white, 85), border_width = 1, frame_color = color.new(color.white, 70), frame_width = 1, force_overlay = true)
+if barstate.islast
+    int msLeft = winStart + W - timenow
+    int sLeft = math.max(0, math.floor(msLeft / 1000.0))
+    int mm = math.floor(sLeft / 60.0)
+    int ss = sLeft - mm * 60
+    float gap = close - beat
+    int ago = math.floor((timenow - array.get(lastT, 0)) / 60000.0)
+    int buyPct = all5 > 0 ? math.round(100.0 * buy5 / all5) : 50
+    tfOk = timeframe.in_seconds() <= 900 and 900 % timeframe.in_seconds() == 0
+    table.cell(tb, 0, 0, "Price to beat", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 0, na(beat) ? "starts next window" : "$" + str.tostring(beat, "#,###") + "   " + (gap >= 0 ? "+$" : "-$") + str.tostring(math.abs(gap), "#,###"), text_color = na(beat) ? color.silver : gap >= 0 ? cUp : cDn, text_size = size.small)
+    table.cell(tb, 0, 1, "Time left", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 1, str.tostring(mm) + ":" + str.tostring(ss, "00"), text_color = color.white, text_size = size.small)
+    table.cell(tb, 0, 2, "Last call", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 2, array.get(lastT, 0) == 0 ? "none yet" : array.get(lastCall, 0) + " (" + str.tostring(ago) + " min ago)", text_color = color.white, text_size = size.small)
+    table.cell(tb, 0, 3, "Trade", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 3, pos == 0 ? "none open" : (pos == 1 ? "Up" : "Down") + " from " + str.tostring(entry, "#,###") + " · sell " + str.tostring(tgtPx, "#,###") + " · cut " + str.tostring(stopPx, "#,###"), text_color = pos == 0 ? color.silver : pos == 1 ? cUp : cDn, text_size = size.small)
+    table.cell(tb, 0, 4, "Volume, last 5 min", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 4, str.tostring(buyPct) + "% buy · " + str.tostring(100 - buyPct) + "% sell", text_color = buyPct >= 50 ? cUp : cDn, text_size = size.small)
+    table.cell(tb, 0, 5, "Sells so far", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 5, str.tostring(nTake) + " profit · " + str.tostring(nCut) + " cut · bell " + str.tostring(nBellW) + " won / " + str.tostring(nBellL) + " lost", text_color = color.white, text_size = size.small)
+    table.cell(tb, 0, 6, "Won at the bell", text_color = cBd, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 6, "every call on this chart", text_color = color.silver, text_size = size.small)
+    table.cell(tb, 0, 7, "Breaks", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 7, statTxt(0), text_color = color.white, text_size = size.small)
+    table.cell(tb, 0, 8, "Bounces", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 8, statTxt(1), text_color = color.white, text_size = size.small)
+    table.cell(tb, 0, 9, "EMA cross", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 9, statTxt(2), text_color = color.white, text_size = size.small)
+    table.cell(tb, 0, 10, "Jumps", text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 10, statTxt(3), text_color = color.white, text_size = size.small)
+    table.cell(tb, 0, 11, tfOk ? "Chart" : "Chart (switch to 1m)", text_color = tfOk ? color.silver : cDn, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 1, 11, syminfo.ticker + " · " + timeframe.period, text_color = color.white, text_size = size.small)
