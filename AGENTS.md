@@ -30,6 +30,7 @@ done_when:    a check that FAILS before the change and PASSES after it
 | The radar page that "was winning" | `radar-v32/` |
 | Current radar page (v47.3) + Cloudflare relay | `radar-v47/` (upload `index.html` + `_worker.js` only) |
 | 15-min call page: calls ONLY on support/resistance breaks + bounces (same rules as tradingview/btc-15min-call.pine), one call at a time with sell/cut + early sell, futures-led price from 8 exchanges, Poly lag meter, bias/SMT/EMA/volume as info only, commentary + buddy + effects, scorecard (display only, no trading) | `radar-v47/call.html` · check: `NODE_PATH="$(npm root -g)" node bot/test/call-page.check.mjs` |
+| Trend Rider chart page: our own Bucko-style signals (structure break + big candle + volume, 8/13/21/34 lines, score/7 + grade, TP/SL at 1.5R) that only fire WITH the trend (lines stacked + last closed 1h candle vs its 50 EMA), never stretched >2.5 ATR from the 21 line, never in chop, not in Asia by default; Coinbase candles + live trades, 1m/5m/15m, scorecard incl. "15 min later", sound alerts (display only, no trading) | `radar-v47/trend.html` · check: `NODE_PATH="$(npm root -g)" node bot/test/trend-page.check.mjs` |
 | TradingView indicator: same calls in Pine, with sell targets/cut-loss lines and buy/sell volume (display + alerts only) | `tradingview/btc-15min-call.pine` (paste into the Pine Editor) |
 | Owner's REAL-money Mac bot (runs only on his Mac, never in Actions) | `mac-bot/` (no key or config.json in the repo, ever) |
 | Brain backup from Nov 22 + analysis | `backups/` |

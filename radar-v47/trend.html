@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1117">
+<title>Trend Rider · BTC</title>
+<!--
+  Trend Rider: our own Bucko-style signal chart, with the trend fix built in.
+  Same building blocks as Bucko (structure breaks, big candles, volume, chop filter, 8/13/21/34 lines,
+  a score out of 7 with a grade, TP/SL at a set reward:risk), but a signal only fires WITH the trend,
+  never at the end of a fast run, never in chop, and (by default) not in the low-volume Asia session.
+  Prices: Coinbase BTC-USD (history from candles, live from trades). Display + alerts only: no trading.
+  The rules live in the TR engine below (pure function, checked by bot/test/trend-page.check.mjs).
+-->
+<style>
+:root{--bg:#0e1117;--panel:#161b22;--line:#2a313c;--txt:#e6edf3;--dim:#8b949e;--up:#26a69a;--dn:#ef5350}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 4px) 10px 28px;max-width:900px;margin:0 auto}
+header{display:flex;align-items:baseline;gap:8px;padding:6px 2px;flex-wrap:wrap}
+h1{font-size:17px;margin:0}
+#px{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+#conn{font-size:12px;color:var(--dim);margin-left:auto}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+button{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font:inherit;font-weight:600}
+button.on{background:#1f6feb;border-color:#1f6feb}
+#sound{margin-left:auto}
+.hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.hud div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 2px;text-align:center;min-width:0}
+.hud small{display:block;color:var(--dim);font-size:10px;letter-spacing:.06em}
+.hud b{font-size:13px;white-space:nowrap}
+.bull{color:var(--up)}.bear{color:var(--dn)}.dim{color:var(--dim)}
+#banner{display:none;border-radius:10px;padding:12px;margin-bottom:8px;font-weight:700;font-size:16px;text-align:center}
+#banner.long{display:block;background:rgba(38,166,154,.18);border:1px solid var(--up);color:#7ee2d6}
+#banner.short{display:block;background:rgba(239,83,80,.18);border:1px solid var(--dn);color:#ff9e9c}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+#cvwrap{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:8px;touch-action:pan-y}
+canvas{display:block;width:100%}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px}
+td{padding:4px 2px;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;font-weight:600}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+summary{font-weight:600;cursor:pointer}
+label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+select{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:4px;font:inherit}
+input[type=checkbox]{width:20px;height:20px}
+.note{color:var(--dim);font-size:12px}
+ul{padding-left:18px;margin:6px 0}
+</style>
+</head>
+<body>
+<header><h1>Trend Rider · BTC</h1><span id="px">—</span><span id="conn">connecting…</span></header>
+<div class="row" id="tfs"><button data-tf="60">1m</button><button data-tf="300">5m</button><button data-tf="900">15m</button><button id="sound">🔇 Sound off</button></div>
+<div class="hud">
+  <div><small>TREND</small><b id="hTrend">—</b></div>
+  <div><small>STATE</small><b id="hState">—</b></div>
+  <div><small>VOLUME</small><b id="hVol">—</b></div>
+  <div><small>STRETCH</small><b id="hExt">—</b></div>
+</div>
+<div id="banner"></div>
+<div class="card" id="last">Loading…</div>
+<div id="cvwrap"><canvas id="cv"></canvas></div>
+<div class="card"><b>Scorecard</b> <span class="note" id="scSpan"></span><table id="sc"></table><div class="note" id="scNote"></div></div>
+<details id="set"><summary>Settings</summary>
+  <label>Only signal with the trend <input type="checkbox" id="oTrend"></label>
+  <label><span>Skip Asia session <span class="note" id="asiaHours"></span></span><input type="checkbox" id="oAsia"></label>
+  <label>Grades to show <select id="oGrade"><option value="7">A only</option><option value="6">A + B</option><option value="5">A + B + C</option></select></label>
+  <label>Target size (reward : risk) <select id="oRR"><option value="1">1 : 1</option><option value="1.5">1.5 : 1</option><option value="2">2 : 1</option></select></label>
+</details>
+<details><summary>How it works</summary>
+  <p>A signal needs all of these on a <b>closed</b> candle:</p>
+  <ul>
+    <li><b>With the trend:</b> the 8/13/21/34 lines are stacked in order, and the last closed 1-hour candle is on the same side of its 50 EMA.</li>
+    <li><b>A structure break:</b> the close crosses the last swing high (LONG) or swing low (SHORT).</li>
+    <li><b>Not stretched:</b> price is within 2.5 ATR of the 21 line, so it doesn't fire at the end of a fast run.</li>
+    <li><b>Not chop:</b> volatility isn't in the bottom 20% of the last 100 candles (gray shading).</li>
+    <li><b>Not Asia</b> (blue shading), unless you turn that off in Settings.</li>
+    <li><b>Score 6 of 7 or better.</b> The 7 points: lines stacked, 1-hour trend, structure break, big candle, volume above average, not chop, not stretched. 7 = A, 6 = B, 5 = C.</li>
+  </ul>
+  <p>Stop goes just past the last swing (at most 3 ATR away). Target = 1.5× the stop distance. One signal at a time: no new signal until the last one hits its target or stop.</p>
+  <p><b>15 min later</b> on the scorecard = was BTC on the signal's side 15 minutes after it fired. That's the closest match to a 15-minute Up/Down bet.</p>
+  <p class="note">Swipe the chart sideways to look back; double-tap it to jump to now. Prices: Coinbase BTC-USD. Display and alerts only, no trading.</p>
+</details>
+
+<script>
+// =====================================================================================
+// TR engine: the rules. Pure function of candles in -> lines, signals, per-candle state out.
+// candles: [{t (open time ms), o, h, l, c, v}] oldest first, CLOSED candles only.
+// htf: 1-hour candles, same shape. tfMs: chart candle size in ms.
+// =====================================================================================
+const TR = (() => {
+  const DEF = { swL: 2, swR: 2, e: [8, 13, 21, 34], useHtf: true, htfLen: 50, atrLen: 14, minBody: 0.6, dispMult: 1.2,
+    minVol: 1.0, maxExt: 2.5, chopLook: 100, chopPct: 20, minGap: 10, minScore: 6, rr: 1.5, slBuf: 0.2, maxSlAtr: 3.0,
+    trendOnly: true, skipAsia: true, asiaStart: 0, asiaEnd: 7 };
+  function ema(src, n) { // seeded with the simple average of the first n values (same as TradingView)
+    const out = new Array(src.length).fill(NaN), a = 2 / (n + 1); let s = NaN, sum = 0;
+    for (let i = 0; i < src.length; i++) {
+      if (i < n) { sum += src[i]; if (i === n - 1) { s = sum / n; out[i] = s; } continue; }
+      s = a * src[i] + (1 - a) * s; out[i] = s;
+    }
+    return out;
+  }
+  function rma(src, n) {
+    const out = new Array(src.length).fill(NaN); let s = NaN, sum = 0;
+    for (let i = 0; i < src.length; i++) {
+      if (i < n) { sum += src[i]; if (i === n - 1) { s = sum / n; out[i] = s; } continue; }
+      s = (s * (n - 1) + src[i]) / n; out[i] = s;
+    }
+    return out;
+  }
+  function sma(src, n) {
+    const out = new Array(src.length).fill(NaN); let sum = 0;
+    for (let i = 0; i < src.length; i++) { sum += src[i]; if (i >= n) sum -= src[i - n]; if (i >= n - 1) out[i] = sum / n; }
+    return out;
+  }
+  function atr(c, n) {
+    const tr = c.map((b, i) => i === 0 ? b.h - b.l : Math.max(b.h - b.l, Math.abs(b.h - c[i - 1].c), Math.abs(b.l - c[i - 1].c)));
+    return rma(tr, n);
+  }
+  function percentrank(src, n) { // % of the previous n values at or below this one
+    const out = new Array(src.length).fill(NaN);
+    for (let i = n; i < src.length; i++) {
+      if (isNaN(src[i]) || isNaN(src[i - n])) continue;
+      let k = 0; for (let j = i - n; j < i; j++) if (src[j] <= src[i]) k++;
+      out[i] = (k / n) * 100;
+    }
+    return out;
+  }
+  function run(c, htf, tfMs, opt) {
+    const o = Object.assign({}, DEF, opt || {}), n = c.length;
+    const C = c.map(b => b.c), H = c.map(b => b.h), L = c.map(b => b.l), O = c.map(b => b.o), V = c.map(b => b.v || 0);
+    const e1 = ema(C, o.e[0]), e2 = ema(C, o.e[1]), e3 = ema(C, o.e[2]), e4 = ema(C, o.e[3]);
+    const A = atr(c, o.atrLen), vS = sma(V, 20), aR = percentrank(A, o.chopLook);
+    const hC = (htf || []).map(b => b.c), hE = ema(hC, o.htfLen);
+    const SH = new Array(n).fill(NaN), SL = new Array(n).fill(NaN), rows = new Array(n), sig = [];
+    let hk = -1, lastSH = NaN, lastSL = NaN, lastSig = -1e9, open = null;
+    for (let i = 0; i < n; i++) {
+      // 1-hour trend from the last CLOSED 1-hour candle (no peeking)
+      while (hk + 1 < hC.length && htf[hk + 1].t <= c[i].t) hk++;
+      const j = hk - 1, htfBull = j >= 0 && hC[j] > hE[j], htfBear = j >= 0 && hC[j] < hE[j];
+      // swing points, confirmed swR candles later
+      const p = i - o.swR;
+      if (p - o.swL >= 0) {
+        let isH = true, isL = true;
+        for (let k = p - o.swL; k <= i; k++) {
+          if (k === p) continue;
+          if (k < p) { if (!(H[k] < H[p])) isH = false; if (!(L[k] > L[p])) isL = false; }
+          else { if (!(H[k] <= H[p])) isH = false; if (!(L[k] >= L[p])) isL = false; }
+        }
+        if (isH) lastSH = H[p];
+        if (isL) lastSL = L[p];
+      }
+      SH[i] = lastSH; SL[i] = lastSL;
+      // the open signal: did this candle touch its target or stop? (both in one candle = counted as a loss)
+      if (open && i > open.i) {
+        const hitS = open.side > 0 ? L[i] <= open.sl : H[i] >= open.sl, hitT = open.side > 0 ? H[i] >= open.tp : L[i] <= open.tp;
+        if (hitS || hitT) { open.result = hitS ? 'loss' : 'win'; open.exitI = i; open = null; }
+      }
+      const stackBull = e1[i] > e2[i] && e2[i] > e3[i] && e3[i] > e4[i], stackBear = e1[i] < e2[i] && e2[i] < e3[i] && e3[i] < e4[i];
+      const tBull = stackBull && (!o.useHtf || htfBull), tBear = stackBear && (!o.useHtf || htfBear);
+      const bosUp = i > 0 && !isNaN(SH[i]) && C[i] > SH[i] && C[i - 1] <= SH[i];
+      const bosDn = i > 0 && !isNaN(SL[i]) && C[i] < SL[i] && C[i - 1] >= SL[i];
+      const rng = H[i] - L[i], br = rng > 0 ? Math.abs(C[i] - O[i]) / rng : 0;
+      const dispUp = C[i] > O[i] && br >= o.minBody && rng >= o.dispMult * A[i];
+      const dispDn = C[i] < O[i] && br >= o.minBody && rng >= o.dispMult * A[i];
+      const volRatio = vS[i] > 0 ? V[i] / vS[i] : NaN, volOk = vS[i] > 0 ? volRatio >= o.minVol : true;
+      const chop = aR[i] < o.chopPct;
+      const hr = new Date(c[i].t).getUTCHours(), asia = hr >= o.asiaStart && hr < o.asiaEnd, sessOk = !(o.skipAsia && asia);
+      const extL = A[i] > 0 ? (C[i] - e3[i]) / A[i] : NaN, extS = A[i] > 0 ? (e3[i] - C[i]) / A[i] : NaN;
+      const calmL = extL <= o.maxExt, calmS = extS <= o.maxExt;
+      const b = x => (x ? 1 : 0);
+      const sL = b(stackBull) + b(htfBull) + b(bosUp) + b(dispUp) + b(volOk) + b(!chop) + b(calmL);
+      const sS = b(stackBear) + b(htfBear) + b(bosDn) + b(dispDn) + b(volOk) + b(!chop) + b(calmS);
+      const base = !open && i - lastSig >= o.minGap && sessOk && !chop;
+      const longOK = base && (o.trendOnly ? tBull : true) && bosUp && calmL && sL >= o.minScore;
+      const shortOK = !longOK && base && (o.trendOnly ? tBear : true) && bosDn && calmS && sS >= o.minScore;
+      if (longOK || shortOK) {
+        const side = longOK ? 1 : -1, score = longOK ? sL : sS, entry = C[i];
+        let sl, tp;
+        if (side > 0) { sl = Math.max((isNaN(SL[i]) ? L[i] : SL[i]) - o.slBuf * A[i], entry - o.maxSlAtr * A[i]); sl = Math.min(sl, entry - 0.3 * A[i]); tp = entry + o.rr * (entry - sl); }
+        else { sl = Math.min((isNaN(SH[i]) ? H[i] : SH[i]) + o.slBuf * A[i], entry + o.maxSlAtr * A[i]); sl = Math.max(sl, entry + 0.3 * A[i]); tp = entry - o.rr * (sl - entry); }
+        const s = { i, t: c[i].t, side, score, grade: score >= 7 ? 'A' : score === 6 ? 'B' : 'C', entry, sl, tp, result: 'open', exitI: null, after15: null };
+        const tgt = c[i].t + 15 * 60000; // the candle that CLOSES 15 minutes after this one closed
+        for (let m = i + 1; m < n && c[m].t <= tgt; m++) if (c[m].t === tgt) { const d = (C[m] - entry) * side; s.after15 = d > 0 ? 'right' : d < 0 ? 'wrong' : 'flat'; }
+        sig.push(s); open = s; lastSig = i;
+      }
+      rows[i] = { stackBull, stackBear, tBull, tBear, htfBull, htfBear, chop, asia, sessOk, volRatio, extL, extS, sL, sS };
+    }
+    return { e1, e2, e3, e4, A, SH, SL, rows, sig, open, o };
+  }
+  function score(sig, rr) {
+    const w = sig.filter(s => s.result === 'win').length, l = sig.filter(s => s.result === 'loss').length;
+    const r15 = sig.filter(s => s.after15 === 'right').length, w15 = sig.filter(s => s.after15 === 'wrong').length;
+    return { n: sig.length, w, l, open: sig.length - w - l, winPct: w + l ? (100 * w) / (w + l) : null, netR: w * rr - l,
+      r15, w15, pct15: r15 + w15 ? (100 * r15) / (r15 + w15) : null };
+  }
+  return { run, score, DEF };
+})();
+window.TR = TR;
+
+// =====================================================================================
+// The page: Coinbase candles + live trades, chart, HUD, alerts, scorecard.
+// =====================================================================================
+const $ = id => document.getElementById(id);
+const CB = 'https://api.exchange.coinbase.com/products/BTC-USD/candles';
+function load() { try { return JSON.parse(localStorage.getItem('trendRider') || '{}'); } catch (e) { return {}; } }
+function save() { try { localStorage.setItem('trendRider', JSON.stringify({ tf: TF, opt: OPT })); } catch (e) {} }
+const SAVED = load();
+let TF = [60, 300, 900].includes(+SAVED.tf) ? +SAVED.tf : 300;
+let OPT = Object.assign({ trendOnly: true, skipAsia: true, minScore: 6, rr: 1.5 }, SAVED.opt || {});
+let bars = [], htf = [], live = null, R = null, alerted = 0, firstRun = true, lastPrice = null, prevPrice = null;
+let dirty = true, view = { off: 0 }, slotW = 8, loading = false, hiddenAt = 0;
+const fmt = (p, d = 2) => p == null || isNaN(p) ? '—' : p.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const tLocal = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const bucket = t => Math.floor(t / (TF * 1000)) * TF * 1000;
+
+async function getCandles(g, pages) {
+  const out = new Map(); let end = Date.now();
+  for (let p = 0; p < pages; p++) {
+    const start = end - 290 * g * 1000;
+    const r = await fetch(`${CB}?granularity=${g}&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error('Coinbase answered ' + r.status);
+    const k = await r.json();
+    if (!Array.isArray(k) || !k.length) break;
+    for (const x of k) out.set(x[0] * 1000, { t: x[0] * 1000, l: +x[1], h: +x[2], o: +x[3], c: +x[4], v: +x[5] });
+    end = start;
+  }
+  return [...out.values()].sort((a, b) => a.t - b.t);
+}
+async function loadAll() {
+  if (loading) return; loading = true;
+  $('conn').textContent = 'loading…';
+  try {
+    const [b, h] = await Promise.all([getCandles(TF, 3), getCandles(3600, 2)]);
+    const nb = bucket(Date.now());
+    bars = b.filter(x => x.t < nb); htf = h;
+    const f = b.find(x => x.t === nb), lc = bars.length ? bars[bars.length - 1].c : null;
+    live = f ? { ...f } : lc != null ? { t: nb, o: lc, h: lc, l: lc, c: lc, v: 0 } : null;
+    if (live && lastPrice == null) lastPrice = live.c;
+    firstRun = true; recompute();
+    $('conn').textContent = ws && ws.readyState === 1 ? 'live' : 'connecting…';
+  } catch (e) {
+    $('conn').textContent = 'Coinbase didn’t answer, retrying…';
+    setTimeout(() => { loading = false; loadAll(); }, 10000); return;
+  }
+  loading = false;
+}
+async function refresh() { // fix up closed candles from Coinbase (live trades can miss a few)
+  if (loading || !bars.length) return;
+  try {
+    const k = await getCandles(TF, 1), nb = bucket(Date.now()), m = new Map(bars.map(x => [x.t, x]));
+    for (const x of k) if (x.t < nb) m.set(x.t, x);
+    bars = [...m.values()].sort((a, b) => a.t - b.t).slice(-1200);
+    if (Date.now() - (refresh.h || 0) > 600000) { refresh.h = Date.now(); const h = await getCandles(3600, 1), hm = new Map(htf.map(x => [x.t, x])); for (const x of h) hm.set(x.t, x); htf = [...hm.values()].sort((a, b) => a.t - b.t).slice(-800); }
+    recompute();
+  } catch (e) {}
+}
+
+// live trades
+let ws = null, wsTimer = null;
+function connect() {
+  try { ws = new WebSocket('wss://ws-feed.exchange.coinbase.com'); } catch (e) { retry(); return; }
+  ws.onopen = () => { ws.send(JSON.stringify({ type: 'subscribe', product_ids: ['BTC-USD'], channels: ['matches'] })); if (!loading) $('conn').textContent = 'live'; };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } if ((m.type === 'match' || m.type === 'last_match') && m.price) tick(+m.price, +m.size || 0, Date.parse(m.time) || Date.now()); };
+  ws.onclose = () => { $('conn').textContent = 'reconnecting…'; retry(); };
+  ws.onerror = () => { try { ws.close(); } catch (_) {} };
+}
+function retry() { clearTimeout(wsTimer); wsTimer = setTimeout(connect, 3000); }
+function tick(p, sz, t) {
+  if (!live || loading) return;
+  prevPrice = lastPrice; lastPrice = p;
+  const b = bucket(t), g = TF * 1000;
+  if (b === live.t) { live.h = Math.max(live.h, p); live.l = Math.min(live.l, p); live.c = p; live.v += sz; }
+  else if (b === live.t + g) { bars.push(live); if (bars.length > 1200) bars.shift(); live = { t: b, o: p, h: p, l: p, c: p, v: sz }; recompute(); }
+  else if (b > live.t + g) { loadAll(); return; } // missed candles (phone slept): reload
+  dirty = true;
+}
+
+// signals -> screen
+function recompute() {
+  if (bars.length < 60) { dirty = true; return; }
+  R = TR.run(bars, htf, TF * 1000, { trendOnly: OPT.trendOnly, skipAsia: OPT.skipAsia, minScore: +OPT.minScore, rr: +OPT.rr });
+  const s = R.sig[R.sig.length - 1];
+  if (s) { if (firstRun) alerted = s.t; else if (s.t > alerted && s.i === bars.length - 1) { alerted = s.t; alertSig(s); } }
+  firstRun = false;
+  renderHud(); renderLast(); renderScore(); dirty = true;
+}
+function renderHud() {
+  const r = R.rows[R.rows.length - 1];
+  const tr = r.tBull ? ['BULL', 'bull'] : r.tBear ? ['BEAR', 'bear'] : ['MIXED', 'dim'];
+  $('hTrend').textContent = tr[0]; $('hTrend').className = tr[1];
+  const st = R.open ? ['IN TRADE', ''] : r.chop ? ['CHOP', 'dim'] : !r.sessOk ? ['ASIA · OFF', 'dim'] : ['READY', 'bull'];
+  $('hState').textContent = st[0]; $('hState').className = st[1];
+  $('hVol').textContent = isNaN(r.volRatio) ? '—' : r.volRatio.toFixed(1) + 'x'; $('hVol').className = r.volRatio >= 1 ? '' : 'dim';
+  const ex = r.tBear ? r.extS : r.extL;
+  $('hExt').textContent = isNaN(ex) ? '—' : Math.abs(ex).toFixed(1) + ' ATR'; $('hExt').className = Math.abs(ex) > R.o.maxExt ? 'bear' : '';
+}
+function sideTxt(s) { return s.side > 0 ? '▲ LONG' : '▼ SHORT'; }
+function renderLast() {
+  const el = $('last');
+  if (!R) { el.textContent = 'Loading…'; return; }
+  const s = R.sig[R.sig.length - 1];
+  if (!s) { el.innerHTML = '<span class="dim">No signal in the loaded history yet with these settings.</span>'; return; }
+  let status;
+  if (s.result === 'win') status = '<span class="bull">hit target ✅</span>';
+  else if (s.result === 'loss') status = '<span class="bear">hit stop ❌</span>';
+  else { const now = live ? live.c : lastPrice, d = now == null ? null : (now - s.entry) * s.side; status = d == null ? 'open' : `open · now <span class="${d >= 0 ? 'bull' : 'bear'}">${d >= 0 ? '+' : '−'}$${fmt(Math.abs(d))}</span>`; }
+  const a15 = s.after15 === 'right' ? ' · 15 min later: <span class="bull">right</span>' : s.after15 === 'wrong' ? ' · 15 min later: <span class="bear">wrong</span>' : '';
+  el.innerHTML = `<b class="${s.side > 0 ? 'bull' : 'bear'}">${sideTxt(s)} ${s.grade} · ${s.score}/7</b> <span class="dim">at ${tLocal(s.t + TF * 1000)}</span><br>`
+    + `Entry $${fmt(s.entry)} · Target $${fmt(s.tp)} · Stop $${fmt(s.sl)}<br>${status}${a15}`;
+}
+function renderScore() {
+  const k = TR.score(R.sig, +OPT.rr), hrs = bars.length ? Math.round((bars[bars.length - 1].t - bars[0].t) / 3600000) : 0;
+  $('scSpan').textContent = `last ${hrs >= 48 ? Math.round(hrs / 24) + ' days' : hrs + ' hours'} on ${TF / 60}m candles`;
+  const pct = v => v == null ? '—' : Math.round(v) + '%';
+  $('sc').innerHTML = `<tr><td>Signals</td><td>${k.n}</td></tr>`
+    + `<tr><td>Hit target first</td><td class="bull">${k.w}</td></tr>`
+    + `<tr><td>Hit stop first</td><td class="bear">${k.l}</td></tr>`
+    + `<tr><td>Win rate (target vs stop)</td><td>${pct(k.winPct)}</td></tr>`
+    + `<tr><td>Net (in stop-sized units)</td><td class="${k.netR >= 0 ? 'bull' : 'bear'}">${k.netR >= 0 ? '+' : ''}${k.netR.toFixed(1)}R</td></tr>`
+    + `<tr><td>15 min later: right side</td><td>${k.r15} of ${k.r15 + k.w15} (${pct(k.pct15)})</td></tr>`;
+  $('scNote').textContent = (k.open ? `${k.open} still open. ` : '') + 'A candle that touches both target and stop counts as a loss. Past results, not a promise.';
+}
+
+// alerts
+let soundOn = false, AC = null;
+function beep(up) {
+  if (!soundOn || !AC) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.connect(g); g.connect(AC.destination);
+    o.frequency.setValueAtTime(up ? 660 : 440, t); o.frequency.setValueAtTime(up ? 880 : 330, t + 0.15);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    o.start(t); o.stop(t + 0.5);
+  } catch (e) {}
+}
+function say(txt) { if (!soundOn || !('speechSynthesis' in window)) return; try { const u = new SpeechSynthesisUtterance(txt); u.rate = 1.05; speechSynthesis.speak(u); } catch (e) {} }
+function alertSig(s) {
+  const b = $('banner');
+  b.className = s.side > 0 ? 'long' : 'short';
+  b.textContent = `${sideTxt(s)} ${s.grade} · ${s.score}/7 at $${fmt(s.entry)} · target $${fmt(s.tp)} · stop $${fmt(s.sl)}`;
+  clearTimeout(alertSig.t); alertSig.t = setTimeout(() => { b.className = ''; }, 5 * 60000);
+  beep(s.side > 0); say(`${s.side > 0 ? 'Long' : 'Short'}, grade ${s.grade}`);
+}
+$('sound').onclick = () => {
+  soundOn = !soundOn;
+  if (soundOn) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.resume) AC.resume(); } catch (e) {} beep(true); say('Sound on'); }
+  $('sound').textContent = soundOn ? '🔊 Sound on' : '🔇 Sound off'; $('sound').classList.toggle('on', soundOn);
+};
+
+// chart
+const cv = $('cv'), ctx = cv.getContext('2d'); let W = 0, Hh = 0;
+function size() {
+  const dpr = window.devicePixelRatio || 1; W = cv.parentElement.clientWidth; Hh = Math.round(Math.min(Math.max(window.innerHeight * 0.55, 300), 560));
+  cv.style.height = Hh + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); dirty = true;
+}
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p; }
+function draw() {
+  dirty = false; ctx.clearRect(0, 0, W, Hh);
+  const all = live ? bars.concat([live]) : bars.slice(), N = all.length;
+  ctx.font = '11px -apple-system,BlinkMacSystemFont,sans-serif';
+  if (N < 2) { ctx.fillStyle = '#8b949e'; ctx.fillText('Loading candles…', 12, 24); return; }
+  const padR = 64, padB = 18, plotW = W - padR, plotH = Hh - padB;
+  const cw = slotW = Math.max(4, Math.min(12, plotW / 70)), vis = Math.floor(plotW / cw);
+  view.off = Math.max(0, Math.min(view.off, N - 10));
+  const end = N - view.off, start = Math.max(0, end - vis);
+  let lo = Infinity, hi = -Infinity;
+  for (let i = start; i < end; i++) { lo = Math.min(lo, all[i].l); hi = Math.max(hi, all[i].h); }
+  if (R) for (const s of R.sig) if (s.i >= start - 30 && s.i < end) { lo = Math.min(lo, s.sl, s.tp); hi = Math.max(hi, s.sl, s.tp); }
+  const pad = (hi - lo) * 0.06 || 10; lo -= pad; hi += pad;
+  const y = p => plotH - ((p - lo) / (hi - lo)) * plotH, x = i => (i - start) * cw + cw / 2;
+  // chop / Asia shading
+  if (R) for (let i = start; i < end && i < R.rows.length; i++) {
+    const r = R.rows[i];
+    if (r.chop) { ctx.fillStyle = 'rgba(139,148,158,.10)'; ctx.fillRect(x(i) - cw / 2, 0, cw, plotH); }
+    else if (OPT.skipAsia && r.asia) { ctx.fillStyle = 'rgba(56,139,253,.08)'; ctx.fillRect(x(i) - cw / 2, 0, cw, plotH); }
+  }
+  // grid + prices
+  const step = niceStep((hi - lo) / 6), dec = step < 1 ? 2 : 0;
+  ctx.textBaseline = 'middle';
+  for (let p = Math.ceil(lo / step) * step; p < hi; p += step) {
+    const yy = Math.round(y(p)) + 0.5; ctx.strokeStyle = '#222a35'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke();
+    ctx.fillStyle = '#8b949e'; ctx.fillText(fmt(p, dec), plotW + 6, yy);
+  }
+  // times
+  ctx.textBaseline = 'alphabetic'; const every = Math.max(1, Math.ceil(80 / cw));
+  for (let i = start; i < end; i++) if (Math.round(all[i].t / (TF * 1000)) % every === 0 && x(i) - 16 >= 2 && x(i) + 30 <= plotW) { ctx.fillStyle = '#8b949e'; ctx.fillText(tLocal(all[i].t), x(i) - 16, Hh - 4); }
+  if (R) {
+    // 8/13/21/34 lines, colored by trend
+    const lines = [[R.e1, 0.95], [R.e2, 0.7], [R.e3, 0.55], [R.e4, 0.4]];
+    for (const [arr, al] of lines) {
+      ctx.lineWidth = arr === R.e3 ? 2 : 1.2;
+      for (let i = Math.max(start + 1, 1); i < end && i < arr.length; i++) {
+        if (isNaN(arr[i]) || isNaN(arr[i - 1])) continue;
+        const r = R.rows[i]; ctx.strokeStyle = r.tBull ? `rgba(38,166,154,${al})` : r.tBear ? `rgba(239,83,80,${al})` : `rgba(139,148,158,${al})`;
+        ctx.beginPath(); ctx.moveTo(x(i - 1), y(arr[i - 1])); ctx.lineTo(x(i), y(arr[i])); ctx.stroke();
+      }
+    }
+    // last swing high / low (step lines)
+    ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+    for (const [arr, col] of [[R.SH, 'rgba(255,167,38,.7)'], [R.SL, 'rgba(77,208,225,.7)']]) {
+      ctx.strokeStyle = col; ctx.beginPath(); let on = false;
+      for (let i = start; i < end && i < arr.length; i++) {
+        if (isNaN(arr[i])) { on = false; continue; }
+        const yy = y(arr[i]);
+        if (!on || arr[i] !== arr[i - 1]) { ctx.moveTo(x(i) - cw / 2, yy); on = true; }
+        ctx.lineTo(x(i) + cw / 2, yy);
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  // candles
+  for (let i = start; i < end; i++) {
+    const b = all[i], up = b.c >= b.o, col = up ? '#26a69a' : '#ef5350', xx = x(i);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(Math.round(xx) + 0.5, y(b.h)); ctx.lineTo(Math.round(xx) + 0.5, y(b.l)); ctx.stroke();
+    const top = y(Math.max(b.o, b.c)), bh = Math.max(1, Math.abs(y(b.o) - y(b.c)));
+    ctx.fillRect(xx - cw * 0.35, top, cw * 0.7, bh);
+  }
+  // signals with target / stop lines
+  if (R) for (const s of R.sig) {
+    if (s.i < start - 30 || s.i >= end) continue;
+    const x0 = x(s.i), x1 = x(Math.min(s.exitI != null ? s.exitI : s.i + 30, s.i + 30));
+    ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(38,166,154,.9)'; ctx.beginPath(); ctx.moveTo(x0, y(s.tp)); ctx.lineTo(x1, y(s.tp)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(239,83,80,.9)'; ctx.beginPath(); ctx.moveTo(x0, y(s.sl)); ctx.lineTo(x1, y(s.sl)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(200,200,200,.5)'; ctx.beginPath(); ctx.moveTo(x0, y(s.entry)); ctx.lineTo(x1, y(s.entry)); ctx.stroke();
+    ctx.setLineDash([]);
+    if (s.i < start) continue;
+    const b = all[s.i], txt = `${s.side > 0 ? 'LONG' : 'SHORT'} ${s.grade} ${s.score}/7`, tw = ctx.measureText(txt).width + 10;
+    const by = s.side > 0 ? y(b.l) + 10 : y(b.h) - 10 - 18, bx = Math.min(Math.max(2, x0 - tw / 2), plotW - tw - 2);
+    ctx.fillStyle = s.side > 0 ? '#26a69a' : '#ef5350';
+    ctx.beginPath(); // pointer triangle
+    if (s.side > 0) { ctx.moveTo(x0, y(b.l) + 3); ctx.lineTo(x0 - 5, by); ctx.lineTo(x0 + 5, by); } else { ctx.moveTo(x0, y(b.h) - 3); ctx.lineTo(x0 - 5, by + 18); ctx.lineTo(x0 + 5, by + 18); }
+    ctx.fill(); ctx.fillRect(bx, by, tw, 18);
+    ctx.fillStyle = s.side > 0 ? '#06201d' : '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(txt, bx + 5, by + 9); ctx.textBaseline = 'alphabetic';
+  }
+  // current price
+  if (live) {
+    const yy = Math.round(y(live.c)) + 0.5, col = live.c >= live.o ? '#26a69a' : '#ef5350';
+    ctx.setLineDash([2, 3]); ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = col; ctx.fillRect(plotW, yy - 9, padR, 18); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(fmt(live.c, 0), plotW + 6, yy); ctx.textBaseline = 'alphabetic';
+  }
+  if (view.off > 0) { ctx.fillStyle = 'rgba(139,148,158,.9)'; ctx.fillText('double-tap for now ▸', 8, 14); }
+}
+// swipe to look back, double-tap for now
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, off: view.off }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+cv.addEventListener('pointermove', e => { if (!drag) return; view.off = Math.max(0, drag.off + Math.round((e.clientX - drag.x) / slotW)); dirty = true; });
+cv.addEventListener('pointerup', () => { drag = null; });
+cv.addEventListener('pointercancel', () => { drag = null; });
+cv.addEventListener('dblclick', () => { view.off = 0; dirty = true; });
+
+// controls
+function markTf() { for (const b of document.querySelectorAll('#tfs [data-tf]')) b.classList.toggle('on', +b.dataset.tf === TF); }
+for (const b of document.querySelectorAll('#tfs [data-tf]')) b.onclick = () => { if (+b.dataset.tf === TF) return; TF = +b.dataset.tf; save(); markTf(); view.off = 0; live = null; R = null; bars = []; dirty = true; loadAll(); };
+$('oTrend').checked = !!OPT.trendOnly; $('oAsia').checked = !!OPT.skipAsia; $('oGrade').value = String(OPT.minScore); $('oRR').value = String(OPT.rr);
+const onOpt = () => { OPT = { trendOnly: $('oTrend').checked, skipAsia: $('oAsia').checked, minScore: +$('oGrade').value, rr: +$('oRR').value }; save(); firstRun = true; recompute(); };
+for (const id of ['oTrend', 'oAsia', 'oGrade', 'oRR']) $(id).onchange = onOpt;
+{ const d = new Date(); d.setUTCHours(0, 0, 0, 0); const a = d.toLocaleTimeString([], { hour: 'numeric' }); d.setUTCHours(7); $('asiaHours').textContent = `(${a}–${d.toLocaleTimeString([], { hour: 'numeric' })} your time)`; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 60000) loadAll(); });
+window.addEventListener('resize', size);
+
+size(); markTf(); loadAll(); connect();
+setInterval(refresh, 120000);
+setInterval(() => {
+  const p = lastPrice != null ? lastPrice : live ? live.c : null;
+  if (p != null) { $('px').textContent = '$' + fmt(p); $('px').style.color = prevPrice == null || p >= prevPrice ? '#26a69a' : '#ef5350'; }
+  if (dirty) draw();
+}, 250);
+setInterval(() => { if (R) renderLast(); }, 2000);
+window.__trend = () => ({ tf: TF, bars: bars.length, sig: R ? R.sig.map(s => ({ side: s.side, grade: s.grade, score: s.score, result: s.result })) : [], hud: [$('hTrend').textContent, $('hState').textContent] });
+</script>
+</body>
+</html>
