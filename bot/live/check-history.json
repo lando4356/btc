@@ -1,11 +1,5 @@
 [
  {
-  "at": "2026-12-05T12:37:06.789Z",
-  "fails": [
-   "Both halves profitable"
-  ]
- },
- {
   "at": "2026-12-05T18:22:30.391Z",
   "fails": [
    "Both halves profitable"
@@ -115,6 +109,12 @@
  },
  {
   "at": "2026-12-10T07:46:57.589Z",
+  "fails": [
+   "Both halves profitable"
+  ]
+ },
+ {
+  "at": "2026-12-10T13:32:27.003Z",
   "fails": [
    "Both halves profitable"
   ]

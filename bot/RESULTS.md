@@ -1,6 +1,6 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Thu, 10 Dec 2026 07:46:57 GMT_
+_Updated Thu, 10 Dec 2026 13:32:27 GMT_
 
 ## 🛑 ESCALATE: same failure two runs in a row
 
@@ -13,31 +13,31 @@ Failed again: **Both halves profitable**. Don't keep tweaking strategy settings,
   - saw: Kalshi prices changed on 48% of seconds
 - ⚠️ **Data coverage**
   - expected: 80%+ of seconds recorded, 5 or fewer gaps
-  - saw: 91% of seconds recorded, 19 gap(s) over 30s
+  - saw: 90% of seconds recorded, 21 gap(s) over 30s
   - look at: the run log for data errors; Kalshi/Coinbase blocking or rate limits
 - ⚠️ **Fills were real**
   - expected: the buy price still there 1-2s later on 85%+ of buys
-  - saw: 52 of 62 buys: the price was still there 1-2s later (10 were gone)
+  - saw: 55 of 65 buys: the price was still there 1-2s later (10 were gone)
   - look at: bot/v32.mjs entries: buying moves that are already gone; add a delay or a resting order
 - ✅ **Believable win rate**
   - expected: under 80% (real edges here are small)
-  - saw: 39% won over 135 trades
+  - saw: 39% won over 138 trades
 - ❌ **Both halves profitable**
   - expected: profit in both the first and second half of trades
-  - saw: first half $-12.77, second half $-10.06
+  - saw: first half $-13.07, second half $-10.04
   - look at: trades by rule in RESULTS.md: which rule loses in which half
 - ✅ **Enough trades**
   - expected: 100+ trades
-  - saw: 135 of 100
+  - saw: 138 of 100
 
 
 ## NO EDGE — do not use real money
 
-**Paper balance:** $7.17 (started $30) · **P&L:** $-22.83 · **53/135 won (39.3%)** · break-even 43.2%
+**Paper balance:** $6.89 (started $30) · **P&L:** $-23.11 · **54/138 won (39.1%)** · break-even 43.4%
 
 | Rule | Trades | Won | P&L |
 |---|---|---|---|
-| Dip buys | 49 | 29 | $1.13 |
+| Dip buys | 52 | 30 | $0.85 |
 | Bounce rule | 73 | 16 | $-22.38 |
 | 🚀 Takeoffs | 9 | 6 | $0.48 |
 | Learned: Down · 3-6m left + BTC 60+ under strike + 3m: down 30+ | 3 | 2 | $-0.41 |
@@ -51,8 +51,8 @@ Failed again: **Both halves profitable**. Don't keep tweaking strategy settings,
 | 1 am | 20 | 5 | $-3.86 |
 | 2 am | 8 | 1 | $-6.67 |
 | 3 am | 6 | 2 | $-1.24 |
-| 4 am | 7 | 3 | $-1.76 |
-| 5 am | 10 | 5 | $2.86 |
+| 4 am | 9 | 4 | $-1.84 |
+| 5 am | 11 | 5 | $2.66 |
 | 6 am | 6 | 5 | $6.00 |
 | 7 am | 6 | 1 | $-4.25 |
 | 8 am | 3 | 1 | $-2.51 |
@@ -78,6 +78,9 @@ Failed again: **Both halves profitable**. Don't keep tweaking strategy settings,
 
 | Closed (UTC) | Rule | Side | Buy → Sell | Why | P&L |
 |---|---|---|---|---|---|
+| 12-10 11:54 | Dip buys | Down | 65¢ → 49¢ | cut (stop) | $-0.2 |
+| 12-10 10:43 | Dip buys | Up | 31¢ → 25¢ | cut (stop) | $-0.18 |
+| 12-10 10:24 | Dip buys | Up | 66¢ → 80¢ | profit (rode to 86c, came off the top) | $0.1 |
 | 12-10 07:13 | Bounce rule | Up | 30¢ → 1¢ | loser exit | $-0.59 |
 | 12-10 06:33 | Dip buys | Down | 62¢ → 47¢ | cut (stop) | $-0.19 |
 | 12-10 06:14 | Dip buys | Up | 66¢ → 99¢ | profit (nothing left to squeeze) | $0.3 |
@@ -90,8 +93,5 @@ Failed again: **Both halves profitable**. Don't keep tweaking strategy settings,
 | 12-09 16:13 | Bounce rule | Down | 30¢ → 1¢ | loser exit | $-0.88 |
 | 12-09 15:28 | Bounce rule | Down | 24¢ → 1¢ | loser exit | $-1.16 |
 | 12-09 15:12 | Dip buys | Down | 18¢ → 12¢ | cut (stop) | $-0.56 |
-| 12-09 15:11 | Dip buys | Down | 35¢ → 24¢ | cut (stop) | $-0.42 |
-| 12-09 14:06 | Dip buys | Up | 70¢ → 75¢ | profit (rode to 79c, came off the top) | $0.01 |
-| 12-09 13:14 | Dip buys | Down | 76¢ → 100¢ | profit (nothing left to squeeze) | $0.22 |
 
 **Patterns the finder has proven:** none yet · days of data recorded: 15
