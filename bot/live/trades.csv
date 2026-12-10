@@ -185,3 +185,4 @@ closedAt,ticker,side,contracts,entry,exit,reason,pnl
 2026-12-09T18:37:51.113Z,KXBTC15M-26DEC091345-45,Up,1,63,71,profit (rode to 75c, came off the top),0.04
 2026-12-09T19:43:00.559Z,KXBTC15M-26DEC091445-45,Down,3,30,3,loser exit,-0.82
 2026-12-09T20:14:24.851Z,KXBTC15M-26DEC091515-15,Up,3,23,17,cut (stop),-0.25
+2026-12-09T20:28:00.655Z,KXBTC15M-26DEC091530-30,Up,4,19,1,loser exit,-0.73
