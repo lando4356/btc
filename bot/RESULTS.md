@@ -1,6 +1,6 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Thu, 10 Dec 2026 13:32:27 GMT_
+_Updated Thu, 10 Dec 2026 19:17:59 GMT_
 
 ## 🛑 ESCALATE: same failure two runs in a row
 
@@ -10,35 +10,35 @@ Failed again: **Both halves profitable**. Don't keep tweaking strategy settings,
 
 - ✅ **Live prices**
   - expected: prices change on 8%+ of seconds
-  - saw: Kalshi prices changed on 48% of seconds
+  - saw: Kalshi prices changed on 49% of seconds
 - ⚠️ **Data coverage**
   - expected: 80%+ of seconds recorded, 5 or fewer gaps
-  - saw: 90% of seconds recorded, 21 gap(s) over 30s
+  - saw: 90% of seconds recorded, 22 gap(s) over 30s
   - look at: the run log for data errors; Kalshi/Coinbase blocking or rate limits
 - ⚠️ **Fills were real**
   - expected: the buy price still there 1-2s later on 85%+ of buys
-  - saw: 55 of 65 buys: the price was still there 1-2s later (10 were gone)
+  - saw: 56 of 67 buys: the price was still there 1-2s later (11 were gone)
   - look at: bot/v32.mjs entries: buying moves that are already gone; add a delay or a resting order
 - ✅ **Believable win rate**
   - expected: under 80% (real edges here are small)
-  - saw: 39% won over 138 trades
+  - saw: 38% won over 143 trades
 - ❌ **Both halves profitable**
   - expected: profit in both the first and second half of trades
-  - saw: first half $-13.07, second half $-10.04
+  - saw: first half $-12.73, second half $-10.30
   - look at: trades by rule in RESULTS.md: which rule loses in which half
 - ✅ **Enough trades**
   - expected: 100+ trades
-  - saw: 138 of 100
+  - saw: 143 of 100
 
 
 ## NO EDGE — do not use real money
 
-**Paper balance:** $6.89 (started $30) · **P&L:** $-23.11 · **54/138 won (39.1%)** · break-even 43.4%
+**Paper balance:** $6.97 (started $30) · **P&L:** $-23.03 · **55/143 won (38.5%)** · break-even 43.1%
 
 | Rule | Trades | Won | P&L |
 |---|---|---|---|
-| Dip buys | 52 | 30 | $0.85 |
-| Bounce rule | 73 | 16 | $-22.38 |
+| Dip buys | 54 | 30 | $0.39 |
+| Bounce rule | 76 | 17 | $-21.84 |
 | 🚀 Takeoffs | 9 | 6 | $0.48 |
 | Learned: Down · 3-6m left + BTC 60+ under strike + 3m: down 30+ | 3 | 2 | $-0.41 |
 | Learned: Down · 3-6m left + 3m: down 30+ + price 81¢+ | 1 | 0 | $-1.65 |
@@ -55,10 +55,10 @@ Failed again: **Both halves profitable**. Don't keep tweaking strategy settings,
 | 5 am | 11 | 5 | $2.66 |
 | 6 am | 6 | 5 | $6.00 |
 | 7 am | 6 | 1 | $-4.25 |
-| 8 am | 3 | 1 | $-2.51 |
-| 9 am | 4 | 0 | $-3.89 |
-| 10 am | 5 | 2 | $0.07 |
-| 11 am | 5 | 1 | $-2.52 |
+| 8 am | 4 | 2 | $-1.11 |
+| 9 am | 5 | 0 | $-4.16 |
+| 10 am | 7 | 2 | $-0.56 |
+| 11 am | 6 | 1 | $-2.94 |
 | 12 pm | 2 | 1 | $-0.36 |
 | 1 pm | 3 | 2 | $2.89 |
 | 2 pm | 2 | 0 | $-0.98 |
@@ -78,6 +78,11 @@ Failed again: **Both halves profitable**. Don't keep tweaking strategy settings,
 
 | Closed (UTC) | Rule | Side | Buy → Sell | Why | P&L |
 |---|---|---|---|---|---|
+| 12-10 17:44 | Dip buys | Up | 16¢ → 7¢ | cut (stop) | $-0.42 |
+| 12-10 16:21 | Dip buys | Up | 70¢ → 70¢ | stale (2 min) | $-0.04 |
+| 12-10 16:13 | Bounce rule | Down | 30¢ → 1¢ | loser exit | $-0.59 |
+| 12-10 15:43 | Bounce rule | Down | 30¢ → 18¢ | loser exit | $-0.27 |
+| 12-10 15:00 | Bounce rule | Down | 30¢ → 100¢ | settled | $1.4 |
 | 12-10 11:54 | Dip buys | Down | 65¢ → 49¢ | cut (stop) | $-0.2 |
 | 12-10 10:43 | Dip buys | Up | 31¢ → 25¢ | cut (stop) | $-0.18 |
 | 12-10 10:24 | Dip buys | Up | 66¢ → 80¢ | profit (rode to 86c, came off the top) | $0.1 |
@@ -88,10 +93,5 @@ Failed again: **Both halves profitable**. Don't keep tweaking strategy settings,
 | 12-09 20:14 | Dip buys | Up | 23¢ → 17¢ | cut (stop) | $-0.25 |
 | 12-09 19:43 | Bounce rule | Down | 30¢ → 3¢ | loser exit | $-0.82 |
 | 12-09 18:37 | Dip buys | Up | 63¢ → 71¢ | profit (rode to 75c, came off the top) | $0.04 |
-| 12-09 17:43 | Bounce rule | Down | 30¢ → 7¢ | loser exit | $-0.71 |
-| 12-09 16:58 | Bounce rule | Down | 30¢ → 26¢ | loser exit | $-0.17 |
-| 12-09 16:13 | Bounce rule | Down | 30¢ → 1¢ | loser exit | $-0.88 |
-| 12-09 15:28 | Bounce rule | Down | 24¢ → 1¢ | loser exit | $-1.16 |
-| 12-09 15:12 | Dip buys | Down | 18¢ → 12¢ | cut (stop) | $-0.56 |
 
 **Patterns the finder has proven:** none yet · days of data recorded: 15
