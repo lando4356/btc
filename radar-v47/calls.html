@@ -46,6 +46,13 @@ button.mini{padding:3px 8px;font-size:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
 #cvwrap{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:8px;touch-action:pan-y}
 canvas{display:block;width:100%}
+#ovl{position:absolute;left:6px;top:6px;display:flex;gap:5px;pointer-events:none;max-width:calc(100% - 74px)}
+.ob{background:rgba(14,17,23,.85);border:1px solid var(--line);border-radius:7px;padding:3px 7px 4px;font-size:12px;line-height:1.3;min-width:0}
+.ob small{display:block;color:var(--dim);font-size:9px;letter-spacing:.06em}
+.obr{display:flex;gap:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vbar{height:4px;background:var(--dn);border-radius:2px;margin:3px 0 1px;overflow:hidden}
+.vbar i{display:block;height:100%;width:50%;background:var(--up)}
+.ob .note{font-size:10px;white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px}
 td{padding:4px 2px;border-bottom:1px solid var(--line)}
 td:last-child{text-align:right;font-weight:600}
@@ -75,7 +82,12 @@ ul{padding-left:18px;margin:6px 0}
 </div>
 <div id="banner"></div>
 <div class="card" id="last">Loading…</div>
-<div id="cvwrap"><canvas id="cv"></canvas></div>
+<div id="cvwrap"><canvas id="cv"></canvas>
+  <div id="ovl">
+    <div class="ob"><small>VOLUME · 5 MIN</small><div class="obr"><b id="vBuy" class="bull">Buy —</b><b id="vSell" class="bear">Sell —</b></div><div class="vbar"><i id="vBar"></i></div><span class="note" id="vNote">waiting for trades</span></div>
+    <div class="ob"><small>MOMENTUM</small><div class="obr"><span>1m <b id="m1">—</b></span><span>5m <b id="m5">—</b></span></div><span class="note" id="mDir"></span></div>
+  </div>
+</div>
 <div class="card"><b>Scorecard</b> <span class="note" id="scSpan"></span><table id="sc"></table><div class="note" id="scNote"></div></div>
 <details id="set"><summary>Settings</summary>
   <p class="note">These start on the same settings as your Bucko chart. <button id="reset" class="mini">Reset to Bucko settings</button></p>
@@ -100,6 +112,7 @@ ul{padding-left:18px;margin:6px 0}
   <p><b>Stop:</b> just past the last swing (past the sweep wick for a REV), between 0.3 and 3 ATR away. <b>Target</b> = 1.5× the stop distance.</p>
   <p><b>Boxes:</b> FVG ↑ / FVG ↓ are price gaps that haven't been filled. DEMAND / SUPPLY is the last opposite candle before a big break. Each box disappears once price fills it or closes through it.</p>
   <p><b>Price to beat</b> (yellow dashed) is the Coinbase price when each 15-minute window opened. Polymarket settles on Chainlink, so its number can be a few dollars off. Tap <b>Edit</b> to type Polymarket's exact number for the current window.</p>
+  <p><b>Boxes on the chart:</b> <b>Volume</b> splits the last 5 minutes of Coinbase trades into buys (the buyer paid the ask, price ticked up) and sells (the seller hit the bid). <b>Momentum</b> is how far BTC has moved in the last 1 and 5 minutes. Both are for reading only: they don't change the calls.</p>
   <p class="note">Bucko's code is private, so this is our own version built from your Bucko settings, and its calls won't match Bucko's one for one. Swipe the chart sideways to look back; double-tap to jump to now. Prices: Coinbase BTC-USD. Display and alerts only, no trading.</p>
 </details>
 
@@ -333,12 +346,15 @@ let ws = null, wsTimer = null;
 function connect() {
   try { ws = new WebSocket('wss://ws-feed.exchange.coinbase.com'); } catch (e) { retry(); return; }
   ws.onopen = () => { ws.send(JSON.stringify({ type: 'subscribe', product_ids: ['BTC-USD'], channels: ['matches'] })); if (!loading) $('conn').textContent = 'live'; };
-  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } if ((m.type === 'match' || m.type === 'last_match') && m.price) tick(+m.price, +m.size || 0, Date.parse(m.time) || Date.now()); };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } if ((m.type === 'match' || m.type === 'last_match') && m.price) tick(+m.price, +m.size || 0, Date.parse(m.time) || Date.now(), m.side === 'sell'); };
   ws.onclose = () => { $('conn').textContent = 'reconnecting…'; retry(); };
   ws.onerror = () => { try { ws.close(); } catch (_) {} };
 }
 function retry() { clearTimeout(wsTimer); wsTimer = setTimeout(connect, 3000); }
-function tick(p, sz, t) {
+const TRADES = []; // live trades from the last 10 minutes: {t, p, v, up}
+function tick(p, sz, t, up) {
+  TRADES.push({ t, p, v: sz, up: !!up });
+  if (TRADES.length % 200 === 0) { let k = 0; while (k < TRADES.length && TRADES[k].t < t - 600000) k++; if (k) TRADES.splice(0, k); }
   if (!live || loading) return;
   prevPrice = lastPrice; lastPrice = p;
   const b = bucket(t), g = TF * 1000;
@@ -483,7 +499,8 @@ function draw() {
   if (R) for (const s of R.sig) if (s.i >= start - 30 && s.i < end) { lo = Math.min(lo, s.sl, s.tp); hi = Math.max(hi, s.sl, s.tp); }
   if (P && view.off === 0) { lo = Math.min(lo, P.p); hi = Math.max(hi, P.p); }
   const pad = (hi - lo) * 0.06 || 10; lo -= pad; hi += pad;
-  const y = p => plotH - ((p - lo) / (hi - lo)) * plotH, x = i => (i - start) * cw + cw / 2;
+  const top = 46; // room for the volume + momentum boxes, so they never cover candles
+  const y = p => plotH - ((p - lo) / (hi - lo)) * (plotH - top), x = i => (i - start) * cw + cw / 2;
   const inY = p => p > lo && p < hi;
   // chop shading
   if (R) for (let i = start; i < end && i < R.rows.length; i++) if (R.rows[i].chop) { ctx.fillStyle = 'rgba(139,148,158,.10)'; ctx.fillRect(x(i) - cw / 2, 0, cw, plotH); }
@@ -599,7 +616,36 @@ setInterval(() => {
   if (dirty) draw();
 }, 250);
 setInterval(() => { renderWin(); if (R) { renderLast(); renderHud(); } }, 1000);
-window.__calls = () => ({ tf: TF, bars: bars.length, opt: OPT, sig: R ? R.sig.map(s => ({ side: s.side, type: s.type, grade: s.grade, score: s.score, result: s.result })) : [],
+
+// volume + momentum boxes on the chart (reading only: the calls don't use them)
+function priceAt(t) { // BTC price at time t: from live trades, else (1m chart) the close of the last candle finished by then
+  if (TRADES.length && TRADES[0].t <= t) { let lo = 0, hi = TRADES.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (TRADES[m].t <= t) lo = m; else hi = m - 1; } return TRADES[lo].p; }
+  if (TF === 60) for (let k = bars.length - 1; k >= 0; k--) if (bars[k].t + 60000 <= t) return bars[k].c;
+  return null;
+}
+const usd = d => `${d >= 0 ? '+' : '−'}$${Math.abs(d) >= 1000 ? (Math.abs(d) / 1000).toFixed(1) + 'k' : Math.round(Math.abs(d))}`;
+const mmss = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+function renderFlow() {
+  const now = Date.now(), from = now - 300000; let buy = 0, sell = 0;
+  for (let k = TRADES.length - 1; k >= 0 && TRADES[k].t >= from; k--) { if (TRADES[k].up) buy += TRADES[k].v; else sell += TRADES[k].v; }
+  if (buy + sell > 0) {
+    const pb = Math.round((100 * buy) / (buy + sell)), cov = now - Math.max(TRADES[0].t, from);
+    $('vBuy').textContent = `Buy ${pb}%`; $('vSell').textContent = `Sell ${100 - pb}%`; $('vBar').style.width = pb + '%';
+    $('vNote').textContent = cov < 295000 ? `last ${mmss(cov)} so far` : `${(buy + sell).toFixed(2)} BTC traded`;
+  } else { $('vBuy').textContent = 'Buy —'; $('vSell').textContent = 'Sell —'; $('vBar').style.width = '50%'; $('vNote').textContent = 'waiting for trades'; }
+  const p = lastPrice != null ? lastPrice : live ? live.c : null;
+  const mom = (sec, id) => {
+    const q = p == null ? null : priceAt(now - sec * 1000), el = $(id);
+    if (q == null) { el.textContent = '—'; el.className = ''; return 0; }
+    const d = p - q; el.textContent = `${d > 0 ? '▲' : d < 0 ? '▼' : ''}${usd(d)}`; el.className = d > 0 ? 'bull' : d < 0 ? 'bear' : ''; return Math.sign(d);
+  };
+  const a = mom(60, 'm1'), b = mom(300, 'm5');
+  $('mDir').textContent = a && a === b ? (a > 0 ? 'pushing up' : 'pushing down') : a || b ? 'mixed' : '';
+  $('mDir').className = 'note ' + (a && a === b ? (a > 0 ? 'bull' : 'bear') : '');
+}
+setInterval(renderFlow, 500);
+window.__calls = () => ({ tf: TF, bars: bars.length, price: lastPrice != null ? lastPrice : live ? live.c : null,
+  flow: ['vBuy', 'vSell', 'm1', 'm5', 'mDir', 'vNote'].map(id => $(id).textContent), opt: OPT, sig: R ? R.sig.map(s => ({ side: s.side, type: s.type, grade: s.grade, score: s.score, result: s.result })) : [],
   hud: ['hTrend', 'hSess', 'hVol', 'hState'].map(id => $(id).textContent), win: ['wTime', 'wPtb', 'wGap', 'wSrc'].map(id => $(id).textContent) });
 </script>
 </body>

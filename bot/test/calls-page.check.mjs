@@ -183,7 +183,8 @@ if (chromium) {
     const end = Date.parse(u.searchParams.get("end")), all = fake(g, 1500).filter(x => x[0] * 1000 <= end).slice(0, 290);
     r.fulfill({ json: all, headers: { "Access-Control-Allow-Origin": "*" } });
   });
-  await page.routeWebSocket(/coinbase/, ws => { ws.onMessage(() => {}); }); // no live trades in the test
+  let wsRoute = null;
+  await page.routeWebSocket(/coinbase/, ws => { wsRoute = ws; ws.onMessage(() => {}); }); // live trades are sent by the test below
   await page.goto(`http://127.0.0.1:${srv.address().port}/calls.html`);
   await page.waitForFunction(() => window.__calls && window.__calls().bars > 300, null, { timeout: 15000 });
   await page.waitForTimeout(1200);
@@ -208,6 +209,14 @@ if (chromium) {
   ok(on === true && back === false, "Bias Alignment can be turned on, and Reset puts it back off");
   const sc = await page.$eval("#sc", t => t.rows.length);
   ok(sc >= 9, "scorecard filled (with/against trend and REV rows)");
+  const px0 = (await page.evaluate(() => window.__calls())).price;
+  for (let k = 0; k < 40; k++) wsRoute.send(JSON.stringify({ type: "match", price: String(px0 + k * 1.5), size: k % 4 === 0 ? "0.1" : "0.3", side: k % 4 === 0 ? "buy" : "sell", time: new Date().toISOString() }));
+  await page.waitForTimeout(900);
+  const fl = (await page.evaluate(() => window.__calls())).flow;
+  ok(fl[0] === "Buy 90%" && fl[1] === "Sell 10%", `volume box: up-tick trades count as buys (${fl[0]} · ${fl[1]} · ${fl[5]})`);
+  ok(/^[▲▼]?[+−]\$\d/.test(fl[2]) && /^[▲▼]?[+−]\$\d/.test(fl[3]), `momentum box: 1m ${fl[2]} · 5m ${fl[3]} ${fl[4]}`);
+  const box = await page.evaluate(() => { const w = document.getElementById("cvwrap").getBoundingClientRect(), o = document.getElementById("ovl").getBoundingClientRect(); return o.left >= w.left && o.right <= w.right - 60 && o.top >= w.top && o.bottom <= w.top + 70; });
+  ok(box, "both boxes sit in the chart's top-left corner, clear of the price scale");
   ok(st.sig.length > 0, `calls show up on live-looking data (${st.sig.length} in the loaded history)`);
   const drawn = await page.evaluate(() => { const c = document.getElementById("cv"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 3; i < d.length; i += 400) if (d[i] > 0) k++; return k; });
   ok(drawn > 200, "chart is drawn");
