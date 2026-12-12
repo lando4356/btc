@@ -200,7 +200,7 @@ if (chromium) {
   st = await page.evaluate(() => window.__calls());
   ok(st.win[1] === typed && /typed in/.test(st.win[3]), `typing Polymarket's number sets the price to beat (${typed} -> ${st.win[1]})`);
   const opts = await page.evaluate(() => ["oBias", "oRev", "oGap", "oWhip", "oSl", "oRR", "oGrade", "oZones"].map(id => { const e = document.getElementById(id); return e.type === "checkbox" ? e.checked : e.value; }));
-  ok(JSON.stringify(opts) === JSON.stringify([false, "liqOrExh", "4", "5", "swing", "1.5", "8", true]), `settings start on the Bucko values (${opts.join(", ")})`);
+  ok(JSON.stringify(opts) === JSON.stringify([false, "liqOrExh", "4", "5", "swing", "1.5", "6", true]), `settings start on the Bucko values (${opts.join(", ")})`);
   await page.evaluate(() => { document.getElementById("set").open = true; });
   await page.click("#oBias");
   const on = await page.evaluate(() => window.__calls().opt.biasAlign);
@@ -234,6 +234,19 @@ if (chromium) {
   ok(asked.includes(900), "switches to 15-minute candles");
   await page.waitForTimeout(600);
   await page.screenshot({ path: "/tmp/calls-shots/calls-15m.png" });
+  { // a phone that saved the old default (A + B only) before C grades became the default
+    const p2 = await browser.newPage({ viewport: { width: 360, height: 780 } });
+    await p2.route(/api\.exchange\.coinbase\.com/, r => r.fulfill({ json: [], headers: { "Access-Control-Allow-Origin": "*" } }));
+    await p2.routeWebSocket(/coinbase/, ws => { ws.onMessage(() => {}); });
+    await p2.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("btcCalls", JSON.stringify({ tf: 60, opt: { biasAlign: false, revGate: "liqOrExh", minGap: 4, whip: 5, slMode: "swing", rr: 1.5, minScore: 8, zones: true } })); } });
+    await p2.goto(`http://127.0.0.1:${srv.address().port}/calls.html`);
+    await p2.waitForTimeout(500);
+    const g1 = await p2.$eval("#oGrade", e => e.value);
+    await p2.evaluate(() => { document.getElementById("set").open = true; }); await p2.selectOption("#oGrade", "8"); await p2.reload(); await p2.waitForTimeout(500);
+    const g2 = await p2.$eval("#oGrade", e => e.value);
+    ok(g1 === "6" && g2 === "8", `an old saved "A + B" moves to A + B + C once (${g1}), and choosing A + B again afterwards sticks (${g2})`);
+    await p2.close();
+  }
   ok(errors.length === 0, `no script errors${errors.length ? ": " + errors.join(" | ") : ""}`);
   await browser.close(); srv.close();
 }
