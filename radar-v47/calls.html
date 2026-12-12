@@ -285,12 +285,13 @@ window.BK = BK;
 // =====================================================================================
 const $ = id => document.getElementById(id);
 const CB = 'https://api.exchange.coinbase.com/products/BTC-USD/candles', W15 = 900000;
-const BUCKO = { biasAlign: false, revGate: 'liqOrExh', minGap: 4, whip: 5, slMode: 'swing', rr: 1.5, minScore: 8, zones: true };
+const BUCKO = { biasAlign: false, revGate: 'liqOrExh', minGap: 4, whip: 5, slMode: 'swing', rr: 1.5, minScore: 6, zones: true }; // shows A + B + C, like the owner's Bucko chart
 function load(k) { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } }
-function save() { try { localStorage.setItem('btcCalls', JSON.stringify({ tf: TF, opt: OPT })); localStorage.setItem('btcCallsPtb', JSON.stringify(MAN || {})); } catch (e) {} }
+function save() { try { localStorage.setItem('btcCalls', JSON.stringify({ tf: TF, opt: OPT, v: 2 })); localStorage.setItem('btcCallsPtb', JSON.stringify(MAN || {})); } catch (e) {} }
 const SAVED = load('btcCalls');
 let TF = [60, 300, 900].includes(+SAVED.tf) ? +SAVED.tf : 60;
 let OPT = Object.assign({}, BUCKO, SAVED.opt || {});
+if ((SAVED.v || 1) < 2 && +OPT.minScore === 8) OPT.minScore = 6; // phones saved before C grades were the default: move them to A + B + C once
 let MAN = load('btcCallsPtb'); if (!(MAN.ws > 0 && MAN.p > 0)) MAN = null; // a price to beat typed in from Polymarket, for one window
 let bars = [], htf = [], live = null, R = null, alerted = 0, firstRun = true, lastPrice = null, prevPrice = null;
 let dirty = true, view = { off: 0 }, slotW = 8, loading = false, hiddenAt = 0;
