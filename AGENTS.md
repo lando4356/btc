@@ -29,7 +29,7 @@ done_when:    a check that FAILS before the change and PASSES after it
 | Old/invalid runs and why | `bot/archive/` |
 | The radar page that "was winning" | `radar-v32/` |
 | Current radar page (v47.3) + Cloudflare relay | `radar-v47/` (upload `index.html` + `_worker.js` only) |
-| 15-min call page: calls ONLY on support/resistance breaks + bounces (same rules as tradingview/btc-15min-call.pine), one call at a time with sell/cut + early sell, futures-led price from 8 exchanges, Poly lag meter, bias/SMT/EMA/volume as info only, commentary + buddy + effects, scorecard (display only, no trading) | `radar-v47/call.html` · check: `NODE_PATH="$(npm root -g)" node bot/test/call-page.check.mjs` |
+| 15-min Oracle page (Bucko AI style, one chart): Oracle meter UP/DOWN/WAIT from window bias, 1/5/15-min momentum, buy/sell pressure and side of the price to beat (must hold 8s, UP and DOWN always pass through WAIT, locked in the last minute); one candle chart with price to beat, key levels, supply/demand zones and LONG/SHORT SMT+CISD setups with grades; spot prices only (Coinbase, Kraken, Bitstamp), no futures, no Polymarket (display only, no trading) | `radar-v47/call.html` · check: `NODE_PATH="$(npm root -g)" node bot/test/call-page.check.mjs` |
 | TradingView indicator: same calls in Pine, with sell targets/cut-loss lines and buy/sell volume (display + alerts only) | `tradingview/btc-15min-call.pine` (paste into the Pine Editor) |
 | Owner's REAL-money Mac bot (runs only on his Mac, never in Actions) | `mac-bot/` (no key or config.json in the repo, ever) |
 | Brain backup from Nov 22 + analysis | `backups/` |
