@@ -1,5 +1,11 @@
 {
- "createdAt": "2026-12-13T04:54:37.114Z",
- "windows": 1507,
- "patterns": []
+ "createdAt": "2026-12-13T10:40:09.838Z",
+ "windows": 1530,
+ "patterns": [
+  {
+   "key": "Up | 3-6m left + 3m: down 10-30 + price 36-50¢",
+   "testTrades": 59,
+   "testEdgeCents": 15.42
+  }
+ ]
 }
