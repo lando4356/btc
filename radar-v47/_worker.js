@@ -84,6 +84,12 @@ export default {
     try {
       if (url.pathname === "/bucko/hook" && request.method === "POST") return await buckoHook(request, env, url);
       if (url.pathname === "/bucko/log") return await buckoLog(env, url);
+      if (url.pathname === "/bucko/now") { // Polymarket's own numbers for the current 15-min window (exact price to beat)
+        const start = windowStart(Date.now());
+        const [cur, prev] = await Promise.all([polymarketWindow(start, 2500).catch(() => null), polymarketWindow(start - WINDOW_MS, 2500).catch(() => null)]);
+        return J({ start, end: start + WINDOW_MS, beat: cur?.beat ?? prev?.final ?? null, beatSource: cur?.beat != null ? "polymarket" : prev?.final != null ? "last window's final" : null,
+          upAsk: cur?.upAsk ?? null, downAsk: cur?.downAsk ?? null, prev: prev ? { beat: prev.beat, final: prev.final, winner: prev.winner } : null });
+      }
       if (url.pathname === "/bucko/clear-tests" && request.method === "POST") {
         if (!(await keyOk(url.searchParams.get("k")))) return J({ error: "bad key" }, 403);
         const calls = await loadLog(env);
