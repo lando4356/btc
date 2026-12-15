@@ -66,8 +66,9 @@ export function readPolymarket(json) {
   const resolved = m.resolutionStatus === "resolved" || (m.closed === true && prices.length === 2 && prices.some((p) => p === 1) && prices.some((p) => p === 0));
   let winner = null;
   if (resolved) { if (prices[iUp] === 1) winner = "Up"; else if (prices[iDown] === 1) winner = "Down"; }
+  const toks = (pj(m.clobTokenIds) || []).map(String);
   return {
-    upAsk: askOf(iUp), downAsk: askOf(iDown),
+    upAsk: askOf(iUp), downAsk: askOf(iDown), upToken: toks[iUp] || null, downToken: toks[iDown] || null,
     beat: num(meta.priceToBeat), final: num(meta.finalPrice),
     resolved: winner != null, winner,
   };

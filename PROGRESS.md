@@ -12,6 +12,16 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
 - Outside evidence: real edges in these markets are tiny and get competed away
   (npcnpc09 real-money bot; Astanwa pair tape; mlysophia 23,462-market study).
 
+- Polymarket BTC 15-min (Dec 1-15, 1,337 windows of real taker trades + Kraken 5-s prices, engine/backtest.mjs):
+  the contract settles on the 60-s Chainlink average before the close vs before the open (matched the real winner 99.3%;
+  "last price" only 92.1%). In the last 90 s the market under-prices the side the math favours (model 80-95% won 96.7%, sold at 91c).
+  Settlement-aware fair value, buy when a side is 8c+ cheaper than its chance after the fee, sell when the bid catches up, cut at -8c:
+  +3 to +5c/share after fees on the 7 unseen days (7-8 of 8 days positive, ~50-100 calls/day, avg price 58c). Finish calls (last 90 s,
+  80-97c): +1.3 to +3.5c. Caveats: 8 test days, fills assumed at the next 5-s taker prints, no tap delay. Prove it live on /engine first. (Dec 15)
+- Flows do NOT predict direction: a gradient-boosted learner on 20 days of the paper bot's 1-s Kalshi tape (momentum, imbalance, distance,
+  vol, time) scored AUC 0.45-0.51 on unseen days for "cheap side flips to 50c+" and "45-52c side reaches 60c+"; every entry/target/cut rule
+  (breakouts with flow, dip buys) lost 1-5c after fees on unseen days. The market is calibrated mid-window. (Dec 15)
+
 ## Dead ends (don't retry without new evidence)
 - All-in / 50% bet sizes: one loss wipes the account.
 - Hold every bet to 85c / to settlement: lost to early selling in the page's own data.
@@ -20,6 +30,8 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
 - The bounce rule: 1 of 7 on run 1.
 - Most extra indicators (MACD, VWAP, etc.): no better than chance on the page's own scoreboard.
 - Lottery tickets: no edge, pure long shots.
+- Predicting direction from order flow / momentum / indicators with ML (see above): coin-flip on unseen days.
+- LLM "AI agent" traders: lost real money in public tests (Alpha Arena, 31 of 38 accounts); minutes per decision.
 - "Bots that made $X" posts on X: none had verifiable results (ads, referral links, own-token promos).
 
 ## Failures → where the lesson was filed (fix the class, not the output)

@@ -8,6 +8,7 @@
 //   /bucko/log  -> the logged Bucko calls, scored on Polymarket's result once their 15-minute window is over (page: /bucko)
 //   anything else -> the page itself
 import { keyOk, parseAlert, readPolymarket, scoreCall, summarize, windowStart, pmSlug, WINDOW_MS } from "../worker/bucko.js";
+import { fee as pmFee } from "./engine-model.js";
 const API = "https://api.elections.kalshi.com/trade-api/v2";
 const H = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Content-Type": "application/json" };
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: H });
@@ -42,6 +43,59 @@ async function polymarketWindow(startMs, ms = 1800) {
 const LOG_KEY = "bucko-calls";
 const loadLog = async (env) => (await env.BUCKO_KV.get(LOG_KEY, "json")) || [];
 const saveLog = (env, calls) => env.BUCKO_KV.put(LOG_KEY, JSON.stringify(calls.slice(0, 2000)));
+
+// ---- Calls engine log: one JSON list in KV (newest first). The page posts a call when it shows one and again when it
+// says SELL / CUT; calls still open at the end of the window are scored here on Polymarket's own result.
+const ENG_KEY = "engine-calls";
+const loadEng = async (env) => (await env.BUCKO_KV.get(ENG_KEY, "json")) || [];
+const saveEng = (env, calls) => env.BUCKO_KV.put(ENG_KEY, JSON.stringify(calls.slice(0, 3000)));
+const px = (x) => (x == null ? null : Math.round(Number(x) * 1000) / 1000);
+const sane = (p) => p != null && p > 0 && p < 1;
+async function engineCall(request, env) {
+  let b; try { b = await request.json(); } catch { return J({ error: "bad json" }, 400); }
+  const at = Date.now(), winStart = windowStart(at);
+  const side = b.side === "Up" ? "Up" : b.side === "Down" ? "Down" : null, entry = px(b.entry);
+  if (!side || !sane(entry)) return J({ error: "need side Up/Down and entry 0..1" }, 400);
+  const calls = await loadEng(env);
+  if (calls.filter((c) => c.at > at - 60000).length >= 6) return J({ error: "too many calls" }, 429); // keeps junk out
+  const id = calls.reduce((m, c) => Math.max(m, c.id || 0), 0) + 1;
+  calls.unshift({ id, at, winStart, side, kind: String(b.kind || "swing").slice(0, 12), entry, target: px(b.target), cut: px(b.cut), fair: px(b.fair),
+    beat: Number(b.beat) || null, btc: Number(b.btc) || null, secsLeft: Math.round(Number(b.secsLeft) || 0), exit: null, why: null, won: null, pnl: null, winner: null, final: null });
+  await saveEng(env, calls);
+  return J({ ok: true, id });
+}
+async function engineClose(request, env) {
+  let b; try { b = await request.json(); } catch { return J({ error: "bad json" }, 400); }
+  const calls = await loadEng(env), c = calls.find((x) => x.id === Number(b.id));
+  if (!c) return J({ error: "no such call" }, 404);
+  if (c.why) return J({ ok: true, already: true });
+  const exit = px(b.exit); if (!sane(exit)) return J({ error: "need exit 0..1" }, 400);
+  c.exit = exit; c.why = b.why === "stop" ? "stop" : "take"; c.closedAt = Date.now();
+  c.pnl = Math.round((exit - pmFee(exit) - c.entry - pmFee(c.entry)) * 10000) / 10000; c.won = c.pnl > 0;
+  await saveEng(env, calls);
+  return J({ ok: true });
+}
+async function engineLog(env, url) {
+  const calls = await loadEng(env), now = Date.now();
+  const due = [...new Set(calls.filter((c) => c.why == null && c.won == null && c.winStart + WINDOW_MS + 30000 < now).map((c) => c.winStart))].slice(0, 12);
+  let changed = false;
+  for (const ws of due) {
+    let pm = null; try { pm = await polymarketWindow(ws, 2500); } catch {}
+    if (!pm || !pm.resolved) continue;
+    for (const c of calls.filter((x) => x.winStart === ws && x.why == null && x.won == null)) {
+      const won = c.side === pm.winner;
+      Object.assign(c, { why: "settle", exit: won ? 1 : 0, winner: pm.winner, final: pm.final, won, pnl: Math.round(((won ? 1 : 0) - c.entry - pmFee(c.entry)) * 10000) / 10000 });
+      changed = true;
+    }
+  }
+  if (changed) await saveEng(env, calls);
+  const done = calls.filter((c) => c.pnl != null);
+  const sum = (list) => { const n = list.length; return { n, won: list.filter((c) => c.won).length, cents: n ? Math.round(list.reduce((a, c) => a + c.pnl, 0) / n * 1000) / 10 : null, dollars: Math.round(list.reduce((a, c) => a + c.pnl, 0) * 100) / 100 }; };
+  const byKind = {}; for (const c of done) (byKind[c.kind] ||= []).push(c);
+  const byWhy = {}; for (const c of done) (byWhy[c.why] ||= []).push(c);
+  const limit = Math.min(Number(url.searchParams.get("limit")) || 200, 3000);
+  return J({ now, total: sum(done), byKind: Object.fromEntries(Object.entries(byKind).map(([k, v]) => [k, sum(v)])), byWhy: Object.fromEntries(Object.entries(byWhy).map(([k, v]) => [k, sum(v)])), open: calls.filter((c) => c.pnl == null).length, calls: calls.slice(0, limit) });
+}
 
 async function buckoHook(request, env, url) {
   if (!(await keyOk(url.searchParams.get("k")))) return J({ error: "bad key" }, 403);
@@ -88,8 +142,13 @@ export default {
         const start = windowStart(Date.now());
         const [cur, prev] = await Promise.all([polymarketWindow(start, 2500).catch(() => null), polymarketWindow(start - WINDOW_MS, 2500).catch(() => null)]);
         return J({ start, end: start + WINDOW_MS, beat: cur?.beat ?? prev?.final ?? null, beatSource: cur?.beat != null ? "polymarket" : prev?.final != null ? "last window's final" : null,
-          upAsk: cur?.upAsk ?? null, downAsk: cur?.downAsk ?? null, prev: prev ? { beat: prev.beat, final: prev.final, winner: prev.winner } : null });
+          upAsk: cur?.upAsk ?? null, downAsk: cur?.downAsk ?? null, upToken: cur?.upToken ?? null, downToken: cur?.downToken ?? null,
+          prev: prev ? { beat: prev.beat, final: prev.final, winner: prev.winner } : null });
       }
+      // ---- Calls engine (page: /engine): the page makes the calls; here they are logged and scored on Polymarket's result ----
+      if (url.pathname === "/engine/call" && request.method === "POST") return await engineCall(request, env);
+      if (url.pathname === "/engine/close" && request.method === "POST") return await engineClose(request, env);
+      if (url.pathname === "/engine/log") return await engineLog(env, url);
       if (url.pathname === "/bucko/clear-tests" && request.method === "POST") {
         if (!(await keyOk(url.searchParams.get("k")))) return J({ error: "bad key" }, 403);
         const calls = await loadLog(env);

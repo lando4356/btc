@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1117">
+<title>BTC Calls Engine</title>
+<!--
+  Calls engine for Polymarket's BTC 15-minute Up/Down market. Calls only: LONG / SHORT, buy up to, target, cut.
+  The math: Polymarket settles on the 60-second Chainlink average before the close vs the 60-second average before the open
+  (the price to beat). Every second the page works out the real chance of Up from how far BTC is from the price to beat,
+  the time left, how jumpy BTC is right now, the part of the closing average that is already printed, and the usual gap
+  between exchange prices and Chainlink. A call is shown when a side sells for 8c+ less than its real chance after the fee
+  (swing), or 3c+ in the last 90 s at 80-97c (finish). SELL when the price catches up to the real chance; CUT when the real
+  chance drops 8c under what was paid. Settings come from a replay on 14 days of real Polymarket trades (engine/backtest.mjs).
+  Calls are logged at /engine/call and scored on Polymarket's own result (/engine/log). Display only: nothing here trades.
+-->
+<style>
+:root{--bg:#0e1117;--panel:#161b22;--line:#2a313c;--txt:#e6edf3;--dim:#8b949e;--up:#26a69a;--dn:#ef5350;--ptb:#e3b341;--wait:#30363d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 4px) 10px 28px;max-width:640px;margin:0 auto}
+header{display:flex;align-items:baseline;gap:8px;padding:6px 2px}
+h1{font-size:17px;margin:0}
+#conn{font-size:12px;color:var(--dim);margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+#call{text-align:center;padding:16px 10px;border-width:2px;transition:border-color .3s}
+#call.long{border-color:var(--up)}#call.short{border-color:var(--dn)}#call.wait{border-color:var(--line)}
+#side{font-size:34px;font-weight:800;letter-spacing:.04em;line-height:1.1}
+#side.long{color:var(--up)}#side.short{color:var(--dn)}#side.wait{color:var(--dim);font-size:26px}
+#plan{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 6px}
+#plan div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 4px}
+#plan small{display:block;color:var(--dim);font-size:10px;letter-spacing:.06em}
+#plan b{font-size:22px;font-variant-numeric:tabular-nums}
+#why{font-size:13px;color:var(--dim);min-height:18px}
+#holding{font-size:13px;margin-top:6px;min-height:18px}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.row div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;min-width:0}
+.row small{display:block;color:var(--dim);font-size:10px;letter-spacing:.06em}
+.row b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--dim)}.ptb{color:var(--ptb)}
+h2{font-size:12px;margin:2px 0 6px;color:var(--dim);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:11px;color:var(--dim);font-weight:600;text-align:right;padding:3px 2px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{padding:5px 2px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-size:13px}
+.tag{display:inline-block;border-radius:5px;padding:1px 6px;font-size:12px;font-weight:700}
+.tag.long{background:rgba(38,166,154,.2);color:#7ee2d6}.tag.short{background:rgba(239,83,80,.2);color:#ff9e9c}
+.note{font-size:12px;color:var(--dim)}
+.scroll{overflow-x:auto}
+#bar{height:4px;background:var(--line);border-radius:2px;margin:8px 0 2px;overflow:hidden}#bar i{display:block;height:100%;background:var(--ptb);width:0}
+</style>
+</head>
+<body>
+<header><h1>BTC Calls Engine</h1><span id="conn">connecting…</span></header>
+
+<div class="card wait" id="call">
+  <div id="side" class="wait">WAIT</div>
+  <div id="plan">
+    <div><small>BUY UP TO</small><b id="pBuy">–</b></div>
+    <div><small>TARGET</small><b id="pTarget">–</b></div>
+    <div><small>CUT</small><b id="pCut">–</b></div>
+  </div>
+  <div id="why">warming up</div>
+  <div id="holding"></div>
+</div>
+
+<div class="row">
+  <div><small>TIME LEFT</small><b id="left">–</b></div>
+  <div><small>PRICE TO BEAT</small><b id="beat" class="ptb">–</b></div>
+  <div><small>BTC NOW</small><b id="btc">–</b></div>
+  <div><small>VS BEAT</small><b id="diff">–</b></div>
+</div>
+<div id="bar"><i></i></div>
+<div class="row" style="margin-top:8px">
+  <div><small>REAL CHANCE UP</small><b id="fair">–</b></div>
+  <div><small>UP SELLS AT</small><b id="upAsk">–</b></div>
+  <div><small>DOWN SELLS AT</small><b id="downAsk">–</b></div>
+  <div><small>LOCKED IN</small><b id="locked">–</b></div>
+</div>
+
+<div class="card" style="margin-top:8px">
+  <h2>Scorecard (after Polymarket fees, $1 a share)</h2>
+  <div class="row" style="margin-bottom:8px">
+    <div><small>CALLS</small><b id="sN">–</b></div>
+    <div><small>WON</small><b id="sWin">–</b></div>
+    <div><small>PER SHARE</small><b id="sCents">–</b></div>
+    <div><small>TOTAL</small><b id="sTotal">–</b></div>
+  </div>
+  <div class="scroll"><table id="tCalls"></table></div>
+  <div class="note" id="sNote"></div>
+</div>
+
+<div class="note">
+  LONG = buy Up, SHORT = buy Down. <b>Buy up to</b> is the most to pay; <b>target</b> is what the side is really worth (where to sell);
+  <b>cut</b> is where the reason for the trade is gone. Finish calls (last 90 s) are held to the end. Prices are Polymarket's live book.
+  Scored on Polymarket's own result; real fills can be a little worse. Display only.
+</div>
+
+<script type="module">
+import { fee, settleZ, fairFromZ, varPerSec, entrySignal, exitSignal } from "./engine-model.js";
+const P = { margin: 0.08, vol: 0.8, basis: 7.4, stop: 0.08, minPx: 0.05, maxPx: 0.95, earliest: 30, latest: 810, finishL: 90, finishMargin: 0.03, finishMin: 0.80, finishMax: 0.97, cool: 30 };
+const W = 900000, $ = (id) => document.getElementById(id);
+const c = (x) => x == null ? "–" : Math.round(x * 100) + "¢";
+const usd = (x) => x == null ? "–" : "$" + Number(x).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const timeCT = (ms) => new Date(ms).toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" });
+const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+// ---- BTC live price: Coinbase + Kraken trades (whichever printed last); 1-min closes for volatility ----
+let spot = null, spotT = 0, closes = [], lastMin = 0, minClose = null;
+function onTrade(p) { if (!(p > 0)) return; spot = p; spotT = Date.now(); const m = Math.floor(spotT / 60000); if (m !== lastMin) { if (minClose != null && lastMin) { closes.push(minClose); if (closes.length > 240) closes.shift(); } lastMin = m; } minClose = p; }
+function feed(url, sub, pick) {
+  let ws; try { ws = new WebSocket(url); } catch { return setTimeout(() => feed(url, sub, pick), 5000); }
+  ws.onopen = () => sub && ws.send(JSON.stringify(sub));
+  ws.onmessage = (e) => { try { const p = pick(JSON.parse(e.data)); if (p) onTrade(+p); } catch {} };
+  ws.onclose = () => setTimeout(() => feed(url, sub, pick), 3000);
+}
+feed("wss://ws-feed.exchange.coinbase.com", { type: "subscribe", product_ids: ["BTC-USD"], channels: ["matches"] }, (m) => m.type === "match" || m.type === "last_match" ? m.price : null);
+feed("wss://ws.kraken.com/v2", { method: "subscribe", params: { channel: "trade", symbol: ["BTC/USD"] } }, (m) => m.channel === "trade" && m.data?.length ? m.data[m.data.length - 1].price : null);
+async function history() { // last 3 hours of 1-min closes so the volatility estimate is ready at once
+  try { const r = await fetch("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60", { cache: "no-store" }); const j = await r.json();
+    if (Array.isArray(j)) { closes = j.sort((a, b) => a[0] - b[0]).slice(-200).map((x) => x[4]); } } catch {}
+}
+history(); setInterval(history, 10 * 60000);
+
+// ---- Polymarket: price to beat + tokens from the relay; live book from the CLOB stream ----
+let PM = { start: 0, beat: null, beatSource: null, upToken: null }, PB = { tok: null, ws: null, b: new Map(), a: new Map(), bid: null, ask: null, t: 0 };
+async function pollPM() {
+  try { const r = await fetch("/bucko/now", { cache: "no-store" }), j = await r.json();
+    PM = { start: j.start, beat: j.beat, beatSource: j.beatSource, upToken: j.upToken, prev: j.prev };
+    if (j.upToken && j.upToken !== PB.tok) { PB.tok = j.upToken; polyConnect(); }
+  } catch {}
+}
+function polyConnect() {
+  try { PB.ws && PB.ws.close(); } catch {}
+  PB.b = new Map(); PB.a = new Map(); PB.bid = PB.ask = null; const tok = PB.tok; let ws, pi = null;
+  try { ws = new WebSocket("wss://ws-subscriptions-clob.polymarket.com/ws/market"); } catch { return; } PB.ws = ws;
+  ws.onopen = () => { ws.send(JSON.stringify({ assets_ids: [tok], type: "market" })); pi = setInterval(() => { try { ws.send("PING"); } catch {} }, 10000); };
+  ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } (Array.isArray(m) ? m : [m]).forEach(polyMsg); };
+  ws.onclose = () => { clearInterval(pi); if (PB.ws === ws) { PB.ws = null; PB.bid = PB.ask = null; setTimeout(() => { if (PB.tok === tok && !PB.ws) polyConnect(); }, 3000); } };
+  ws.onerror = () => { try { ws.close(); } catch {} };
+}
+function polyMsg(m) {
+  const set = (side, p, sz) => { const M = /^(BUY|bid)/i.test(side) ? PB.b : PB.a; if (+sz > 0) M.set(+p, +sz); else M.delete(+p); }; let bb = null, ba = null;
+  if (m.event_type === "book" && m.asset_id === PB.tok) { PB.b.clear(); PB.a.clear(); (m.bids || m.buys || []).forEach((x) => set("BUY", x.price, x.size)); (m.asks || m.sells || []).forEach((x) => set("SELL", x.price, x.size)); }
+  else if (m.event_type === "price_change") {
+    (m.price_changes || []).forEach((ch) => { if (ch.asset_id !== PB.tok) return; set(ch.side, ch.price, ch.size); if (ch.best_bid != null) bb = +ch.best_bid; if (ch.best_ask != null) ba = +ch.best_ask; });
+    if (m.asset_id === PB.tok) (m.changes || []).forEach((ch) => set(ch.side, ch.price, ch.size));
+  } else return;
+  const bk = [...PB.b.keys()], ak = [...PB.a.keys()];
+  PB.bid = bb != null ? bb : bk.length ? Math.max(...bk) : null; PB.ask = ba != null ? ba : ak.length ? Math.min(...ak) : null; PB.t = Date.now();
+}
+const book = () => (PB.ws && PB.ws.readyState === 1 && PB.bid != null && PB.ask != null && Date.now() - PB.t < 20000) ? { upBid: PB.bid, upAsk: PB.ask, downBid: 1 - PB.ask, downAsk: 1 - PB.bid } : null;
+pollPM(); setInterval(pollPM, 10000);
+
+// ---- the engine: one tick a second ----
+let pos = LS.get("enginePos", null), coolUntil = 0, locked = { sum: 0, n: 0, win: 0 }, lastWin = 0, lastLog = 0;
+function tick() {
+  const now = Date.now(), ws = Math.floor(now / W) * W, secsLeft = (ws + W - now) / 1000;
+  if (ws !== lastWin) { lastWin = ws; locked = { sum: 0, n: 0, win: ws }; if (PM.start !== ws) pollPM(); }
+  $("left").textContent = `${Math.floor(secsLeft / 60)}:${String(Math.floor(secsLeft % 60)).padStart(2, "0")}`;
+  $("bar").firstElementChild.style.width = (100 - secsLeft / 9) + "%";
+  const beat = PM.start === ws ? PM.beat : null, bk = book();
+  const fresh = spot && now - spotT < 15000;
+  $("beat").textContent = beat ? usd(beat) : "–"; $("btc").textContent = fresh ? usd(spot) : "–";
+  const d = fresh && beat ? spot - beat : null; $("diff").textContent = d == null ? "–" : (d >= 0 ? "+" : "−") + "$" + Math.abs(d).toFixed(0); $("diff").className = d == null ? "" : d >= 0 ? "up" : "dn";
+  $("upAsk").textContent = bk ? c(bk.upAsk) : "–"; $("downAsk").textContent = bk ? c(bk.downAsk) : "–";
+  if (secsLeft <= 60 && fresh) { locked.sum += spot; locked.n++; }
+  $("locked").textContent = secsLeft <= 60 ? Math.round((60 - secsLeft) / 60 * 100) + "%" : "0%";
+  const vps = varPerSec(closes, 60);
+  const ok = fresh && beat && vps && bk;
+  $("conn").textContent = !fresh ? "no BTC feed" : !beat ? "waiting for the price to beat" : !bk ? "no Polymarket book" : !vps ? "warming up" : "live";
+  if (!ok) { if (!pos) show(null, "waiting for live data"); return; }
+  const sig = spot * Math.sqrt(vps) * P.vol;
+  const z = settleZ({ spot, beat, secsLeft, sigUsd: sig, lockedSum: locked.sum, lockedN: locked.n, basisUsd: P.basis }), fairUpP = fairFromZ(z);
+  $("fair").textContent = fairUpP == null ? "–" : Math.round(fairUpP * 100) + "%";
+  if (fairUpP == null) return;
+  // holding a call: watch for SELL / CUT (finish calls hold to the end); settle at the bell
+  if (pos) {
+    if (pos.winStart !== ws) { pos = null; LS.set("enginePos", null); } // scored by the relay on Polymarket's result
+    else {
+      const fairSide = pos.side === "Up" ? fairUpP : 1 - fairUpP, bid = pos.side === "Up" ? bk.upBid : bk.downBid;
+      const why = pos.kind === "finish" ? null : exitSignal({ fairSide, bid, entry: pos.entry, stop: P.stop });
+      if (why) { closeCall(pos, bid, why); return; }
+      show(pos, `holding · worth ${Math.round(fairSide * 100)}¢ · sells now at ${c(bid)}` + (pos.kind === "finish" ? " · hold to the bell" : why === null && bid - fee(bid) >= fairSide ? "" : ""));
+      return;
+    }
+  }
+  if (now < coolUntil) { show(null, `no edge right now · Up ${c(bk.upAsk)} vs real ${Math.round(fairUpP * 100)}%`); return; }
+  const elapsed = 900 - secsLeft; let sig2 = null, kind = "swing";
+  if (elapsed >= P.earliest && elapsed <= P.latest) sig2 = entrySignal({ fairUpP, upAsk: bk.upAsk, downAsk: bk.downAsk, margin: P.margin, minPrice: P.minPx, maxPrice: P.maxPx });
+  else if (secsLeft <= P.finishL && secsLeft > 3) { sig2 = entrySignal({ fairUpP, upAsk: bk.upAsk, downAsk: bk.downAsk, margin: P.finishMargin, minPrice: P.finishMin, maxPrice: P.finishMax }); kind = "finish"; }
+  if (sig2) openCall({ side: sig2.side, entry: sig2.ask, target: Math.round(sig2.fair * 100) / 100, cut: Math.round((sig2.ask - P.stop) * 100) / 100, fair: sig2.fair, kind, winStart: ws, at: now, beat, btc: spot, secsLeft: Math.round(secsLeft) });
+  else show(null, `no edge right now · Up ${c(bk.upAsk)} vs real ${Math.round(fairUpP * 100)}%`);
+}
+function show(p, why) {
+  const card = $("call"), side = $("side");
+  if (!p) { card.className = "card wait"; side.className = "wait"; side.textContent = "WAIT"; $("pBuy").textContent = $("pTarget").textContent = $("pCut").textContent = "–"; $("holding").textContent = ""; }
+  else { const k = p.side === "Up" ? "long" : "short"; card.className = "card " + k; side.className = k; side.textContent = (p.side === "Up" ? "LONG" : "SHORT") + (p.kind === "finish" ? " · FINISH" : ""); $("pBuy").textContent = c(p.entry); $("pTarget").textContent = c(p.target); $("pCut").textContent = p.kind === "finish" ? "hold" : c(p.cut); }
+  $("why").textContent = why || "";
+}
+async function openCall(p) {
+  pos = p; LS.set("enginePos", pos); show(p, `${p.side} is worth ${Math.round(p.fair * 100)}¢ and sells at ${c(p.entry)} · ${p.kind === "finish" ? "hold to the bell" : "sell at target or cut"}`);
+  try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch {}
+  try { const r = await fetch("/engine/call", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) }); const j = await r.json(); if (j.id) { pos.id = j.id; LS.set("enginePos", pos); } } catch {}
+}
+async function closeCall(p, bid, why) {
+  pos = null; LS.set("enginePos", null); coolUntil = Date.now() + P.cool * 1000;
+  show(null, `${why === "take" ? "SOLD" : "CUT"} ${p.side} at ${c(bid)} (bought ${c(p.entry)}) · looking for the next one`);
+  try { navigator.vibrate && navigator.vibrate(80); } catch {}
+  if (p.id) try { await fetch("/engine/close", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: p.id, exit: bid, why }) }); } catch {}
+  setTimeout(loadLog, 1500);
+}
+setInterval(tick, 1000);
+window.__eng = () => ({ closes: closes.length, vps: varPerSec(closes, 60), spot, beat: PM.beat, book: book() }); // for the check script
+
+// ---- scorecard ----
+async function loadLog() {
+  try {
+    const r = await fetch("/engine/log?limit=60", { cache: "no-store" }), j = await r.json(), t = j.total || {};
+    $("sN").textContent = t.n ?? "–"; $("sWin").textContent = t.n ? Math.round(t.won / t.n * 100) + "%" : "–";
+    $("sCents").textContent = t.cents == null ? "–" : (t.cents >= 0 ? "+" : "−") + Math.abs(t.cents).toFixed(1) + "¢"; $("sCents").className = t.cents == null ? "" : t.cents >= 0 ? "up" : "dn";
+    $("sTotal").textContent = t.n ? (t.dollars >= 0 ? "+$" : "−$") + Math.abs(t.dollars).toFixed(2) : "–"; $("sTotal").className = t.n ? (t.dollars >= 0 ? "up" : "dn") : "";
+    const k = j.byKind || {}, w = j.byWhy || {};
+    $("sNote").textContent = [k.swing && `swing ${k.swing.won}/${k.swing.n} (${k.swing.cents >= 0 ? "+" : ""}${k.swing.cents}¢)`, k.finish && `finish ${k.finish.won}/${k.finish.n} (${k.finish.cents >= 0 ? "+" : ""}${k.finish.cents}¢)`, w.take && `sold at target ${w.take.n}`, w.stop && `cut ${w.stop.n}`, w.settle && `held to the bell ${w.settle.n}`, j.open ? `${j.open} open` : null].filter(Boolean).join(" · ");
+    const rows = (j.calls || []).map((x) => `<tr><td>${timeCT(x.at)}</td><td><span class="tag ${x.side === "Up" ? "long" : "short"}">${x.side === "Up" ? "LONG" : "SHORT"}</span>${x.kind === "finish" ? " <span class=dim>fin</span>" : ""}</td><td>${c(x.entry)}</td><td>${c(x.target)}</td><td>${x.why ? (x.why === "take" ? "sold " : x.why === "stop" ? "cut " : "bell ") + c(x.exit) : "open"}</td><td class="${x.pnl == null ? "dim" : x.pnl >= 0 ? "up" : "dn"}">${x.pnl == null ? "–" : (x.pnl >= 0 ? "+" : "−") + Math.abs(Math.round(x.pnl * 100)) + "¢"}</td></tr>`).join("");
+    $("tCalls").innerHTML = `<tr><th>Time</th><th>Call</th><th>Buy</th><th>Target</th><th>Out</th><th>Net</th></tr>` + (rows || `<tr><td colspan=6 class=dim>no calls yet</td></tr>`);
+  } catch {}
+}
+loadLog(); setInterval(loadLog, 30000);
+</script>
+</body>
+</html>
