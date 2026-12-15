@@ -1,6 +1,6 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Mon, 14 Dec 2026 21:13:07 GMT_
+_Updated Tue, 15 Dec 2026 02:58:51 GMT_
 
 ## 🛑 ESCALATE: same failure two runs in a row
 
@@ -13,7 +13,7 @@ Failed again: **Both halves profitable**. Don't keep tweaking strategy settings,
   - saw: Kalshi prices changed on 48% of seconds
 - ⚠️ **Data coverage**
   - expected: 80%+ of seconds recorded, 5 or fewer gaps
-  - saw: 90% of seconds recorded, 38 gap(s) over 30s
+  - saw: 90% of seconds recorded, 39 gap(s) over 30s
   - look at: the run log for data errors; Kalshi/Coinbase blocking or rate limits
 - ⚠️ **Fills were real**
   - expected: the buy price still there 1-2s later on 85%+ of buys
@@ -94,4 +94,4 @@ Failed again: **Both halves profitable**. Don't keep tweaking strategy settings,
 | 12-11 06:26 | Dip buys | Up | 68¢ → 50¢ | cut (stop) | $-0.22 |
 | 12-10 19:28 | Bounce rule | Up | 28¢ → 23¢ | loser exit | $-0.13 |
 
-**Patterns the finder has proven:** none yet · days of data recorded: 19
+**Patterns the finder has proven:** Up | 30m: flat + 3m: up 10-30 + price 51-65¢ · Up | 3-6m left + 3m: down 10-30 + price 36-50¢ · days of data recorded: 20
