@@ -1,5 +1,5 @@
 # Collects past Polymarket BTC 15-min windows + Coinbase 1-min candles for testing the calls engine.
-# Display-only research: no trading, no keys. Data is saved as a run artifact, not in the repo.
+# Display-only research: no trading, no keys. Data goes to the separate `engine-data` branch (never main).
 name: Engine data
 
 on:
@@ -13,12 +13,12 @@ on:
         default: "14"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,8 +29,12 @@ jobs:
           DAYS: ${{ github.event.inputs.days || '14' }}
           OUT: engine-data
         run: node engine/collect.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: engine-data
-          path: engine-data/
-          retention-days: 30
+      - name: Save data to the engine-data branch
+        run: |
+          cd engine-data
+          git init -q -b engine-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Engine data $(date -u +%FT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" engine-data
