@@ -9,5 +9,10 @@
     "directory": "./radar-v47",
     "binding": "ASSETS",
     "run_worker_first": true
-  }
+  },
+  // Bucko call tracker (/bucko): one SQLite-backed Durable Object keeps the log of Bucko alerts (free plan friendly)
+  "durable_objects": {
+    "bindings": [{ "name": "BUCKO", "class_name": "BuckoLog" }]
+  },
+  "migrations": [{ "tag": "bucko-v1", "new_sqlite_classes": ["BuckoLog"] }]
 }

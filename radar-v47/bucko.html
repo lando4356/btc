@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1117">
+<title>Bucko Call Tracker</title>
+<!--
+  Bucko Call Tracker: every LONG / SHORT / REV call from the owner's real Bucko AI indicator on TradingView
+  (sent by TradingView alerts to /bucko/hook), scored on Polymarket's 15-minute BTC Up/Down result.
+  LONG = buy Up, SHORT = buy Down, held to the end of the window. "$1 on each" uses the Up/Down ask at the moment
+  the alert arrived, before Polymarket fees. Bucko's alerts don't send the A/B/C grade, so there's no grade split.
+  Display only: nothing here trades. Data: /bucko/log (radar-v47/_worker.js + worker/bucko.js).
+-->
+<style>
+:root{--bg:#0e1117;--panel:#161b22;--line:#2a313c;--txt:#e6edf3;--dim:#8b949e;--up:#26a69a;--dn:#ef5350;--ptb:#e3b341}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 4px) 10px 28px;max-width:900px;margin:0 auto}
+header{display:flex;align-items:baseline;gap:8px;padding:6px 2px;flex-wrap:wrap}
+h1{font-size:17px;margin:0}
+#conn{font-size:12px;color:var(--dim);margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.big div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;min-width:0}
+.big small{display:block;color:var(--dim);font-size:10px;letter-spacing:.06em}
+.big b{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--dim)}.ptb{color:var(--ptb)}
+h2{font-size:13px;margin:2px 0 4px;color:var(--dim);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:11px;color:var(--dim);font-weight:600;text-align:right;padding:3px 2px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{padding:5px 2px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tr.test td{opacity:.45}
+.tag{display:inline-block;border-radius:5px;padding:1px 6px;font-size:12px;font-weight:700}
+.tag.long{background:rgba(38,166,154,.2);color:#7ee2d6}.tag.short{background:rgba(239,83,80,.2);color:#ff9e9c}
+#empty{display:none}
+.note{font-size:12px;color:var(--dim)}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<header><h1>Bucko Call Tracker</h1><span id="conn">loading…</span></header>
+
+<div class="big">
+  <div><small>CALLS SCORED</small><b id="n">–</b></div>
+  <div><small>WON AT THE BELL</small><b id="rate">–</b></div>
+  <div><small>$1 ON EACH</small><b id="pnl">–</b></div>
+</div>
+
+<div class="card" id="empty">
+  <b>Waiting for Bucko's first call.</b>
+  <div class="note">Each LONG / SHORT / REV alert from Bucko on TradingView lands here, with the Polymarket Up/Down price at that moment.
+  It's scored when its 15-minute window ends.</div>
+</div>
+
+<div class="card"><h2>By call</h2><div class="scroll"><table id="tType"></table></div></div>
+<div class="card"><h2>By session (Central time)</h2><div class="scroll"><table id="tSession"></table></div></div>
+<div class="card"><h2>By price paid on Polymarket</h2><div class="scroll"><table id="tBand"></table></div></div>
+
+<div class="card">
+  <h2>Calls</h2>
+  <div class="scroll"><table id="tCalls"></table></div>
+  <div class="note" id="pending"></div>
+</div>
+
+<div class="note">
+  LONG = buy Up, SHORT = buy Down, held to the end of the 15-minute window, scored on Polymarket's own result.
+  "$1 on each" uses the Up/Down price when the alert came in and is <b>before Polymarket fees</b>; real fills can be a little worse.
+  Bucko's alerts don't include the A/B/C grade. Display only.
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const money = (x) => x == null ? "–" : (x >= 0 ? "+$" : "−$") + Math.abs(x).toFixed(2);
+const pct = (x) => x == null ? "–" : x.toFixed(1).replace(/\.0$/, "") + "%";
+const cents = (x) => x == null ? "–" : Math.round(x * 100) + "¢";
+const usd = (x) => x == null ? "–" : "$" + Number(x).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const timeCT = (ms) => new Date(ms).toLocaleString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const cls = (x) => x == null ? "" : x >= 0 ? "up" : "dn";
+
+function groupTable(el, groups, order) {
+  const keys = Object.keys(groups || {}).sort((a, b) => (order ? order.indexOf(a) - order.indexOf(b) : groups[b].n - groups[a].n));
+  el.innerHTML = "<tr><th></th><th>Calls</th><th>Won</th><th>Lost</th><th>Win %</th><th>$1 on each</th></tr>" + (keys.length ? keys.map((k) => {
+    const g = groups[k];
+    return `<tr><td>${k}</td><td>${g.n}</td><td>${g.won}</td><td>${g.lost}</td><td>${pct(g.rate)}</td><td class="${cls(g.pnl)}">${money(g.pnl)}</td></tr>`;
+  }).join("") : `<tr><td colspan="6" class="dim">nothing scored yet</td></tr>`);
+}
+
+function render(d) {
+  const s = d.summary, a = s.all;
+  $("n").textContent = a.n;
+  $("rate").textContent = pct(a.rate);
+  $("pnl").textContent = money(a.pnl);
+  $("pnl").className = cls(a.pnl);
+  $("empty").style.display = d.calls.some((c) => !c.test) ? "none" : "block";
+  groupTable($("tType"), s.type, ["LONG", "SHORT", "REV LONG", "REV SHORT"]);
+  groupTable($("tSession"), s.session, ["Asia", "London", "New York", "After hours"]);
+  groupTable($("tBand"), s.band, ["cheap (under 40¢)", "middle (40–60¢)", "pricey (over 60¢)", "unknown"]);
+  $("tCalls").innerHTML = "<tr><th>Time (CT)</th><th>Call</th><th>BTC</th><th>To beat</th><th>Paid</th><th>Result</th><th>$1</th></tr>" +
+    d.calls.slice(0, 200).map((c) => {
+      const res = c.won == null ? `<span class="dim">${c.winStart + 900000 > d.now ? "live" : "waiting"}</span>` : c.won ? `<span class="up">✓ ${c.winner}</span>` : `<span class="dn">✗ ${c.winner}</span>`;
+      return `<tr class="${c.test ? "test" : ""}"><td>${timeCT(c.at)}${c.test ? " · test" : ""}</td>
+        <td><span class="tag ${c.side === "LONG" ? "long" : "short"}">${c.rev ? "REV " : ""}${c.side}</span></td>
+        <td>${usd(c.price)}</td><td class="ptb">${usd(c.beat)}</td><td>${cents(c.entry)} ${c.side === "LONG" ? "Up" : "Down"}</td>
+        <td>${res}</td><td class="${cls(c.pnl)}">${money(c.pnl)}</td></tr>`;
+    }).join("");
+  $("pending").textContent = s.pending ? `${s.pending} call${s.pending === 1 ? "" : "s"} still waiting for the window to end.` : "";
+}
+
+async function load() {
+  try {
+    const r = await fetch("/bucko/log?limit=300", { cache: "no-store" });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    render(d);
+    $("conn").textContent = "updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+  } catch (e) {
+    $("conn").textContent = "can't reach the log: " + (e.message || e);
+  }
+}
+load();
+setInterval(load, 30000);
+window.__render = render; // for bot/test/bucko.check.mjs
+</script>
+</body>
+</html>
