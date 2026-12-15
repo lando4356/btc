@@ -55,19 +55,19 @@ const windows = await pool(starts, 4, async (s, i) => {
   const iUp = outcomes.findIndex((o) => /up/i.test(o));
   w.winner = prices.length === 2 ? (Number(prices[iUp]) > 0.5 ? "Up" : "Down") : null;
   const upTok = tokens[iUp >= 0 ? iUp : 0];
-  if (upTok && histErrs < 3) {
-    const h = await getJson(`https://clob.polymarket.com/prices-history?market=${upTok}&startTs=${s - 600}&endTs=${s + 960}&fidelity=1`);
-    if (!Array.isArray(h?.history) || !h.history.length) { histErrs++; console.log("prices-history:", JSON.stringify(h).slice(0, 300)); }
-  }
   // Real taker trades (what people actually paid / got), bucketed every 5 s from window start.
   // Bucket: [sec, upBuyMin, upBuyVwap, upSellMax, upSellVwap, downBuyMin, downBuyVwap, downSellMax, downSellVwap, upBuyVol, upSellVol, downBuyVol, downSellVol]
   if (w.conditionId) {
     const all = [];
-    for (let off = 0; off < 20000; off += 1000) {
-      const t = await getJson(`https://data-api.polymarket.com/trades?market=${w.conditionId}&takerOnly=true&limit=1000&offset=${off}`);
-      if (!Array.isArray(t)) { if (tradeErrs++ < 3) console.log("trades err", s, JSON.stringify(t).slice(0, 300)); break; }
-      all.push(...t);
-      if (t.length < 1000) break;
+    let cursor = null;
+    for (let page = 0; page < 40; page++) {
+      const u = `https://data-api.polymarket.com/v2/trades?condition=${w.conditionId}&limit=1000&taker_only=true${cursor ? "&cursor=" + encodeURIComponent(cursor) : ""}`;
+      const t = await getJson(u);
+      const rows = Array.isArray(t?.data) ? t.data : null;
+      if (!rows) { if (tradeErrs++ < 3) console.log("trades err", s, JSON.stringify(t).slice(0, 300)); break; }
+      all.push(...rows);
+      cursor = t.pagination?.next_cursor || null;
+      if (!cursor || !rows.length) break;
     }
     if (!sampleTrade && all.length) sampleTrade = all.slice(0, 3);
     const B = new Map();
@@ -76,7 +76,7 @@ const windows = await pool(starts, 4, async (s, i) => {
       if (!(ts >= s && ts < s + 900) || !(px > 0)) continue;
       const k = Math.floor((ts - s) / 5) * 5;
       let b = B.get(k); if (!b) { b = { k, a: [[], [], [], []] }; B.set(k, b); }
-      const isUp = (tr.outcome && /up/i.test(tr.outcome)) || (tr.outcome == null && Number(tr.outcomeIndex) === iUp);
+      const oi = tr.outcome_index ?? tr.outcomeIndex; const isUp = tr.outcome ? /up/i.test(tr.outcome) : Number(oi) === iUp;
       const isBuy = String(tr.side).toUpperCase() === "BUY";
       b.a[(isUp ? 0 : 2) + (isBuy ? 0 : 1)].push([px, sz]);
     }
@@ -97,12 +97,13 @@ const windows = await pool(starts, 4, async (s, i) => {
   return w;
 });
 
+const TRADES_ONLY = process.env.TRADES_ONLY === "1";
 // Coinbase 1-minute candles (300 per request)
 const candles = [];
 const t0 = starts[0] - 3 * 3600, t1 = lastStart + 900;
 const chunks = [];
 for (let a = t0; a < t1; a += 300 * 60) chunks.push([a, Math.min(a + 300 * 60, t1)]);
-const res = await pool(chunks, 3, async ([a, b]) => {
+const res = TRADES_ONLY ? [] : await pool(chunks, 3, async ([a, b]) => {
   const j = await getJson(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&start=${new Date(a * 1000).toISOString()}&end=${new Date(b * 1000).toISOString()}`);
   await sleep(150);
   return Array.isArray(j) ? j : (console.log("candle err", a, JSON.stringify(j).slice(0, 200)), []);
@@ -116,7 +117,7 @@ console.log(`candles: ${cs.length}`);
 const ticks = new Map(); // sec(5s) -> last price
 let since = BigInt(starts[0] - 3600) * 1000000000n, kcalls = 0;
 const kEnd = BigInt(lastStart + 900);
-while (kcalls < 3000) {
+while (!TRADES_ONLY && kcalls < 3000) {
   const j = await getJson(`https://api.kraken.com/0/public/Trades?pair=XBTUSD&since=${since}&count=1000`);
   kcalls++;
   if (!j || j.error?.length || !j.result) { console.log("kraken err", JSON.stringify(j).slice(0, 200)); await sleep(3000); if (kcalls > 20 && !ticks.size) break; continue; }
@@ -134,10 +135,10 @@ const tickArr = [...ticks.entries()].sort((a, b) => a[0] - b[0]);
 console.log(`kraken 5s ticks: ${tickArr.length} in ${kcalls} calls`);
 
 mkdirSync(OUT, { recursive: true });
-writeFileSync(`${OUT}/ticks.json.gz`, gzipSync(JSON.stringify(tickArr)));
+if (!TRADES_ONLY) writeFileSync(`${OUT}/ticks.json.gz`, gzipSync(JSON.stringify(tickArr)));
 writeFileSync(`${OUT}/sample-trades.json`, JSON.stringify(sampleTrade, null, 1));
 writeFileSync(`${OUT}/windows.json.gz`, gzipSync(JSON.stringify(windows)));
-writeFileSync(`${OUT}/candles.json.gz`, gzipSync(JSON.stringify(cs)));
+if (!TRADES_ONLY) writeFileSync(`${OUT}/candles.json.gz`, gzipSync(JSON.stringify(cs)));
 writeFileSync(`${OUT}/sample-event.json`, JSON.stringify(sample, null, 1).slice(0, 200000));
 const ok = windows.filter((w) => !w.missing);
 console.log(`saved ${ok.length} windows (${fails} missing), with beat: ${ok.filter((w) => w.beat != null).length}, with trades: ${ok.filter((w) => w.trades?.length).length}, avg trades ${Math.round(ok.reduce((a, w) => a + (w.nTrades || 0), 0) / ok.length)}`);

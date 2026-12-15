@@ -11,6 +11,9 @@ on:
       days:
         description: Days of history
         default: "14"
+      trades_only:
+        description: "1 = only Polymarket trades (keep saved BTC prices)"
+        default: "0"
 
 permissions:
   contents: write
@@ -28,11 +31,14 @@ jobs:
         env:
           DAYS: ${{ github.event.inputs.days || '14' }}
           OUT: engine-data
-        run: node engine/collect.mjs
+          TRADES_ONLY: ${{ github.event.inputs.trades_only || '1' }}
+        run: |
+          git fetch -q origin engine-data && git --work-tree=engine-data checkout -q origin/engine-data -- . || true
+          node engine/collect.mjs
       - name: Save data to the engine-data branch
         run: |
           cd engine-data
-          git init -q -b engine-data
+          rm -rf .git; git init -q -b engine-data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
