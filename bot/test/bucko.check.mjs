@@ -95,6 +95,8 @@ if (KEY) {
   log = await (await call("/bucko/log")).json();
   ok(log.calls.length === 1 && !log.calls[0].test, "worker: clear-tests removes only test alerts");
 } else console.log("ℹ️  set BUCKO_KEY to run the logged-alert checks");
+const nowJ = await (await call("/bucko/now")).json();
+ok(nowJ.beat === 45700 && nowJ.beatSource === "polymarket" && nowJ.upAsk === 0.4 && nowJ.end - nowJ.start === 900000, "worker: /bucko/now gives Polymarket's exact price to beat and the Up/Down asks for this window");
 ok((await (await call("/calls")).text()) === "asset", "worker: other pages still come from the site files");
 Date.now = realNow;
 
@@ -113,6 +115,9 @@ else {
   const body = JSON.stringify({ now, summary: B.summarize(calls), calls });
   const srv = http.createServer((req, res) => {
     if (req.url.startsWith("/bucko/log")) { res.writeHead(200, { "Content-Type": "application/json" }); return res.end(body); }
+    if (req.url.startsWith("/bucko/now")) { res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ start: Date.now() - 300000, end: Date.now() + 600000, beat: 45517.65, beatSource: "polymarket", upAsk: 0.79, downAsk: 0.22,
+        prev: { beat: 45632.32, final: 45517.65, winner: "Down" } })); }
     const f = path.join(DIR, req.url === "/" ? "bucko.html" : req.url.split("?")[0]);
     if (!f.startsWith(DIR) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { "Content-Type": "text/html" }); fs.createReadStream(f).pipe(res);
@@ -121,6 +126,7 @@ else {
   const browser = await pw.chromium.launch({ executablePath: fs.existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined, args: ["--no-sandbox"] });
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
   const errs = []; page.on("pageerror", (e) => errs.push(String(e)));
+  await page.route("https://api.exchange.coinbase.com/**", (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ price: "45540.00" }) }));
   await page.goto(`http://127.0.0.1:${port}/bucko.html`);
   await page.waitForFunction(() => document.getElementById("conn").textContent.startsWith("updated"), null, { timeout: 5000 }).catch(() => {});
   const t = await page.evaluate(() => ({ n: n.textContent, rate: rate.textContent, pnl: pnl.textContent, rows: document.querySelectorAll("#tCalls tr").length,
@@ -128,6 +134,12 @@ else {
   ok(t.n === "1" && t.rate === "100%" && t.pnl === "+$1.50", "page: totals (1 scored, 100%, +$1.50; the test call is left out)");
   ok(t.rows === 4 && /REV SHORT|LONG/.test(t.type) && /1 call still waiting/.test(t.pending), "page: call list, splits and the open call");
   ok(t.empty === "none", "page: no 'waiting for first call' box once calls exist");
+  await page.waitForFunction(() => document.getElementById("pmPx").textContent.includes("45,540"), null, { timeout: 6000 }).catch(() => {});
+  const pm = await page.evaluate(() => ({ beat: pmBeat.textContent, src: pmBeatSrc.textContent, up: pmUp.textContent, dn: pmDn.textContent, px: pmPx.textContent,
+    gap: pmGap.textContent, left: pmLeft.textContent, prev: pmPrev.textContent }));
+  ok(pm.beat === "$45,517.65" && pm.src === "from Polymarket" && pm.up === "79¢" && pm.dn === "22¢", "page: Polymarket card shows the exact price to beat and Up/Down");
+  ok(pm.px === "$45,540.00" && /^\+\$22\.35 vs beat/.test(pm.gap) && /^\d+:\d\d left$/.test(pm.left), `page: BTC now, gap to the beat and the countdown (${pm.gap}, ${pm.left})`);
+  ok(/beat \$45,632\.32 → final \$45,517\.65 · Down won/.test(pm.prev), "page: last window's beat, final and winner");
   ok(t.wide <= 360, `page: fits a 360px phone (${t.wide}px)`);
   ok(errs.length === 0, "page: no script errors" + (errs.length ? ": " + errs.join(" | ") : ""));
   await browser.close(); srv.close();
