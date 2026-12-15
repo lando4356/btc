@@ -37,39 +37,11 @@ async function polymarketWindow(startMs, ms = 1800) {
   if (!r.ok) throw new Error(`Polymarket answered ${r.status}`);
   return readPolymarket(await r.json());
 }
-const logStub = (env) => env.BUCKO.get(env.BUCKO.idFromName("bucko-calls"));
-const toLog = (env, path, body) => logStub(env).fetch("https://log" + path, body === undefined ? undefined : { method: "POST", body: JSON.stringify(body) }).then((r) => r.json());
-
-// Storage for the Bucko call log (one SQLite-backed Durable Object; see wrangler.jsonc)
-export class BuckoLog {
-  constructor(state) {
-    this.sql = state.storage.sql;
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS calls (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, win_start INTEGER, side TEXT, rev INTEGER,
-      test INTEGER, price REAL, ticker TEXT, tf TEXT, bar_time TEXT, up_ask REAL, down_ask REAL, entry REAL, beat REAL,
-      winner TEXT, final REAL, won INTEGER, pnl REAL, raw TEXT)`);
-  }
-  async fetch(request) {
-    const path = new URL(request.url).pathname, body = request.method === "POST" ? await request.json() : null;
-    if (path === "/add") {
-      const c = body;
-      this.sql.exec(`INSERT INTO calls (at, win_start, side, rev, test, price, ticker, tf, bar_time, up_ask, down_ask, entry, beat, raw)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, c.at, c.winStart, c.side, c.rev ? 1 : 0, c.test ? 1 : 0, c.price, c.ticker, c.tf,
-        c.barTime, c.upAsk, c.downAsk, c.entry, c.beat, c.raw);
-      return Response.json({ ok: true });
-    }
-    if (path === "/score") {
-      for (const s of body) this.sql.exec(`UPDATE calls SET winner = ?, final = ?, beat = COALESCE(beat, ?), won = ?, pnl = ? WHERE id = ?`,
-        s.winner, s.final, s.beat, s.won ? 1 : 0, s.pnl, s.id);
-      return Response.json({ ok: true });
-    }
-    if (path === "/clear-tests") { this.sql.exec(`DELETE FROM calls WHERE test = 1`); return Response.json({ ok: true }); }
-    // /list
-    const rows = this.sql.exec(`SELECT * FROM calls ORDER BY id DESC LIMIT 2000`).toArray();
-    return Response.json(rows.map((r) => ({ id: r.id, at: r.at, winStart: r.win_start, side: r.side, rev: !!r.rev, test: !!r.test, price: r.price,
-      ticker: r.ticker, tf: r.tf, barTime: r.bar_time, upAsk: r.up_ask, downAsk: r.down_ask, entry: r.entry, beat: r.beat,
-      winner: r.winner, final: r.final, won: r.won == null ? null : !!r.won, pnl: r.pnl })));
-  }
-}
+// The Bucko call log: one JSON list in Workers KV (newest first, last 2000 calls). KV free plan: 100k reads / 1k writes a day,
+// so one write per alert plus one per scoring pass is plenty. (A Durable Object was tried first: this account's free DO quota is used up.)
+const LOG_KEY = "bucko-calls";
+const loadLog = async (env) => (await env.BUCKO_KV.get(LOG_KEY, "json")) || [];
+const saveLog = (env, calls) => env.BUCKO_KV.put(LOG_KEY, JSON.stringify(calls.slice(0, 2000)));
 
 async function buckoHook(request, env, url) {
   if (!(await keyOk(url.searchParams.get("k")))) return J({ error: "bad key" }, 403);
@@ -79,25 +51,29 @@ async function buckoHook(request, env, url) {
   let pm = null;
   try { pm = await polymarketWindow(winStart); } catch {}
   const entry = pm ? (a.side === "LONG" ? pm.upAsk : pm.downAsk) : null;
-  await toLog(env, "/add", { ...a, at, winStart, upAsk: pm?.upAsk ?? null, downAsk: pm?.downAsk ?? null, entry, beat: pm?.beat ?? null, raw });
+  const calls = await loadLog(env), id = calls.reduce((m, c) => Math.max(m, c.id || 0), 0) + 1;
+  calls.unshift({ id, at, winStart, side: a.side, rev: a.rev, test: a.test, price: a.price, ticker: a.ticker, tf: a.tf, barTime: a.barTime,
+    upAsk: pm?.upAsk ?? null, downAsk: pm?.downAsk ?? null, entry, beat: pm?.beat ?? null, winner: null, final: null, won: null, pnl: null, raw: raw.slice(0, 300) });
+  await saveLog(env, calls);
   return J({ ok: true, logged: (a.rev ? "REV " : "") + a.side, entry });
 }
 
 async function buckoLog(env, url) {
-  let calls = await toLog(env, "/list");
+  const calls = await loadLog(env);
   // score finished windows (Polymarket settles a minute or so after the window ends); a few windows per request
   const now = Date.now(), due = [...new Set(calls.filter((c) => c.won == null && c.winStart + WINDOW_MS + 30000 < now).map((c) => c.winStart))].slice(0, 12);
-  const scores = [];
+  let changed = false;
   for (const ws of due) {
     let pm = null;
     try { pm = await polymarketWindow(ws, 2500); } catch {}
     if (!pm || !pm.resolved) continue;
     for (const c of calls.filter((x) => x.winStart === ws && x.won == null)) {
       const s = scoreCall(c, pm.winner);
-      scores.push({ id: c.id, winner: pm.winner, final: pm.final, beat: pm.beat, won: s.won, pnl: s.pnl });
+      Object.assign(c, { winner: pm.winner, final: pm.final, beat: c.beat ?? pm.beat, won: s.won, pnl: s.pnl });
+      changed = true;
     }
   }
-  if (scores.length) { await toLog(env, "/score", scores); calls = await toLog(env, "/list"); }
+  if (changed) await saveLog(env, calls);
   const limit = Math.min(Number(url.searchParams.get("limit")) || 300, 2000);
   return J({ now, summary: summarize(calls), calls: calls.slice(0, limit) });
 }
@@ -110,7 +86,9 @@ export default {
       if (url.pathname === "/bucko/log") return await buckoLog(env, url);
       if (url.pathname === "/bucko/clear-tests" && request.method === "POST") {
         if (!(await keyOk(url.searchParams.get("k")))) return J({ error: "bad key" }, 403);
-        return J(await toLog(env, "/clear-tests", {}));
+        const calls = await loadLog(env);
+        await saveLog(env, calls.filter((c) => !c.test));
+        return J({ ok: true, removed: calls.filter((c) => c.test).length });
       }
       if (url.pathname === "/k") {
         const m = await currentMarket();

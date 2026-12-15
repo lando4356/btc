@@ -9,7 +9,6 @@
 //           /bucko/log scores it; test alerts are kept out of the totals
 //   page: shows the totals, the splits and the call list, no script errors, nothing wider than a 360px phone
 import { createRequire } from "node:module";
-import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import http from "node:http";
@@ -59,12 +58,11 @@ ok(sum.all.n === 2 && sum.all.won === 1 && sum.all.pnl === 0.5 && sum.pending ==
 ok(!(await B.keyOk("wrong-key-wrong-key")) && !(await B.keyOk(undefined)), "a wrong webhook key is refused");
 if (process.env.BUCKO_KEY) ok(await B.keyOk(process.env.BUCKO_KEY), "the real webhook key is accepted");
 
-// ---------- worker, end to end (fake Polymarket, Durable Object on node:sqlite) ----------
+// ---------- worker, end to end (fake Polymarket, fake Workers KV) ----------
 const W = await import("../../radar-v47/_worker.js");
-const db = new DatabaseSync(":memory:");
-const sqlShim = { exec: (q, ...args) => { const st = db.prepare(q); const rows = /^\s*select/i.test(q) ? st.all(...args) : (st.run(...args), []); return { toArray: () => rows }; } };
-const DO = new W.BuckoLog({ storage: { sql: sqlShim } });
-const env = { BUCKO: { idFromName: () => "x", get: () => ({ fetch: (u, init) => DO.fetch(new Request(u, init)) }) }, ASSETS: { fetch: () => new Response("asset") } };
+const kv = new Map();
+const env = { BUCKO_KV: { get: async (k, type) => (kv.has(k) ? (type === "json" ? JSON.parse(kv.get(k)) : kv.get(k)) : null), put: async (k, v) => { kv.set(k, v); } },
+  ASSETS: { fetch: () => new Response("asset") } };
 let clock = Date.UTC(2026, 11, 15, 1, 3, 0); // inside the 01:00-01:15 UTC window
 const realNow = Date.now; Date.now = () => clock;
 const settled = new Set();
