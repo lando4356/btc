@@ -31,9 +31,9 @@ jobs:
         env:
           DAYS: ${{ github.event.inputs.days || '14' }}
           OUT: engine-data
-          TRADES_ONLY: ${{ github.event.inputs.trades_only || '1' }}
+          TRADES_ONLY: ${{ github.event.inputs.trades_only || '0' }}
         run: |
-          git fetch -q origin engine-data && git --work-tree=engine-data checkout -q origin/engine-data -- . || true
+          (git fetch -q origin engine-data && mkdir -p engine-data && git --work-tree=engine-data checkout -q FETCH_HEAD -- . && git reset -q) || true
           node engine/collect.mjs
       - name: Save data to the engine-data branch
         run: |
