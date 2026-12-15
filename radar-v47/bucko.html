@@ -37,10 +37,27 @@ tr.test td{opacity:.45}
 #empty{display:none}
 .note{font-size:12px;color:var(--dim)}
 .scroll{overflow-x:auto}
+.pm{border-color:#3b3418}
+.pmtop{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+#pmLeft{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.pmgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pmgrid div{min-width:0;text-align:center}
+.pmgrid small{display:block;color:var(--dim);font-size:10px;letter-spacing:.04em}
+.pmgrid b{display:block;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
 <header><h1>Bucko Call Tracker</h1><span id="conn">loading…</span></header>
+
+<div class="card pm" id="pm">
+  <div class="pmtop"><b>Polymarket now</b><span class="dim" id="pmWin">–</span><span id="pmLeft">–</span></div>
+  <div class="pmgrid">
+    <div><small>PRICE TO BEAT</small><b class="ptb" id="pmBeat">–</b><small id="pmBeatSrc">from Polymarket</small></div>
+    <div><small>BTC NOW</small><b id="pmPx">–</b><small id="pmGap">Coinbase</small></div>
+    <div><small>UP / DOWN</small><b><span class="up" id="pmUp">–</span> / <span class="dn" id="pmDn">–</span></b><small>Polymarket ask</small></div>
+  </div>
+  <div class="note" id="pmPrev"></div>
+</div>
 
 <div class="big">
   <div><small>CALLS SCORED</small><b id="n">–</b></div>
@@ -122,6 +139,42 @@ async function load() {
 load();
 setInterval(load, 30000);
 window.__render = render; // for bot/test/bucko.check.mjs
+
+// ---- Polymarket now: the exact price to beat for this 15-minute window (from Polymarket), a countdown, Up/Down asks ----
+const PM = { now: null, px: null };
+const usd2 = (x) => x == null ? "–" : "$" + Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const hm = (ms) => new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" });
+function drawPm() {
+  const n = PM.now;
+  if (!n) return;
+  $("pmWin").textContent = `${hm(n.start)}–${hm(n.end)} CT`;
+  const left = Math.max(0, n.end - Date.now()), m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+  $("pmLeft").textContent = `${m}:${String(s).padStart(2, "0")} left`;
+  $("pmBeat").textContent = usd2(n.beat);
+  $("pmBeatSrc").textContent = n.beatSource === "polymarket" ? "from Polymarket" : n.beatSource ? "Polymarket: " + n.beatSource : "waiting for Polymarket";
+  $("pmUp").textContent = cents(n.upAsk);
+  $("pmDn").textContent = cents(n.downAsk);
+  $("pmPx").textContent = usd2(PM.px);
+  const gap = PM.px != null && n.beat != null ? PM.px - n.beat : null;
+  $("pmGap").textContent = gap == null ? "Coinbase" : `${gap >= 0 ? "+" : "−"}$${Math.abs(gap).toFixed(2)} vs beat · Coinbase`;
+  $("pmGap").className = gap == null ? "" : gap >= 0 ? "up" : "dn";
+  $("pmPrev").textContent = n.prev && n.prev.final != null && n.prev.beat != null
+    ? `Last window: beat ${usd2(n.prev.beat)} → final ${usd2(n.prev.final)}${n.prev.winner ? " · " + n.prev.winner + " won" : ""}` : "";
+}
+async function loadPm() {
+  try {
+    const d = await (await fetch("/bucko/now", { cache: "no-store" })).json();
+    if (!d.error) PM.now = d;
+  } catch {}
+  drawPm();
+}
+async function loadPx() {
+  try { const t = await (await fetch("https://api.exchange.coinbase.com/products/BTC-USD/ticker", { cache: "no-store" })).json(); PM.px = Number(t.price) || PM.px; } catch {}
+}
+loadPm(); loadPx();
+setInterval(loadPm, 10000);
+setInterval(loadPx, 3000);
+setInterval(() => { if (PM.now && Date.now() >= PM.now.end) loadPm(); drawPm(); }, 1000);
 </script>
 </body>
 </html>
