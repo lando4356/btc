@@ -56,3 +56,28 @@ export function exitSignal({ fairSide, bid, entry, stop = 0.1, take = 0 }) {
   if (fairSide < entry - stop) return "stop";
   return null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Settlement-aware pricing (Polymarket rule since 2026-08-07, from venue metadata + research):
+//   Up  iff  mean(Chainlink BTC over the last 60 s before close) >= mean(over the 60 s before open)
+// The price to beat is that opening average. Inside the last 60 s part of the closing average is
+// already printed ("locked"), so the remaining uncertainty shrinks like rem^1.5, not rem^0.5.
+//   before the settle window:  M = spot - beat,                    sd = sig * sqrt(s + W/3)  (s = secs until it opens)
+//   inside it:                 M = locked + rem*spot - W*beat,      sd = sig * sqrt(rem^3 / 3)  (price-seconds)
+// sig is $ per sqrt(second). basisUsd = typical gap between our exchange price and Chainlink.
+export const SETTLE_W = 60;
+export function settleZ({ spot, beat, secsLeft, sigUsd, lockedSum = 0, lockedN = 0, basisUsd = 0, W = SETTLE_W }) {
+  if (!(spot > 0 && beat > 0 && sigUsd > 0)) return null;
+  if (secsLeft > W) {
+    const s = secsLeft - W;
+    const sd = Math.sqrt(sigUsd * sigUsd * (s + W / 3) + basisUsd * basisUsd);
+    return (spot - beat) / sd;
+  }
+  const rem = Math.max(0, secsLeft);
+  const lockedSecs = W - rem;
+  const locked = lockedN > 0 ? (lockedSum / lockedN) * lockedSecs : spot * lockedSecs; // fill gaps with the mean seen
+  const M = locked + rem * spot - W * beat;
+  const sd = Math.sqrt(sigUsd * sigUsd * Math.pow(rem, 3) / 3 + Math.pow(basisUsd * W, 2));
+  return M / sd;
+}
+export const fairFromZ = (z) => (z == null ? null : Math.min(0.999, Math.max(0.001, normCdf(z))));
