@@ -161,7 +161,7 @@ function volBox(barEl,txtEl,from,note){ // every exchange, in dollars
 const t0=Date.now();
 function hud(){
  const now=Date.now(),ws0=Math.floor(now/W)*W,P=ptb(),px=lastPrice;
- const fp=fcur&&fcur.c!=null?fcur.c:px;$('px').textContent=fp!=null?'$'+fmt(fp):'—';
+ $('px').textContent=px!=null?'$'+fmt(px):'—';
  if(P!=null&&px!=null){const d=px-P;$('vsPtb').innerHTML=`<span class="${d>=0?'g':'r'}">${d>=0?'▲ +':'▼ −'}$${fmt(Math.abs(d))}</span> vs <span class="y">$${fmt(P,0)}</span>`}
  const left=Math.max(0,ws0+W-now);$('left').textContent=`${Math.floor(left/60000)}:${String(Math.floor(left%60000/1000)).padStart(2,'0')} left`;
  const partial=from=>t0>from?'*':'';
@@ -216,7 +216,7 @@ let BIGMIN=100000;try{BIGMIN=+localStorage.getItem('shBigMin')||100000}catch(e){
 // average price of every market that traded in the last 5 minutes (a long window keeps the set steady, so the line doesn't jump when a quiet exchange pauses)
 function favg(now){let s=0,n=0;for(const k in FLAST){const e=FLAST[k];if(now-e.t<300000){s+=e.p;n++}}return n?s/n:null}
 // candles start once most exchanges have reported (before that the average jumps as each one joins); until then the chart shows Coinbase history
-const FSTART=Date.now();let FREADY=false,SEED=[],SOFF=null;
+const FSTART=Date.now();let FREADY=false,SEED=[],SOFF=null,BOFF=null;
 function warm(now){if(FREADY)return true;const n=Object.keys(FLAST).length;if(n>=8||(n>=3&&now-FSTART>8000)){FREADY=true;fbars=[];fcur=null;fcvd=0}return FREADY}
 async function seedFlow(){ // the last ~12 minutes of Coinbase trades as 5-second candles, so the chart isn't empty while live data builds up
  try{
@@ -309,7 +309,9 @@ function fdraw(){
  if(!FREADY||!liveBars.length){c.fillStyle='#8a96ab';c.fillText('Coinbase history · live candles start as the exchanges connect…',4,Hd-24)}
  const padR=58,padB=14,plotW=Wd-padR,priceH=Math.round((Hd-padB)*0.58),vTop=priceH+6,vH=Math.round((Hd-padB)*0.22),cTop=vTop+vH+6,cH=Hd-padB-cTop;
  const cw=Math.max(3,Math.min(8,plotW/90)),vis=Math.floor(plotW/cw),start=Math.max(0,N-vis);
- const x=i=>(i-start)*cw+cw/2,P=ptb();
+ const x=i=>(i-start)*cw+cw/2,P0=ptb();
+ if(FLAST.Coinbase&&Date.now()-FLAST.Coinbase.t<60000){const a=favg(Date.now());if(a!=null){const g=a-FLAST.Coinbase.p;BOFF=BOFF==null?g:BOFF*0.97+g*0.03}}
+ const P=P0!=null?P0+(BOFF||0):null;
  let lo=Infinity,hi=-Infinity,vmax=0,cmin=Infinity,cmax=-Infinity;
  for(let i=start;i<N;i++){const b=all[i];lo=Math.min(lo,b.l);hi=Math.max(hi,b.h);vmax=Math.max(vmax,b.b+b.x);if(b.cvd!=null){cmin=Math.min(cmin,b.cvd);cmax=Math.max(cmax,b.cvd)}}
  const pad=(hi-lo)*0.1||5;lo-=pad;hi+=pad;
@@ -321,8 +323,8 @@ function fdraw(){
  // minute lines + labels; 15-min window starts in yellow
  for(let i=start;i<N;i++){const t=all[i].t;if(t%60000!==0)continue;const xx=Math.round(x(i)-cw/2)+.5,win=t%W===0;c.strokeStyle=win?'rgba(227,179,65,.35)':'rgba(255,255,255,.05)';c.beginPath();c.moveTo(xx,0);c.lineTo(xx,Hd-padB);c.stroke();if(xx+28<plotW&&(win||t%120000===0)){c.fillStyle=win?'#e3b341':'#8a96ab';c.fillText(hm(t),xx+2,Hd-2)}}
  // price to beat (only when it's on screen; otherwise an arrow says which way it is)
- if(P!=null){if(P>lo&&P<hi){c.strokeStyle='rgba(227,179,65,.95)';c.setLineDash([5,4]);c.beginPath();c.moveTo(0,y(P));c.lineTo(plotW,y(P));c.stroke();c.setLineDash([]);ftag(fmt(P,0),y(P),'#e3b341','#1a1400',plotW)}
-  else{c.fillStyle='#e3b341';c.fillText(`price to beat ${fmt(P,0)} ${P>hi?'↑':'↓'}`,4,P>hi?12:priceH-4)}}
+ if(P!=null){if(P>lo&&P<hi){c.strokeStyle='rgba(227,179,65,.95)';c.setLineDash([5,4]);c.beginPath();c.moveTo(0,y(P));c.lineTo(plotW,y(P));c.stroke();c.setLineDash([]);ftag(fmt(P0,0),y(P),'#e3b341','#1a1400',plotW)}
+  else{c.fillStyle='#e3b341';c.fillText(`price to beat ${fmt(P0,0)} ${P>hi?'↑':'↓'}`,4,P>hi?12:priceH-4)}}
  // candles + liquidation dots
  for(let i=start;i<N;i++){const b=all[i],up=b.c>=b.o,col=up?'#26a69a':'#ef5350',xx=x(i);
   c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1;c.beginPath();c.moveTo(Math.round(xx)+.5,y(b.h));c.lineTo(Math.round(xx)+.5,y(b.l));c.stroke();
