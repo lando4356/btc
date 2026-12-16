@@ -73,7 +73,7 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <p class="note" id="runNote">Run now runs the model again on fresh prices. A new call usually shows within 1–2 minutes.</p>
  <p class="note"><b>What the model printed</b></p><pre id="out">—</pre>
  <p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. High-confidence calls are P(Up) 55% or more (UP) or 45% or less (DOWN); in between is a coin flip.</p>
- <p class="note"><b>5s flow</b>: 5-second candles from the average price of 16 BTC markets (Coinbase, Kraken, Bitstamp, Gemini, Binance spot + futures, Binance.US, Bybit spot + futures, OKX spot + futures, BitMEX, Deribit, Bitfinex, Gate.io, Bitget), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
+ <p class="note"><b>5s flow</b>: 5-second candles from the average price of 16 BTC markets (Coinbase, Kraken, Bitstamp, Gemini, Binance spot + futures, Binance.US, Bybit spot + futures, OKX spot + futures, BitMEX, Deribit, Bitfinex, Gate.io, Bitget), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). The candles before you opened the page are Coinbase's own trades (lined up with the all-market average), so the chart isn't empty while it connects. Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
  <p class="note"><b>1m window</b>: Coinbase 1-minute candles with 15-minute window lines. On both charts ▲▼ mark the model's calls and the yellow line is the window's price to beat (its opening price).</p>
  <p class="note">Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a></p>
  <button id="infoClose" style="width:100%">Close</button>
@@ -207,15 +207,32 @@ const FX={'Coinbase':'CB','Kraken':'KRK','Bitstamp':'BSTP','Gemini':'GEM','Binan
 const FG=5000,FSEEN={},FLAST={},VSEC=[],BIG=[],PEND={};
 let fbars=[],fcur=null,fcvd=0,fdirty=true,bigDirty=true;
 let BIGMIN=100000;try{BIGMIN=+localStorage.getItem('shBigMin')||100000}catch(e){}
-function favg(now){let s=0,n=0;for(const k in FLAST){const e=FLAST[k];if(now-e.t<30000){s+=e.p;n++}}return n?s/n:null}
+// average price of every market that traded in the last 5 minutes (a long window keeps the set steady, so the line doesn't jump when a quiet exchange pauses)
+function favg(now){let s=0,n=0;for(const k in FLAST){const e=FLAST[k];if(now-e.t<300000){s+=e.p;n++}}return n?s/n:null}
+// candles start once most exchanges have reported (before that the average jumps as each one joins); until then the chart shows Coinbase history
+const FSTART=Date.now();let FREADY=false,SEED=[],SOFF=null;
+function warm(now){if(FREADY)return true;const n=Object.keys(FLAST).length;if(n>=8||(n>=3&&now-FSTART>8000)){FREADY=true;fbars=[];fcur=null;fcvd=0}return FREADY}
+async function seedFlow(){ // the last ~12 minutes of Coinbase trades as 5-second candles, so the chart isn't empty while live data builds up
+ try{
+  let after=null;const trades=[],stop=Date.now()-12*60000;
+  for(let pg=0;pg<8;pg++){
+   const r=await fetch('https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=1000'+(after?'&after='+after:''),{cache:'no-store'});
+   if(!r.ok)break;const k=await r.json();if(!Array.isArray(k)||!k.length)break;
+   trades.push(...k);const old=k[k.length-1];if(after===old.trade_id)break;after=old.trade_id;if(Date.parse(old.time)<stop)break;
+  }
+  const m=new Map();
+  for(let i=trades.length-1;i>=0;i--){const t=Date.parse(trades[i].time),p=+trades[i].price;if(!(p>0)||!(t>=stop))continue;const b=Math.floor(t/FG)*FG;let x=m.get(b);if(!x)m.set(b,{t:b,o:p,h:p,l:p,c:p,b:0,x:0,ll:0,sl:0,cvd:null,seed:true});else{if(p>x.h)x.h=p;if(p<x.l)x.l=p;x.c=p}}
+  SEED=[...m.values()].sort((a,b)=>a.t-b.t);fdirty=true;
+ }catch(e){}
+}
 function fbar(now){const b=Math.floor(now/FG)*FG;if(!fcur||fcur.t!==b){if(fcur&&fcur.o!=null){fbars.push(fcur);if(fbars.length>500)fbars.shift()}const p=fcur&&fcur.c!=null?fcur.c:favg(now);fcur={t:b,o:p,h:p,l:p,c:p,b:0,x:0,ll:0,sl:0,cvd:fcvd}}return fcur}
 function flow(src,p,usd,buy){
  if(!(p>0)||!(usd>0)||!isFinite(usd))return;
  const now=Date.now();FSEEN[src]=now;FLAST[src]={p,t:now};
- const a=favg(now),c=fbar(now);
- if(c.o==null)c.o=c.h=c.l=a;
- c.c=a;if(a>c.h)c.h=a;if(a<c.l)c.l=a;
- if(buy)c.b+=usd;else c.x+=usd;fcvd+=buy?usd:-usd;c.cvd=fcvd;
+ if(warm(now)){const a=favg(now),c=fbar(now);
+  if(c.o==null)c.o=c.h=c.l=a;
+  c.c=a;if(a>c.h)c.h=a;if(a<c.l)c.l=a;
+  if(buy)c.b+=usd;else c.x+=usd;fcvd+=buy?usd:-usd;c.cvd=fcvd;}
  const s=Math.floor(now/1000);let v=VSEC[VSEC.length-1];if(!v||v.s!==s){v={s,b:0,x:0};VSEC.push(v);if(VSEC.length>1300)VSEC.splice(0,VSEC.length-1200)}if(buy)v.b+=usd;else v.x+=usd;
  const k=src+(buy?'+':'-'),q=PEND[k]; // one order often fills as many trades in the same instant: add them up
  if(q&&now-q.t0<150){q.usd+=usd;q.pv+=p*usd}else{if(q)bigOut(q);PEND[k]={t0:now,usd,pv:p*usd,buy,src}}
@@ -223,9 +240,8 @@ function flow(src,p,usd,buy){
 }
 function bigOut(q){if(q.usd>=BIGMIN){BIG.unshift({t:q.t0,src:q.src,buy:q.buy,usd:q.usd,p:q.pv/q.usd});if(BIG.length>80)BIG.pop();bigDirty=true}}
 function liq(src,p,usd,longLiq){ // longLiq = a long was force-sold (sell pressure); else a short was force-bought
- if(!(p>0)||!(usd>0)||!isFinite(usd))return;const now=Date.now(),c=fbar(now);
- if(c.o==null){const a=favg(now)||p;c.o=c.h=c.l=c.c=a}
- if(longLiq)c.ll+=usd;else c.sl+=usd;fdirty=true;
+ if(!(p>0)||!(usd>0)||!isFinite(usd))return;const now=Date.now();
+ if(FREADY){const c=fbar(now);if(c.o==null){const a=favg(now)||p;c.o=c.h=c.l=c.c=a}if(longLiq)c.ll+=usd;else c.sl+=usd;fdirty=true}
  if(usd>=BIGMIN/4){BIG.unshift({t:now,src,buy:!longLiq,usd,p,liq:true});if(BIG.length>80)BIG.pop();bigDirty=true}
 }
 setInterval(()=>{const now=Date.now();for(const k in PEND)if(now-PEND[k].t0>=150){bigOut(PEND[k]);delete PEND[k]}},100);
@@ -277,15 +293,19 @@ function fsize(){const dpr=window.devicePixelRatio||1;FW2=fcv.clientWidth;FH2=fc
 function ftag(txt,yy,bg,fg,xr){fctx.fillStyle=bg;fctx.fillRect(xr,yy-8,FW2-xr,16);fctx.fillStyle=fg;fctx.textBaseline='middle';fctx.fillText(txt,xr+4,yy);fctx.textBaseline='alphabetic'}
 function fdraw(){
  if(!FW2||!FH2)return;fdirty=false;const c=fctx,Wd=FW2,Hd=FH2;c.clearRect(0,0,Wd,Hd);c.font='10px -apple-system,BlinkMacSystemFont,sans-serif';
- const all=fcur&&fcur.o!=null?fbars.concat([fcur]):fbars.slice(),N=all.length;
+ const liveBars=fcur&&fcur.o!=null?fbars.concat([fcur]):fbars.slice();
+ if(SOFF==null&&FREADY&&FLAST.Coinbase){const a=favg(Date.now());if(a!=null)SOFF=a-FLAST.Coinbase.p} // Coinbase vs the all-market average, so the history lines up
+ const firstLive=liveBars.length?liveBars[0].t:Infinity,off=SOFF||0;
+ const all=SEED.filter(b=>b.t<firstLive).map(b=>({...b,o:b.o+off,h:b.h+off,l:b.l+off,c:b.c+off})).concat(liveBars),N=all.length;
  const live=Object.keys(FX).filter(k=>Date.now()-(FSEEN[k]||0)<60000).length;
  $('fconn').textContent=`${live}/${Object.keys(FX).length} exchanges live`;
- if(N<2){c.fillStyle='#8a96ab';c.fillText('Collecting trades from every exchange…',10,20);return}
+ if(N<2){c.fillStyle='#8a96ab';c.fillText('Loading…',10,20);return}
+ if(!FREADY||!liveBars.length){c.fillStyle='#8a96ab';c.fillText('Coinbase history · live candles start as the exchanges connect…',4,Hd-24)}
  const padR=58,padB=14,plotW=Wd-padR,priceH=Math.round((Hd-padB)*0.58),vTop=priceH+6,vH=Math.round((Hd-padB)*0.22),cTop=vTop+vH+6,cH=Hd-padB-cTop;
  const cw=Math.max(3,Math.min(8,plotW/90)),vis=Math.floor(plotW/cw),start=Math.max(0,N-vis);
  const x=i=>(i-start)*cw+cw/2,P=ptb();
  let lo=Infinity,hi=-Infinity,vmax=0,cmin=Infinity,cmax=-Infinity;
- for(let i=start;i<N;i++){const b=all[i];lo=Math.min(lo,b.l);hi=Math.max(hi,b.h);vmax=Math.max(vmax,b.b+b.x);cmin=Math.min(cmin,b.cvd);cmax=Math.max(cmax,b.cvd)}
+ for(let i=start;i<N;i++){const b=all[i];lo=Math.min(lo,b.l);hi=Math.max(hi,b.h);vmax=Math.max(vmax,b.b+b.x);if(b.cvd!=null){cmin=Math.min(cmin,b.cvd);cmax=Math.max(cmax,b.cvd)}}
  const pad=(hi-lo)*0.1||5;lo-=pad;hi+=pad;
  const y=p=>4+(1-(p-lo)/(hi-lo))*(priceH-8);
  // grid + prices
@@ -311,12 +331,13 @@ function fdraw(){
  c.fillStyle='#8a96ab';c.fillText('VOL '+usdK(vmax),2,vTop+9);
  if(vmax>0)for(let i=start;i<N;i++){const b=all[i],xx=x(i)-cw*.4,w=cw*.8,y0=vTop+vH,hs=b.x/vmax*vH,hb=b.b/vmax*vH;c.fillStyle='rgba(239,83,80,.85)';c.fillRect(xx,y0-hs,w,hs);c.fillStyle='rgba(38,166,154,.85)';c.fillRect(xx,y0-hs-hb,w,hb)}
  // CVD: buys minus sells, added up
- if(cmax>cmin){const cy=v=>cTop+(1-(v-cmin)/(cmax-cmin))*(cH-4)+2,first=all[start].cvd,last=all[N-1].cvd;
-  c.strokeStyle=last>=first?'#26a69a':'#ef5350';c.lineWidth=1.5;c.beginPath();for(let i=start;i<N;i++){const xx=x(i),yy=cy(all[i].cvd);if(i===start)c.moveTo(xx,yy);else c.lineTo(xx,yy)}c.stroke();c.lineWidth=1;
+ let c0=start;while(c0<N&&all[c0].cvd==null)c0++;
+ if(cmax>cmin&&c0<N){const cy=v=>cTop+(1-(v-cmin)/(cmax-cmin))*(cH-4)+2,first=all[c0].cvd,last=all[N-1].cvd;
+  c.strokeStyle=last>=first?'#26a69a':'#ef5350';c.lineWidth=1.5;c.beginPath();for(let i=c0;i<N;i++){const xx=x(i),yy=cy(all[i].cvd);if(i===c0)c.moveTo(xx,yy);else c.lineTo(xx,yy)}c.stroke();c.lineWidth=1;
   c.fillStyle='#8a96ab';c.fillText('CVD',2,cTop+9);const d=last-first;ftag((d>=0?'+':'−')+usdK(Math.abs(d)),cy(last),d>=0?'#26a69a':'#ef5350','#fff',plotW)}
  c.strokeStyle='#1d2533';c.beginPath();c.moveTo(0,vTop-3+.5);c.lineTo(Wd,vTop-3+.5);c.moveTo(0,cTop-3+.5);c.lineTo(Wd,cTop-3+.5);c.stroke();
  // last price
- const lp=all[N-1].c;if(lp>lo&&lp<hi){let yy=y(lp);if(P!=null&&P>lo&&P<hi&&Math.abs(yy-y(P))<16)yy=y(P)+(yy>=y(P)?16:-16);ftag(fmt(lp,0),yy,all[N-1].c>=all[N-1].o?'#26a69a':'#ef5350','#fff',plotW)}
+ const lp=all[N-1].c;if(lp>lo&&lp<hi){const lc=all[N-1].c>=all[N-1].o?'rgba(38,166,154,.8)':'rgba(239,83,80,.8)';c.strokeStyle=lc;c.setLineDash([2,3]);c.beginPath();c.moveTo(x(N-1),y(lp)+.5);c.lineTo(plotW,y(lp)+.5);c.stroke();c.setLineDash([]);let yy=y(lp);if(P!=null&&P>lo&&P<hi&&Math.abs(yy-y(P))<16)yy=y(P)+(yy>=y(P)?16:-16);ftag(fmt(lp,0),yy,all[N-1].c>=all[N-1].o?'#26a69a':'#ef5350','#fff',plotW)}
 }
 let TAB='5s';try{TAB=localStorage.getItem('shTab')==='1m'?'1m':'5s'}catch(e){}
 function showTab(t){TAB=t;try{localStorage.setItem('shTab',t)}catch(e){}$('t5').classList.toggle('on',t==='5s');$('t1').classList.toggle('on',t==='1m');$('fcv').hidden=t!=='5s';$('cv').hidden=t!=='1m';$('fconn').hidden=t!=='5s';$('conn').hidden=t!=='1m';fsize();size()}
@@ -325,7 +346,7 @@ $('infoBtn').onclick=()=>{$('info').hidden=false};$('infoClose').onclick=()=>{$(
 window.addEventListener('resize',()=>{fsize();size()});
 try{new ResizeObserver(()=>{fsize();size()}).observe(document.querySelector('.cbox'))}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadBars();poll()}});
-showTab(TAB);thButtons();loadBars().then(connect);startFlow();
+showTab(TAB);thButtons();loadBars().then(connect);seedFlow();startFlow();
 setInterval(loadBars,60000); // fix up closed candles (live trades can miss a few)
 setInterval(()=>{hud();if(dirty)draw()},250);
 setInterval(()=>{if(fdirty)fdraw()},120); // the flow chart redraws ~8 times a second
