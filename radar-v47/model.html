@@ -108,7 +108,7 @@ function render(){
   // hasn't ended yet, and that came after the last Reset, can lock.
   const vL=verdict(L.pUp),rnd=t=>Math.floor(t/W)*W+W;
   if(!LOCK&&vL!=='skip'&&L.at>resetAt&&Date.now()<rnd(L.at)+W){LOCK={at:L.at,side:L.side,pUp:L.pUp,why:L.why,v:vL};saveLock()}
-  const S=LOCK||{at:L.at,side:L.side,pUp:L.pUp,why:L.why,v:vL},v=S.v;
+  const S=LOCK||{at:L.at,side:L.side,pUp:L.pUp,why:L.why,v:'skip'},v=S.v; // nothing locked = still looking: never show an old bet from before Reset
   const over=!!LOCK&&Date.now()>=Math.floor(S.at/W)*W+2*W;
   box.className=over?'skip':v;$('side').textContent=v==='up'?'BET UP':v==='dn'?'BET DOWN':'NO BET';
   $('prob').innerHTML=v==='skip'?`leans ${S.side} ${S.pUp.toFixed(1)}%`:`P(Up) ${S.pUp.toFixed(1)}%`;
