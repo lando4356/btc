@@ -13,6 +13,7 @@
   exhaustion = 1.5 ATR stretch + a 1.2x rejection wick, swing-based stop, 1.5 reward:risk, ATR 14, big candle = 60% body and 1.2 ATR.
   Not mapped (meaning unknown): 10, 80, 60.
   Prices: Coinbase BTC-USD (history from candles, live from trades). Display + alerts only: no trading.
+  Whale calls: Polymarket's own taker trades on the BTC 15-min market, through the worker (/pm/whales, worker/whales.js).
   The rules live in the BK engine below (a pure function, checked by bot/test/calls-page.check.mjs).
 -->
 <style>
@@ -62,6 +63,10 @@ label{display:flex;align-items:center;justify-content:space-between;gap:8px;padd
 select{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:4px;font:inherit;max-width:58%}
 input[type=checkbox]{width:20px;height:20px;flex:none}
 .note{color:var(--dim);font-size:12px}
+#whale .whr{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+#whale .vbar{flex:1;margin:0;min-width:30px}
+#whCall{font-weight:700;margin-top:4px}
+#whList div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ul{padding-left:18px;margin:6px 0}
 </style>
 </head>
@@ -82,6 +87,13 @@ ul{padding-left:18px;margin:6px 0}
 </div>
 <div id="banner"></div>
 <div class="card" id="last">Loading…</div>
+<div class="card" id="whale">
+  <b>🐋 Whale calls</b> <span class="note" id="whSrc">Polymarket · this window</span>
+  <div id="whCall" class="dim">Waiting for Polymarket…</div>
+  <div class="whr"><b class="bull" id="whUp">Up —</b><div class="vbar"><i id="whBar"></i></div><b class="bear" id="whDn">Down —</b></div>
+  <div class="note" id="whList"></div>
+  <div class="note" id="whScore"></div>
+</div>
 <div id="cvwrap"><canvas id="cv"></canvas>
   <div id="ovl">
     <div class="ob"><small>VOLUME · 5 MIN</small><div class="obr"><b id="vBuy" class="bull">Buy —</b><b id="vSell" class="bear">Sell —</b></div><div class="vbar"><i id="vBar"></i></div><span class="note" id="vNote">waiting for trades</span></div>
@@ -99,6 +111,9 @@ ul{padding-left:18px;margin:6px 0}
   <label>Target (reward : risk) <select id="oRR"><option value="1">1 : 1</option><option value="1.5">1.5 : 1</option><option value="2">2 : 1</option></select></label>
   <label>Grades to show <select id="oGrade"><option value="10">A only</option><option value="8">A + B</option><option value="6">A + B + C</option></select></label>
   <label>Show FVG + demand/supply boxes <input type="checkbox" id="oZones"></label>
+  <label>Whale call size <span class="note">(one side, 5 seconds)</span> <select id="oWhBurst"><option value="1000">$1,000+</option><option value="2000">$2,000+ (tested)</option><option value="3000">$3,000+</option><option value="5000">$5,000+</option></select></label>
+  <label>Show whale bets from <select id="oWhMin"><option value="250">$250</option><option value="500">$500</option><option value="1000">$1,000</option></select></label>
+  <label>Whales on the chart <input type="checkbox" id="oWhale"></label>
 </details>
 <details><summary>How it works</summary>
   <p><b>Two kinds of call</b>, checked on every <b>closed</b> candle:</p>
@@ -113,6 +128,7 @@ ul{padding-left:18px;margin:6px 0}
   <p><b>Boxes:</b> FVG ↑ / FVG ↓ are price gaps that haven't been filled. DEMAND / SUPPLY is the last opposite candle before a big break. Each box disappears once price fills it or closes through it.</p>
   <p><b>Price to beat</b> (yellow dashed) is the Coinbase price when each 15-minute window opened. Polymarket settles on Chainlink, so its number can be a few dollars off. Tap <b>Edit</b> to type Polymarket's exact number for the current window.</p>
   <p><b>Boxes on the chart:</b> <b>Volume</b> splits the last 5 minutes of Coinbase trades into buys (the buyer paid the ask, price ticked up) and sells (the seller hit the bid). <b>Momentum</b> is how far BTC has moved in the last 1 and 5 minutes. Both are for reading only: they don't change the calls.</p>
+  <p><b>🐋 Whale calls</b> come from Polymarket itself: every bet on this 15-minute BTC Up/Down market. A bet <b>backs Up</b> if it buys Up or sells Down, and <b>backs Down</b> the other way round. Bets of $500+ show as dots on the chart and in the Up vs Down bar. A <b>WHALE CALL</b> fires when one side gets <b>$2,000+ inside 5 seconds</b>, more than 3× the other side, at 10–90¢, with a minute or more left. Replayed on 14 days of real Polymarket trades (Dec 1–15): 146 calls, 67% right, at 62¢ on average, about +4¢ per $1 after fees. $1,500 calls broke even and $3,000+ did better (+11¢, 67 calls). That's a small sample, so it's not proven: the "on this phone" line keeps score from here on.</p>
   <p class="note">Bucko's code is private, so this is our own version built from your Bucko settings, and its calls won't match Bucko's one for one. Swipe the chart sideways to look back; double-tap to jump to now. Prices: Coinbase BTC-USD. Display and alerts only, no trading.</p>
 </details>
 
@@ -285,7 +301,7 @@ window.BK = BK;
 // =====================================================================================
 const $ = id => document.getElementById(id);
 const CB = 'https://api.exchange.coinbase.com/products/BTC-USD/candles', W15 = 900000;
-const BUCKO = { biasAlign: false, revGate: 'liqOrExh', minGap: 4, whip: 5, slMode: 'swing', rr: 1.5, minScore: 6, zones: true }; // shows A + B + C, like the owner's Bucko chart
+const BUCKO = { biasAlign: false, revGate: 'liqOrExh', minGap: 4, whip: 5, slMode: 'swing', rr: 1.5, minScore: 6, zones: true, whBurst: 2000, whMin: 500, whale: true }; // shows A + B + C, like the owner's Bucko chart
 function load(k) { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } }
 function save() { try { localStorage.setItem('btcCalls', JSON.stringify({ tf: TF, opt: OPT, v: 2 })); localStorage.setItem('btcCallsPtb', JSON.stringify(MAN || {})); } catch (e) {} }
 const SAVED = load('btcCalls');
@@ -574,6 +590,25 @@ function draw() {
     }
     ctx.globalAlpha = 1;
   }
+  // 🐋 whales: bets of the chosen size as dots (summed per candle), WHALE CALLs as labels
+  if (OPT.whale !== false && WH.byWin.size) {
+    const g = TF * 1000, idx = t => { let lo = 0, hi = N - 1; if (t < all[0].t) return -1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (all[m].t <= t) lo = m; else hi = m - 1; } return t < all[lo].t + g ? lo : -1; };
+    const dots = new Map();
+    for (const rep of WH.byWin.values()) for (const w of rep.whales || []) { const i = idx(w.t); if (i < start || i >= end) continue; const k = i + w.dir; dots.set(k, { i, dir: w.dir, usd: (dots.get(k)?.usd || 0) + w.usd }); }
+    for (const d of dots.values()) {
+      const b = all[d.i], up = d.dir === 'Up', r = Math.min(7, 2.5 + Math.log10(d.usd / 250) * 2.5), yy = up ? y(b.h) - 6 - r : y(b.l) + 6 + r;
+      ctx.fillStyle = up ? 'rgba(38,166,154,.95)' : 'rgba(239,83,80,.95)'; ctx.beginPath(); ctx.arc(x(d.i), yy, r, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const rep of WH.byWin.values()) for (const c of rep.calls || []) {
+      const i = idx(c.t - 1); if (i < start || i >= end) continue;
+      const b = all[i], up = c.dir === 'Up', txt = `🐋 ${up ? 'UP' : 'DOWN'} ${kusd(c.usd)}`, tw = ctx.measureText(txt).width + 10;
+      const by = up ? y(b.h) - 46 : y(b.l) + 28, bx = Math.min(Math.max(2, x(i) - tw / 2), plotW - tw - 2);
+      ctx.fillStyle = up ? '#26a69a' : '#ef5350'; ctx.fillRect(bx, by, tw, 18);
+      const px0 = Math.min(Math.max(x(i), bx + 5), bx + tw - 5); ctx.beginPath(); // pointer down (UP) or up (DOWN) to the candle
+      if (up) { ctx.moveTo(px0 - 5, by + 18); ctx.lineTo(px0 + 5, by + 18); ctx.lineTo(x(i), y(b.h) - 3); } else { ctx.moveTo(px0 - 5, by); ctx.lineTo(px0 + 5, by); ctx.lineTo(x(i), y(b.l) + 3); } ctx.fill();
+      ctx.fillStyle = up ? '#06201d' : '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(txt, bx + 5, by + 9); ctx.textBaseline = 'alphabetic';
+    }
+  }
   // price to beat tag, then the current price on top
   if (P && view.off === 0 && inY(P.p)) tag(fmt(P.p, 0), Math.round(y(P.p)) + 0.5, '#e3b341', '#1a1405', plotW);
   if (live) {
@@ -598,13 +633,15 @@ for (const b of document.querySelectorAll('#tfs [data-tf]')) b.onclick = () => {
 function showOpt() {
   $('oBias').checked = !!OPT.biasAlign; $('oRev').value = OPT.revGate; $('oGap').value = String(OPT.minGap); $('oWhip').value = String(OPT.whip);
   $('oSl').value = OPT.slMode; $('oRR').value = String(OPT.rr); $('oGrade').value = String(OPT.minScore); $('oZones').checked = !!OPT.zones;
+  $('oWhBurst').value = String(OPT.whBurst); $('oWhMin').value = String(OPT.whMin); $('oWhale').checked = OPT.whale !== false;
 }
 const onOpt = () => {
-  OPT = { biasAlign: $('oBias').checked, revGate: $('oRev').value, minGap: +$('oGap').value, whip: +$('oWhip').value, slMode: $('oSl').value, rr: +$('oRR').value, minScore: +$('oGrade').value, zones: $('oZones').checked };
-  save(); firstRun = true; recompute();
+  OPT = { biasAlign: $('oBias').checked, revGate: $('oRev').value, minGap: +$('oGap').value, whip: +$('oWhip').value, slMode: $('oSl').value, rr: +$('oRR').value, minScore: +$('oGrade').value, zones: $('oZones').checked,
+    whBurst: +$('oWhBurst').value, whMin: +$('oWhMin').value, whale: $('oWhale').checked };
+  save(); firstRun = true; recompute(); whalePoll(true);
 };
-for (const id of ['oBias', 'oRev', 'oGap', 'oWhip', 'oSl', 'oRR', 'oGrade', 'oZones']) $(id).onchange = onOpt;
-$('reset').onclick = () => { OPT = Object.assign({}, BUCKO); showOpt(); save(); firstRun = true; recompute(); };
+for (const id of ['oBias', 'oRev', 'oGap', 'oWhip', 'oSl', 'oRR', 'oGrade', 'oZones', 'oWhBurst', 'oWhMin', 'oWhale']) $(id).onchange = onOpt;
+$('reset').onclick = () => { OPT = Object.assign({}, BUCKO); showOpt(); save(); firstRun = true; recompute(); whalePoll(true); };
 showOpt();
 document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 60000) loadAll(); });
 window.addEventListener('resize', size);
@@ -645,7 +682,57 @@ function renderFlow() {
   $('mDir').className = 'note ' + (a && a === b ? (a > 0 ? 'bull' : 'bear') : '');
 }
 setInterval(renderFlow, 500);
-window.__calls = () => ({ tf: TF, bars: bars.length, price: lastPrice != null ? lastPrice : live ? live.c : null,
+// 🐋 whale calls: Polymarket's own bets on this 15-minute market, through our worker (/pm/whales). Reading + alerts only.
+const WH = { byWin: new Map(), seen: new Set(), first: true, err: null, at: 0 };
+const kusd = v => { if (v < 1000) return '$' + Math.round(v); const k = v / 1000; return '$' + (k >= 10 || Math.abs(k - Math.round(k)) < 0.05 ? Math.round(k) : k.toFixed(1)) + 'k'; };
+const cents = p => Math.round(p * 100) + '¢';
+function whaleScore() { try { return JSON.parse(localStorage.getItem('btcWhaleScore') || '[]'); } catch (e) { return []; } }
+function noteResult(prev) { // keep score on this phone: every whale call of a finished window, once
+  if (!prev || !prev.winner || !(prev.calls || []).length) return;
+  const list = whaleScore(), have = new Set(list.map(x => x.k));
+  for (const c of prev.calls) { const k = prev.start + ':' + c.sec + ':' + OPT.whBurst; if (!have.has(k)) list.push({ k, dir: c.dir, px: c.px, won: c.dir === prev.winner }); }
+  try { localStorage.setItem('btcWhaleScore', JSON.stringify(list.slice(-500))); } catch (e) {}
+}
+async function whalePoll(force) {
+  if (document.hidden && !force) return;
+  try {
+    const r = await fetch(`/pm/whales?min=${OPT.whMin}&burst=${OPT.whBurst}`, { cache: 'no-store' });
+    const j = await r.json();
+    if (!r.ok || j.error || !j.start) throw new Error(j.error || 'no answer');
+    if (force) WH.byWin.clear();
+    WH.byWin.set(j.start, j); if (j.prev && WH.byWin.has(j.prev.start)) Object.assign(WH.byWin.get(j.prev.start), { calls: j.prev.calls, winner: j.prev.winner });
+    while (WH.byWin.size > 8) WH.byWin.delete(WH.byWin.keys().next().value);
+    for (const c of j.calls) { const k = j.start + ':' + c.sec + ':' + OPT.whBurst; if (WH.seen.has(k)) continue; WH.seen.add(k); if (!WH.first && !force && Date.now() - c.t < 90000) whaleAlert(c); }
+    WH.first = false; WH.err = null; WH.at = Date.now(); noteResult(j.prev);
+  } catch (e) { WH.err = String(e.message || e); }
+  renderWhale(); dirty = true;
+}
+function whaleAlert(c) {
+  const b = $('banner'), up = c.dir === 'Up';
+  b.className = up ? 'long' : 'short';
+  b.textContent = `🐋 WHALE CALL · ${up ? 'UP' : 'DOWN'} · ${kusd(c.usd)} on ${c.dir} at ${cents(c.px)} in 5 sec`;
+  clearTimeout(alertSig.t); alertSig.t = setTimeout(() => { b.className = ''; }, 3 * 60000);
+  beep(up); say(`Whale call, ${up ? 'up' : 'down'}`);
+}
+function renderWhale() {
+  const j = WH.byWin.get(Math.floor(Date.now() / W15) * W15);
+  $('whSrc').textContent = WH.err && !j ? 'Polymarket didn’t answer, retrying…' : `Polymarket · this window · calls at ${kusd(OPT.whBurst)}+`;
+  if (!j) { $('whCall').textContent = WH.err ? '—' : 'Waiting for Polymarket…'; $('whCall').className = 'dim'; $('whUp').textContent = 'Up —'; $('whDn').textContent = 'Down —'; $('whBar').style.width = '50%'; $('whList').innerHTML = ''; }
+  else {
+    const c = j.calls[j.calls.length - 1], into = t => mmss(Math.max(0, t - j.start));
+    if (c) { $('whCall').textContent = `🐋 ${c.dir === 'Up' ? 'UP' : 'DOWN'} · ${kusd(c.usd)} on ${c.dir} at ${cents(c.px)} · ${into(c.t)} into the window${j.calls.length > 1 ? ` · ${j.calls.length} calls` : ''}`; $('whCall').className = c.dir === 'Up' ? 'bull' : 'bear'; }
+    else { $('whCall').textContent = `No whale call this window yet (needs ${kusd(OPT.whBurst)}+ on one side in 5 sec)`; $('whCall').className = 'dim'; }
+    const u = j.tally.upUsd, d = j.tally.downUsd;
+    $('whUp').textContent = `Up ${kusd(u)}`; $('whDn').textContent = `Down ${kusd(d)}`; $('whBar').style.width = (u + d > 0 ? Math.round(100 * u / (u + d)) : 50) + '%';
+    $('whList').innerHTML = j.whales.slice(0, 3).map(w => `<div><span class="${w.dir === 'Up' ? 'bull' : 'bear'}">🐋 ${kusd(w.usd)} ${w.dir}</span> at ${cents(w.px)} · ${mmss(Math.max(0, Date.now() - w.t))} ago · ${w.who.replace(/[<>&]/g, '')}</div>`).join('')
+      || `<div>No bets of ${kusd(OPT.whMin)}+ yet this window (${j.flow.trades} bets so far).</div>`;
+  }
+  const sc = whaleScore().filter(x => x.k.endsWith(':' + OPT.whBurst)), n = sc.length, w = sc.filter(x => x.won).length;
+  $('whScore').textContent = n ? `On this phone: ${w} of ${n} whale calls right (${Math.round(100 * w / n)}%), paid ${Math.round(100 * sc.reduce((a, x) => a + x.px, 0) / n)}¢ on average. A win % above the price paid makes money (before fees).`
+    : 'On this phone: no finished whale calls yet. Replay of 14 days: 67% right at 62¢ on average (146 calls, small sample).';
+}
+setInterval(whalePoll, 5000); setInterval(renderWhale, 1000); whalePoll();
+window.__calls = () => ({ whale: { call: $('whCall').textContent, up: $('whUp').textContent, down: $('whDn').textContent, list: $('whList').textContent, score: $('whScore').textContent, banner: $('banner').textContent, wins: WH.byWin.size }, tf: TF, bars: bars.length, price: lastPrice != null ? lastPrice : live ? live.c : null,
   flow: ['vBuy', 'vSell', 'm1', 'm5', 'mDir', 'vNote'].map(id => $(id).textContent), opt: OPT, sig: R ? R.sig.map(s => ({ side: s.side, type: s.type, grade: s.grade, score: s.score, result: s.result })) : [],
   hud: ['hTrend', 'hSess', 'hVol', 'hState'].map(id => $(id).textContent), win: ['wTime', 'wPtb', 'wGap', 'wSrc'].map(id => $(id).textContent) });
 </script>
