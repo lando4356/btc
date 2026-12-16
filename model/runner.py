@@ -42,8 +42,14 @@ def run_model():
         "at": int(t0 * 1000), "secs": round(time.time() - t0, 1),
         "lines": [l.strip() for l in out.splitlines() if LINE.match(l.strip())],
         "side": m.group(1) if m else None, "pUp": float(m.group(2)) if m else None,
-        "ok": code == 0 and bool(m), "err": None if (code == 0 and m) else (err or out)[-400:],
+        "ok": code == 0 and bool(m), "err": None if (code == 0 and m) else short_err(err or out),
     }
+
+
+def short_err(text):
+    """Only the last line of an error (e.g. "ValueError: ..."), never the traceback: a traceback quotes lines of the model's code."""
+    lines = [l.strip() for l in (text or "").splitlines() if l.strip() and not l.startswith((" ", "\t")) and not l.startswith("Traceback") and "File \"" not in l]
+    return (lines[-1] if lines else "the model stopped with an error")[:200]
 
 
 def github_token():
@@ -78,7 +84,8 @@ def main():
         now = time.time()
         if now >= next_run:
             latest = run_model()
-            print(time.strftime("%H:%M:%S"), latest["side"], latest["pUp"], "" if latest["ok"] else latest["err"], flush=True)
+            # This log is public (public repo), so it never shows the call or the model's output: those are for members.
+            print(time.strftime("%H:%M:%S"), "ran ok" if latest["ok"] else "ran with an error", flush=True)
             if latest["ok"]:
                 recent = ([{"at": latest["at"], "side": latest["side"], "pUp": latest["pUp"]}] + recent)[:12]
             next_run = now + 55
