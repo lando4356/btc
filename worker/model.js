@@ -7,7 +7,12 @@
 export const ISSUER = "https://token.actions.githubusercontent.com";
 export const AUDIENCE = "btc-model";
 export const WORKFLOW = "lando4356/btc/.github/workflows/model-runner.yml@refs/heads/main";
-const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150;
+const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150, CODE = "model-code";
+// The model's Python code is NOT in the repo (the repo is public). It lives in KV and is handed only to our signed
+// GitHub runner (/model/code). It goes in once through /model/code-upload with a one-time key; only the key's sha-256 is
+// here, and it's emptied after the upload ("" = uploads off).
+export const UPLOAD_SHA = "ed98463a714768f5e441eed3fea2828598b8dcfb6d6028e8ecbd97d7a91e7211";
+const sha256hex = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 const dec = (s) => JSON.parse(new TextDecoder().decode(b64u(s)));
@@ -58,6 +63,20 @@ export async function modelRoute(request, env, url, J, opts = {}) {
     await kv.put(LATEST, JSON.stringify({ ...clean(b), postedAt: now }));
     MEMO = { at: 0, data: null };
     return J({ ok: true });
+  }
+  if (p === "/model/code") { // only for the signed runner
+    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), opts); }
+    catch (e) { return J({ error: "not allowed: " + e.message }, 403); }
+    const code = await kv.get(CODE);
+    return code ? new Response(code, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }) : J({ error: "no code uploaded" }, 404);
+  }
+  if (p === "/model/code-upload" && request.method === "POST") {
+    const sha = opts.uploadSha ?? UPLOAD_SHA;
+    if (!sha || (await sha256hex(url.searchParams.get("k") || "")) !== sha) return J({ error: "uploads are off" }, 403);
+    const code = await request.text();
+    if (!code || code.length > 200000 || !/import /.test(code)) return J({ error: "that doesn't look like the model" }, 400);
+    await kv.put(CODE, code);
+    return J({ ok: true, bytes: code.length });
   }
   if (p === "/model/latest") {
     if (MEMO.data && now - MEMO.at < 2000) return J(MEMO.data);

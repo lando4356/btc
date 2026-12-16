@@ -64,5 +64,19 @@ store.set("model-ask", JSON.stringify({ t: 1, day: "2000-01-01", n: 150 }));
 r = await call("/model/ask", { method: "POST" });
 ok(r.j.ok && JSON.parse(store.get("model-ask")).n === 1, "the count starts over the next day");
 
+// the model's code: uploaded once with a one-time key, handed only to the signed runner
+const up = async (k, body, uploadSha) => { const q = new Request("https://x/model/code-upload?k=" + k, { method: "POST", body }); const res = await modelRoute(q, { BUCKO_KV: kv }, new URL(q.url), J, { fetchFn, now: NOW, uploadSha }); return { status: res.status, j: await res.json() }; };
+const keySha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("one-time-key")))].map((x) => x.toString(16).padStart(2, "0")).join("");
+ok((await up("wrong", "import ccxt\n", keySha)).status === 403 && !store.has("model-code"), "upload with the wrong key is refused");
+ok((await up("one-time-key", "import ccxt\n", "")).status === 403, "uploads are off when the hash is empty");
+ok((await up("one-time-key", "hello", keySha)).status === 400, "something that isn't the model is refused");
+r = await up("one-time-key", "import ccxt\nprint('hi')\n", keySha);
+ok(r.status === 200 && store.get("model-code").startsWith("import ccxt"), "the model's code is stored with the right key");
+const getCode = async (auth) => { const q = new Request("https://x/model/code", { headers: auth ? { Authorization: "Bearer " + auth } : {} }); const res = await modelRoute(q, { BUCKO_KV: { ...kv, get: async (k) => store.get(k) ?? null } }, new URL(q.url), J, { fetchFn, now: NOW }); return { status: res.status, text: await res.text() }; };
+ok((await getCode()).status === 403, "nobody can download the code without GitHub's signed token");
+ok((await getCode(await token({ repository: "someone/else" }))).status === 403, "another repo's token can't download it");
+const g = await getCode(await token());
+ok(g.status === 200 && g.text.startsWith("import ccxt"), "our signed runner gets the code");
+
 console.log(fails ? `\n${fails} check(s) failed` : "\nall checks passed");
 process.exit(fails ? 1 : 0);

@@ -17,3 +17,4 @@ mac-bot-v48/STOP
 mac-bot-v48/cloudflare/.wrangler/
 .dev.vars
 mac-bot-v48/node_modules/
+model/_model.py

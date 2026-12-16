@@ -1,4 +1,7 @@
-"""Runs the owner's model (model/btc_15m_model.py, unchanged) over and over on GitHub and posts its call to the site.
+"""Runs the owner's model over and over on GitHub and posts its call to the site.
+
+The model's code is not in this (public) repo: the runner downloads it from the site's /model/code with GitHub's
+signed token, saves it as model/_model.py (never committed) and runs that file unchanged.
 
 - Runs the model about once a minute and keeps the newest result.
 - Posts it to https://btc.landomando-2020.workers.dev/model/post twice per 15-minute window (just after :14/:29/:44/:59,
@@ -15,10 +18,22 @@ LINE = re.compile(r"^(Out-of-Sample|Log Loss|High-Confidence|Next 15m)")
 PRED = re.compile(r"Next 15m Prediction: (UP|DOWN) \(P\(Up\) = ([\d.]+)%\)")
 
 
+CODE_PATH = os.path.join(HERE, "_model.py")
+
+
+def fetch_code():
+    req = urllib.request.Request(BASE + "/model/code", headers={"Authorization": "Bearer " + github_token(), "User-Agent": "btc-model-runner"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        code = r.read().decode()
+    with open(CODE_PATH, "w") as f:
+        f.write(code)
+    print("model code downloaded:", len(code), "bytes", flush=True)
+
+
 def run_model():
     t0 = time.time()
     try:
-        p = subprocess.run([sys.executable, os.path.join(HERE, "btc_15m_model.py")], capture_output=True, text=True, timeout=240, cwd=HERE)
+        p = subprocess.run([sys.executable, CODE_PATH], capture_output=True, text=True, timeout=240, cwd=HERE)
         out, err, code = p.stdout, p.stderr, p.returncode
     except subprocess.TimeoutExpired:
         out, err, code = "", "the model took over 4 minutes", 1
@@ -50,6 +65,13 @@ def http(path, body=None):
 
 
 def main():
+    for i in range(10):
+        try:
+            fetch_code(); break
+        except Exception as e:
+            print("couldn't download the model yet:", e, flush=True); time.sleep(30)
+    else:
+        sys.exit("no model code")
     latest, recent, posted_slot, answered = None, [], None, 0
     next_run = 0
     while time.time() < END:
