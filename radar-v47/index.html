@@ -41,7 +41,7 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
  <button class="od" id="oundo" style="display:none;margin-right:14px" onclick="event.stopPropagation();undoAuto()">I didn't buy</button><button class="od" onclick="event.stopPropagation();var f=document.getElementById('full');f.hidden=!f.hidden">details</button>
 </div></div>
 <div id="full" hidden>
-<h1>₿ BTC vs Kalshi 15-Min Radar <span style="font-size:12px;color:#8aa">v47.7</span></h1>
+<h1>₿ BTC vs Kalshi 15-Min Radar <span style="font-size:12px;color:#8aa">v47.8</span></h1>
 <div class="sub" id="status">Connecting…</div>
 <div class="grid">
  <div class="card full"><div class="l">📐 Chart study guide (what it knows + how each pattern did the last 3 days)</div><div class="s" id="guide" style="line-height:1.55;margin-top:6px">Studying…</div></div>
@@ -67,6 +67,7 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
   <div class="v" id="sc">—</div><div class="s" id="sc2" style="line-height:1.6">—</div></div>
  <div class="card full"><div class="l">Options flow (Deribit big trades) and what it has done to price</div>
   <div class="v" id="op">—</div><div class="s" id="op2" style="line-height:1.5">—</div>
+  <div class="s" id="opx" style="margin-top:6px;line-height:1.6"></div>
   <div class="s" id="opst" style="margin-top:6px"></div></div>
  <div class="card full"><div class="l">Paper account: fake $30 trying to reach $500 (picks its own bet sizes, re-bets profits)</div>
   <div class="v" id="pa">—</div><div class="s" id="pa2" style="line-height:1.5">—</div>
@@ -608,13 +609,32 @@ function obWatch(price,now){
 
 // ---------- options flow (Deribit) + learns how much it moves price ----------
 let OPT=[],optOk=false,optSamp=[],optPend=[],optAdj=0,optLast=0;try{optSamp=JSON.parse(localStorage.getItem('btcOpt')||'[]')}catch(e){}
+// v47.8: option trades from every source we can reach: Deribit + OKX + Bybit (display; the call's options nudge still learns from Deribit only)
+const OPTX=[],OSEEN={},OSRC=['Deribit','OKX','Bybit'];
+function addOpt(name,cp,buy,usd){const now=Date.now();OSEEN[name]=now;if(!(usd>0)||!isFinite(usd)||(cp!=='C'&&cp!=='P'))return;
+ OPTX.push({t:now,ex:name,cp,buy,u:usd,s:(buy?1:-1)*(cp==='C'?1:-1)*usd});if(OPTX.length>10000)OPTX.splice(0,4000)}
+const optCP=s=>{const m=/-(C|P)(?:-|$)/.exec(String(s));return m?m[1]:''};
+function startOptFeeds(){
+ vfeed('OKX options','wss://ws.okx.com:8443/ws/v5/public',[{op:'subscribe',args:[{channel:'option-trades',instType:'OPTION',instFamily:'BTC-USD'}]}],m=>{
+  if(m.arg&&m.arg.channel==='option-trades'&&m.data)m.data.forEach(d=>addOpt('OKX',d.optType,d.side==='buy',d.sz*0.01*(+d.idxPx||composite()||0)))},['ping',25000]); // 1 contract = 0.01 BTC
+ vfeed('Bybit options','wss://stream.bybit.com/v5/public/option',[{op:'subscribe',args:['publicTrade.BTC']}],m=>{
+  if(m.topic&&m.topic.startsWith('publicTrade')&&m.data)m.data.forEach(d=>addOpt('Bybit',optCP(d.s),d.S==='Buy',d.v*(+d.iP||composite()||0)))},[{op:'ping'},20000]); // v is in BTC
+}
+function optAll(now){
+ const w=OPTX.filter(o=>now-o.t<300000),tot=w.reduce((a,o)=>a+o.u,0),net=w.reduce((a,o)=>a+o.s,0);
+ const cB=w.filter(o=>o.cp==='C'&&o.buy).reduce((a,o)=>a+o.u,0),cS=w.filter(o=>o.cp==='C'&&!o.buy).reduce((a,o)=>a+o.u,0);
+ const pB=w.filter(o=>o.cp==='P'&&o.buy).reduce((a,o)=>a+o.u,0),pS=w.filter(o=>o.cp==='P'&&!o.buy).reduce((a,o)=>a+o.u,0);
+ const per=OSRC.map(n=>{const a=w.filter(o=>o.ex===n),on=now-(OSEEN[n]||0)<120000;return `${n}: ${on?`${a.length} trades, $${(a.reduce((s,o)=>s+o.u,0)/1e6).toFixed(2)}M`:'not reachable'}`});
+ $('opx').innerHTML=`<b>All sources, last 5 min:</b> ${w.length} option trades, $${(tot/1e6).toFixed(2)}M. Net <b class="${net>=0?'g':'r'}">${net>=0?'bullish':'bearish'} $${(Math.abs(net)/1e6).toFixed(2)}M</b><br>`+
+  `Calls bought $${(cB/1e6).toFixed(2)}M · sold $${(cS/1e6).toFixed(2)}M · Puts bought $${(pB/1e6).toFixed(2)}M · sold $${(pS/1e6).toFixed(2)}M<br>${per.join(' · ')}`;
+}
 function optFeed(){
  let ws;try{ws=new WebSocket('wss://www.deribit.com/ws/api/v2')}catch(e){return}
  ws.onopen=()=>ws.send(JSON.stringify({jsonrpc:'2.0',id:1,method:'public/subscribe',params:{channels:['trades.option.BTC.100ms']}}));
  ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.result)optOk=true;
   if(m.params&&Array.isArray(m.params.data)){optOk=true;m.params.data.forEach(d=>{
    const cp=String(d.instrument_name).slice(-1),sg=(d.direction==='buy'?1:-1)*(cp==='C'?1:-1),u=d.amount*d.index_price;
-   if(u>0)OPT.push({t:Date.now(),s:sg*u,u});if(OPT.length>5000)OPT.splice(0,2000)})}}catch(x){}};
+   if(u>0)OPT.push({t:Date.now(),s:sg*u,u});if(OPT.length>5000)OPT.splice(0,2000);addOpt('Deribit',cp,d.direction==='buy',u)})}}catch(x){}};
  ws.onclose=()=>{optOk=false;setTimeout(optFeed,5000)};ws.onerror=()=>{try{ws.close()}catch(e){}};
 }
 function optWatch(price,now){
@@ -629,6 +649,7 @@ function optWatch(price,now){
  optAdj=useful?Math.max(-0.1,Math.min(0.1,beta*x)):0;
  $('opst').innerHTML=n<20?`Learning: ${n} samples so far (needs 100+). It checks, every 30s, how much price moved in the next minute after the options flow.`:
   `Learned from ${n} samples: each $1M of net bullish options flow was followed by about ${beta>=0?'+':'-'}$${Math.abs(beta*sd60).toFixed(0)} over the next minute (correlation ${corr.toFixed(2)}). `+(useful?'It passes the check, so it adds a small nudge to the model.':'Not proven yet (needs 100+ samples and correlation above 0.10), so it does NOT change the model.');
+ try{optAll(now)}catch(e){}
  if(!optOk){set('NO OPTIONS FEED',mu,'Not connected to Deribit (it may be blocked where you are).');return}
  const t=`Last 60s: ${w.length} option trades, ${big} of them $100k+. Net ${x>=0?'bullish':'bearish'} flow $${(Math.abs(x)).toFixed(2)}M (calls bought or puts sold counts bullish).`;
  if(Math.abs(x)<0.5)set('QUIET',mu,t);
@@ -1590,5 +1611,5 @@ function pmWatch(p,now,Kf){
   if(seg.length>=300){const m=seg.map(x=>x.m),k=seg.map(x=>x.k),q=seg.map(x=>x.p),a=xlag(m,k,8),b=xlag(m,q,8);
    pmEst.push({k:a&&a.c>=0.15?a.L*2:null,p:b&&b.c>=0.15?b.L*2:null,t:now});pmEst=pmEst.slice(-60);try{localStorage.setItem('btcPM',JSON.stringify(pmEst))}catch(e){}}}
 }
-setFW(5);setVW(60);setPos(null);try{startFeeds()}catch(e){}try{startVolFeeds()}catch(e){}setInterval(renderVol,1000);try{perpFeed()}catch(e){}try{bookFeed()}catch(e){}try{optFeed()}catch(e){}backfill();setInterval(backfill,60e3);setInterval(update,500);setInterval(pollK,1000);
+setFW(5);setVW(60);setPos(null);try{startFeeds()}catch(e){}try{startVolFeeds()}catch(e){}try{startOptFeeds()}catch(e){}setInterval(renderVol,1000);try{perpFeed()}catch(e){}try{bookFeed()}catch(e){}try{optFeed()}catch(e){}backfill();setInterval(backfill,60e3);setInterval(update,500);setInterval(pollK,1000);
 </script></body></html>
