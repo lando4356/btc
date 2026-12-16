@@ -1,0 +1,96 @@
+"""Runs the owner's model (model/btc_15m_model.py, unchanged) over and over on GitHub and posts its call to the site.
+
+- Runs the model about once a minute and keeps the newest result.
+- Posts it to https://btc.landomando-2020.workers.dev/model/post twice per 15-minute window (just after :14/:29/:44/:59,
+  the "one minute before the window" run, and just after :07/:22/:37/:52), and whenever someone taps Run now on /model.
+- Signs each post with GitHub's own sign-in token (OIDC), so there is no password anywhere.
+Stops after RUN_SECS; the workflow then starts the next run.
+"""
+import json, os, re, subprocess, sys, time, urllib.request
+
+BASE = os.environ.get("SITE", "https://btc.landomando-2020.workers.dev")
+END = time.time() + int(os.environ.get("RUN_SECS", "20400"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+LINE = re.compile(r"^(Out-of-Sample|Log Loss|High-Confidence|Next 15m)")
+PRED = re.compile(r"Next 15m Prediction: (UP|DOWN) \(P\(Up\) = ([\d.]+)%\)")
+
+
+def run_model():
+    t0 = time.time()
+    try:
+        p = subprocess.run([sys.executable, os.path.join(HERE, "btc_15m_model.py")], capture_output=True, text=True, timeout=240, cwd=HERE)
+        out, err, code = p.stdout, p.stderr, p.returncode
+    except subprocess.TimeoutExpired:
+        out, err, code = "", "the model took over 4 minutes", 1
+    m = PRED.search(out)
+    return {
+        "at": int(t0 * 1000), "secs": round(time.time() - t0, 1),
+        "lines": [l.strip() for l in out.splitlines() if LINE.match(l.strip())],
+        "side": m.group(1) if m else None, "pUp": float(m.group(2)) if m else None,
+        "ok": code == 0 and bool(m), "err": None if (code == 0 and m) else (err or out)[-400:],
+    }
+
+
+def github_token():
+    url, tok = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"), os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    if not url or not tok:
+        raise RuntimeError("no GitHub sign-in available (needs permissions: id-token: write)")
+    req = urllib.request.Request(url + "&audience=btc-model", headers={"Authorization": "bearer " + tok})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.load(r)["value"]
+
+
+def http(path, body=None):
+    headers = {"Content-Type": "application/json", "User-Agent": "btc-model-runner"}
+    if body is not None:
+        headers["Authorization"] = "Bearer " + github_token()
+    req = urllib.request.Request(BASE + path, data=None if body is None else json.dumps(body).encode(), headers=headers, method="POST" if body is not None else "GET")
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.load(r)
+
+
+def main():
+    latest, recent, posted_slot, answered = None, [], None, 0
+    next_run = 0
+    while time.time() < END:
+        now = time.time()
+        if now >= next_run:
+            latest = run_model()
+            print(time.strftime("%H:%M:%S"), latest["side"], latest["pUp"], "" if latest["ok"] else latest["err"], flush=True)
+            if latest["ok"]:
+                recent = ([{"at": latest["at"], "side": latest["side"], "pUp": latest["pUp"]}] + recent)[:12]
+            next_run = now + 55
+        # which post is due: the run that started just after :14/:29/:44/:59 or :07/:22/:37/:52
+        t = time.gmtime(latest["at"] / 1000) if latest else None
+        slot = None
+        if t and t.tm_min % 15 in (14, 7):
+            slot = (t.tm_yday, t.tm_hour, t.tm_min)
+        why = None
+        try:
+            ask = http("/model/ask").get("t", 0)
+        except Exception as e:
+            ask = 0
+            print("ask check failed:", e, flush=True)
+        if ask and ask > answered:
+            if latest and latest["at"] < ask - 30000:  # the newest run is older than the tap: run fresh first
+                latest = run_model(); next_run = time.time() + 55
+                if latest["ok"]:
+                    recent = ([{"at": latest["at"], "side": latest["side"], "pUp": latest["pUp"]}] + recent)[:12]
+            why = "run now"
+        elif slot and slot != posted_slot:
+            why = "on schedule"
+        if why and latest:
+            try:
+                http("/model/post", {**latest, "why": why, "answered": ask if why == "run now" else None, "recent": recent})
+                if why == "run now":
+                    answered = ask
+                else:
+                    posted_slot = slot
+                print("posted", why, flush=True)
+            except Exception as e:
+                print("post failed:", e, flush=True)
+        time.sleep(5)
+
+
+if __name__ == "__main__":
+    main()

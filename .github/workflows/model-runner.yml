@@ -1,0 +1,40 @@
+# Runs the owner's Python model (model/btc_15m_model.py, unchanged) nonstop and posts its calls to /model on the site.
+# No password: each post is signed with GitHub's own sign-in token (OIDC), checked by the worker (worker/model.js).
+# Each run lasts ~5h40m, then starts the next one (GitHub's cron is often late); the 6-hour cron is a backup restarter.
+name: Model runner (phone page)
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  id-token: write   # lets the runner get GitHub's sign-in token for its posts
+  actions: write    # lets a finished run start the next one
+
+concurrency:
+  group: model-runner
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -q ccxt pandas numpy ta lightgbm scikit-learn
+      - name: Run the model and post its calls (~5h40m)
+        env:
+          RUN_SECS: "20400"
+          PYTHONWARNINGS: ignore
+        run: python model/runner.py
+      - name: Start the next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run model-runner.yml --ref "${{ github.ref_name }}" -R "${{ github.repository }}"

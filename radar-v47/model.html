@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BTC 15-min model</title>
+<!--
+  Phone page for the owner's Python model (model/btc_15m_model.py, unchanged), which GitHub runs nonstop
+  (.github/workflows/model-runner.yml -> model/runner.py). Reads /model/latest; Run now posts /model/ask. Display only.
+-->
+<style>
+:root{--bg:#0b0f17;--card:#131a26;--tx:#e8edf5;--mu:#8a96ab;--g:#26a69a;--r:#ef5350;--b:#2a3550}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:16px 14px calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:20px;margin:0 0 12px}.card{background:var(--card);border:1px solid var(--b);border-radius:18px;padding:16px;margin-bottom:12px}
+.big{text-align:center;border-width:2px;padding:26px 16px}.big.up{border-color:var(--g);box-shadow:0 0 50px -22px var(--g)}.big.dn{border-color:var(--r);box-shadow:0 0 50px -22px var(--r)}
+#side{font-size:54px;font-weight:800;letter-spacing:1px}.up #side{color:var(--g)}.dn #side{color:var(--r)}#prob{font-size:20px;margin-top:4px}
+.note{color:var(--mu);font-size:13px;line-height:1.5}#win{font-size:17px;margin-top:10px}
+button{width:100%;font-size:18px;font-weight:700;padding:14px;border-radius:14px;border:0;background:#2f6fed;color:#fff}button:disabled{opacity:.6}
+pre{white-space:pre-wrap;font:13px ui-monospace,Menlo,monospace;margin:0;color:var(--tx)}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 2px;border-top:1px solid var(--b)}td+td{text-align:right}
+.g{color:var(--g)}.r{color:var(--r)}
+</style>
+</head>
+<body>
+<h1>BTC 15-min model</h1>
+<div class="card big" id="box"><div id="side">…</div><div id="prob" class="note">Loading…</div><div id="win"></div><div class="note" id="age"></div></div>
+<div class="card"><button id="run">Run now</button><div class="note" id="runNote" style="margin-top:8px">Runs the model again on fresh prices. A new call usually shows within 1–2 minutes.</div></div>
+<div class="card"><div class="note" style="margin-bottom:6px">What the model printed</div><pre id="out">—</pre></div>
+<div class="card"><div class="note" style="margin-bottom:4px">Recent calls</div><table id="rec"></table></div>
+<p class="note">This is your Python model (btc_15m_model.py), unchanged, running on GitHub's computers with Binance US prices. It posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time to run it), at :07, :22, :37 and :52, and whenever someone taps Run now. Its high-confidence calls are P(Up) 55% or more (UP) or 45% or less (DOWN); in between is a coin flip. Display only: it doesn't place bets.</p>
+<script>
+const $=id=>document.getElementById(id);
+const tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),tms=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
+const W=900000;let D=null,asked=0,err=null;
+function windowFor(at){const s=Math.floor(at/W)*W+W;return `${tm(s)}–${tm(s+W)}`} // the window after the one it ran in
+function ago(ms){const s=Math.max(0,Math.round(ms/1000));return s<60?`${s}s ago`:s<3600?`${Math.floor(s/60)} min ago`:`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m ago`}
+function render(){
+ const L=D&&D.latest,box=$('box');
+ if(!L){box.className='card big';$('side').textContent='…';$('prob').textContent=err?'Couldn’t reach the site: '+err:'Waiting for the model’s first run…';$('win').textContent='';$('age').textContent='';}
+ else if(!L.ok){box.className='card big';$('side').textContent='—';$('prob').textContent='The last run failed';$('win').textContent='';$('age').textContent=`${tms(L.at)} · ${ago(Date.now()-L.at)}`;$('out').textContent=L.err||'';}
+ else{const up=L.side==='UP',strong=L.pUp>=55||L.pUp<=45;
+  box.className='card big '+(up?'up':'dn');$('side').textContent=L.side;
+  $('prob').innerHTML=`P(Up) = ${L.pUp.toFixed(2)}% · <b>${strong?'high-confidence call':'coin flip, under 55%'}</b>`;
+  $('win').textContent='for the '+windowFor(L.at)+' window';
+  $('age').textContent=`run at ${tms(L.at)} · ${ago(Date.now()-L.at)} · ${L.why||''}`;
+  $('out').textContent=(L.lines||[]).join('\n');}
+ if(L&&L.recent)$('rec').innerHTML=L.recent.map(r=>`<tr><td>${tms(r.at)} <span class="note">→ ${windowFor(r.at)}</span></td><td class="${r.side==='UP'?'g':'r'}">${r.side} ${r.pUp!=null?r.pUp.toFixed(1)+'%':''}</td></tr>`).join('');
+ const pending=asked&&!(L&&L.answered>=asked);
+ $('run').disabled=!!pending;$('run').textContent=pending?'Running…':'Run now';
+ if(pending)$('runNote').textContent=`Asked at ${tms(asked)}. A new call usually shows within 1–2 minutes (${ago(Date.now()-asked)}).`;
+}
+async function poll(){try{const r=await fetch('/model/latest',{cache:'no-store'});D=await r.json();err=null;if(D.ask&&D.ask>asked&&Date.now()-D.ask<180000)asked=D.ask}catch(e){err=String(e.message||e)}render()}
+$('run').onclick=async()=>{$('run').disabled=true;try{const r=await fetch('/model/ask',{method:'POST'});const j=await r.json();if(j.error){$('runNote').textContent=j.error;$('run').disabled=false;return}asked=j.t||Date.now()}catch(e){$('runNote').textContent='Couldn’t reach the site: '+(e.message||e);$('run').disabled=false;return}render()};
+poll();setInterval(poll,10000);setInterval(render,1000);
+</script>
+</body>
+</html>

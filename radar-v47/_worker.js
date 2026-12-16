@@ -4,6 +4,7 @@
 //   /k          -> the current KXBTC15M market, with live order-book prices (same as the Mac bot's relay)
 //   /kr?ticker= -> Kalshi's official result for a finished window (for the scorecard)
 //   /pm         -> Polymarket's matching 15-minute BTC market (+ its order-book token ids for the call page's live stream)
+//   /model/*    -> the owner's Python model, run on GitHub (model/runner.py): latest call, Run now (page: /model)
 //   /books      -> buy/sell books on every BTC Up/Down prediction market (Polymarket 5m-4h, Kalshi 15m + hourly), cached 5 s
 //   /pm/whales  -> big Polymarket bets on the current 15-min window + WHALE CALLs (page: /calls), and the last window's calls with its result
 //   /bucko/hook?k= -> TradingView sends each Bucko alert here (webhook); we log it with the Polymarket price at that moment
@@ -13,6 +14,7 @@ import { keyOk, parseAlert, readPolymarket, scoreCall, summarize, windowStart, p
 import { fee as pmFee } from "./engine-model.js";
 import { whaleReport, fetchWindowTrades, readCondition, WHALE_DEFAULTS } from "../worker/whales.js";
 import { allBooks } from "../worker/books.js";
+import { modelRoute } from "../worker/model.js";
 const API = "https://api.elections.kalshi.com/trade-api/v2";
 const H = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Content-Type": "application/json" };
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: H });
@@ -180,6 +182,7 @@ export default {
       if (url.pathname === "/bucko/log") return await buckoLog(env, url);
       if (url.pathname === "/pm/whales") return await whales(url);
       if (url.pathname === "/books") return await books();
+      if (url.pathname.startsWith("/model/")) { const r = await modelRoute(request, env, url, J); if (r) return r; }
       if (url.pathname === "/bucko/now") { // Polymarket's own numbers for the current 15-min window (exact price to beat)
         const start = windowStart(Date.now());
         const [cur, prev] = await Promise.all([polymarketWindow(start, 2500).catch(() => null), polymarketWindow(start - WINDOW_MS, 2500).catch(() => null)]);
