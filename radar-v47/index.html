@@ -14,6 +14,7 @@ h1{font-size:18px;margin:0 0 2px}.sub{color:var(--mu);font-size:12px;margin-bott
 input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;border-radius:8px;padding:10px;font-size:16px;margin-top:8px}
 .fwb{margin-top:6px}.fwb button,.clr{background:#0b0f17;color:var(--tx);border:1px solid #2a3550;border-radius:8px;padding:4px 12px;margin-right:6px;font-size:13px}
 .fwb button.on{background:#2a3550}
+.vtab{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}.vtab td{padding:3px 4px;border-top:1px solid #1e2738;white-space:nowrap}.vtab td+td{text-align:right;font-variant-numeric:tabular-nums}.vtab .off td{color:#556}
 .pos button{background:#0b0f17;color:var(--tx);border:1px solid #2a3550;border-radius:8px;padding:6px 14px;margin-right:6px;font-size:13px}.pos button.on{background:#2a3550}
 .note{color:var(--mu);font-size:11px;margin-top:12px;line-height:1.5}
 
@@ -40,7 +41,7 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
  <button class="od" id="oundo" style="display:none;margin-right:14px" onclick="event.stopPropagation();undoAuto()">I didn't buy</button><button class="od" onclick="event.stopPropagation();var f=document.getElementById('full');f.hidden=!f.hidden">details</button>
 </div></div>
 <div id="full" hidden>
-<h1>₿ BTC vs Kalshi 15-Min Radar <span style="font-size:12px;color:#8aa">v47.6</span></h1>
+<h1>₿ BTC vs Kalshi 15-Min Radar <span style="font-size:12px;color:#8aa">v47.7</span></h1>
 <div class="sub" id="status">Connecting…</div>
 <div class="grid">
  <div class="card full"><div class="l">📐 Chart study guide (what it knows + how each pattern did the last 3 days)</div><div class="s" id="guide" style="line-height:1.55;margin-top:6px">Studying…</div></div>
@@ -95,6 +96,12 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
   <div class="s" style="margin-top:8px"><span class="g" id="bv">0</span> BTC bought &nbsp;|&nbsp; <span class="r" id="sv">0</span> BTC sold &nbsp;|&nbsp; <span id="imb">—</span></div>
   <div class="bar"><div id="ib"></div></div>
   <div class="s" id="exf" style="margin-top:8px;line-height:1.6"></div></div>
+ <div class="card full"><div class="l">📊 Volume, every source (last <span id="vw">60s</span> · <span id="vlive">0</span> of <span id="vtot">0</span> live)</div>
+  <div class="fwb"><button id="vb5" onclick="setVW(5)">5s</button><button id="vb60" onclick="setVW(60)">1m</button><button id="vb300" onclick="setVW(300)">5m</button></div>
+  <div class="s" style="margin-top:8px"><span class="g" id="vB">$0</span> bought &nbsp;|&nbsp; <span class="r" id="vS">$0</span> sold &nbsp;|&nbsp; <span id="vI">—</span></div>
+  <div class="bar"><div id="vBar"></div></div>
+  <table class="vtab" id="vT"></table>
+  <div class="s" id="vN" style="margin-top:6px">Taker buys vs sells on every BTC market a browser can reach: spot and futures. Display only: the UP/DOWN call still uses the 4 spot feeds above.</div></div>
  <div class="card full"><div class="l">Track record (saved on this phone)</div>
   <div class="s" id="trk" style="margin-top:6px;line-height:1.6">Logs the model's call once per window (when you've entered the strike and ≤5 min remain), then scores it.</div>
   <button class="clr" style="margin-top:8px" onclick="clearLog()">Clear log</button></div>
@@ -125,6 +132,7 @@ function saveLog(){try{localStorage.setItem('btcLog',JSON.stringify(LOG.slice(-3
 function addTrade(name,price,sz,buy,isTrade){
  const now=Date.now();lastT=now;ex[name]={p:price,t:now};
  if(isTrade){szs.push(sz);if(szs.length>400)szs.shift()}if(isTrade)trades.push({t:now,sz,buy,ex:name});
+ if(isTrade)addVol(name,sz*price,buy);
  const c=composite();if(c!=null&&now-lastPush>200){hist.push({t:now,p:c});lastPush=now}
 }
 function composite(){const now=Date.now(),v=Object.values(ex).filter(e=>now-e.t<30000).map(e=>e.p);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
@@ -149,6 +157,60 @@ function startFeeds(){
  feed('Gemini','wss://api.gemini.com/v1/marketdata/btcusd?trades=true&bids=false&offers=false&heartbeat=false',null,m=>{
   if(m.type!=='update'||!m.events)return;
   m.events.forEach(e=>{if(e.type==='trade')addTrade('Gemini',+e.price,+e.amount,e.makerSide==='ask',true)})});
+}
+// ---------- v47.7: volume from every source a browser can reach (display only, never feeds the price or the call) ----------
+// Each trade = taker side (buy/sell) and dollar size; kept as 1-second buckets for the last 5 minutes.
+const VSEEN={},VB=[];let VW=60;
+const VSRC=['Coinbase','Kraken','Bitstamp','Gemini','Binance futures','Binance','Binance.US','Bybit futures','Bybit spot','OKX futures','OKX spot','BitMEX','Deribit','Bitfinex','Gate.io','Bitget'];
+const VFUT=new Set(['Binance futures','Bybit futures','OKX futures','BitMEX','Deribit']);
+function addVol(name,usd,buy){
+ const now=Date.now();VSEEN[name]=now;if(!(usd>0)||!isFinite(usd))return;
+ const sec=Math.floor(now/1000);let b=VB[VB.length-1];if(!b||b.s!==sec){b={s:sec,d:{}};VB.push(b);if(VB.length>320)VB.splice(0,VB.length-300)}
+ const x=b.d[name]||(b.d[name]=[0,0]);x[buy?0:1]+=usd;
+}
+function setVW(n){VW=n;$('vw').textContent=n<60?n+'s':n/60+'m';[5,60,300].forEach(k=>$('vb'+k).classList.toggle('on',k===n));renderVol()}
+function vfeed(name,url,subs,onmsg,ping){
+ let ws,pi=null;vfeed.n=vfeed.n||{};try{ws=new WebSocket(url)}catch(e){return}
+ ws.onopen=()=>{(subs||[]).forEach(m=>ws.send(typeof m==='string'?m:JSON.stringify(m)));if(ping)pi=setInterval(()=>{try{ws.send(typeof ping[0]==='string'?ping[0]:JSON.stringify(ping[0]))}catch(e){}},ping[1])};
+ ws.onmessage=e=>{vfeed.n[name]=0;let m;try{m=JSON.parse(e.data)}catch(x){return}try{onmsg(m)}catch(x){}};
+ ws.onclose=()=>{clearInterval(pi);const n=vfeed.n[name]||0;vfeed.n[name]=n+1;setTimeout(()=>vfeed(name,url,subs,onmsg,ping),Math.min(60000,3000*2**n))}; // blocked where you are? back off quietly
+ ws.onerror=()=>{try{ws.close()}catch(e){}};
+}
+function startVolFeeds(){
+ vfeed('Binance futures','wss://fstream.binance.com/ws/btcusdt@aggTrade',null,d=>{if(d.e==='aggTrade')addVol('Binance futures',d.q*d.p,!d.m)}); // m = buyer was maker -> taker sold
+ vfeed('Binance','wss://stream.binance.com:9443/ws/btcusdt@trade',null,d=>{if(d.e==='trade')addVol('Binance',d.q*d.p,!d.m)});
+ vfeed('Binance.US','wss://stream.binance.us:9443/ws/btcusdt@trade',null,d=>{if(d.e==='trade')addVol('Binance.US',d.q*d.p,!d.m)});
+ vfeed('Bybit futures','wss://stream.bybit.com/v5/public/linear',[{op:'subscribe',args:['publicTrade.BTCUSDT']}],m=>{
+  if(m.topic==='publicTrade.BTCUSDT'&&m.data)m.data.forEach(d=>addVol('Bybit futures',d.v*d.p,d.S==='Buy'))},[{op:'ping'},20000]);
+ vfeed('Bybit spot','wss://stream.bybit.com/v5/public/spot',[{op:'subscribe',args:['publicTrade.BTCUSDT']}],m=>{
+  if(m.topic==='publicTrade.BTCUSDT'&&m.data)m.data.forEach(d=>addVol('Bybit spot',d.v*d.p,d.S==='Buy'))},[{op:'ping'},20000]);
+ vfeed('OKX','wss://ws.okx.com:8443/ws/v5/public',[{op:'subscribe',args:[{channel:'trades',instId:'BTC-USDT-SWAP'},{channel:'trades',instId:'BTC-USDT'}]}],m=>{
+  if(!m.arg||m.arg.channel!=='trades'||!m.data)return;const fut=m.arg.instId==='BTC-USDT-SWAP';
+  m.data.forEach(d=>addVol(fut?'OKX futures':'OKX spot',(fut?d.sz*0.01:+d.sz)*d.px,d.side==='buy'))},['ping',25000]); // 1 swap contract = 0.01 BTC
+ vfeed('BitMEX','wss://ws.bitmex.com/realtime?subscribe=trade:XBTUSD',null,m=>{
+  if(m.table==='trade'&&m.action==='insert'&&m.data)m.data.forEach(d=>addVol('BitMEX',+d.size,d.side==='Buy'))}); // size is in dollars
+ vfeed('Deribit','wss://www.deribit.com/ws/api/v2',[{jsonrpc:'2.0',id:1,method:'public/subscribe',params:{channels:['trades.BTC-PERPETUAL.100ms']}}],m=>{
+  if(m.params&&Array.isArray(m.params.data))m.params.data.forEach(d=>addVol('Deribit',+d.amount,d.direction==='buy'))}); // amount is in dollars
+ vfeed('Bitfinex','wss://api-pub.bitfinex.com/ws/2',[{event:'subscribe',channel:'trades',symbol:'tBTCUSD'}],m=>{
+  if(Array.isArray(m)&&m[1]==='te'&&Array.isArray(m[2])){const a=+m[2][2],px=+m[2][3];addVol('Bitfinex',Math.abs(a)*px,a>0)}}); // amount > 0 = taker bought
+ vfeed('Gate.io','wss://api.gateio.ws/ws/v4/',[{time:Math.floor(Date.now()/1000),channel:'spot.trades',event:'subscribe',payload:['BTC_USDT']}],m=>{
+  if(m.channel==='spot.trades'&&m.event==='update'&&m.result){const r=m.result;addVol('Gate.io',r.amount*r.price,r.side==='buy')}},[{time:0,channel:'spot.ping'},20000]);
+ vfeed('Bitget','wss://ws.bitget.com/v2/ws/public',[{op:'subscribe',args:[{instType:'SPOT',channel:'trade',instId:'BTCUSDT'}]}],m=>{
+  if(m.arg&&m.arg.channel==='trade'&&Array.isArray(m.data)&&m.action!=='snapshot')m.data.forEach(d=>addVol('Bitget',d.size*d.price,d.side==='buy'))},['ping',25000]);
+}
+const vusd=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e3?'$'+(v/1e3).toFixed(v>=1e5?0:1)+'k':'$'+Math.round(v);
+function renderVol(){
+ const now=Date.now(),from=Math.floor(now/1000)-VW+1,per={};let B=0,S=0;
+ for(let i=VB.length-1;i>=0&&VB[i].s>=from;i--)for(const[k,x]of Object.entries(VB[i].d)){const q=per[k]||(per[k]=[0,0]);q[0]+=x[0];q[1]+=x[1];B+=x[0];S+=x[1]}
+ const live=VSRC.filter(n=>now-(VSEEN[n]||0)<60000),I=B+S?(B-S)/(B+S):0;
+ $('vlive').textContent=live.length;$('vtot').textContent=VSRC.length;
+ $('vB').textContent=vusd(B);$('vS').textContent=vusd(S);
+ $('vI').innerHTML=B+S?`<b class="${I>=0?'g':'r'}">${I>=0?'Buy':'Sell'} pressure ${Math.round(Math.abs(I)*100)}%</b>`:'<b>No trades yet</b>';
+ $('vBar').style.width=(50+I*50)+'%';
+ const rows=VSRC.map(n=>{const q=per[n]||[0,0];return{n,b:q[0],s:q[1],t:q[0]+q[1],on:now-(VSEEN[n]||0)<60000}}).sort((a,b)=>(b.on-a.on)||(b.t-a.t));
+ $('vT').innerHTML='<tr><td><b>Source</b></td><td><b>Bought</b></td><td><b>Sold</b></td><td><b>Share</b></td></tr>'+rows.map(r=>r.on
+  ?`<tr><td>${r.n}${VFUT.has(r.n)?' <span class="s">fut</span>':''}</td><td class="g">${vusd(r.b)}</td><td class="r">${vusd(r.s)}</td><td>${B+S?Math.round(r.t/(B+S)*100):0}%</td></tr>`
+  :`<tr class="off"><td>${r.n}</td><td colspan="3">${VSEEN[r.n]?'quiet for a minute':'not reachable here'}</td></tr>`).join('');
 }
 let perp=[],perpOk=false;
 function perpFeed(){
@@ -1528,5 +1590,5 @@ function pmWatch(p,now,Kf){
   if(seg.length>=300){const m=seg.map(x=>x.m),k=seg.map(x=>x.k),q=seg.map(x=>x.p),a=xlag(m,k,8),b=xlag(m,q,8);
    pmEst.push({k:a&&a.c>=0.15?a.L*2:null,p:b&&b.c>=0.15?b.L*2:null,t:now});pmEst=pmEst.slice(-60);try{localStorage.setItem('btcPM',JSON.stringify(pmEst))}catch(e){}}}
 }
-setFW(5);setPos(null);try{startFeeds()}catch(e){}try{perpFeed()}catch(e){}try{bookFeed()}catch(e){}try{optFeed()}catch(e){}backfill();setInterval(backfill,60e3);setInterval(update,500);setInterval(pollK,1000);
+setFW(5);setVW(60);setPos(null);try{startFeeds()}catch(e){}try{startVolFeeds()}catch(e){}setInterval(renderVol,1000);try{perpFeed()}catch(e){}try{bookFeed()}catch(e){}try{optFeed()}catch(e){}backfill();setInterval(backfill,60e3);setInterval(update,500);setInterval(pollK,1000);
 </script></body></html>
