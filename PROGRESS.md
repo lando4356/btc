@@ -28,6 +28,11 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
   at $2,000: +0.9c. Smaller bursts ($250-1,000) win about what they pay (-1 to -2.5c). Small samples and calls in one window are linked:
   not proven. Shown on /calls with a per-phone scorecard so it can prove itself live. (Dec 16)
 
+- Radar v47.6 (Dec 16): the big UP/DOWN box now says NO CALL below 70% sure. Owner saw "DOWN" calls keep ending Up. On 1,825
+  recorded windows (bot/live ticks, Nov 26-Dec 16) Kalshi's own lean was right only 51-59% at 50-60%, 63-68% at 60-70%, 71-78% at 70-80%,
+  83-88% at 80-90%, 95-97% at 90%+, and weak DOWN leans were no worse than weak UP leans (no Down bias; 48% of windows ended Up).
+  So the "wrong downs" were coin flips shown as calls. Note: a 75%-right call costs about 75c, so accuracy alone isn't profit.
+
 ## Dead ends (don't retry without new evidence)
 - All-in / 50% bet sizes: one loss wipes the account.
 - Hold every bet to 85c / to settlement: lost to early selling in the page's own data.
