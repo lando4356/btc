@@ -1,0 +1,68 @@
+// Checks worker/model.js: only GitHub-signed posts from our model-runner workflow are accepted, the page reads the latest
+// call, Run now asks are rate-limited and capped. GitHub's signing key is faked with a key made here.
+// Run: node bot/test/model.check.mjs
+import { verifyGithubToken, modelRoute, ISSUER, AUDIENCE, WORKFLOW } from "../../worker/model.js";
+
+let fails = 0;
+const ok = (c, m) => { console.log(`${c ? "✅" : "❌"} ${m}`); if (!c) fails++; };
+
+const kp = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
+const other = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
+const pub = await crypto.subtle.exportKey("jwk", kp.publicKey);
+const jwks = { keys: [{ ...pub, kid: "k1", alg: "RS256", use: "sig" }] };
+const b64u = (buf) => Buffer.from(buf).toString("base64url");
+const NOW = Date.now(), sec = Math.floor(NOW / 1000);
+async function token(claims = {}, key = kp.privateKey, kid = "k1") {
+  const h = b64u(JSON.stringify({ alg: "RS256", kid, typ: "JWT" }));
+  const p = b64u(JSON.stringify({ iss: ISSUER, aud: AUDIENCE, repository: "lando4356/btc", job_workflow_ref: WORKFLOW, nbf: sec - 10, iat: sec - 10, exp: sec + 300, ...claims }));
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(h + "." + p));
+  return `${h}.${p}.${b64u(sig)}`;
+}
+let jwksCalls = 0;
+const fetchFn = async (u) => { jwksCalls++; ok(u === ISSUER + "/.well-known/jwks", "GitHub's public keys come from GitHub"); return new Response(JSON.stringify(jwks), { status: 200 }); };
+
+ok((await verifyGithubToken(await token(), { fetchFn, now: NOW })).repository === "lando4356/btc", "a genuine token from our workflow is accepted");
+const bad = async (t, why) => { try { await verifyGithubToken(t, { fetchFn, now: NOW }); ok(false, why + " is rejected"); } catch (e) { ok(true, `${why} is rejected (${e.message})`); } };
+await bad(await token({}, other.privateKey), "a token signed by someone else's key");
+await bad(await token({ repository: "someone/else" }), "a token from another repo");
+await bad(await token({ job_workflow_ref: "lando4356/btc/.github/workflows/paper-bot.yml@refs/heads/main" }), "a token from another workflow");
+await bad(await token({ job_workflow_ref: WORKFLOW.replace("refs/heads/main", "refs/heads/evil") }), "a token from another branch");
+await bad(await token({ aud: "something-else" }), "a token for another audience");
+await bad(await token({ exp: sec - 1 }), "an expired token");
+await bad("not.a.token", "garbage");
+ok(jwksCalls === 1, `GitHub's keys are fetched once and reused (${jwksCalls})`);
+
+// routes with a fake KV
+const store = new Map();
+const kv = { get: async (k, o) => (store.has(k) ? JSON.parse(store.get(k)) : null), put: async (k, v) => { store.set(k, v); } };
+const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
+const call = async (path, { method = "GET", body, auth } = {}) => {
+  const req = new Request("https://x" + path, { method, body: body ? JSON.stringify(body) : undefined, headers: auth ? { Authorization: "Bearer " + auth } : {} });
+  const r = await modelRoute(req, { BUCKO_KV: kv }, new URL(req.url), J, { fetchFn, now: NOW });
+  return { status: r.status, j: await r.json() };
+};
+const result = { at: NOW - 5000, secs: 21.5, ok: true, side: "UP", pUp: 56.26, lines: ["Out-of-Sample Accuracy (All Bars): 0.5429", "Next 15m Prediction: UP (P(Up) = 56.26%)"], why: "on schedule", recent: [{ at: NOW - 5000, side: "UP", pUp: 56.26 }], extra: "dropped" };
+let r = await call("/model/post", { method: "POST", body: result });
+ok(r.status === 403 && store.size === 0, "a post without GitHub's token is refused and nothing is saved");
+r = await call("/model/post", { method: "POST", body: result, auth: await token({ repository: "someone/else" }) });
+ok(r.status === 403, "a post signed for another repo is refused");
+r = await call("/model/post", { method: "POST", body: result, auth: await token() });
+ok(r.status === 200 && r.j.ok, "the runner's signed post is saved");
+r = await call("/model/latest");
+ok(r.j.latest && r.j.latest.side === "UP" && r.j.latest.pUp === 56.26 && r.j.latest.lines.length === 2 && !("extra" in r.j.latest), `the page reads the latest call (${r.j.latest.side} ${r.j.latest.pUp}%), extra fields dropped`);
+
+r = await call("/model/ask", { method: "POST" });
+ok(r.j.ok && r.j.t && !r.j.pending, "Run now is recorded");
+const first = r.j.t;
+r = await call("/model/ask", { method: "POST" });
+ok(r.j.pending && r.j.t === first, "a second tap within 20 s doesn't write again");
+ok((await call("/model/ask")).j.t === first, "the runner can see the request");
+store.set("model-ask", JSON.stringify({ t: 1, day: new Date(NOW).toISOString().slice(0, 10), n: 150 }));
+r = await call("/model/ask", { method: "POST" });
+ok(r.status === 429, "after 150 taps in a day, Run now says it's used up (the schedule keeps posting)");
+store.set("model-ask", JSON.stringify({ t: 1, day: "2000-01-01", n: 150 }));
+r = await call("/model/ask", { method: "POST" });
+ok(r.j.ok && JSON.parse(store.get("model-ask")).n === 1, "the count starts over the next day");
+
+console.log(fails ? `\n${fails} check(s) failed` : "\nall checks passed");
+process.exit(fails ? 1 : 0);
