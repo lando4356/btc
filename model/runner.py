@@ -70,6 +70,13 @@ def http(path, body=None):
         return json.load(r)
 
 
+def bet_key(r):
+    """(round it's for, side) when a run is a bet by the page's default rule: P(Up) 55%+ = UP, 45% or less = DOWN."""
+    if not r or not r.get("ok") or r.get("pUp") is None or 45 < r["pUp"] < 55:
+        return None
+    return (r["at"] // 900000 * 900000 + 900000, "UP" if r["pUp"] >= 55 else "DOWN")
+
+
 def main():
     for i in range(10):
         try:
@@ -79,6 +86,7 @@ def main():
     else:
         sys.exit("no model code")
     latest, recent, posted_slot, answered = None, [], None, 0
+    posted_bet, bet_posts = None, {}  # extra posts as soon as a run is a bet, so the page finds it right away (at most 2 per round: KV's free write limit)
     next_run = 0
     while time.time() < END:
         now = time.time()
@@ -108,13 +116,19 @@ def main():
             why = "run now"
         elif slot and slot != posted_slot:
             why = "on schedule"
+        elif bet_key(latest) and bet_key(latest) != posted_bet and bet_posts.get(bet_key(latest)[0], 0) < 2:
+            why = "bet found"
         if why and latest:
             try:
                 http("/model/post", {**latest, "why": why, "answered": ask if why == "run now" else None, "recent": recent})
                 if why == "run now":
                     answered = ask
+                elif why == "bet found":
+                    posted_bet = bet_key(latest); bet_posts[posted_bet[0]] = bet_posts.get(posted_bet[0], 0) + 1
                 else:
                     posted_slot = slot
+                if bet_key(latest):
+                    posted_bet = bet_key(latest)
                 print("posted", why, flush=True)
             except Exception as e:
                 print("post failed:", e, flush=True)
