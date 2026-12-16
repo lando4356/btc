@@ -41,7 +41,8 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
 .tr .ex{font-size:9px;opacity:.85}.tr .ag{text-align:right;opacity:.7;font-size:9px}.tr .us{text-align:right}
 #foot{display:flex;align-items:center;gap:5px;flex:0 0 auto;min-width:0}
 #rec{flex:1;min-width:0;display:flex;gap:3px;overflow:hidden;white-space:nowrap}#rec span{font:10px ui-monospace,Menlo,monospace;padding:1px 5px;border-radius:6px;background:#0e1420;border:1px solid var(--b)}
-#infoBtn{background:#0e1420;border:1px solid var(--b);color:var(--mu);padding:2px 7px;font-size:11px}
+#infoBtn,#bell{background:#0e1420;border:1px solid var(--b);color:var(--mu);padding:2px 7px;font-size:11px}#bell.on{color:#fff;border-color:#e3b341}
+#run.alarm{background:#e3b341;color:#1a1400;animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(227,179,65,.35);transform:scale(1.04)}}
 #info{position:fixed;inset:0;background:rgba(5,8,14,.96);padding:14px 14px calc(14px + env(safe-area-inset-bottom));overflow:auto;z-index:5}#info[hidden]{display:none}
 #info h2{font-size:16px;margin:0 0 8px}#info p{margin:0 0 10px}pre{white-space:pre-wrap;font:11px ui-monospace,Menlo,monospace;margin:0 0 10px;color:var(--mu)}
 </style>
@@ -68,12 +69,13 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
    <div id="bigList"><div class="note" style="padding:6px">Waiting for big trades…</div></div>
   </div>
  </div>
- <div id="foot"><div id="rec"></div><button id="infoBtn">ⓘ</button></div>
+ <div id="foot"><div id="rec"></div><button id="bell" title="Beep when there is 1 minute left">🔕</button><button id="infoBtn">ⓘ</button></div>
 </div>
 <div id="info" hidden>
  <h2>Sweaty Hands</h2>
  <p class="note" id="runNote">Run now runs the model again on fresh prices. A new call usually shows within 1–2 minutes.</p>
  <p class="note"><b>When to bet</b> (saved on this phone):<br>Bet <b class="g">UP</b> when P(Up) is at least <input id="upMin" type="number" step="0.5" min="50" max="90">%<br>Bet <b class="r">DOWN</b> when P(Up) is at most <input id="dnMax" type="number" step="0.5" min="10" max="50">%<br>Anything in between = no bet. The model's own test counts 55% / 45% as its high-confidence calls (about 56% of those were right).</p>
+ <p class="note"><b>1 minute left alert</b>: in the last minute of every window the Run now button turns yellow and flashes with a countdown until you tap it (the best time to run the model for the next window). Tap 🔔 to also beep; phones only allow sound after a tap, so tap it once each time you open the page.</p>
  <p class="note"><b>What the model printed</b></p><pre id="out">—</pre>
  <p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. The top line says BET UP, BET DOWN or NO BET using your bet-at numbers (55% / 45% unless you change them); in between is a coin flip.</p>
  <p class="note"><b>5s flow</b>: 5-second candles from the average price of 16 BTC markets, shown in spot terms (minus the live gap between that average and Coinbase spot, since perps trade a little above or below spot) (Coinbase, Kraken, Bitstamp, Gemini, Binance spot + futures, Binance.US, Bybit spot + futures, OKX spot + futures, BitMEX, Deribit, Bitfinex, Gate.io, Bitget), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). The candles before you opened the page are Coinbase's own trades (lined up with the all-market average), so the chart isn't empty while it connects. Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
@@ -86,6 +88,8 @@ const $=id=>document.getElementById(id);
 const tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),tms=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
 const hm=t=>tm(t).replace(/\s?[AP]M$/i,'');
 const W=900000;let D=null,asked=0,err=null;
+let alertWin=0,soundOn=false,AC=null;try{soundOn=localStorage.getItem('shBell')==='1'}catch(e){}
+function beep(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.resume)AC.resume();const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.16)}catch(e){}}
 let UPMIN=55,DNMAX=45;try{const t=JSON.parse(localStorage.getItem('shBetAt')||'null');if(t&&t.up>50&&t.dn<50){UPMIN=+t.up;DNMAX=+t.dn}}catch(e){}
 const verdict=pUp=>pUp==null?'skip':pUp>=UPMIN?'up':pUp<=DNMAX?'dn':'skip'; // up = bet UP, dn = bet DOWN, skip = no bet
 function windowFor(at){const s=Math.floor(at/W)*W+W;return `${tm(s)}–${tm(s+W)}`} // the window after the one it ran in
@@ -103,7 +107,11 @@ function render(){
  $('rule').innerHTML=`Bet <b class="g">UP ≥ ${UPMIN}%</b> · <b class="r">DOWN ≤ ${DNMAX}%</b> · else no bet`;
  if(L&&L.recent)$('rec').innerHTML=L.recent.map(r=>{const v=verdict(r.pUp);return `<span class="${v==='up'?'g':v==='dn'?'r':'skip'}">${hm(r.at)} ${v==='up'?'▲':v==='dn'?'▼':'·'}${r.pUp!=null?r.pUp.toFixed(1):''}</span>`}).join('');
  const pending=asked&&!(L&&L.answered>=asked);
- $('run').disabled=!!pending;$('run').textContent=pending?'Running…':'Run now';$('run').title=pending?`asked ${ago(Date.now()-asked)}`:'';
+ // 1 minute left in the window: flash Run now (and beep if 🔔 is on) until it's tapped
+ const nw=Date.now(),wsA=Math.floor(nw/W)*W,leftA=wsA+W-nw,alarm=leftA<=60000&&!(asked>=wsA+W-60000);
+ if(alarm&&alertWin!==wsA){alertWin=wsA;if(soundOn){beep();setTimeout(beep,260);setTimeout(beep,520)}}
+ $('run').classList.toggle('alarm',alarm&&!pending);
+ $('run').disabled=!!pending;$('run').textContent=pending?'Running…':alarm?`⏰ Run now · ${Math.ceil(leftA/1000)}s`:'Run now';$('run').title=pending?`asked ${ago(Date.now()-asked)}`:'';
  if(pending)$('runNote').textContent=`Asked at ${tms(asked)}. A new call usually shows within 1–2 minutes (${ago(Date.now()-asked)}).`;
  dirty=true;
 }
@@ -361,6 +369,9 @@ $('t5').onclick=()=>showTab('5s');$('t1').onclick=()=>showTab('1m');
 $('upMin').value=UPMIN;$('dnMax').value=DNMAX;
 function setBetAt(){const u=parseFloat($('upMin').value),d=parseFloat($('dnMax').value);if(u>50&&u<=90&&d<50&&d>=10){UPMIN=u;DNMAX=d;try{localStorage.setItem('shBetAt',JSON.stringify({up:u,dn:d}))}catch(e){}render()}}
 $('upMin').onchange=setBetAt;$('dnMax').onchange=setBetAt;
+function bellUI(){$('bell').textContent=soundOn?'🔔':'🔕';$('bell').classList.toggle('on',soundOn)}
+document.addEventListener('pointerdown',()=>{if(soundOn&&!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}}},{once:true}); // any first tap unlocks sound
+$('bell').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('shBell',soundOn?'1':'0')}catch(e){}if(soundOn)beep();bellUI()};bellUI(); // phones only allow sound after a tap, so tap 🔔 once each time you open the page
 $('infoBtn').onclick=()=>{$('info').hidden=false};$('infoClose').onclick=()=>{$('info').hidden=true};
 window.addEventListener('resize',()=>{fsize();size()});
 try{new ResizeObserver(()=>{fsize();size()}).observe(document.querySelector('.cbox'))}catch(e){}
