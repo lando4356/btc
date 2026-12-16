@@ -1,16 +1,5 @@
 {
- "createdAt": "2026-12-15T14:30:57.524Z",
- "windows": 1738,
- "patterns": [
-  {
-   "key": "Down | 3-6m left + BTC 60+ over + 30m: up 20-80",
-   "testTrades": 66,
-   "testEdgeCents": 7.49
-  },
-  {
-   "key": "Down | 30m: flat + 3m: down 30+ + price 81¢+",
-   "testTrades": 32,
-   "testEdgeCents": 12.21
-  }
- ]
+ "createdAt": "2026-12-15T20:16:41.256Z",
+ "windows": 1761,
+ "patterns": []
 }
