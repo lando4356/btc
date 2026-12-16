@@ -79,7 +79,7 @@ export async function whopGate(request, env, url, { fetchFn = fetch, cfg = WHOP 
   if (PROTECTED(p)) {
     if (await sessionOf(request, env)) return null;
     if (p.startsWith("/model/")) return new Response(JSON.stringify({ error: "sign in first", login: "/auth/login?next=/model" }), { status: 401, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-    return page("Sign in", `<h2>BTC 15-min model</h2><p>Members only. Sign in with the Whop account you bought it with.</p><a class="b" href="/auth/login?next=/model">Sign in with Whop</a>` + (cfg.buyUrl ? `<p><a href="${cfg.buyUrl}" style="color:#8a96ab">Don't have it yet? Get it on Whop</a></p>` : ""), 401);
+    return page("Sign in", `<h2>Sweaty Hands</h2><p>Members only. Sign in with the Whop account you bought it with.</p><a class="b" href="/auth/login?next=/model">Sign in with Whop</a>` + (cfg.buyUrl ? `<p><a href="${cfg.buyUrl}" style="color:#8a96ab">Don't have it yet? Get it on Whop</a></p>` : ""), 401);
   }
   return null;
 }

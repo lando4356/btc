@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>BTC 15-min model</title>
+<title>Sweaty Hands</title>
+<meta name="apple-mobile-web-app-title" content="Sweaty Hands">
 <!--
   Phone page for the owner's Python model. The model's code is NOT in this repo or on this page: GitHub runs it
   nonstop (.github/workflows/model-runner.yml -> model/runner.py) and posts only its call. Reads /model/latest;
@@ -29,7 +30,7 @@ details summary{color:var(--mu);font-size:12px;cursor:pointer}
 </style>
 </head>
 <body>
-<h1>BTC 15-min model</h1>
+<h1>Sweaty Hands</h1>
 <div class="card big" id="box"><div id="side">…</div><div id="prob" class="note">Loading…</div><div id="win"></div><div class="note" id="age"></div></div>
 
 <div class="card" id="chartCard">
@@ -167,7 +168,7 @@ function draw(){
  for(const r of rec){const bt=Math.floor(r.at/G)*G,i=all.findIndex(b=>b.t===bt);if(i<start)continue;const b=all[i],upc=r.side==='UP',xx=x(i);
   ctx.fillStyle=upc?'#26a69a':'#ef5350';ctx.beginPath();if(upc){const yy=y(b.l)+4;ctx.moveTo(xx,yy);ctx.lineTo(xx-4,yy+7);ctx.lineTo(xx+4,yy+7)}else{const yy=y(b.h)-4;ctx.moveTo(xx,yy);ctx.lineTo(xx-4,yy-7);ctx.lineTo(xx+4,yy-7)}ctx.fill()}
  // last price
- if(lastPrice!=null&&lastPrice>lo&&lastPrice<hi){const up=live?live.c>=live.o:true;tag(fmt(lastPrice,0),y(lastPrice),up?'#26a69a':'#ef5350','#fff',plotW)}
+ if(lastPrice!=null&&lastPrice>lo&&lastPrice<hi){const up=live?live.c>=live.o:true;let yy=y(lastPrice);if(P!=null&&Math.abs(yy-y(P))<16)yy=y(P)+(yy>=y(P)?16:-16);tag(fmt(lastPrice,0),yy,up?'#26a69a':'#ef5350','#fff',plotW)}
 }
 window.addEventListener('resize',size);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadBars();poll()}});
