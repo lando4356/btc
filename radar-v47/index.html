@@ -40,7 +40,7 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
  <button class="od" id="oundo" style="display:none;margin-right:14px" onclick="event.stopPropagation();undoAuto()">I didn't buy</button><button class="od" onclick="event.stopPropagation();var f=document.getElementById('full');f.hidden=!f.hidden">details</button>
 </div></div>
 <div id="full" hidden>
-<h1>₿ BTC vs Kalshi 15-Min Radar <span style="font-size:12px;color:#8aa">v47.5</span></h1>
+<h1>₿ BTC vs Kalshi 15-Min Radar <span style="font-size:12px;color:#8aa">v47.6</span></h1>
 <div class="sub" id="status">Connecting…</div>
 <div class="grid">
  <div class="card full"><div class="l">📐 Chart study guide (what it knows + how each pattern did the last 3 days)</div><div class="s" id="guide" style="line-height:1.55;margin-top:6px">Studying…</div></div>
@@ -1273,9 +1273,12 @@ function oneBox(now,left,Kf,price,useS,p,avg){
  q=left<=0?q:Math.min(0.99,Math.max(0.01,q));
  oneP=oneP==null?q:oneP*0.5+q*0.5; // lighter smoothing (was 0.8/0.2) so the call keeps up with fast moves
  const up=oneP>=0.5,conf=Math.round((up?oneP:1-oneP)*100);
- box.className='ob '+(up?'up':'dn');
- $('oa').textContent=up?'▲':'▼';$('oc').textContent=up?'UP':'DOWN';
- $('of').textContent=conf<58?`${conf}% · weak lean`:conf>=80?`${conf}% · strong`:`${conf}% sure`;
+ // v47.6: no call on a coin flip. Replayed on 1,825 recorded windows (Nov 26-Dec 16): a 50-60% lean was right only 51-59%
+ // of the time (the "DOWN" calls that kept ending Up), 70-80% was right 71-78%, 80-90% right 83-88%, 90%+ right 95-97%.
+ const CALL_MIN=70,call=conf>=CALL_MIN;
+ box.className='ob '+(call?(up?'up':'dn'):'wt');
+ $('oa').textContent=call?(up?'▲':'▼'):'•';$('oc').textContent=call?(up?'UP':'DOWN'):'NO CALL';
+ $('of').textContent=!call?`${up?'Up':'Down'} ${conf}% · coin flip, skip`:conf>=90?`${conf}% · right about 19 in 20`:conf>=80?`${conf}% · strong · right about 6 in 7`:`${conf}% · right about 3 in 4`;
  // ---------- swing finder: only buy a dip the model thinks went too far, once BTC turns back ----------
  // rule (dip / target / stop) comes from the scalp lab: its best rule once it has 10+ fake trades in profit
  const best=SR.filter(r=>r.n>=10&&r.pnl>0).sort((x,y)=>y.pnl/y.n-x.pnl/x.n)[0];
