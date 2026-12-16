@@ -4,6 +4,7 @@
 //   /k          -> the current KXBTC15M market, with live order-book prices (same as the Mac bot's relay)
 //   /kr?ticker= -> Kalshi's official result for a finished window (for the scorecard)
 //   /pm         -> Polymarket's matching 15-minute BTC market (+ its order-book token ids for the call page's live stream)
+//   /auth/*     -> Sign in with Whop for the paid /model page (worker/whop-auth.js); members only, checked on sign-in
 //   /model/*    -> the owner's Python model, run on GitHub (model/runner.py): latest call, Run now (page: /model)
 //   /books      -> buy/sell books on every BTC Up/Down prediction market (Polymarket 5m-4h, Kalshi 15m + hourly), cached 5 s
 //   /pm/whales  -> big Polymarket bets on the current 15-min window + WHALE CALLs (page: /calls), and the last window's calls with its result
@@ -15,6 +16,7 @@ import { fee as pmFee } from "./engine-model.js";
 import { whaleReport, fetchWindowTrades, readCondition, WHALE_DEFAULTS } from "../worker/whales.js";
 import { allBooks } from "../worker/books.js";
 import { modelRoute } from "../worker/model.js";
+import { whopGate } from "../worker/whop-auth.js";
 const API = "https://api.elections.kalshi.com/trade-api/v2";
 const H = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Content-Type": "application/json" };
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: H });
@@ -178,6 +180,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
+      if (url.pathname.startsWith("/auth/") || url.pathname === "/model" || url.pathname.startsWith("/model")) { const g = await whopGate(request, env, url); if (g) return g; }
       if (url.pathname === "/bucko/hook" && request.method === "POST") return await buckoHook(request, env, url);
       if (url.pathname === "/bucko/log") return await buckoLog(env, url);
       if (url.pathname === "/pm/whales") return await whales(url);

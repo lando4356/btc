@@ -28,7 +28,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 2px;bord
 <div class="card"><button id="run">Run now</button><div class="note" id="runNote" style="margin-top:8px">Runs the model again on fresh prices. A new call usually shows within 1–2 minutes.</div></div>
 <div class="card"><div class="note" style="margin-bottom:6px">What the model printed</div><pre id="out">—</pre></div>
 <div class="card"><div class="note" style="margin-bottom:4px">Recent calls</div><table id="rec"></table></div>
-<p class="note">This is your Python model (btc_15m_model.py), unchanged, running on GitHub's computers with Binance US prices. It posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time to run it), at :07, :22, :37 and :52, and whenever someone taps Run now. Its high-confidence calls are P(Up) 55% or more (UP) or 45% or less (DOWN); in between is a coin flip. Display only: it doesn't place bets.</p>
+<p class="note">This is your Python model (btc_15m_model.py), unchanged, running on GitHub's computers with Binance US prices. It posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time to run it), at :07, :22, :37 and :52, and whenever someone taps Run now. Its high-confidence calls are P(Up) 55% or more (UP) or 45% or less (DOWN); in between is a coin flip. Display only: it doesn't place bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a></p>
 <script>
 const $=id=>document.getElementById(id);
 const tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),tms=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
