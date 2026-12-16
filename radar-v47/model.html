@@ -9,44 +9,75 @@
 <!--
   Phone page for the owner's Python model. The model's code is NOT in this repo or on this page: GitHub runs it
   nonstop (.github/workflows/model-runner.yml -> model/runner.py) and posts only its call. Reads /model/latest;
-  Run now posts /model/ask. Chart + volume: Coinbase BTC-USD 1-minute candles, live from its trade feed. Display only.
+  Run now posts /model/ask. Flow card (like aggr.trade): 5-second candles from the average price of 16 BTC markets
+  (spot + perps, straight from each exchange's trade feed in the browser), buy/sell $ volume, CVD, liquidations and a
+  big-trades list. Window chart: Coinbase BTC-USD 1-minute candles. Display only.
 -->
 <style>
 :root{--bg:#0b0f17;--card:#131a26;--tx:#e8edf5;--mu:#8a96ab;--g:#26a69a;--r:#ef5350;--b:#2a3550;--y:#e3b341}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:12px 10px calc(20px + env(safe-area-inset-bottom))}
-h1{font-size:18px;margin:0 0 8px}.card{background:var(--card);border:1px solid var(--b);border-radius:16px;padding:12px;margin-bottom:10px}
-.big{text-align:center;border-width:2px;padding:14px 12px}.big.up{border-color:var(--g);box-shadow:0 0 40px -22px var(--g)}.big.dn{border-color:var(--r);box-shadow:0 0 40px -22px var(--r)}
-#side{font-size:44px;font-weight:800;letter-spacing:1px;line-height:1.05}.up #side{color:var(--g)}.dn #side{color:var(--r)}#prob{font-size:16px;margin-top:2px}
-.note{color:var(--mu);font-size:12px;line-height:1.45}#win{font-size:15px;margin-top:6px}
-button{width:100%;font-size:16px;font-weight:700;padding:11px;border-radius:12px;border:0;background:#2f6fed;color:#fff}button:disabled{opacity:.6}
-pre{white-space:pre-wrap;font:11px ui-monospace,Menlo,monospace;margin:0;color:var(--mu)}
-.g{color:var(--g)}.r{color:var(--r)}.y{color:var(--y)}
-#chartCard{padding:8px 6px 6px}#cv{display:block;width:100%;height:300px;touch-action:pan-y}
-.hud{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px 6px;font-size:13px}.hud b{font-size:17px}
-.vol{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:12px;padding:6px 4px 0}
-.bar{height:10px;border-radius:5px;background:var(--r);overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
-#rec{display:flex;flex-wrap:wrap;gap:4px}#rec span{font:11px ui-monospace,Menlo,monospace;padding:2px 6px;border-radius:7px;background:#0e1420;border:1px solid var(--b)}
-details summary{color:var(--mu);font-size:12px;cursor:pointer}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--tx);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:4px;padding:5px 5px calc(4px + env(safe-area-inset-bottom))}
+.g{color:var(--g)}.r{color:var(--r)}.y{color:var(--y)}.note{color:var(--mu);font-size:11px;line-height:1.4}
+button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border-radius:8px;padding:6px 9px;background:#2f6fed;color:#fff;cursor:pointer}button:disabled{opacity:.6}
+#top{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+#box{display:flex;align-items:baseline;gap:6px;padding:3px 9px;border-radius:10px;border:2px solid var(--b);background:var(--card);white-space:nowrap}
+#box.up{border-color:var(--g);box-shadow:0 0 18px -8px var(--g)}#box.dn{border-color:var(--r);box-shadow:0 0 18px -8px var(--r)}
+#side{font-size:21px;font-weight:800;letter-spacing:.5px}#box.up #side{color:var(--g)}#box.dn #side{color:var(--r)}#prob{font-size:12px;color:var(--mu)}#prob b{color:var(--tx);font-weight:600}
+.meta{flex:1;min-width:0;font-size:11px;color:var(--mu);line-height:1.3;overflow:hidden}.meta div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud{display:flex;gap:10px;align-items:baseline;font-size:12px;padding:0 2px;flex:0 0 auto;white-space:nowrap;overflow:hidden}.hud b{font-size:15px}
+#main{flex:1 1 0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,36%);gap:4px}
+@media (min-aspect-ratio:11/10){#main{grid-template-rows:none;grid-template-columns:minmax(0,1fr) 245px}}
+.pane{min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--b);border-radius:10px;overflow:hidden}
+.tabs{display:flex;gap:4px;align-items:center;padding:4px;flex:0 0 auto;min-width:0}.tabs button{background:#0e1420;border:1px solid var(--b);color:var(--mu);padding:2px 7px;font-size:11px}.tabs button.on{color:#fff;border-color:#2f6fed;background:#1b2a4a}
+.tabs .note{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:10px}
+.cbox{position:relative;flex:1 1 0;min-height:0}.cbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.vol{display:grid;grid-template-columns:auto 1fr auto;gap:3px 6px;align-items:center;font-size:11px;padding:5px 6px 2px;flex:0 0 auto}
+.bar{height:8px;border-radius:4px;background:var(--r);overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
+.th{display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:3px 6px 4px;font-size:10px;color:var(--mu);flex:0 0 auto}.th button{font-size:10px;padding:2px 5px;border-radius:6px;background:#0e1420;border:1px solid var(--b);color:var(--mu)}.th button.on{color:#fff;border-color:#2f6fed;background:#1b2a4a}
+#bigList{flex:1 1 0;min-height:0;overflow:auto;padding:0 3px 3px}
+.tr{display:grid;grid-template-columns:12px 34px 1fr 1fr 26px;gap:3px;align-items:center;font:11px ui-monospace,Menlo,monospace;padding:2px 4px;margin-bottom:1px;border-radius:3px;color:#fff}
+.tr .ex{font-size:9px;opacity:.85}.tr .ag{text-align:right;opacity:.7;font-size:9px}.tr .us{text-align:right}
+#foot{display:flex;align-items:center;gap:5px;flex:0 0 auto;min-width:0}
+#rec{flex:1;min-width:0;display:flex;gap:3px;overflow:hidden;white-space:nowrap}#rec span{font:10px ui-monospace,Menlo,monospace;padding:1px 5px;border-radius:6px;background:#0e1420;border:1px solid var(--b)}
+#infoBtn{background:#0e1420;border:1px solid var(--b);color:var(--mu);padding:2px 7px;font-size:11px}
+#info{position:fixed;inset:0;background:rgba(5,8,14,.96);padding:14px 14px calc(14px + env(safe-area-inset-bottom));overflow:auto;z-index:5}#info[hidden]{display:none}
+#info h2{font-size:16px;margin:0 0 8px}#info p{margin:0 0 10px}pre{white-space:pre-wrap;font:11px ui-monospace,Menlo,monospace;margin:0 0 10px;color:var(--mu)}
 </style>
 </head>
 <body>
-<h1>Sweaty Hands</h1>
-<div class="card big" id="box"><div id="side">…</div><div id="prob" class="note">Loading…</div><div id="win"></div><div class="note" id="age"></div></div>
-
-<div class="card" id="chartCard">
- <div class="hud"><span>BTC <b id="px">—</b></span><span id="vsPtb" class="note">—</span><span id="left" class="note">—</span></div>
- <canvas id="cv"></canvas>
- <div class="vol">
-  <span class="note">This window</span><div class="bar"><i id="vwBar" style="width:50%"></i></div><span id="vwTxt" class="note">—</span>
-  <span class="note">Last 5 min</span><div class="bar"><i id="v5Bar" style="width:50%"></i></div><span id="v5Txt" class="note">—</span>
+<div id="app">
+ <div id="top">
+  <div id="box"><span id="side">…</span><span id="prob">Loading…</span></div>
+  <div class="meta"><div id="win"></div><div id="age"></div></div>
+  <button id="run">Run now</button>
  </div>
- <div class="note" id="conn" style="padding:4px 4px 0">connecting…</div>
+ <div class="hud"><span>BTC <b id="px">—</b></span><span id="vsPtb" class="note">—</span><span id="left" class="note">—</span></div>
+ <div id="main">
+  <div class="pane">
+   <div class="tabs"><button id="t5" class="on">5s flow</button><button id="t1">1m window</button><span class="note" id="fconn">connecting…</span><span class="note" id="conn" hidden>connecting…</span></div>
+   <div class="cbox"><canvas id="fcv"></canvas><canvas id="cv" hidden></canvas></div>
+  </div>
+  <div class="pane">
+   <div class="vol">
+    <span class="note">Window</span><div class="bar"><i id="vwBar" style="width:50%"></i></div><span id="vwTxt" class="note">—</span>
+    <span class="note">5 min</span><div class="bar"><i id="v5Bar" style="width:50%"></i></div><span id="v5Txt" class="note">—</span>
+   </div>
+   <div class="th">Big trades ≥ <span id="thBtns"></span></div>
+   <div id="bigList"><div class="note" style="padding:6px">Waiting for big trades…</div></div>
+  </div>
+ </div>
+ <div id="foot"><div id="rec"></div><button id="infoBtn">ⓘ</button></div>
 </div>
-
-<div class="card"><button id="run">Run now</button><div class="note" id="runNote" style="margin-top:6px">Runs the model again on fresh prices. A new call usually shows within 1–2 minutes.</div></div>
-<div class="card"><div class="note" style="margin-bottom:5px">Recent calls</div><div id="rec"></div></div>
-<div class="card"><details><summary>What the model printed</summary><pre id="out" style="margin-top:6px">—</pre></details></div>
-<p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. High-confidence calls are P(Up) 55% or more (UP) or 45% or less (DOWN); in between is a coin flip. Chart and volume: Coinbase BTC-USD, 1-minute candles; ▲▼ mark the model's calls; the yellow line is the window's price to beat (its opening price). Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a></p>
+<div id="info" hidden>
+ <h2>Sweaty Hands</h2>
+ <p class="note" id="runNote">Run now runs the model again on fresh prices. A new call usually shows within 1–2 minutes.</p>
+ <p class="note"><b>What the model printed</b></p><pre id="out">—</pre>
+ <p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. High-confidence calls are P(Up) 55% or more (UP) or 45% or less (DOWN); in between is a coin flip.</p>
+ <p class="note"><b>5s flow</b>: 5-second candles from the average price of 16 BTC markets (Coinbase, Kraken, Bitstamp, Gemini, Binance spot + futures, Binance.US, Bybit spot + futures, OKX spot + futures, BitMEX, Deribit, Bitfinex, Gate.io, Bitget), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
+ <p class="note"><b>1m window</b>: Coinbase 1-minute candles with 15-minute window lines. On both charts ▲▼ mark the model's calls and the yellow line is the window's price to beat (its opening price).</p>
+ <p class="note">Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a></p>
+ <button id="infoClose" style="width:100%">Close</button>
+</div>
 <script>
 const $=id=>document.getElementById(id);
 const tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),tms=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
@@ -56,17 +87,17 @@ function windowFor(at){const s=Math.floor(at/W)*W+W;return `${tm(s)}–${tm(s+W)
 function ago(ms){const s=Math.max(0,Math.round(ms/1000));return s<60?`${s}s ago`:s<3600?`${Math.floor(s/60)} min ago`:`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m ago`}
 function render(){
  const L=D&&D.latest,box=$('box');
- if(!L){box.className='card big';$('side').textContent='…';$('prob').textContent=err?'Couldn’t reach the site: '+err:'Waiting for the model’s first run…';$('win').textContent='';$('age').textContent='';}
- else if(!L.ok){box.className='card big';$('side').textContent='—';$('prob').textContent='The last run failed';$('win').textContent='';$('age').textContent=`${tms(L.at)} · ${ago(Date.now()-L.at)}`;$('out').textContent=L.err||'';}
+ if(!L){box.className='';$('side').textContent='…';$('prob').textContent='';$('win').textContent=err?'Couldn’t reach the site: '+err:'Waiting for the model’s first run…';$('age').textContent='';}
+ else if(!L.ok){box.className='';$('side').textContent='—';$('prob').textContent='';$('win').textContent='The last run failed';$('age').textContent=`${tms(L.at)} · ${ago(Date.now()-L.at)}`;$('out').textContent=L.err||'';}
  else{const up=L.side==='UP',strong=L.pUp>=55||L.pUp<=45;
-  box.className='card big '+(up?'up':'dn');$('side').textContent=L.side;
-  $('prob').innerHTML=`P(Up) = ${L.pUp.toFixed(2)}% · <b>${strong?'high-confidence call':'coin flip, under 55%'}</b>`;
-  $('win').textContent='for the '+windowFor(L.at)+' window';
-  $('age').textContent=`run at ${tms(L.at)} · ${ago(Date.now()-L.at)} · ${L.why||''}`;
+  box.className=up?'up':'dn';$('side').textContent=L.side;
+  $('prob').innerHTML=`${L.pUp.toFixed(1)}% · <b>${strong?'strong':'coin flip'}</b>`;
+  $('win').textContent='for '+windowFor(L.at).replace(/\s?[AP]M(?=–)/i,'');
+  $('age').textContent=`run ${ago(Date.now()-L.at)} · ${L.why||''}`;
   $('out').textContent=(L.lines||[]).join('\n');}
  if(L&&L.recent)$('rec').innerHTML=L.recent.map(r=>`<span class="${r.side==='UP'?'g':'r'}">${hm(r.at)} ${r.side==='UP'?'▲':'▼'}${r.pUp!=null?r.pUp.toFixed(1):''}</span>`).join('');
  const pending=asked&&!(L&&L.answered>=asked);
- $('run').disabled=!!pending;$('run').textContent=pending?'Running…':'Run now';
+ $('run').disabled=!!pending;$('run').textContent=pending?'Running…':'Run now';$('run').title=pending?`asked ${ago(Date.now()-asked)}`:'';
  if(pending)$('runNote').textContent=`Asked at ${tms(asked)}. A new call usually shows within 1–2 minutes (${ago(Date.now()-asked)}).`;
  dirty=true;
 }
@@ -77,7 +108,6 @@ $('run').onclick=async()=>{$('run').disabled=true;try{const r=await fetch('/mode
 const CB='https://api.exchange.coinbase.com/products/BTC-USD/candles',G=60000;
 let bars=[],live=null,lastPrice=null,loading=false,dirty=true;
 const SPLIT=new Map(); // candle time -> {b, s}: buy / sell volume seen live since the page opened
-const TRADES=[]; // {t, v, up} for the last 20 minutes
 const fmt=(p,d=2)=>p==null||isNaN(p)?'—':p.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 async function loadBars(){
  if(loading)return;loading=true;
@@ -99,13 +129,13 @@ async function loadBars(){
 let ws=null,wsT=null;
 function connect(){
  try{ws=new WebSocket('wss://ws-feed.exchange.coinbase.com')}catch(e){retry();return}
- ws.onopen=()=>{ws.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['matches']}));$('conn').textContent='live · Coinbase BTC-USD'};
+ ws.onopen=()=>{ws.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['matches']}));$('conn').textContent='Coinbase · live'};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if((m.type==='match'||m.type==='last_match')&&m.price)tick(+m.price,+m.size||0,Date.parse(m.time)||Date.now(),m.side==='sell')};
  ws.onclose=()=>{$('conn').textContent='reconnecting…';retry()};ws.onerror=()=>{try{ws.close()}catch(_){}};
 }
 function retry(){clearTimeout(wsT);wsT=setTimeout(connect,3000)}
 function tick(p,sz,t,up){ // up = the buyer took the ask
- TRADES.push({t,v:sz,up});if(TRADES.length%200===0){let k=0;while(k<TRADES.length&&TRADES[k].t<t-1200000)k++;if(k)TRADES.splice(0,k)}
+ if(sz>0)flow('Coinbase',p,sz*p,up);
  const b=Math.floor(t/G)*G,s=SPLIT.get(b)||{b:0,s:0};if(up)s.b+=sz;else s.s+=sz;SPLIT.set(b,s);
  if(SPLIT.size>400)SPLIT.delete(SPLIT.keys().next().value);
  lastPrice=p;if(!live)return;
@@ -115,19 +145,20 @@ function tick(p,sz,t,up){ // up = the buyer took the ask
  dirty=true;
 }
 function ptb(){const ws0=Math.floor(Date.now()/W)*W,b=live&&live.t===ws0?live:bars.find(x=>x.t===ws0);return b?b.o:null}
-function volBox(barEl,txtEl,from,note){
- let b=0,s=0;for(const x of TRADES)if(x.t>=from){if(x.up)b+=x.v;else s+=x.v}
+const usdK=v=>v>=1e9?'$'+(v/1e9).toFixed(2)+'B':v>=1e6?'$'+(v/1e6).toFixed(v>=1e7?1:2)+'M':'$'+Math.round(v/1e3)+'K';
+function volBox(barEl,txtEl,from,note){ // every exchange, in dollars
+ let b=0,s=0;const fs=Math.floor(from/1000);for(let i=VSEC.length-1;i>=0&&VSEC[i].s>=fs;i--){b+=VSEC[i].b;s+=VSEC[i].x}
  const tot=b+s;if(!tot){barEl.style.width='50%';txtEl.textContent='waiting for trades';return}
  const pb=Math.round(b/tot*100);barEl.style.width=pb+'%';
- txtEl.innerHTML=`<span class="g">Buy ${pb}%</span> · <span class="r">Sell ${100-pb}%</span> · ${tot.toFixed(1)} BTC${note}`;
+ txtEl.innerHTML=`<span class="g">${pb}%</span>/<span class="r">${100-pb}%</span> ${usdK(tot)}${note}`;
 }
 const t0=Date.now();
 function hud(){
  const now=Date.now(),ws0=Math.floor(now/W)*W,P=ptb(),px=lastPrice;
- $('px').textContent=px!=null?'$'+fmt(px):'—';
+ const fp=fcur&&fcur.c!=null?fcur.c:px;$('px').textContent=fp!=null?'$'+fmt(fp):'—';
  if(P!=null&&px!=null){const d=px-P;$('vsPtb').innerHTML=`<span class="${d>=0?'g':'r'}">${d>=0?'▲ +':'▼ −'}$${fmt(Math.abs(d))}</span> vs <span class="y">$${fmt(P,0)}</span>`}
- const left=Math.max(0,ws0+W-now);$('left').textContent=`${hm(ws0)}–${hm(ws0+W)} · ${Math.floor(left/60000)}:${String(Math.floor(left%60000/1000)).padStart(2,'0')} left`;
- const partial=from=>t0>from?' (since you opened)':'';
+ const left=Math.max(0,ws0+W-now);$('left').textContent=`${Math.floor(left/60000)}:${String(Math.floor(left%60000/1000)).padStart(2,'0')} left`;
+ const partial=from=>t0>from?'*':'';
  volBox($('vwBar'),$('vwTxt'),ws0,partial(ws0));volBox($('v5Bar'),$('v5Txt'),now-300000,partial(now-300000));
 }
 const cv=$('cv'),ctx=cv.getContext('2d');let CW=0,CH=0;
@@ -135,7 +166,7 @@ function size(){const dpr=window.devicePixelRatio||1;CW=cv.clientWidth;CH=cv.cli
 function niceStep(raw){const p=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/p;return(n<1.5?1:n<3?2:n<7?5:10)*p}
 function tag(txt,yy,bg,fg,xr){ctx.fillStyle=bg;ctx.fillRect(xr,yy-8,CW-xr,16);ctx.fillStyle=fg;ctx.textBaseline='middle';ctx.fillText(txt,xr+4,yy);ctx.textBaseline='alphabetic'}
 function draw(){
- dirty=false;ctx.clearRect(0,0,CW,CH);ctx.font='10px -apple-system,BlinkMacSystemFont,sans-serif';
+ if(!CW||!CH)return;dirty=false;ctx.clearRect(0,0,CW,CH);ctx.font='10px -apple-system,BlinkMacSystemFont,sans-serif';
  const all=live?bars.concat([live]):bars.slice(),N=all.length;
  if(N<2){ctx.fillStyle='#8a96ab';ctx.fillText('Loading chart…',10,20);return}
  const padR=58,padB=14,plotW=CW-padR,volH=46,priceH=CH-padB-volH-4;
@@ -170,11 +201,135 @@ function draw(){
  // last price
  if(lastPrice!=null&&lastPrice>lo&&lastPrice<hi){const up=live?live.c>=live.o:true;let yy=y(lastPrice);if(P!=null&&Math.abs(yy-y(P))<16)yy=y(P)+(yy>=y(P)?16:-16);tag(fmt(lastPrice,0),yy,up?'#26a69a':'#ef5350','#fff',plotW)}
 }
-window.addEventListener('resize',size);
+
+// ---- Flow, like aggr.trade: every big BTC market at once, straight from each exchange's trade feed ----
+const FX={'Coinbase':'CB','Kraken':'KRK','Bitstamp':'BSTP','Gemini':'GEM','Binance futures':'BINF','Binance':'BIN','Binance.US':'BUS','Bybit futures':'BYBF','Bybit spot':'BYB','OKX futures':'OKXF','OKX spot':'OKX','BitMEX':'BMEX','Deribit':'DRB','Bitfinex':'BFX','Gate.io':'GATE','Bitget':'BGT'};
+const FG=5000,FSEEN={},FLAST={},VSEC=[],BIG=[],PEND={};
+let fbars=[],fcur=null,fcvd=0,fdirty=true,bigDirty=true;
+let BIGMIN=100000;try{BIGMIN=+localStorage.getItem('shBigMin')||100000}catch(e){}
+function favg(now){let s=0,n=0;for(const k in FLAST){const e=FLAST[k];if(now-e.t<30000){s+=e.p;n++}}return n?s/n:null}
+function fbar(now){const b=Math.floor(now/FG)*FG;if(!fcur||fcur.t!==b){if(fcur&&fcur.o!=null){fbars.push(fcur);if(fbars.length>500)fbars.shift()}const p=fcur&&fcur.c!=null?fcur.c:favg(now);fcur={t:b,o:p,h:p,l:p,c:p,b:0,x:0,ll:0,sl:0,cvd:fcvd}}return fcur}
+function flow(src,p,usd,buy){
+ if(!(p>0)||!(usd>0)||!isFinite(usd))return;
+ const now=Date.now();FSEEN[src]=now;FLAST[src]={p,t:now};
+ const a=favg(now),c=fbar(now);
+ if(c.o==null)c.o=c.h=c.l=a;
+ c.c=a;if(a>c.h)c.h=a;if(a<c.l)c.l=a;
+ if(buy)c.b+=usd;else c.x+=usd;fcvd+=buy?usd:-usd;c.cvd=fcvd;
+ const s=Math.floor(now/1000);let v=VSEC[VSEC.length-1];if(!v||v.s!==s){v={s,b:0,x:0};VSEC.push(v);if(VSEC.length>1300)VSEC.splice(0,VSEC.length-1200)}if(buy)v.b+=usd;else v.x+=usd;
+ const k=src+(buy?'+':'-'),q=PEND[k]; // one order often fills as many trades in the same instant: add them up
+ if(q&&now-q.t0<150){q.usd+=usd;q.pv+=p*usd}else{if(q)bigOut(q);PEND[k]={t0:now,usd,pv:p*usd,buy,src}}
+ fdirty=true;
+}
+function bigOut(q){if(q.usd>=BIGMIN){BIG.unshift({t:q.t0,src:q.src,buy:q.buy,usd:q.usd,p:q.pv/q.usd});if(BIG.length>80)BIG.pop();bigDirty=true}}
+function liq(src,p,usd,longLiq){ // longLiq = a long was force-sold (sell pressure); else a short was force-bought
+ if(!(p>0)||!(usd>0)||!isFinite(usd))return;const now=Date.now(),c=fbar(now);
+ if(c.o==null){const a=favg(now)||p;c.o=c.h=c.l=c.c=a}
+ if(longLiq)c.ll+=usd;else c.sl+=usd;fdirty=true;
+ if(usd>=BIGMIN/4){BIG.unshift({t:now,src,buy:!longLiq,usd,p,liq:true});if(BIG.length>80)BIG.pop();bigDirty=true}
+}
+setInterval(()=>{const now=Date.now();for(const k in PEND)if(now-PEND[k].t0>=150){bigOut(PEND[k]);delete PEND[k]}},100);
+function vfeed(name,url,subs,onmsg,ping){
+ let ws,pi=null;vfeed.n=vfeed.n||{};try{ws=new WebSocket(url)}catch(e){return}
+ ws.onopen=()=>{(subs||[]).forEach(m=>ws.send(typeof m==='string'?m:JSON.stringify(m)));if(ping)pi=setInterval(()=>{try{ws.send(typeof ping[0]==='string'?ping[0]:JSON.stringify(ping[0]))}catch(e){}},ping[1])};
+ ws.onmessage=e=>{vfeed.n[name]=0;let m;try{m=JSON.parse(e.data)}catch(x){return}try{onmsg(m)}catch(x){}};
+ ws.onclose=()=>{clearInterval(pi);const n=vfeed.n[name]||0;vfeed.n[name]=n+1;setTimeout(()=>vfeed(name,url,subs,onmsg,ping),Math.min(60000,3000*2**n))}; // blocked where you are? back off quietly
+ ws.onerror=()=>{try{ws.close()}catch(e){}};
+}
+function startFlow(){
+ vfeed('Kraken','wss://ws.kraken.com/v2',[{method:'subscribe',params:{channel:'trade',symbol:['BTC/USD']}}],m=>{if(m.channel==='trade'&&m.type==='update'&&m.data)m.data.forEach(d=>flow('Kraken',+d.price,d.qty*d.price,d.side==='buy'))},[{method:'ping'},30000]);
+ vfeed('Bitstamp','wss://ws.bitstamp.net',[{event:'bts:subscribe',data:{channel:'live_trades_btcusd'}}],m=>{if(m.event!=='trade')return;const d=typeof m.data==='string'?JSON.parse(m.data):m.data;flow('Bitstamp',+d.price,d.amount*d.price,+d.type===0)});
+ vfeed('Gemini','wss://api.gemini.com/v1/marketdata/btcusd?trades=true&bids=false&offers=false&heartbeat=false',null,m=>{if(m.type==='update'&&m.events&&m.socket_sequence>0)m.events.forEach(e=>{if(e.type==='trade')flow('Gemini',+e.price,e.amount*e.price,e.makerSide==='ask')})});
+ vfeed('Binance futures','wss://fstream.binance.com/stream?streams=btcusdt@aggTrade/btcusdt@forceOrder',null,m=>{const d=m.data||m;
+  if(d.e==='aggTrade')flow('Binance futures',+d.p,d.q*d.p,!d.m); // m = buyer was the maker -> the taker sold
+  else if(d.e==='forceOrder'&&d.o&&d.o.s==='BTCUSDT'){const px=+d.o.ap||+d.o.p;liq('Binance futures',px,d.o.q*px,d.o.S==='SELL')}});
+ vfeed('Binance','wss://stream.binance.com:9443/ws/btcusdt@trade',null,d=>{if(d.e==='trade')flow('Binance',+d.p,d.q*d.p,!d.m)});
+ vfeed('Binance.US','wss://stream.binance.us:9443/ws/btcusdt@trade',null,d=>{if(d.e==='trade')flow('Binance.US',+d.p,d.q*d.p,!d.m)});
+ vfeed('Bybit futures','wss://stream.bybit.com/v5/public/linear',[{op:'subscribe',args:['publicTrade.BTCUSDT']},{op:'subscribe',args:['allLiquidation.BTCUSDT']}],m=>{
+  if(m.topic==='publicTrade.BTCUSDT'&&m.data)m.data.forEach(d=>flow('Bybit futures',+d.p,d.v*d.p,d.S==='Buy'));
+  else if(m.topic==='allLiquidation.BTCUSDT'&&m.data)[].concat(m.data).forEach(d=>liq('Bybit futures',+d.p,d.v*d.p,d.S==='Buy'))},[{op:'ping'},20000]); // Buy = a long was liquidated
+ vfeed('Bybit spot','wss://stream.bybit.com/v5/public/spot',[{op:'subscribe',args:['publicTrade.BTCUSDT']}],m=>{if(m.topic==='publicTrade.BTCUSDT'&&m.data)m.data.forEach(d=>flow('Bybit spot',+d.p,d.v*d.p,d.S==='Buy'))},[{op:'ping'},20000]);
+ vfeed('OKX','wss://ws.okx.com:8443/ws/v5/public',[{op:'subscribe',args:[{channel:'trades',instId:'BTC-USDT-SWAP'},{channel:'trades',instId:'BTC-USDT'}]},{op:'subscribe',args:[{channel:'liquidation-orders',instType:'SWAP'}]}],m=>{
+  if(!m.arg||!m.data)return;
+  if(m.arg.channel==='trades'){const fut=m.arg.instId==='BTC-USDT-SWAP';m.data.forEach(d=>flow(fut?'OKX futures':'OKX spot',+d.px,(fut?d.sz*0.01:+d.sz)*d.px,d.side==='buy'))} // 1 swap contract = 0.01 BTC
+  else if(m.arg.channel==='liquidation-orders')m.data.forEach(o=>{if(o.instId==='BTC-USDT-SWAP')(o.details||[]).forEach(d=>liq('OKX futures',+d.bkPx,d.sz*0.01*d.bkPx,d.posSide==='long'||(d.posSide==='net'&&d.side==='sell')))})},['ping',25000]);
+ vfeed('BitMEX','wss://ws.bitmex.com/realtime?subscribe=trade:XBTUSD',null,m=>{if(m.table==='trade'&&m.action==='insert'&&m.data)m.data.forEach(d=>flow('BitMEX',+d.price,+d.size,d.side==='Buy'))}); // size is in dollars
+ vfeed('Deribit','wss://www.deribit.com/ws/api/v2',[{jsonrpc:'2.0',id:1,method:'public/subscribe',params:{channels:['trades.BTC-PERPETUAL.100ms']}}],m=>{if(m.params&&Array.isArray(m.params.data))m.params.data.forEach(d=>flow('Deribit',+d.price,+d.amount,d.direction==='buy'))}); // amount is in dollars
+ vfeed('Bitfinex','wss://api-pub.bitfinex.com/ws/2',[{event:'subscribe',channel:'trades',symbol:'tBTCUSD'}],m=>{if(Array.isArray(m)&&m[1]==='te'&&Array.isArray(m[2])){const a=+m[2][2],px=+m[2][3];flow('Bitfinex',px,Math.abs(a)*px,a>0)}}); // amount > 0 = the taker bought
+ vfeed('Gate.io','wss://api.gateio.ws/ws/v4/',[{time:Math.floor(Date.now()/1000),channel:'spot.trades',event:'subscribe',payload:['BTC_USDT']}],m=>{if(m.channel==='spot.trades'&&m.event==='update'&&m.result){const r=m.result;flow('Gate.io',+r.price,r.amount*r.price,r.side==='buy')}},[{time:0,channel:'spot.ping'},20000]);
+ vfeed('Bitget','wss://ws.bitget.com/v2/ws/public',[{op:'subscribe',args:[{instType:'SPOT',channel:'trade',instId:'BTCUSDT'}]}],m=>{if(m.arg&&m.arg.channel==='trade'&&Array.isArray(m.data)&&m.action!=='snapshot')m.data.forEach(d=>flow('Bitget',+d.price,d.size*d.price,d.side==='buy'))},['ping',25000]);
+}
+// big-trades list (like aggr's trades pane): newest on top, stronger color = bigger
+const TH=[50000,100000,250000,500000,1000000];
+function thButtons(){$('thBtns').innerHTML=TH.map(v=>`<button class="${v===BIGMIN?'on':''}" data-v="${v}">${usdK(v)}</button>`).join(' ')}
+$('thBtns').onclick=e=>{const v=+e.target.dataset.v;if(!v)return;BIGMIN=v;try{localStorage.setItem('shBigMin',String(v))}catch(x){}for(let i=BIG.length-1;i>=0;i--)if(BIG[i].usd<(BIG[i].liq?v/4:v))BIG.splice(i,1);thButtons();bigDirty=true};
+function renderBig(){
+ bigDirty=false;if(!BIG.length)return;const now=Date.now();
+ $('bigList').innerHTML=BIG.slice(0,40).map(b=>{
+  const k=Math.min(1,Math.log10(b.usd/(b.liq?BIGMIN/4:BIGMIN))/1.3),a=(0.22+0.6*k).toFixed(2);
+  const bg=b.liq?`rgba(255,152,0,${a})`:b.buy?`rgba(38,166,154,${a})`:`rgba(239,83,80,${a})`;
+  const age=Math.round((now-b.t)/1000);
+  return `<div class="tr" style="background:${bg}"><span>${b.liq?'💥':b.buy?'▲':'▼'}</span><span class="ex">${b.liq?(b.buy?'SHORT':'LONG'):FX[b.src]||b.src}</span><span>${fmt(b.p,1)}</span><span class="us">${usdK(b.usd)}</span><span class="ag">${age<60?age+'s':Math.floor(age/60)+'m'}</span></div>`}).join('');
+}
+// the flow chart: 5-second candles (average price of every market), buy/sell $ volume, CVD, liquidations
+const fcv=$('fcv'),fctx=fcv.getContext('2d');let FW2=0,FH2=0;
+function fsize(){const dpr=window.devicePixelRatio||1;FW2=fcv.clientWidth;FH2=fcv.clientHeight;fcv.width=Math.round(FW2*dpr);fcv.height=Math.round(FH2*dpr);fctx.setTransform(dpr,0,0,dpr,0,0);fdirty=true}
+function ftag(txt,yy,bg,fg,xr){fctx.fillStyle=bg;fctx.fillRect(xr,yy-8,FW2-xr,16);fctx.fillStyle=fg;fctx.textBaseline='middle';fctx.fillText(txt,xr+4,yy);fctx.textBaseline='alphabetic'}
+function fdraw(){
+ if(!FW2||!FH2)return;fdirty=false;const c=fctx,Wd=FW2,Hd=FH2;c.clearRect(0,0,Wd,Hd);c.font='10px -apple-system,BlinkMacSystemFont,sans-serif';
+ const all=fcur&&fcur.o!=null?fbars.concat([fcur]):fbars.slice(),N=all.length;
+ const live=Object.keys(FX).filter(k=>Date.now()-(FSEEN[k]||0)<60000).length;
+ $('fconn').textContent=`${live}/${Object.keys(FX).length} exchanges live`;
+ if(N<2){c.fillStyle='#8a96ab';c.fillText('Collecting trades from every exchange…',10,20);return}
+ const padR=58,padB=14,plotW=Wd-padR,priceH=Math.round((Hd-padB)*0.58),vTop=priceH+6,vH=Math.round((Hd-padB)*0.22),cTop=vTop+vH+6,cH=Hd-padB-cTop;
+ const cw=Math.max(3,Math.min(8,plotW/90)),vis=Math.floor(plotW/cw),start=Math.max(0,N-vis);
+ const x=i=>(i-start)*cw+cw/2,P=ptb();
+ let lo=Infinity,hi=-Infinity,vmax=0,cmin=Infinity,cmax=-Infinity;
+ for(let i=start;i<N;i++){const b=all[i];lo=Math.min(lo,b.l);hi=Math.max(hi,b.h);vmax=Math.max(vmax,b.b+b.x);cmin=Math.min(cmin,b.cvd);cmax=Math.max(cmax,b.cvd)}
+ const pad=(hi-lo)*0.1||5;lo-=pad;hi+=pad;
+ const y=p=>4+(1-(p-lo)/(hi-lo))*(priceH-8);
+ // grid + prices
+ const step=niceStep((hi-lo)/4);c.textBaseline='middle';
+ for(let p=Math.ceil(lo/step)*step;p<hi;p+=step){const yy=Math.round(y(p))+.5;c.strokeStyle='#1d2533';c.lineWidth=1;c.beginPath();c.moveTo(0,yy);c.lineTo(plotW,yy);c.stroke();c.fillStyle='#8a96ab';c.fillText(fmt(p,0),plotW+4,yy)}
+ c.textBaseline='alphabetic';
+ // minute lines + labels; 15-min window starts in yellow
+ for(let i=start;i<N;i++){const t=all[i].t;if(t%60000!==0)continue;const xx=Math.round(x(i)-cw/2)+.5,win=t%W===0;c.strokeStyle=win?'rgba(227,179,65,.35)':'rgba(255,255,255,.05)';c.beginPath();c.moveTo(xx,0);c.lineTo(xx,Hd-padB);c.stroke();if(xx+28<plotW&&(win||t%120000===0)){c.fillStyle=win?'#e3b341':'#8a96ab';c.fillText(hm(t),xx+2,Hd-2)}}
+ // price to beat (only when it's on screen; otherwise an arrow says which way it is)
+ if(P!=null){if(P>lo&&P<hi){c.strokeStyle='rgba(227,179,65,.95)';c.setLineDash([5,4]);c.beginPath();c.moveTo(0,y(P));c.lineTo(plotW,y(P));c.stroke();c.setLineDash([]);ftag(fmt(P,0),y(P),'#e3b341','#1a1400',plotW)}
+  else{c.fillStyle='#e3b341';c.fillText(`price to beat ${fmt(P,0)} ${P>hi?'↑':'↓'}`,4,P>hi?12:priceH-4)}}
+ // candles + liquidation dots
+ for(let i=start;i<N;i++){const b=all[i],up=b.c>=b.o,col=up?'#26a69a':'#ef5350',xx=x(i);
+  c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1;c.beginPath();c.moveTo(Math.round(xx)+.5,y(b.h));c.lineTo(Math.round(xx)+.5,y(b.l));c.stroke();
+  c.fillRect(xx-cw*.4,y(Math.max(b.o,b.c)),cw*.8,Math.max(1,Math.abs(y(b.o)-y(b.c))));
+  const dot=(usd,yy,fill)=>{const r=Math.min(9,2+Math.max(0,Math.log10(usd/5000))*3);c.fillStyle=fill;c.beginPath();c.arc(xx,yy,r,0,Math.PI*2);c.fill()};
+  if(b.ll>0)dot(b.ll,y(b.l)+8,'rgba(255,82,82,.9)');if(b.sl>0)dot(b.sl,y(b.h)-8,'rgba(0,230,118,.9)');}
+ // the model's calls
+ const rec=D&&D.latest&&D.latest.recent||[];
+ for(const r of rec){const bt=Math.floor(r.at/FG)*FG,i=all.findIndex(b=>b.t===bt);if(i<start)continue;const b=all[i],upc=r.side==='UP',xx=x(i);
+  c.fillStyle=upc?'#26a69a':'#ef5350';c.beginPath();if(upc){const yy=y(b.l)+4;c.moveTo(xx,yy);c.lineTo(xx-4,yy+7);c.lineTo(xx+4,yy+7)}else{const yy=y(b.h)-4;c.moveTo(xx,yy);c.lineTo(xx-4,yy-7);c.lineTo(xx+4,yy-7)}c.fill()}
+ // volume: buy (green) on top of sell (red), in dollars
+ c.fillStyle='#8a96ab';c.fillText('VOL '+usdK(vmax),2,vTop+9);
+ if(vmax>0)for(let i=start;i<N;i++){const b=all[i],xx=x(i)-cw*.4,w=cw*.8,y0=vTop+vH,hs=b.x/vmax*vH,hb=b.b/vmax*vH;c.fillStyle='rgba(239,83,80,.85)';c.fillRect(xx,y0-hs,w,hs);c.fillStyle='rgba(38,166,154,.85)';c.fillRect(xx,y0-hs-hb,w,hb)}
+ // CVD: buys minus sells, added up
+ if(cmax>cmin){const cy=v=>cTop+(1-(v-cmin)/(cmax-cmin))*(cH-4)+2,first=all[start].cvd,last=all[N-1].cvd;
+  c.strokeStyle=last>=first?'#26a69a':'#ef5350';c.lineWidth=1.5;c.beginPath();for(let i=start;i<N;i++){const xx=x(i),yy=cy(all[i].cvd);if(i===start)c.moveTo(xx,yy);else c.lineTo(xx,yy)}c.stroke();c.lineWidth=1;
+  c.fillStyle='#8a96ab';c.fillText('CVD',2,cTop+9);const d=last-first;ftag((d>=0?'+':'−')+usdK(Math.abs(d)),cy(last),d>=0?'#26a69a':'#ef5350','#fff',plotW)}
+ c.strokeStyle='#1d2533';c.beginPath();c.moveTo(0,vTop-3+.5);c.lineTo(Wd,vTop-3+.5);c.moveTo(0,cTop-3+.5);c.lineTo(Wd,cTop-3+.5);c.stroke();
+ // last price
+ const lp=all[N-1].c;if(lp>lo&&lp<hi){let yy=y(lp);if(P!=null&&P>lo&&P<hi&&Math.abs(yy-y(P))<16)yy=y(P)+(yy>=y(P)?16:-16);ftag(fmt(lp,0),yy,all[N-1].c>=all[N-1].o?'#26a69a':'#ef5350','#fff',plotW)}
+}
+let TAB='5s';try{TAB=localStorage.getItem('shTab')==='1m'?'1m':'5s'}catch(e){}
+function showTab(t){TAB=t;try{localStorage.setItem('shTab',t)}catch(e){}$('t5').classList.toggle('on',t==='5s');$('t1').classList.toggle('on',t==='1m');$('fcv').hidden=t!=='5s';$('cv').hidden=t!=='1m';$('fconn').hidden=t!=='5s';$('conn').hidden=t!=='1m';fsize();size()}
+$('t5').onclick=()=>showTab('5s');$('t1').onclick=()=>showTab('1m');
+$('infoBtn').onclick=()=>{$('info').hidden=false};$('infoClose').onclick=()=>{$('info').hidden=true};
+window.addEventListener('resize',()=>{fsize();size()});
+try{new ResizeObserver(()=>{fsize();size()}).observe(document.querySelector('.cbox'))}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadBars();poll()}});
-size();loadBars().then(connect);
+showTab(TAB);thButtons();loadBars().then(connect);startFlow();
 setInterval(loadBars,60000); // fix up closed candles (live trades can miss a few)
 setInterval(()=>{hud();if(dirty)draw()},250);
+setInterval(()=>{if(fdirty)fdraw()},120); // the flow chart redraws ~8 times a second
+setInterval(()=>{if(BIG.length)renderBig()},1000);setInterval(()=>{if(bigDirty)renderBig()},150);
 poll();setInterval(poll,10000);setInterval(render,1000);
 </script>
 </body>
