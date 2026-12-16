@@ -14,6 +14,7 @@ h1{font-size:18px;margin:0 0 2px}.sub{color:var(--mu);font-size:12px;margin-bott
 input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;border-radius:8px;padding:10px;font-size:16px;margin-top:8px}
 .fwb{margin-top:6px}.fwb button,.clr{background:#0b0f17;color:var(--tx);border:1px solid #2a3550;border-radius:8px;padding:4px 12px;margin-right:6px;font-size:13px}
 .fwb button.on{background:#2a3550}
+.pbr{border-top:1px solid #1e2738;padding:6px 0;font-size:12px;line-height:1.5}.pbr b{font-size:13px}
 .vtab{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}.vtab td{padding:3px 4px;border-top:1px solid #1e2738;white-space:nowrap}.vtab td+td{text-align:right;font-variant-numeric:tabular-nums}.vtab .off td{color:#556}
 .pos button{background:#0b0f17;color:var(--tx);border:1px solid #2a3550;border-radius:8px;padding:6px 14px;margin-right:6px;font-size:13px}.pos button.on{background:#2a3550}
 .note{color:var(--mu);font-size:11px;margin-top:12px;line-height:1.5}
@@ -41,7 +42,7 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
  <button class="od" id="oundo" style="display:none;margin-right:14px" onclick="event.stopPropagation();undoAuto()">I didn't buy</button><button class="od" onclick="event.stopPropagation();var f=document.getElementById('full');f.hidden=!f.hidden">details</button>
 </div></div>
 <div id="full" hidden>
-<h1>₿ BTC vs Kalshi 15-Min Radar <span style="font-size:12px;color:#8aa">v47.9</span></h1>
+<h1>₿ BTC vs Kalshi 15-Min Radar <span style="font-size:12px;color:#8aa">v48.0</span></h1>
 <div class="sub" id="status">Connecting…</div>
 <div class="grid">
  <div class="card full"><div class="l">📐 Chart study guide (what it knows + how each pattern did the last 3 days)</div><div class="s" id="guide" style="line-height:1.55;margin-top:6px">Studying…</div></div>
@@ -106,6 +107,9 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
  <div class="card full"><div class="l">🧮 Money vs price: what it takes to keep it going</div>
   <div class="v" id="mxV">Measuring…</div><div class="s" id="mxT" style="line-height:1.6">Every minute it adds up net buying minus selling from every source above and how far BTC moved, then fits how many dollars of net buying it takes to move BTC $1.</div>
   <div class="s" id="mxN" style="margin-top:6px;line-height:1.5"></div></div>
+ <div class="card full"><div class="l">🎯 Prediction markets: buy and sell books, 5 min to 4 hours</div>
+  <div id="pbT" class="s">Loading Polymarket + Kalshi…</div>
+  <div class="s" id="pbN" style="margin-top:6px">"Waiting to buy" = dollars resting in the book within 10¢ of the best price on that side. Kalshi open interest = contracts that pay $1 each when it settles.</div></div>
  <div class="card full"><div class="l">Track record (saved on this phone)</div>
   <div class="s" id="trk" style="margin-top:6px;line-height:1.6">Logs the model's call once per window (when you've entered the strike and ≤5 min remain), then scores it.</div>
   <button class="clr" style="margin-top:8px" onclick="clearLog()">Clear log</button></div>
@@ -234,6 +238,19 @@ function renderMx(price){
   set(`${dir>0?'GOING UP':'GOING DOWN'} · ${ok?'flow is keeping it going':'flow is fading'}`,ok?(dir>0?'var(--g)':'var(--r)'):'var(--am,#e0a030)');}
  $('mxN').innerHTML=pace==null?'':`5-min pace: <b class="${pace>=0?'g':'r'}">${pace>=0?'+':'-'}$${Math.abs(pace).toFixed(1)}/min</b>. Keeping that pace takes about <b>${need>=0?'+':'-'}$${Math.abs(need).toFixed(2)}M</b> net a minute. `+
   `Last 60s: <b class="${n60>=0?'g':'r'}">${n60>=0?'+':'-'}$${Math.abs(n60).toFixed(2)}M</b> → math says ${exp>=0?'+':'-'}$${Math.abs(exp).toFixed(1)}. An estimate, not a promise: flow explains part of the moves, not all.`;
+}
+// ---------- v48.0: prediction-market books through our worker (/books): Polymarket 5m/15m/1h/4h + Kalshi 15m/hourly ----------
+let PB=null,PBerr=null;
+async function pollBooks(){if(document.hidden)return;try{const r=await fetch('/books',{cache:'no-store'});PB=await r.json();PBerr=null}catch(e){PBerr=String(e.message||e)}renderBooks()}
+function renderBooks(){
+ if(!PB){$('pbT').textContent=PBerr?'Couldn’t reach the books: '+PBerr:'Loading Polymarket + Kalshi…';return}
+ const now=Date.now(),c=x=>x==null?'—':Math.round(x*100)+'¢',left=t=>{if(!t)return'';const s=Math.max(0,Math.round((t-now)/1000));return s>=3600?`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`:`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+ $('pbT').innerHTML=PB.markets.map(m=>{const mid=m.upBid!=null&&m.upAsk!=null?(m.upBid+m.upAsk)/2:m.upBid??m.upAsk,up=mid!=null&&mid>=0.5,tot=(m.toBuyUp||0)+(m.toBuyDown||0);
+  const pay=m.openInterest!=null?` · open interest ${m.openInterest.toLocaleString()} ($${m.openInterest.toLocaleString()} pays out)`:'';
+  return `<div class="pbr"><b>${m.venue} ${m.span}</b> · ${m.title} · <span class="s">${left(m.end)} left</span><br>`+
+   `Up <span class="g">${c(m.upBid)} / ${c(m.upAsk)}</span> · Down <span class="r">${c(m.downBid)} / ${c(m.downAsk)}</span>`+(mid!=null?` · <b class="${up?'g':'r'}">${up?'Up':'Down'} leads ${Math.round((up?mid:1-mid)*100)}%</b>`:'')+`<br>`+
+   `Waiting to buy: <span class="g">Up ${vusd(m.toBuyUp||0)}</span> vs <span class="r">Down ${vusd(m.toBuyDown||0)}</span>`+(tot?` (${Math.round((m.toBuyUp||0)/tot*100)}% Up)`:'')+` · traded ${m.volume==null?'—':m.venue==='Kalshi'?m.volume.toLocaleString()+' contracts':vusd(m.volume)}${pay}</div>`}).join('')
+  +(PB.errors&&PB.errors.length?`<div class="pbr s">Not available right now: ${PB.errors.join(' · ')}</div>`:'');
 }
 const vusd=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e3?'$'+(v/1e3).toFixed(v>=1e5?0:1)+'k':'$'+Math.round(v);
 function renderVol(){
@@ -1647,5 +1664,5 @@ function pmWatch(p,now,Kf){
   if(seg.length>=300){const m=seg.map(x=>x.m),k=seg.map(x=>x.k),q=seg.map(x=>x.p),a=xlag(m,k,8),b=xlag(m,q,8);
    pmEst.push({k:a&&a.c>=0.15?a.L*2:null,p:b&&b.c>=0.15?b.L*2:null,t:now});pmEst=pmEst.slice(-60);try{localStorage.setItem('btcPM',JSON.stringify(pmEst))}catch(e){}}}
 }
-setFW(5);setVW(60);setPos(null);try{startFeeds()}catch(e){}try{startVolFeeds()}catch(e){}try{startOptFeeds()}catch(e){}setInterval(renderVol,1000);setInterval(()=>{try{renderMx(composite())}catch(e){}},1000);try{perpFeed()}catch(e){}try{bookFeed()}catch(e){}try{optFeed()}catch(e){}backfill();setInterval(backfill,60e3);setInterval(update,500);setInterval(pollK,1000);
+setFW(5);setVW(60);setPos(null);try{startFeeds()}catch(e){}try{startVolFeeds()}catch(e){}try{startOptFeeds()}catch(e){}setInterval(renderVol,1000);pollBooks();setInterval(pollBooks,5000);setInterval(renderBooks,1000);setInterval(()=>{try{renderMx(composite())}catch(e){}},1000);try{perpFeed()}catch(e){}try{bookFeed()}catch(e){}try{optFeed()}catch(e){}backfill();setInterval(backfill,60e3);setInterval(update,500);setInterval(pollK,1000);
 </script></body></html>
