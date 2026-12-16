@@ -4,6 +4,7 @@
 //   /k          -> the current KXBTC15M market, with live order-book prices (same as the Mac bot's relay)
 //   /kr?ticker= -> Kalshi's official result for a finished window (for the scorecard)
 //   /pm         -> Polymarket's matching 15-minute BTC market (+ its order-book token ids for the call page's live stream)
+//   /books      -> buy/sell books on every BTC Up/Down prediction market (Polymarket 5m-4h, Kalshi 15m + hourly), cached 5 s
 //   /pm/whales  -> big Polymarket bets on the current 15-min window + WHALE CALLs (page: /calls), and the last window's calls with its result
 //   /bucko/hook?k= -> TradingView sends each Bucko alert here (webhook); we log it with the Polymarket price at that moment
 //   /bucko/log  -> the logged Bucko calls, scored on Polymarket's result once their 15-minute window is over (page: /bucko)
@@ -11,6 +12,7 @@
 import { keyOk, parseAlert, readPolymarket, scoreCall, summarize, windowStart, pmSlug, WINDOW_MS } from "../worker/bucko.js";
 import { fee as pmFee } from "./engine-model.js";
 import { whaleReport, fetchWindowTrades, readCondition, WHALE_DEFAULTS } from "../worker/whales.js";
+import { allBooks } from "../worker/books.js";
 const API = "https://api.elections.kalshi.com/trade-api/v2";
 const H = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Content-Type": "application/json" };
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: H });
@@ -118,6 +120,14 @@ async function whaleWindow(start, opt, ttl) {
   WMEMO.set(key, { at: Date.now(), data, final: !!c.winner }); if (WMEMO.size > 60) WMEMO.delete(WMEMO.keys().next().value);
   return data;
 }
+let BOOKS = null; // { at, data }
+async function books() {
+  if (BOOKS && Date.now() - BOOKS.at < 5000) return J(BOOKS.data);
+  const fetchJson = async (u) => { const r = await fetch(u, { headers: { Accept: "application/json", "User-Agent": "btc-radar-relay" }, signal: AbortSignal.timeout(3500) }); if (!r.ok) throw new Error(`answered ${r.status}`); return r.json(); };
+  const data = await allBooks({ fetchJson, kalshiApi: API });
+  BOOKS = { at: Date.now(), data };
+  return J(data);
+}
 async function whales(url) {
   const clamp = (v, lo, hi, d) => { const n = Number(v); return n >= lo && n <= hi ? n : d; };
   const opt = { minTrade: clamp(url.searchParams.get("min"), 100, 100000, WHALE_DEFAULTS.minTrade), burst: clamp(url.searchParams.get("burst"), 500, 100000, WHALE_DEFAULTS.burst) };
@@ -169,6 +179,7 @@ export default {
       if (url.pathname === "/bucko/hook" && request.method === "POST") return await buckoHook(request, env, url);
       if (url.pathname === "/bucko/log") return await buckoLog(env, url);
       if (url.pathname === "/pm/whales") return await whales(url);
+      if (url.pathname === "/books") return await books();
       if (url.pathname === "/bucko/now") { // Polymarket's own numbers for the current 15-min window (exact price to beat)
         const start = windowStart(Date.now());
         const [cur, prev] = await Promise.all([polymarketWindow(start, 2500).catch(() => null), polymarketWindow(start - WINDOW_MS, 2500).catch(() => null)]);
