@@ -57,7 +57,7 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <div class="hud"><span>BTC <b id="px">—</b></span><span id="vsPtb" class="note">—</span><span id="left" class="note">—</span></div>
  <div id="main">
   <div class="pane">
-   <div class="tabs"><button id="t5" class="on">5s flow</button><button id="t1">1m window</button><span class="note" id="fconn">connecting…</span><span class="note" id="conn" hidden>connecting…</span></div>
+   <div class="tabs"><button id="ts1">1s</button><button id="t5" class="on">5s</button><button id="t1">1m</button><span class="note" id="fconn">connecting…</span><span class="note" id="conn" hidden>connecting…</span></div>
    <div class="cbox"><canvas id="fcv"></canvas><canvas id="cv" hidden></canvas></div>
   </div>
   <div class="pane">
@@ -78,7 +78,7 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <p class="note"><b>1 minute left alert</b>: in the last minute of every window the Run now button turns yellow and flashes with a countdown until you tap it (the best time to run the model for the next window). Tap 🔔 to also beep; phones only allow sound after a tap, so tap it once each time you open the page.</p>
  <p class="note"><b>What the model printed</b></p><pre id="out">—</pre>
  <p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. The top line says BET UP, BET DOWN or NO BET using your bet-at numbers (55% / 45% unless you change them); in between is a coin flip.</p>
- <p class="note"><b>5s flow</b>: 5-second candles from the average price of 16 BTC markets, shown in spot terms (minus the live gap between that average and Coinbase spot, since perps trade a little above or below spot) (Coinbase, Kraken, Bitstamp, Gemini, Binance spot + futures, Binance.US, Bybit spot + futures, OKX spot + futures, BitMEX, Deribit, Bitfinex, Gate.io, Bitget), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). The candles before you opened the page are Coinbase's own trades (lined up with the all-market average), so the chart isn't empty while it connects. Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
+ <p class="note"><b>1s / 5s</b>: 1-second or 5-second candles from the average price of 16 BTC markets, shown in spot terms (minus the live gap between that average and Coinbase spot, since perps trade a little above or below spot) (Coinbase, Kraken, Bitstamp, Gemini, Binance spot + futures, Binance.US, Bybit spot + futures, OKX spot + futures, BitMEX, Deribit, Bitfinex, Gate.io, Bitget), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). The candles before you opened the page are Coinbase's own trades (lined up with the all-market average), so the chart isn't empty while it connects. Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
  <p class="note"><b>1m window</b>: Coinbase 1-minute candles with 15-minute window lines. On both charts ▲▼ mark the model's calls and the yellow line is the window's price to beat: Kalshi's Target Price for the window (KXBTC15M); Polymarket's (PM) or Coinbase's opening price (CB) only if Kalshi's isn't available yet. Kalshi settles on the 60-second average of CF Benchmarks' BRTI before the close, so a price right at the line can still go either way.</p>
  <p class="note">Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a></p>
  <button id="infoClose" style="width:100%">Close</button>
@@ -226,7 +226,7 @@ function draw(){
 
 // ---- Flow, like aggr.trade: every big BTC market at once, straight from each exchange's trade feed ----
 const FX={'Coinbase':'CB','Kraken':'KRK','Bitstamp':'BSTP','Gemini':'GEM','Binance futures':'BINF','Binance':'BIN','Binance.US':'BUS','Bybit futures':'BYBF','Bybit spot':'BYB','OKX futures':'OKXF','OKX spot':'OKX','BitMEX':'BMEX','Deribit':'DRB','Bitfinex':'BFX','Gate.io':'GATE','Bitget':'BGT'};
-const FG=5000,FSEEN={},FLAST={},VSEC=[],BIG=[],PEND={};
+const FG=1000,FSEEN={},FLAST={},VSEC=[],BIG=[],PEND={}; // live candles are kept at 1 second; the 5s chart adds them up
 let fbars=[],fcur=null,fcvd=0,fdirty=true,bigDirty=true;
 let BIGMIN=100000;try{BIGMIN=+localStorage.getItem('shBigMin')||100000}catch(e){}
 // average price of every market that traded in the last 5 minutes (a long window keeps the set steady, so the line doesn't jump when a quiet exchange pauses)
@@ -234,7 +234,7 @@ function favg(now){let s=0,n=0;for(const k in FLAST){const e=FLAST[k];if(now-e.t
 // candles start once most exchanges have reported (before that the average jumps as each one joins); until then the chart shows Coinbase history
 const FSTART=Date.now();let FREADY=false,SEED=[],SOFF=null,BOFF=null;
 function warm(now){if(FREADY)return true;const n=Object.keys(FLAST).length;if(n>=8||(n>=3&&now-FSTART>8000)){FREADY=true;fbars=[];fcur=null;fcvd=0}return FREADY}
-async function seedFlow(){ // the last ~12 minutes of Coinbase trades as 5-second candles, so the chart isn't empty while live data builds up
+async function seedFlow(){ // the last ~12 minutes of Coinbase trades as 1-second candles, so the chart isn't empty while live data builds up
  try{
   let after=null;const trades=[],stop=Date.now()-12*60000;
   for(let pg=0;pg<8;pg++){
@@ -247,7 +247,7 @@ async function seedFlow(){ // the last ~12 minutes of Coinbase trades as 5-secon
   SEED=[...m.values()].sort((a,b)=>a.t-b.t);fdirty=true;
  }catch(e){}
 }
-function fbar(now){const b=Math.floor(now/FG)*FG;if(!fcur||fcur.t!==b){if(fcur&&fcur.o!=null){fbars.push(fcur);if(fbars.length>500)fbars.shift()}const p=fcur&&fcur.c!=null?fcur.c:favg(now);fcur={t:b,o:p,h:p,l:p,c:p,b:0,x:0,ll:0,sl:0,cvd:fcvd}}return fcur}
+function fbar(now){const b=Math.floor(now/FG)*FG;if(!fcur||fcur.t!==b){if(fcur&&fcur.o!=null){fbars.push(fcur);if(fbars.length>2400)fbars.shift()}const p=fcur&&fcur.c!=null?fcur.c:favg(now);fcur={t:b,o:p,h:p,l:p,c:p,b:0,x:0,ll:0,sl:0,cvd:fcvd}}return fcur}
 function flow(src,p,usd,buy){
  if(!(p>0)||!(usd>0)||!isFinite(usd))return;
  const now=Date.now();FSEEN[src]=now;FLAST[src]={p,t:now};
@@ -311,6 +311,13 @@ function renderBig(){
 }
 // the flow chart: 5-second candles (average price of every market), buy/sell $ volume, CVD, liquidations
 const fcv=$('fcv'),fctx=fcv.getContext('2d');let FW2=0,FH2=0;
+function group(bars,ms){ // 1-second candles -> bigger ones
+ const out=[];let g=null;
+ for(const b of bars){const t=Math.floor(b.t/ms)*ms;
+  if(!g||g.t!==t){g={t,o:b.o,h:b.h,l:b.l,c:b.c,b:b.b,x:b.x,ll:b.ll,sl:b.sl,cvd:b.cvd,seed:b.seed};out.push(g)}
+  else{if(b.h>g.h)g.h=b.h;if(b.l<g.l)g.l=b.l;g.c=b.c;g.b+=b.b;g.x+=b.x;g.ll+=b.ll;g.sl+=b.sl;if(b.cvd!=null)g.cvd=b.cvd;if(!b.seed)g.seed=false}}
+ return out;
+}
 function fsize(){const dpr=window.devicePixelRatio||1;FW2=fcv.clientWidth;FH2=fcv.clientHeight;fcv.width=Math.round(FW2*dpr);fcv.height=Math.round(FH2*dpr);fctx.setTransform(dpr,0,0,dpr,0,0);fdirty=true}
 function ftag(txt,yy,bg,fg,xr){fctx.fillStyle=bg;fctx.fillRect(xr,yy-8,FW2-xr,16);fctx.fillStyle=fg;fctx.textBaseline='middle';fctx.fillText(txt,xr+4,yy);fctx.textBaseline='alphabetic'}
 function fdraw(){
@@ -320,7 +327,8 @@ function fdraw(){
  if(FLAST.Coinbase&&Date.now()-FLAST.Coinbase.t<60000){const a=favg(Date.now());if(a!=null){const g=a-FLAST.Coinbase.p;BOFF=BOFF==null?g:BOFF*0.97+g*0.03}}
  const firstLive=liveBars.length?liveBars[0].t:Infinity,bo=BOFF||0,off=(SOFF||0)-bo,sh=(b,k)=>({...b,o:b.o+k,h:b.h+k,l:b.l+k,c:b.c+k});
  // shown in spot terms: the average of every market minus the live gap between it and Coinbase spot (perps trade a little above/below spot), so it matches the header and the price to beat
- const all=SEED.filter(b=>b.t<firstLive).map(b=>sh(b,off)).concat(liveBars.map(b=>sh(b,-bo))),N=all.length;
+ const raw=SEED.filter(b=>b.t<firstLive).map(b=>sh(b,off)).concat(liveBars.map(b=>sh(b,-bo)));
+ const TFms=TAB==='1s'?1000:5000,all=TFms===1000?raw:group(raw,TFms),N=all.length;
  const live=Object.keys(FX).filter(k=>Date.now()-(FSEEN[k]||0)<60000).length;
  $('fconn').textContent=`${live}/${Object.keys(FX).length} exchanges live`;
  if(N<2){c.fillStyle='#8a96ab';c.fillText('Loading…',10,20);return}
@@ -349,7 +357,7 @@ function fdraw(){
   if(b.ll>0)dot(b.ll,y(b.l)+8,'rgba(255,82,82,.9)');if(b.sl>0)dot(b.sl,y(b.h)-8,'rgba(0,230,118,.9)');}
  // the model's calls
  const rec=D&&D.latest&&D.latest.recent||[];
- for(const r of rec){const bt=Math.floor(r.at/FG)*FG,i=all.findIndex(b=>b.t===bt);if(i<start)continue;const b=all[i],upc=r.side==='UP',xx=x(i);c.globalAlpha=verdict(r.pUp)==='skip'?0.3:1;
+ for(const r of rec){const bt=Math.floor(r.at/TFms)*TFms,i=all.findIndex(b=>b.t===bt);if(i<start)continue;const b=all[i],upc=r.side==='UP',xx=x(i);c.globalAlpha=verdict(r.pUp)==='skip'?0.3:1;
   c.fillStyle=upc?'#26a69a':'#ef5350';c.beginPath();if(upc){const yy=y(b.l)+4;c.moveTo(xx,yy);c.lineTo(xx-4,yy+7);c.lineTo(xx+4,yy+7)}else{const yy=y(b.h)-4;c.moveTo(xx,yy);c.lineTo(xx-4,yy-7);c.lineTo(xx+4,yy-7)}c.fill()}c.globalAlpha=1;
  // volume: buy (green) on top of sell (red), in dollars
  c.fillStyle='#8a96ab';c.fillText('VOL '+usdK(vmax),2,vTop+9);
@@ -363,9 +371,9 @@ function fdraw(){
  // last price
  const lp=all[N-1].c;if(lp>lo&&lp<hi){const lc=all[N-1].c>=all[N-1].o?'rgba(38,166,154,.8)':'rgba(239,83,80,.8)';c.strokeStyle=lc;c.setLineDash([2,3]);c.beginPath();c.moveTo(x(N-1),y(lp)+.5);c.lineTo(plotW,y(lp)+.5);c.stroke();c.setLineDash([]);let yy=y(lp);if(P!=null&&P>lo&&P<hi&&Math.abs(yy-y(P))<16)yy=y(P)+(yy>=y(P)?16:-16);ftag(fmt(lp,0),yy,all[N-1].c>=all[N-1].o?'#26a69a':'#ef5350','#fff',plotW)}
 }
-let TAB='5s';try{TAB=localStorage.getItem('shTab')==='1m'?'1m':'5s'}catch(e){}
-function showTab(t){TAB=t;try{localStorage.setItem('shTab',t)}catch(e){}$('t5').classList.toggle('on',t==='5s');$('t1').classList.toggle('on',t==='1m');$('fcv').hidden=t!=='5s';$('cv').hidden=t!=='1m';$('fconn').hidden=t!=='5s';$('conn').hidden=t!=='1m';fsize();size()}
-$('t5').onclick=()=>showTab('5s');$('t1').onclick=()=>showTab('1m');
+let TAB='5s';try{const t=localStorage.getItem('shTab');TAB=t==='1m'||t==='1s'?t:'5s'}catch(e){}
+function showTab(t){TAB=t;try{localStorage.setItem('shTab',t)}catch(e){}$('ts1').classList.toggle('on',t==='1s');$('t5').classList.toggle('on',t==='5s');$('t1').classList.toggle('on',t==='1m');const flow=t!=='1m';$('fcv').hidden=!flow;$('cv').hidden=flow;$('fconn').hidden=!flow;$('conn').hidden=flow;fsize();size();fdirty=true}
+$('ts1').onclick=()=>showTab('1s');$('t5').onclick=()=>showTab('5s');$('t1').onclick=()=>showTab('1m');
 $('upMin').value=UPMIN;$('dnMax').value=DNMAX;
 function setBetAt(){const u=parseFloat($('upMin').value),d=parseFloat($('dnMax').value);if(u>50&&u<=90&&d<50&&d>=10){UPMIN=u;DNMAX=d;try{localStorage.setItem('shBetAt',JSON.stringify({up:u,dn:d}))}catch(e){}render()}}
 $('upMin').onchange=setBetAt;$('dnMax').onchange=setBetAt;
