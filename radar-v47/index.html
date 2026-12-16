@@ -41,7 +41,7 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
  <button class="od" id="oundo" style="display:none;margin-right:14px" onclick="event.stopPropagation();undoAuto()">I didn't buy</button><button class="od" onclick="event.stopPropagation();var f=document.getElementById('full');f.hidden=!f.hidden">details</button>
 </div></div>
 <div id="full" hidden>
-<h1>₿ BTC vs Kalshi 15-Min Radar <span style="font-size:12px;color:#8aa">v47.8</span></h1>
+<h1>₿ BTC vs Kalshi 15-Min Radar <span style="font-size:12px;color:#8aa">v47.9</span></h1>
 <div class="sub" id="status">Connecting…</div>
 <div class="grid">
  <div class="card full"><div class="l">📐 Chart study guide (what it knows + how each pattern did the last 3 days)</div><div class="s" id="guide" style="line-height:1.55;margin-top:6px">Studying…</div></div>
@@ -103,6 +103,9 @@ input{width:100%;background:#0b0f17;color:var(--tx);border:1px solid #2a3550;bor
   <div class="bar"><div id="vBar"></div></div>
   <table class="vtab" id="vT"></table>
   <div class="s" id="vN" style="margin-top:6px">Taker buys vs sells on every BTC market a browser can reach: spot and futures. Display only: the UP/DOWN call still uses the 4 spot feeds above.</div></div>
+ <div class="card full"><div class="l">🧮 Money vs price: what it takes to keep it going</div>
+  <div class="v" id="mxV">Measuring…</div><div class="s" id="mxT" style="line-height:1.6">Every minute it adds up net buying minus selling from every source above and how far BTC moved, then fits how many dollars of net buying it takes to move BTC $1.</div>
+  <div class="s" id="mxN" style="margin-top:6px;line-height:1.5"></div></div>
  <div class="card full"><div class="l">Track record (saved on this phone)</div>
   <div class="s" id="trk" style="margin-top:6px;line-height:1.6">Logs the model's call once per window (when you've entered the strike and ≤5 min remain), then scores it.</div>
   <button class="clr" style="margin-top:8px" onclick="clearLog()">Clear log</button></div>
@@ -198,6 +201,39 @@ function startVolFeeds(){
   if(m.channel==='spot.trades'&&m.event==='update'&&m.result){const r=m.result;addVol('Gate.io',r.amount*r.price,r.side==='buy')}},[{time:0,channel:'spot.ping'},20000]);
  vfeed('Bitget','wss://ws.bitget.com/v2/ws/public',[{op:'subscribe',args:[{instType:'SPOT',channel:'trade',instId:'BTCUSDT'}]}],m=>{
   if(m.arg&&m.arg.channel==='trade'&&Array.isArray(m.data)&&m.action!=='snapshot')m.data.forEach(d=>addVol('Bitget',d.size*d.price,d.side==='buy'))},['ping',25000]);
+}
+// ---------- v47.9: the math. Each minute: net taker $ (buys - sells, every source) vs BTC's move that minute.
+// Fit move = a + L * net over the last 2 hours (least squares). L = $ BTC moves per $1M of net buying; a = drift with no flow.
+// To keep a move going at its 5-min pace P ($/min) it takes (P - a) / L $M of net buying (or selling) per minute.
+let MX=[];try{MX=JSON.parse(localStorage.getItem('btcImpact')||'[]')}catch(e){}
+let mxMin=Math.floor(Date.now()/60000);
+function pxAt(t){for(let i=hist.length-1;i>=0;i--)if(hist[i].t<=t)return hist[i].p;return null}
+function mxTick(){
+ const now=Date.now(),m=Math.floor(now/60000);if(m===mxMin)return;
+ const a=(m-1)*60,b=m*60;let net=0,tot=0,cov=0;           // the minute that just ended, from the 1-second buckets
+ for(const k of VB)if(k.s>=a&&k.s<b){cov++;for(const x of Object.values(k.d)){net+=x[0]-x[1];tot+=x[0]+x[1]}}
+ const p0=pxAt(a*1000),p1=pxAt(b*1000);mxMin=m;
+ if(cov>=40&&p0!=null&&p1!=null&&tot>0){MX.push({t:b*1000,n:net/1e6,v:tot/1e6,dp:p1-p0});MX=MX.filter(x=>x.t>now-7200000).slice(-150);try{localStorage.setItem('btcImpact',JSON.stringify(MX))}catch(e){}}
+}
+function mxFit(){
+ const n=MX.length;if(n<20)return{n};
+ let sx=0,sy=0;MX.forEach(q=>{sx+=q.n;sy+=q.dp});const mx=sx/n,my=sy/n;let sxx=0,sxy=0,syy=0;
+ MX.forEach(q=>{sxx+=(q.n-mx)**2;sxy+=(q.n-mx)*(q.dp-my);syy+=(q.dp-my)**2});
+ const L=sxx>0?sxy/sxx:0,a=my-L*mx,r2=sxx>0&&syy>0?sxy*sxy/(sxx*syy):0;return{n,L,a,r2};
+}
+function renderMx(price){
+ mxTick();const f=mxFit(),now=Date.now(),set=(h,c)=>{$('mxV').textContent=h;$('mxV').style.color=c||''};
+ const sec=Math.floor(now/1000);let n60=0;for(const k of VB)if(k.s>sec-60)for(const x of Object.values(k.d))n60+=x[0]-x[1];n60/=1e6;
+ const p5=pxAt(now-300000),pace=p5!=null&&price!=null?(price-p5)/5:null;
+ if(f.n<20){set(`Measuring… ${f.n} of 20 minutes`);$('mxN').textContent=`Last 60s net: ${n60>=0?'+':'-'}$${Math.abs(n60).toFixed(2)}M (buys minus sells, every source). Needs 20 minutes of data on this page before the math is trusted.`;return}
+ if(!(f.L>0)||f.r2<0.05){set('Flow isn’t moving price right now','var(--mu)');$('mxN').textContent=`Over the last ${f.n} minutes net buying explained only ${Math.round(f.r2*100)}% of BTC’s moves, too little to say what it takes. Last 60s net: ${n60>=0?'+':'-'}$${Math.abs(n60).toFixed(2)}M.`;return}
+ const hold=-f.a/f.L,dir=pace==null||Math.abs(pace)<1?0:Math.sign(pace),need=pace==null?null:(pace-f.a)/f.L,exp=f.a+f.L*n60;
+ $('mxT').innerHTML=`Each <b>$1M of net buying</b> moved BTC about <b>$${f.L.toFixed(1)}</b> (last ${f.n} min, explains ${Math.round(f.r2*100)}% of the moves). With no flow BTC drifted ${f.a>=0?'+':'-'}$${Math.abs(f.a).toFixed(1)}/min, so just holding flat takes ${hold>=0?'buying':'selling'} of about $${Math.abs(hold).toFixed(2)}M a minute.`;
+ if(!dir){set('FLAT: no strong move to keep going','var(--mu)');}
+ else{const ok=dir>0?n60>=need:n60<=need,word=dir>0?'buying':'selling';
+  set(`${dir>0?'GOING UP':'GOING DOWN'} · ${ok?'flow is keeping it going':'flow is fading'}`,ok?(dir>0?'var(--g)':'var(--r)'):'var(--am,#e0a030)');}
+ $('mxN').innerHTML=pace==null?'':`5-min pace: <b class="${pace>=0?'g':'r'}">${pace>=0?'+':'-'}$${Math.abs(pace).toFixed(1)}/min</b>. Keeping that pace takes about <b>${need>=0?'+':'-'}$${Math.abs(need).toFixed(2)}M</b> net a minute. `+
+  `Last 60s: <b class="${n60>=0?'g':'r'}">${n60>=0?'+':'-'}$${Math.abs(n60).toFixed(2)}M</b> → math says ${exp>=0?'+':'-'}$${Math.abs(exp).toFixed(1)}. An estimate, not a promise: flow explains part of the moves, not all.`;
 }
 const vusd=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e3?'$'+(v/1e3).toFixed(v>=1e5?0:1)+'k':'$'+Math.round(v);
 function renderVol(){
@@ -1611,5 +1647,5 @@ function pmWatch(p,now,Kf){
   if(seg.length>=300){const m=seg.map(x=>x.m),k=seg.map(x=>x.k),q=seg.map(x=>x.p),a=xlag(m,k,8),b=xlag(m,q,8);
    pmEst.push({k:a&&a.c>=0.15?a.L*2:null,p:b&&b.c>=0.15?b.L*2:null,t:now});pmEst=pmEst.slice(-60);try{localStorage.setItem('btcPM',JSON.stringify(pmEst))}catch(e){}}}
 }
-setFW(5);setVW(60);setPos(null);try{startFeeds()}catch(e){}try{startVolFeeds()}catch(e){}try{startOptFeeds()}catch(e){}setInterval(renderVol,1000);try{perpFeed()}catch(e){}try{bookFeed()}catch(e){}try{optFeed()}catch(e){}backfill();setInterval(backfill,60e3);setInterval(update,500);setInterval(pollK,1000);
+setFW(5);setVW(60);setPos(null);try{startFeeds()}catch(e){}try{startVolFeeds()}catch(e){}try{startOptFeeds()}catch(e){}setInterval(renderVol,1000);setInterval(()=>{try{renderMx(composite())}catch(e){}},1000);try{perpFeed()}catch(e){}try{bookFeed()}catch(e){}try{optFeed()}catch(e){}backfill();setInterval(backfill,60e3);setInterval(update,500);setInterval(pollK,1000);
 </script></body></html>
