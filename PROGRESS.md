@@ -22,6 +22,12 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
   vol, time) scored AUC 0.45-0.51 on unseen days for "cheap side flips to 50c+" and "45-52c side reaches 60c+"; every entry/target/cut rule
   (breakouts with flow, dip buys) lost 1-5c after fees on unseen days. The market is calibrated mid-window. (Dec 15)
 
+- Whale calls (/calls): following big Polymarket taker bursts (one side $X+ in a 5-s slice, >3x the other side, 10-90c, 1 min+ left),
+  replayed on 14 days of real trades (engine-data, Dec 1-15), entry = next fill within 30 s: $1,500: 282 calls, 63% won at 63c, -0.4c/$1
+  after fees; $2,000: 146 calls, 67% at 62c, +4.1c (halves +4.3 / +4.0); $3,000: 67 calls, 76% at 64c, +11c; only the FIRST call per window
+  at $2,000: +0.9c. Smaller bursts ($250-1,000) win about what they pay (-1 to -2.5c). Small samples and calls in one window are linked:
+  not proven. Shown on /calls with a per-phone scorecard so it can prove itself live. (Dec 16)
+
 ## Dead ends (don't retry without new evidence)
 - All-in / 50% bet sizes: one loss wipes the account.
 - Hold every bet to 85c / to settlement: lost to early selling in the page's own data.

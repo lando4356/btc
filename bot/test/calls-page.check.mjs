@@ -11,6 +11,9 @@
 //   page:   loads 1m + 1h candles, fills the HUD, the 15-minute window (price to beat, gap), the typed-in price to beat,
 //           settings start on the Bucko values and Reset brings them back, scorecard, chart drawn, switches to 15m,
 //           no script errors, and nothing is wider than a 360px phone.
+//   whales: the 🐋 card shows this window's big Polymarket bets (Up vs Down) from /pm/whales, a WHALE CALL that shows up
+//           while the page is open sounds the banner (ones already there at load don't), the last window's calls are
+//           scored on this phone, and the whale settings start on $2,000 calls / $500 bets / on.
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
@@ -185,6 +188,13 @@ if (chromium) {
   });
   let wsRoute = null;
   await page.routeWebSocket(/coinbase/, ws => { wsRoute = ws; ws.onMessage(() => {}); }); // live trades are sent by the test below
+  // Polymarket bets for the whale card, through our worker's /pm/whales (built with the worker's own code)
+  const { whaleReport } = await import("../../worker/whales.js");
+  const wStart = Math.floor(Date.now() / 900000) * 900000, nowSec = Math.floor((Date.now() - wStart) / 1000);
+  const wtr = (start, sec, outcome, side, price, size, name) => ({ timestamp: Math.floor(start / 1000) + sec, outcome, side, price, size, name });
+  const whaleRows = [wtr(wStart, Math.max(0, nowSec - 40), "Up", "BUY", 0.6, 2000, "bigfish"), wtr(wStart, Math.max(0, nowSec - 20), "Down", "BUY", 0.45, 1600, "orca")];
+  const prevCalls = whaleReport([wtr(wStart - 900000, 100, "Up", "BUY", 0.5, 5000, "humpback")], wStart - 900000).calls;
+  await page.route(/\/pm\/whales/, r => r.fulfill({ json: { ...whaleReport(whaleRows, wStart), prev: { start: wStart - 900000, winner: "Up", calls: prevCalls } } }));
   await page.goto(`http://127.0.0.1:${srv.address().port}/calls.html`);
   await page.waitForFunction(() => window.__calls && window.__calls().bars > 300, null, { timeout: 15000 });
   await page.waitForTimeout(1200);
@@ -209,6 +219,18 @@ if (chromium) {
   ok(on === true && back === false, "Bias Alignment can be turned on, and Reset puts it back off");
   const sc = await page.$eval("#sc", t => t.rows.length);
   ok(sc >= 9, "scorecard filled (with/against trend and REV rows)");
+  const wopt = await page.evaluate(() => ["oWhBurst", "oWhMin", "oWhale"].map(id => { const e = document.getElementById(id); return e.type === "checkbox" ? e.checked : e.value; }));
+  ok(JSON.stringify(wopt) === JSON.stringify(["2000", "500", true]), `whale settings start on $2,000 calls, $500 bets, shown on the chart (${wopt.join(", ")})`);
+  let wh = (await page.evaluate(() => window.__calls())).whale;
+  ok(wh.up === "Up $1.2k" && wh.down === "Down $720" && /bigfish/.test(wh.list) && /orca/.test(wh.list) && /No whale call this window yet/.test(wh.call),
+    `🐋 card: ${wh.up} vs ${wh.down}, bets listed, no call yet ("${wh.call}")`);
+  ok(/On this phone: 1 of 1 whale calls right/.test(wh.score), `last window's whale call scored on this phone ("${wh.score.slice(0, 60)}…")`);
+  ok(!/WHALE/.test(wh.banner), "no alert for whale calls that were already there when the page opened");
+  whaleRows.push(wtr(wStart, Math.min(835, Math.max(0, Math.floor(nowSec / 5) * 5 - 5)), "Up", "BUY", 0.58, 4000, "megawhale"));
+  await page.evaluate(() => whalePoll());
+  await page.waitForTimeout(300);
+  wh = (await page.evaluate(() => window.__calls())).whale;
+  ok(/🐋 WHALE CALL · UP · \$2\.3k on Up at 58¢/.test(wh.banner) && /^🐋 UP · \$2\.3k on Up at 58¢/.test(wh.call), `a new $2,320 Up bet sounds a WHALE CALL ("${wh.banner}")`);
   const px0 = (await page.evaluate(() => window.__calls())).price;
   for (let k = 0; k < 40; k++) wsRoute.send(JSON.stringify({ type: "match", price: String(px0 + k * 1.5), size: k % 4 === 0 ? "0.1" : "0.3", side: k % 4 === 0 ? "buy" : "sell", time: new Date().toISOString() }));
   await page.waitForTimeout(900);

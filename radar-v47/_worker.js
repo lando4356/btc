@@ -4,11 +4,13 @@
 //   /k          -> the current KXBTC15M market, with live order-book prices (same as the Mac bot's relay)
 //   /kr?ticker= -> Kalshi's official result for a finished window (for the scorecard)
 //   /pm         -> Polymarket's matching 15-minute BTC market (+ its order-book token ids for the call page's live stream)
+//   /pm/whales  -> big Polymarket bets on the current 15-min window + WHALE CALLs (page: /calls), and the last window's calls with its result
 //   /bucko/hook?k= -> TradingView sends each Bucko alert here (webhook); we log it with the Polymarket price at that moment
 //   /bucko/log  -> the logged Bucko calls, scored on Polymarket's result once their 15-minute window is over (page: /bucko)
 //   anything else -> the page itself
 import { keyOk, parseAlert, readPolymarket, scoreCall, summarize, windowStart, pmSlug, WINDOW_MS } from "../worker/bucko.js";
 import { fee as pmFee } from "./engine-model.js";
+import { whaleReport, fetchWindowTrades, readCondition, WHALE_DEFAULTS } from "../worker/whales.js";
 const API = "https://api.elections.kalshi.com/trade-api/v2";
 const H = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Content-Type": "application/json" };
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: H });
@@ -97,6 +99,34 @@ async function engineLog(env, url) {
   return J({ now, total: sum(done), byKind: Object.fromEntries(Object.entries(byKind).map(([k, v]) => [k, sum(v)])), byWhy: Object.fromEntries(Object.entries(byWhy).map(([k, v]) => [k, sum(v)])), open: calls.filter((c) => c.pnl == null).length, calls: calls.slice(0, limit) });
 }
 
+// ---- Whale calls (page: /calls): Polymarket's own taker trades on the BTC 15-min market. Cached a few seconds so many
+// open phones don't hammer Polymarket; a finished window is cached for good once its result is in.
+const WCOND = new Map(), WMEMO = new Map();
+async function windowCondition(start) {
+  const c = WCOND.get(start); if (c && (c.winner || start + WINDOW_MS > Date.now())) return c;
+  const r = await fetch("https://gamma-api.polymarket.com/events?slug=" + pmSlug(start), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(2500) });
+  if (!r.ok) throw new Error(`Polymarket answered ${r.status}`);
+  const got = readCondition(await r.json()); if (!got || !got.conditionId) return null;
+  WCOND.set(start, got); if (WCOND.size > 40) WCOND.delete(WCOND.keys().next().value);
+  return got;
+}
+async function whaleWindow(start, opt, ttl) {
+  const key = `${start}|${opt.minTrade}|${opt.burst}`, m = WMEMO.get(key);
+  if (m && (m.final || Date.now() - m.at < ttl)) return m.data;
+  const c = await windowCondition(start); if (!c) return null;
+  const data = { ...whaleReport(await fetchWindowTrades(c.conditionId), start, opt), winner: c.winner || null };
+  WMEMO.set(key, { at: Date.now(), data, final: !!c.winner }); if (WMEMO.size > 60) WMEMO.delete(WMEMO.keys().next().value);
+  return data;
+}
+async function whales(url) {
+  const clamp = (v, lo, hi, d) => { const n = Number(v); return n >= lo && n <= hi ? n : d; };
+  const opt = { minTrade: clamp(url.searchParams.get("min"), 100, 100000, WHALE_DEFAULTS.minTrade), burst: clamp(url.searchParams.get("burst"), 500, 100000, WHALE_DEFAULTS.burst) };
+  const start = windowStart(Date.now());
+  const [cur, prev] = await Promise.all([whaleWindow(start, opt, 4000), whaleWindow(start - WINDOW_MS, opt, 20000).catch(() => null)]);
+  if (!cur) return J({ error: "no Polymarket market for this window yet", start });
+  return J({ ...cur, asOf: Date.now(), prev: prev ? { start: prev.start, winner: prev.winner, calls: prev.calls } : null });
+}
+
 async function buckoHook(request, env, url) {
   if (!(await keyOk(url.searchParams.get("k")))) return J({ error: "bad key" }, 403);
   const raw = (await request.text()).slice(0, 2000), a = parseAlert(raw);
@@ -138,6 +168,7 @@ export default {
     try {
       if (url.pathname === "/bucko/hook" && request.method === "POST") return await buckoHook(request, env, url);
       if (url.pathname === "/bucko/log") return await buckoLog(env, url);
+      if (url.pathname === "/pm/whales") return await whales(url);
       if (url.pathname === "/bucko/now") { // Polymarket's own numbers for the current 15-min window (exact price to beat)
         const start = windowStart(Date.now());
         const [cur, prev] = await Promise.all([polymarketWindow(start, 2500).catch(() => null), polymarketWindow(start - WINDOW_MS, 2500).catch(() => null)]);
