@@ -6,32 +6,50 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>BTC 15-min model</title>
 <!--
-  Phone page for the owner's Python model (model/btc_15m_model.py, unchanged), which GitHub runs nonstop
-  (.github/workflows/model-runner.yml -> model/runner.py). Reads /model/latest; Run now posts /model/ask. Display only.
+  Phone page for the owner's Python model. The model's code is NOT in this repo or on this page: GitHub runs it
+  nonstop (.github/workflows/model-runner.yml -> model/runner.py) and posts only its call. Reads /model/latest;
+  Run now posts /model/ask. Chart + volume: Coinbase BTC-USD 1-minute candles, live from its trade feed. Display only.
 -->
 <style>
-:root{--bg:#0b0f17;--card:#131a26;--tx:#e8edf5;--mu:#8a96ab;--g:#26a69a;--r:#ef5350;--b:#2a3550}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:16px 14px calc(24px + env(safe-area-inset-bottom))}
-h1{font-size:20px;margin:0 0 12px}.card{background:var(--card);border:1px solid var(--b);border-radius:18px;padding:16px;margin-bottom:12px}
-.big{text-align:center;border-width:2px;padding:26px 16px}.big.up{border-color:var(--g);box-shadow:0 0 50px -22px var(--g)}.big.dn{border-color:var(--r);box-shadow:0 0 50px -22px var(--r)}
-#side{font-size:54px;font-weight:800;letter-spacing:1px}.up #side{color:var(--g)}.dn #side{color:var(--r)}#prob{font-size:20px;margin-top:4px}
-.note{color:var(--mu);font-size:13px;line-height:1.5}#win{font-size:17px;margin-top:10px}
-button{width:100%;font-size:18px;font-weight:700;padding:14px;border-radius:14px;border:0;background:#2f6fed;color:#fff}button:disabled{opacity:.6}
-pre{white-space:pre-wrap;font:13px ui-monospace,Menlo,monospace;margin:0;color:var(--tx)}
-table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 2px;border-top:1px solid var(--b)}td+td{text-align:right}
-.g{color:var(--g)}.r{color:var(--r)}
+:root{--bg:#0b0f17;--card:#131a26;--tx:#e8edf5;--mu:#8a96ab;--g:#26a69a;--r:#ef5350;--b:#2a3550;--y:#e3b341}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:12px 10px calc(20px + env(safe-area-inset-bottom))}
+h1{font-size:18px;margin:0 0 8px}.card{background:var(--card);border:1px solid var(--b);border-radius:16px;padding:12px;margin-bottom:10px}
+.big{text-align:center;border-width:2px;padding:14px 12px}.big.up{border-color:var(--g);box-shadow:0 0 40px -22px var(--g)}.big.dn{border-color:var(--r);box-shadow:0 0 40px -22px var(--r)}
+#side{font-size:44px;font-weight:800;letter-spacing:1px;line-height:1.05}.up #side{color:var(--g)}.dn #side{color:var(--r)}#prob{font-size:16px;margin-top:2px}
+.note{color:var(--mu);font-size:12px;line-height:1.45}#win{font-size:15px;margin-top:6px}
+button{width:100%;font-size:16px;font-weight:700;padding:11px;border-radius:12px;border:0;background:#2f6fed;color:#fff}button:disabled{opacity:.6}
+pre{white-space:pre-wrap;font:11px ui-monospace,Menlo,monospace;margin:0;color:var(--mu)}
+.g{color:var(--g)}.r{color:var(--r)}.y{color:var(--y)}
+#chartCard{padding:8px 6px 6px}#cv{display:block;width:100%;height:300px;touch-action:pan-y}
+.hud{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px 6px;font-size:13px}.hud b{font-size:17px}
+.vol{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:12px;padding:6px 4px 0}
+.bar{height:10px;border-radius:5px;background:var(--r);overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
+#rec{display:flex;flex-wrap:wrap;gap:4px}#rec span{font:11px ui-monospace,Menlo,monospace;padding:2px 6px;border-radius:7px;background:#0e1420;border:1px solid var(--b)}
+details summary{color:var(--mu);font-size:12px;cursor:pointer}
 </style>
 </head>
 <body>
 <h1>BTC 15-min model</h1>
 <div class="card big" id="box"><div id="side">…</div><div id="prob" class="note">Loading…</div><div id="win"></div><div class="note" id="age"></div></div>
-<div class="card"><button id="run">Run now</button><div class="note" id="runNote" style="margin-top:8px">Runs the model again on fresh prices. A new call usually shows within 1–2 minutes.</div></div>
-<div class="card"><div class="note" style="margin-bottom:6px">What the model printed</div><pre id="out">—</pre></div>
-<div class="card"><div class="note" style="margin-bottom:4px">Recent calls</div><table id="rec"></table></div>
-<p class="note">This is your Python model (btc_15m_model.py), unchanged, running on GitHub's computers with Binance US prices. It posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time to run it), at :07, :22, :37 and :52, and whenever someone taps Run now. Its high-confidence calls are P(Up) 55% or more (UP) or 45% or less (DOWN); in between is a coin flip. Display only: it doesn't place bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a></p>
+
+<div class="card" id="chartCard">
+ <div class="hud"><span>BTC <b id="px">—</b></span><span id="vsPtb" class="note">—</span><span id="left" class="note">—</span></div>
+ <canvas id="cv"></canvas>
+ <div class="vol">
+  <span class="note">This window</span><div class="bar"><i id="vwBar" style="width:50%"></i></div><span id="vwTxt" class="note">—</span>
+  <span class="note">Last 5 min</span><div class="bar"><i id="v5Bar" style="width:50%"></i></div><span id="v5Txt" class="note">—</span>
+ </div>
+ <div class="note" id="conn" style="padding:4px 4px 0">connecting…</div>
+</div>
+
+<div class="card"><button id="run">Run now</button><div class="note" id="runNote" style="margin-top:6px">Runs the model again on fresh prices. A new call usually shows within 1–2 minutes.</div></div>
+<div class="card"><div class="note" style="margin-bottom:5px">Recent calls</div><div id="rec"></div></div>
+<div class="card"><details><summary>What the model printed</summary><pre id="out" style="margin-top:6px">—</pre></details></div>
+<p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. High-confidence calls are P(Up) 55% or more (UP) or 45% or less (DOWN); in between is a coin flip. Chart and volume: Coinbase BTC-USD, 1-minute candles; ▲▼ mark the model's calls; the yellow line is the window's price to beat (its opening price). Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a></p>
 <script>
 const $=id=>document.getElementById(id);
 const tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),tms=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
+const hm=t=>tm(t).replace(/\s?[AP]M$/i,'');
 const W=900000;let D=null,asked=0,err=null;
 function windowFor(at){const s=Math.floor(at/W)*W+W;return `${tm(s)}–${tm(s+W)}`} // the window after the one it ran in
 function ago(ms){const s=Math.max(0,Math.round(ms/1000));return s<60?`${s}s ago`:s<3600?`${Math.floor(s/60)} min ago`:`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m ago`}
@@ -45,13 +63,117 @@ function render(){
   $('win').textContent='for the '+windowFor(L.at)+' window';
   $('age').textContent=`run at ${tms(L.at)} · ${ago(Date.now()-L.at)} · ${L.why||''}`;
   $('out').textContent=(L.lines||[]).join('\n');}
- if(L&&L.recent)$('rec').innerHTML=L.recent.map(r=>`<tr><td>${tms(r.at)} <span class="note">→ ${windowFor(r.at)}</span></td><td class="${r.side==='UP'?'g':'r'}">${r.side} ${r.pUp!=null?r.pUp.toFixed(1)+'%':''}</td></tr>`).join('');
+ if(L&&L.recent)$('rec').innerHTML=L.recent.map(r=>`<span class="${r.side==='UP'?'g':'r'}">${hm(r.at)} ${r.side==='UP'?'▲':'▼'}${r.pUp!=null?r.pUp.toFixed(1):''}</span>`).join('');
  const pending=asked&&!(L&&L.answered>=asked);
  $('run').disabled=!!pending;$('run').textContent=pending?'Running…':'Run now';
  if(pending)$('runNote').textContent=`Asked at ${tms(asked)}. A new call usually shows within 1–2 minutes (${ago(Date.now()-asked)}).`;
+ dirty=true;
 }
 async function poll(){try{const r=await fetch('/model/latest',{cache:'no-store'});D=await r.json();err=null;if(D.ask&&D.ask>asked&&Date.now()-D.ask<180000)asked=D.ask}catch(e){err=String(e.message||e)}render()}
 $('run').onclick=async()=>{$('run').disabled=true;try{const r=await fetch('/model/ask',{method:'POST'});const j=await r.json();if(j.error){$('runNote').textContent=j.error;$('run').disabled=false;return}asked=j.t||Date.now()}catch(e){$('runNote').textContent='Couldn’t reach the site: '+(e.message||e);$('run').disabled=false;return}render()};
+
+// ---- chart + volume: Coinbase BTC-USD 1-minute candles, live from its trade feed ----
+const CB='https://api.exchange.coinbase.com/products/BTC-USD/candles',G=60000;
+let bars=[],live=null,lastPrice=null,loading=false,dirty=true;
+const SPLIT=new Map(); // candle time -> {b, s}: buy / sell volume seen live since the page opened
+const TRADES=[]; // {t, v, up} for the last 20 minutes
+const fmt=(p,d=2)=>p==null||isNaN(p)?'—':p.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+async function loadBars(){
+ if(loading)return;loading=true;
+ try{
+  const end=Date.now(),start=end-290*G;
+  const r=await fetch(`${CB}?granularity=60&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`,{cache:'no-store'});
+  if(!r.ok)throw new Error('Coinbase answered '+r.status);
+  const k=await r.json(),nb=Math.floor(Date.now()/G)*G,m=new Map(bars.map(x=>[x.t,x]));
+  for(const x of k)m.set(x[0]*1000,{t:x[0]*1000,l:+x[1],h:+x[2],o:+x[3],c:+x[4],v:+x[5]});
+  const all=[...m.values()].sort((a,b)=>a.t-b.t);
+  bars=all.filter(x=>x.t<nb).slice(-300);
+  const f=all.find(x=>x.t===nb),lc=bars.length?bars[bars.length-1].c:null;
+  if(!live||live.t!==nb)live=f?{...f}:lc!=null?{t:nb,o:lc,h:lc,l:lc,c:lc,v:0}:null;
+  if(lastPrice==null&&live)lastPrice=live.c;
+  dirty=true;
+ }catch(e){$('conn').textContent='Coinbase didn’t answer, retrying…'}
+ loading=false;
+}
+let ws=null,wsT=null;
+function connect(){
+ try{ws=new WebSocket('wss://ws-feed.exchange.coinbase.com')}catch(e){retry();return}
+ ws.onopen=()=>{ws.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['matches']}));$('conn').textContent='live · Coinbase BTC-USD'};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if((m.type==='match'||m.type==='last_match')&&m.price)tick(+m.price,+m.size||0,Date.parse(m.time)||Date.now(),m.side==='sell')};
+ ws.onclose=()=>{$('conn').textContent='reconnecting…';retry()};ws.onerror=()=>{try{ws.close()}catch(_){}};
+}
+function retry(){clearTimeout(wsT);wsT=setTimeout(connect,3000)}
+function tick(p,sz,t,up){ // up = the buyer took the ask
+ TRADES.push({t,v:sz,up});if(TRADES.length%200===0){let k=0;while(k<TRADES.length&&TRADES[k].t<t-1200000)k++;if(k)TRADES.splice(0,k)}
+ const b=Math.floor(t/G)*G,s=SPLIT.get(b)||{b:0,s:0};if(up)s.b+=sz;else s.s+=sz;SPLIT.set(b,s);
+ if(SPLIT.size>400)SPLIT.delete(SPLIT.keys().next().value);
+ lastPrice=p;if(!live)return;
+ if(b===live.t){live.h=Math.max(live.h,p);live.l=Math.min(live.l,p);live.c=p;live.v+=sz}
+ else if(b===live.t+G){bars.push(live);if(bars.length>300)bars.shift();live={t:b,o:p,h:p,l:p,c:p,v:sz}}
+ else if(b>live.t+G){live=null;loadBars();return}
+ dirty=true;
+}
+function ptb(){const ws0=Math.floor(Date.now()/W)*W,b=live&&live.t===ws0?live:bars.find(x=>x.t===ws0);return b?b.o:null}
+function volBox(barEl,txtEl,from,note){
+ let b=0,s=0;for(const x of TRADES)if(x.t>=from){if(x.up)b+=x.v;else s+=x.v}
+ const tot=b+s;if(!tot){barEl.style.width='50%';txtEl.textContent='waiting for trades';return}
+ const pb=Math.round(b/tot*100);barEl.style.width=pb+'%';
+ txtEl.innerHTML=`<span class="g">Buy ${pb}%</span> · <span class="r">Sell ${100-pb}%</span> · ${tot.toFixed(1)} BTC${note}`;
+}
+const t0=Date.now();
+function hud(){
+ const now=Date.now(),ws0=Math.floor(now/W)*W,P=ptb(),px=lastPrice;
+ $('px').textContent=px!=null?'$'+fmt(px):'—';
+ if(P!=null&&px!=null){const d=px-P;$('vsPtb').innerHTML=`<span class="${d>=0?'g':'r'}">${d>=0?'▲ +':'▼ −'}$${fmt(Math.abs(d))}</span> vs <span class="y">$${fmt(P,0)}</span>`}
+ const left=Math.max(0,ws0+W-now);$('left').textContent=`${hm(ws0)}–${hm(ws0+W)} · ${Math.floor(left/60000)}:${String(Math.floor(left%60000/1000)).padStart(2,'0')} left`;
+ const partial=from=>t0>from?' (since you opened)':'';
+ volBox($('vwBar'),$('vwTxt'),ws0,partial(ws0));volBox($('v5Bar'),$('v5Txt'),now-300000,partial(now-300000));
+}
+const cv=$('cv'),ctx=cv.getContext('2d');let CW=0,CH=0;
+function size(){const dpr=window.devicePixelRatio||1;CW=cv.clientWidth;CH=cv.clientHeight;cv.width=Math.round(CW*dpr);cv.height=Math.round(CH*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);dirty=true}
+function niceStep(raw){const p=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/p;return(n<1.5?1:n<3?2:n<7?5:10)*p}
+function tag(txt,yy,bg,fg,xr){ctx.fillStyle=bg;ctx.fillRect(xr,yy-8,CW-xr,16);ctx.fillStyle=fg;ctx.textBaseline='middle';ctx.fillText(txt,xr+4,yy);ctx.textBaseline='alphabetic'}
+function draw(){
+ dirty=false;ctx.clearRect(0,0,CW,CH);ctx.font='10px -apple-system,BlinkMacSystemFont,sans-serif';
+ const all=live?bars.concat([live]):bars.slice(),N=all.length;
+ if(N<2){ctx.fillStyle='#8a96ab';ctx.fillText('Loading chart…',10,20);return}
+ const padR=58,padB=14,plotW=CW-padR,volH=46,priceH=CH-padB-volH-4;
+ const cw=Math.max(4,Math.min(9,plotW/60)),vis=Math.floor(plotW/cw),start=Math.max(0,N-vis);
+ const now=Date.now(),ws0=Math.floor(now/W)*W,P=ptb();
+ let lo=Infinity,hi=-Infinity,vmax=0;
+ for(let i=start;i<N;i++){lo=Math.min(lo,all[i].l);hi=Math.max(hi,all[i].h);vmax=Math.max(vmax,all[i].v)}
+ if(P!=null){lo=Math.min(lo,P);hi=Math.max(hi,P)}
+ const pad=(hi-lo)*0.08||10;lo-=pad;hi+=pad;
+ const y=p=>6+(1-(p-lo)/(hi-lo))*(priceH-6),x=i=>(i-start)*cw+cw/2,vy0=CH-padB;
+ // grid + prices
+ const step=niceStep((hi-lo)/5);ctx.textBaseline='middle';
+ for(let p=Math.ceil(lo/step)*step;p<hi;p+=step){const yy=Math.round(y(p))+.5;ctx.strokeStyle='#1d2533';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(plotW,yy);ctx.stroke();ctx.fillStyle='#8a96ab';ctx.fillText(fmt(p,0),plotW+4,yy)}
+ ctx.textBaseline='alphabetic';
+ // 15-minute windows: a line where each starts + time label
+ for(let i=start;i<N;i++){const t=all[i].t;if(t%W!==0)continue;const xx=Math.round(x(i)-cw/2)+.5;ctx.strokeStyle='rgba(227,179,65,.22)';ctx.beginPath();ctx.moveTo(xx,0);ctx.lineTo(xx,vy0);ctx.stroke();if(xx+28<plotW){ctx.fillStyle='#8a96ab';ctx.fillText(hm(t),xx+2,CH-2)}}
+ // price to beat
+ if(P!=null){const yy=y(P),i0=all.findIndex(b=>b.t===ws0),x0=i0>=start?x(i0)-cw/2:0;ctx.strokeStyle='rgba(227,179,65,.95)';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x0,yy);ctx.lineTo(plotW,yy);ctx.stroke();ctx.setLineDash([]);tag(fmt(P,0),yy,'#e3b341','#1a1400',plotW)}
+ // candles + volume bars (buy green / sell red where the split was seen live, else by candle color, dimmer)
+ for(let i=start;i<N;i++){
+  const b=all[i],up=b.c>=b.o,col=up?'#26a69a':'#ef5350',xx=x(i);
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(Math.round(xx)+.5,y(b.h));ctx.lineTo(Math.round(xx)+.5,y(b.l));ctx.stroke();
+  ctx.fillRect(xx-cw*.35,y(Math.max(b.o,b.c)),cw*.7,Math.max(1,Math.abs(y(b.o)-y(b.c))));
+  if(vmax>0){const h=b.v/vmax*volH,sp=SPLIT.get(b.t),w=cw*.7,x0=xx-w/2;
+   if(sp&&sp.b+sp.s>0){const hb=h*sp.b/(sp.b+sp.s);ctx.fillStyle='rgba(38,166,154,.85)';ctx.fillRect(x0,vy0-hb,w,hb);ctx.fillStyle='rgba(239,83,80,.85)';ctx.fillRect(x0,vy0-h,w,h-hb)}
+   else{ctx.fillStyle=up?'rgba(38,166,154,.35)':'rgba(239,83,80,.35)';ctx.fillRect(x0,vy0-h,w,h)}}
+ }
+ // the model's calls: ▲ under the candle it ran in, ▼ over it
+ const rec=D&&D.latest&&D.latest.recent||[];
+ for(const r of rec){const bt=Math.floor(r.at/G)*G,i=all.findIndex(b=>b.t===bt);if(i<start)continue;const b=all[i],upc=r.side==='UP',xx=x(i);
+  ctx.fillStyle=upc?'#26a69a':'#ef5350';ctx.beginPath();if(upc){const yy=y(b.l)+4;ctx.moveTo(xx,yy);ctx.lineTo(xx-4,yy+7);ctx.lineTo(xx+4,yy+7)}else{const yy=y(b.h)-4;ctx.moveTo(xx,yy);ctx.lineTo(xx-4,yy-7);ctx.lineTo(xx+4,yy-7)}ctx.fill()}
+ // last price
+ if(lastPrice!=null&&lastPrice>lo&&lastPrice<hi){const up=live?live.c>=live.o:true;tag(fmt(lastPrice,0),y(lastPrice),up?'#26a69a':'#ef5350','#fff',plotW)}
+}
+window.addEventListener('resize',size);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadBars();poll()}});
+size();loadBars().then(connect);
+setInterval(loadBars,60000); // fix up closed candles (live trades can miss a few)
+setInterval(()=>{hud();if(dirty)draw()},250);
 poll();setInterval(poll,10000);setInterval(render,1000);
 </script>
 </body>
