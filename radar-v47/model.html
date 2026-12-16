@@ -76,8 +76,8 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <p class="note"><b>When to bet</b> (saved on this phone):<br>Bet <b class="g">UP</b> when P(Up) is at least <input id="upMin" type="number" step="0.5" min="50" max="90">%<br>Bet <b class="r">DOWN</b> when P(Up) is at most <input id="dnMax" type="number" step="0.5" min="10" max="50">%<br>Anything in between = no bet. The model's own test counts 55% / 45% as its high-confidence calls (about 56% of those were right).</p>
  <p class="note"><b>What the model printed</b></p><pre id="out">—</pre>
  <p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. The top line says BET UP, BET DOWN or NO BET using your bet-at numbers (55% / 45% unless you change them); in between is a coin flip.</p>
- <p class="note"><b>5s flow</b>: 5-second candles from the average price of 16 BTC markets (Coinbase, Kraken, Bitstamp, Gemini, Binance spot + futures, Binance.US, Bybit spot + futures, OKX spot + futures, BitMEX, Deribit, Bitfinex, Gate.io, Bitget), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). The candles before you opened the page are Coinbase's own trades (lined up with the all-market average), so the chart isn't empty while it connects. Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
- <p class="note"><b>1m window</b>: Coinbase 1-minute candles with 15-minute window lines. On both charts ▲▼ mark the model's calls and the yellow line is the window's price to beat (its opening price).</p>
+ <p class="note"><b>5s flow</b>: 5-second candles from the average price of 16 BTC markets, shown in spot terms (minus the live gap between that average and Coinbase spot, since perps trade a little above or below spot) (Coinbase, Kraken, Bitstamp, Gemini, Binance spot + futures, Binance.US, Bybit spot + futures, OKX spot + futures, BitMEX, Deribit, Bitfinex, Gate.io, Bitget), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). The candles before you opened the page are Coinbase's own trades (lined up with the all-market average), so the chart isn't empty while it connects. Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
+ <p class="note"><b>1m window</b>: Coinbase 1-minute candles with 15-minute window lines. On both charts ▲▼ mark the model's calls and the yellow line is the window's price to beat: Polymarket's own number for the window (PM), or Coinbase's opening price (CB) for the few seconds before Polymarket posts it.</p>
  <p class="note">Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a></p>
  <button id="infoClose" style="width:100%">Close</button>
 </div>
@@ -150,7 +150,13 @@ function tick(p,sz,t,up){ // up = the buyer took the ask
  else if(b>live.t+G){live=null;loadBars();return}
  dirty=true;
 }
-function ptb(){const ws0=Math.floor(Date.now()/W)*W,b=live&&live.t===ws0?live:bars.find(x=>x.t===ws0);return b?b.o:null}
+let PMB={ws:0,p:null};
+async function pmBeat(){ // Polymarket's "price to beat" for the window running now (its BTC Up/Down 15-min market)
+ const ws0=Math.floor(Date.now()/W)*W;if(PMB.ws===ws0&&PMB.p!=null)return;
+ try{const r=await fetch('/pm/beat',{cache:'no-store'});const j=await r.json(),v=+j.beat;if(j.start===ws0){PMB={ws:ws0,p:v>0?v:null};dirty=true;fdirty=true}}catch(e){}
+}
+function ptbSrc(){return PMB.ws===Math.floor(Date.now()/W)*W&&PMB.p!=null?'Polymarket':'Coinbase open'}
+function ptb(){const ws0=Math.floor(Date.now()/W)*W;if(PMB.ws===ws0&&PMB.p!=null)return PMB.p;const b=live&&live.t===ws0?live:bars.find(x=>x.t===ws0);return b?b.o:null}
 const usdK=v=>v>=1e9?'$'+(v/1e9).toFixed(2)+'B':v>=1e6?'$'+(v/1e6).toFixed(v>=1e7?1:2)+'M':'$'+Math.round(v/1e3)+'K';
 function volBox(barEl,txtEl,from,note){ // every exchange, in dollars
  let b=0,s=0;const fs=Math.floor(from/1000);for(let i=VSEC.length-1;i>=0&&VSEC[i].s>=fs;i--){b+=VSEC[i].b;s+=VSEC[i].x}
@@ -162,7 +168,7 @@ const t0=Date.now();
 function hud(){
  const now=Date.now(),ws0=Math.floor(now/W)*W,P=ptb(),px=lastPrice;
  $('px').textContent=px!=null?'$'+fmt(px):'—';
- if(P!=null&&px!=null){const d=px-P;$('vsPtb').innerHTML=`<span class="${d>=0?'g':'r'}">${d>=0?'▲ +':'▼ −'}$${fmt(Math.abs(d))}</span> vs <span class="y">$${fmt(P,0)}</span>`}
+ if(P!=null&&px!=null){const d=px-P;$('vsPtb').innerHTML=`<span class="${d>=0?'g':'r'}">${d>=0?'▲ +':'▼ −'}$${fmt(Math.abs(d))}</span> vs <span class="y" title="${ptbSrc()}">$${fmt(P,2)}</span><span class="note"> ${ptbSrc()==='Polymarket'?'PM':'CB'}</span>`}
  const left=Math.max(0,ws0+W-now);$('left').textContent=`${Math.floor(left/60000)}:${String(Math.floor(left%60000/1000)).padStart(2,'0')} left`;
  const partial=from=>t0>from?'*':'';
  volBox($('vwBar'),$('vwTxt'),ws0,partial(ws0));volBox($('v5Bar'),$('v5Txt'),now-300000,partial(now-300000));
@@ -301,17 +307,17 @@ function fdraw(){
  if(!FW2||!FH2)return;fdirty=false;const c=fctx,Wd=FW2,Hd=FH2;c.clearRect(0,0,Wd,Hd);c.font='10px -apple-system,BlinkMacSystemFont,sans-serif';
  const liveBars=fcur&&fcur.o!=null?fbars.concat([fcur]):fbars.slice();
  if(SOFF==null&&FREADY&&FLAST.Coinbase){const a=favg(Date.now());if(a!=null)SOFF=a-FLAST.Coinbase.p} // Coinbase vs the all-market average, so the history lines up
- const firstLive=liveBars.length?liveBars[0].t:Infinity,off=SOFF||0;
- const all=SEED.filter(b=>b.t<firstLive).map(b=>({...b,o:b.o+off,h:b.h+off,l:b.l+off,c:b.c+off})).concat(liveBars),N=all.length;
+ if(FLAST.Coinbase&&Date.now()-FLAST.Coinbase.t<60000){const a=favg(Date.now());if(a!=null){const g=a-FLAST.Coinbase.p;BOFF=BOFF==null?g:BOFF*0.97+g*0.03}}
+ const firstLive=liveBars.length?liveBars[0].t:Infinity,bo=BOFF||0,off=(SOFF||0)-bo,sh=(b,k)=>({...b,o:b.o+k,h:b.h+k,l:b.l+k,c:b.c+k});
+ // shown in spot terms: the average of every market minus the live gap between it and Coinbase spot (perps trade a little above/below spot), so it matches the header and the price to beat
+ const all=SEED.filter(b=>b.t<firstLive).map(b=>sh(b,off)).concat(liveBars.map(b=>sh(b,-bo))),N=all.length;
  const live=Object.keys(FX).filter(k=>Date.now()-(FSEEN[k]||0)<60000).length;
  $('fconn').textContent=`${live}/${Object.keys(FX).length} exchanges live`;
  if(N<2){c.fillStyle='#8a96ab';c.fillText('Loading…',10,20);return}
  if(!FREADY||!liveBars.length){c.fillStyle='#8a96ab';c.fillText('Coinbase history · live candles start as the exchanges connect…',4,Hd-24)}
  const padR=58,padB=14,plotW=Wd-padR,priceH=Math.round((Hd-padB)*0.58),vTop=priceH+6,vH=Math.round((Hd-padB)*0.22),cTop=vTop+vH+6,cH=Hd-padB-cTop;
  const cw=Math.max(3,Math.min(8,plotW/90)),vis=Math.floor(plotW/cw),start=Math.max(0,N-vis);
- const x=i=>(i-start)*cw+cw/2,P0=ptb();
- if(FLAST.Coinbase&&Date.now()-FLAST.Coinbase.t<60000){const a=favg(Date.now());if(a!=null){const g=a-FLAST.Coinbase.p;BOFF=BOFF==null?g:BOFF*0.97+g*0.03}}
- const P=P0!=null?P0+(BOFF||0):null;
+ const x=i=>(i-start)*cw+cw/2,P0=ptb(),P=P0;
  let lo=Infinity,hi=-Infinity,vmax=0,cmin=Infinity,cmax=-Infinity;
  for(let i=start;i<N;i++){const b=all[i];lo=Math.min(lo,b.l);hi=Math.max(hi,b.h);vmax=Math.max(vmax,b.b+b.x);if(b.cvd!=null){cmin=Math.min(cmin,b.cvd);cmax=Math.max(cmax,b.cvd)}}
  const pad=(hi-lo)*0.1||5;lo-=pad;hi+=pad;
@@ -357,7 +363,7 @@ $('infoBtn').onclick=()=>{$('info').hidden=false};$('infoClose').onclick=()=>{$(
 window.addEventListener('resize',()=>{fsize();size()});
 try{new ResizeObserver(()=>{fsize();size()}).observe(document.querySelector('.cbox'))}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadBars();poll()}});
-showTab(TAB);thButtons();loadBars().then(connect);seedFlow();startFlow();
+pmBeat();setInterval(pmBeat,10000);showTab(TAB);thButtons();loadBars().then(connect);seedFlow();startFlow();
 setInterval(loadBars,60000); // fix up closed candles (live trades can miss a few)
 setInterval(()=>{hud();if(dirty)draw()},250);
 setInterval(()=>{if(fdirty)fdraw()},120); // the flow chart redraws ~8 times a second
