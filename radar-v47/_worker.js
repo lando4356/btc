@@ -7,6 +7,7 @@
 //   /auth/*     -> Sign in with Whop for the paid /model page (worker/whop-auth.js); members only, checked on sign-in
 //   /model/*    -> the owner's Python model, run on GitHub (model/runner.py): latest call, Run now (page: /model)
 //   /books      -> buy/sell books on every BTC Up/Down prediction market (Polymarket 5m-4h, Kalshi 15m + hourly), cached 5 s
+//   /pm/beat    -> Polymarket's price to beat for the current BTC 15-min window (from its crypto-price API)
 //   /pm/whales  -> big Polymarket bets on the current 15-min window + WHALE CALLs (page: /calls), and the last window's calls with its result
 //   /bucko/hook?k= -> TradingView sends each Bucko alert here (webhook); we log it with the Polymarket price at that moment
 //   /bucko/log  -> the logged Bucko calls, scored on Polymarket's result once their 15-minute window is over (page: /bucko)
@@ -125,6 +126,25 @@ async function whaleWindow(start, opt, ttl) {
   return data;
 }
 let BOOKS = null; // { at, data }
+// Polymarket's own "price to beat" for the BTC 15-min window running now, the same number its page shows
+// (its crypto-price API; the browser can't call it directly). Fixed once the window starts, so it's kept per window.
+const BEAT_MEMO = new Map();
+async function pmBeat() {
+  const start = windowStart(Date.now());
+  const hit = BEAT_MEMO.get(start);
+  if (hit) return J({ start, beat: hit, source: "polymarket" });
+  const iso = (t) => new Date(t).toISOString().replace(".000Z", "Z");
+  const u = `https://polymarket.com/api/crypto/crypto-price?symbol=BTC&eventStartTime=${iso(start)}&variant=fifteen&endDate=${iso(start + WINDOW_MS)}&twapEnabled=true&twapLookbackSeconds=60`;
+  try {
+    const r = await fetch(u, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (btc-radar-relay)" }, cf: { cacheTtl: 5 } });
+    if (r.ok) {
+      const j = await r.json(), v = Number(j && j.openPrice);
+      if (v > 0) { BEAT_MEMO.set(start, v); if (BEAT_MEMO.size > 8) BEAT_MEMO.delete(BEAT_MEMO.keys().next().value); return J({ start, beat: v, source: "polymarket" }); }
+    }
+  } catch (e) {}
+  return J({ start, beat: null, source: null });
+}
+
 async function books() {
   if (BOOKS && Date.now() - BOOKS.at < 5000) return J(BOOKS.data);
   const fetchJson = async (u) => { const r = await fetch(u, { headers: { Accept: "application/json", "User-Agent": "btc-radar-relay" }, signal: AbortSignal.timeout(3500) }); if (!r.ok) throw new Error(`answered ${r.status}`); return r.json(); };
@@ -185,6 +205,7 @@ export default {
       if (url.pathname === "/bucko/log") return await buckoLog(env, url);
       if (url.pathname === "/pm/whales") return await whales(url);
       if (url.pathname === "/books") return await books();
+      if (url.pathname === "/pm/beat") return await pmBeat();
       if (url.pathname.startsWith("/model/")) { const r = await modelRoute(request, env, url, J); if (r) return r; }
       if (url.pathname === "/bucko/now") { // Polymarket's own numbers for the current 15-min window (exact price to beat)
         const start = windowStart(Date.now());
