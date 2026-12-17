@@ -78,6 +78,18 @@ ok((await getCode(await token({ repository: "someone/else" }))).status === 403, 
 const g = await getCode(await token());
 ok(g.status === 200 && g.text.startsWith("import ccxt"), "our signed runner gets the code");
 
+// the paper bot's own model ("ensemble"): only the paper bot's workflow can download it, and it can't post calls
+store.set("ensemble-code", "import ccxt\nprint('ensemble')\n");
+const PAPER = "lando4356/btc/.github/workflows/paper-bot.yml@refs/heads/main";
+const getNamed = async (name, auth) => { const q = new Request("https://x/model/code?name=" + name, { headers: auth ? { Authorization: "Bearer " + auth } : {} }); const res = await modelRoute(q, { BUCKO_KV: { ...kv, get: async (k) => store.get(k) ?? null } }, new URL(q.url), J, { fetchFn, now: NOW }); return { status: res.status, text: await res.text() }; };
+let e = await getNamed("ensemble", await token({ job_workflow_ref: PAPER }));
+ok(e.status === 200 && e.text.includes("ensemble"), "the paper bot's workflow gets its model");
+ok((await getNamed("ensemble", await token())).status === 403, "the phone page's runner can't download the paper bot's model");
+ok((await getNamed("ensemble")).status === 403, "nobody else can download it");
+ok((await getNamed("other", await token({ job_workflow_ref: PAPER }))).status === 404, "unknown model names get nothing");
+r = await call("/model/post", { method: "POST", body: result, auth: await token({ job_workflow_ref: PAPER }) });
+ok(r.status === 403, "the paper bot can't post calls to the phone page");
+
 // with the D1 database: everything goes there, and the runner / page can wait for news instead of asking every few seconds
 const rows = new Map(); let d1Created = 0;
 const fakeD1 = { prepare: (sql) => ({ bind: (...a) => ({

@@ -1,6 +1,7 @@
-# Runs the PAPER bot on GitHub's computers (no real money, no Kalshi login).
-# Every 6 hours it runs for ~5h45m, then saves its trades and a results page back to the repo,
-# so the test keeps going while your Mac is off. Results: bot/RESULTS.md
+# Runs the PAPER bot on GitHub's computers (fake money, no Kalshi login).
+# Rules: ONLY the owner's 15-minute ensemble model (model/paper_ensemble.py runs it; his code is kept off this public
+# repo and downloaded with GitHub's signed token). The old rule bot (bot/bot.mjs: dip buys, bounce rule, takeoffs) is retired.
+# Each run lasts ~5h40m, saves its bets and a results page back to the repo, then starts the next run. Results: bot/RESULTS.md
 name: Paper bot
 
 on:
@@ -10,7 +11,8 @@ on:
 
 permissions:
   contents: write
-  actions: write   # lets a finished run start the next one (no gaps waiting on GitHub's cron)
+  actions: write    # lets a finished run start the next one (no gaps waiting on GitHub's cron)
+  id-token: write   # lets the bot download its model from the site with GitHub's sign-in token
 
 concurrency:
   group: paper-bot
@@ -22,35 +24,28 @@ jobs:
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-python@v5
         with:
-          node-version: 20
-      - name: Order-book parser test
-        run: node bot/test/book.test.mjs
-      - name: Run paper bot for 5h45m
+          python-version: "3.12"
+      - name: Install
+        run: pip install -q ccxt pandas numpy lightgbm scikit-learn scipy requests
+      - name: Run the paper bot for ~5h40m (the ensemble model, one check per round)
         env:
-          DATA_DIR: bot/live
+          RUN_SECS: "20400"
+          PYTHONWARNINGS: ignore
         run: |
-          mkdir -p bot/live
-          timeout 345m node bot/bot.mjs 2>&1 | tee bot/live/run-log.txt || true   # trace: keep the run's log
-      - name: Write results page
-        env:
-          DATA_DIR: bot/live
-        run: node bot/summary.mjs
+          mkdir -p bot/ensemble
+          set -o pipefail
+          python model/paper_ensemble.py 2>&1 | tee bot/ensemble/run-log.txt || true
       - name: Save results to the repo
+        if: always()
         run: |
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
-          git add bot/live bot/RESULTS.md
+          git add bot/ensemble bot/RESULTS.md
           git commit -m "Paper bot results $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
           for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
-      # The loop: grade the evidence. If a check fails, this run shows a red X (and GitHub emails you).
-      - name: Evidence checks
-        env:
-          DATA_DIR: bot/live
-        run: node bot/checks.mjs
-      # GitHub's cron is often hours late or skipped (Nov 25-26: 2 runs a day, 39% data coverage).
-      # So each run starts the next one when it finishes. The 6-hour cron stays as a backup restarter.
+      # GitHub's cron is often hours late or skipped, so each run starts the next one when it finishes.
       - name: Start the next run
         if: always()
         env:
