@@ -398,7 +398,16 @@ setInterval(loadBars,60000); // fix up closed candles (live trades can miss a fe
 setInterval(()=>{hud();if(dirty)draw()},250);
 setInterval(()=>{if(fdirty)fdraw()},120); // the flow chart redraws ~8 times a second
 setInterval(()=>{if(BIG.length)renderBig()},1000);setInterval(()=>{if(bigDirty)renderBig()},150);
-poll();setInterval(poll,10000);setInterval(render,1000);
+// news comes as soon as it's posted: the site holds each request open (up to 20 s) until there's a newer call
+async function pollLoop(){
+ for(;;){
+  try{const after=D&&D.latest&&D.latest.postedAt||0;const r=await fetch(`/model/latest?after=${after}&wait=20`,{cache:'no-store'});const j=await r.json();
+   D=j;err=null;if(D.ask&&D.ask>asked&&Date.now()-D.ask<180000)asked=D.ask;render();
+   if(j.store!=='d1')await new Promise(r=>setTimeout(r,10000));} // slow store: ask every 10 s like before
+  catch(e){err=String(e.message||e);render();await new Promise(r=>setTimeout(r,3000))}
+ }
+}
+pollLoop();setInterval(render,1000);
 </script>
 </body>
 </html>

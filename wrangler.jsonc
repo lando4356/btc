@@ -13,6 +13,10 @@
   // Bucko call tracker (/bucko): the call log lives in Workers KV. No id on purpose: wrangler (4.45+) creates the
   // namespace on the first deploy and reuses it after that.
   "kv_namespaces": [{ "binding": "BUCKO_KV" }],
+  // Sweaty Hands (/model): the latest call and Run now taps live in D1 (free: 5M reads + 100k writes a day, and a write
+  // is seen everywhere at once; KV took up to a minute). No id on purpose: wrangler creates the database on the first
+  // deploy and reuses it after that, like the KV namespace above.
+  "d1_databases": [{ "binding": "MODEL_DB", "database_name": "sweaty-hands" }],
   // The first try used a Durable Object, but this account's free Durable Object quota is used up, so it's removed again.
   "migrations": [
     { "tag": "bucko-v1", "new_sqlite_classes": ["BuckoLog"] },
