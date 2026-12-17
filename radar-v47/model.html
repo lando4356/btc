@@ -41,7 +41,6 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
 .tr .ex{font-size:9px;opacity:.85}.tr .ag{text-align:right;opacity:.7;font-size:9px}.tr .us{text-align:right}
 #foot{display:flex;align-items:center;gap:5px;flex:0 0 auto;min-width:0}
 #rec{flex:1;min-width:0;display:flex;gap:3px;overflow:hidden;white-space:nowrap}#rec span{font:10px ui-monospace,Menlo,monospace;padding:1px 5px;border-radius:6px;background:#0e1420;border:1px solid var(--b)}
-#reset{background:#0e1420;border:1px solid var(--b);color:var(--tx)}
 #infoBtn,#bell{background:#0e1420;border:1px solid var(--b);color:var(--mu);padding:2px 7px;font-size:11px}#bell.on{color:#fff;border-color:#e3b341}
 #run.alarm{background:#e3b341;color:#1a1400;animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(227,179,65,.35);transform:scale(1.04)}}
 #info{position:fixed;inset:0;background:rgba(5,8,14,.96);padding:14px 14px calc(14px + env(safe-area-inset-bottom));overflow:auto;z-index:5}#info[hidden]{display:none}
@@ -53,7 +52,6 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <div id="top">
   <div id="box"><span id="side">…</span><span id="prob">Loading…</span></div>
   <div class="meta"><div id="rule"></div><div><span id="win"></span> · <span id="age"></span></div></div>
-  <button id="reset" hidden>Reset</button>
   <button id="run">Run now</button>
  </div>
  <div class="hud"><span>BTC <b id="px">—</b></span><span id="vsPtb" class="note">—</span><span id="left" class="note">—</span></div>
@@ -79,7 +77,7 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <p class="note"><b>When to bet</b> (saved on this phone):<br>Bet <b class="g">UP</b> when P(Up) is at least <input id="upMin" type="number" step="0.5" min="50" max="90">%<br>Bet <b class="r">DOWN</b> when P(Up) is at most <input id="dnMax" type="number" step="0.5" min="10" max="50">%<br>Anything in between = no bet. The model's own test counts 55% / 45% as its high-confidence calls (about 56% of those were right).</p>
  <p class="note"><b>1 minute left alert</b>: in the last minute of every window the Run now button turns yellow and flashes with a countdown until you tap it (the best time to run the model for the next window). Tap 🔔 to also beep; phones only allow sound after a tap, so tap it once each time you open the page.</p>
  <p class="note"><b>What the model printed</b></p><pre id="out">—</pre>
- <p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. The top line says BET UP, BET DOWN or NO BET using your bet-at numbers (55% / 45% unless you change them); in between is a coin flip. The model calls one 15-minute round at a time (the next one). With no bet it keeps looking (🔎): it runs every minute and shows a bet as soon as one turns up. The first bet found stays up (🔒) until you tap Reset, even if later runs say otherwise (the small line shows what the latest run says) or the page reloads; it turns gray once its round is over. After Reset it looks for the next bet.</p>
+ <p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. The top line says BET UP, BET DOWN or NO BET using your bet-at numbers (55% / 45% unless you change them); in between is a coin flip. The model calls one 15-minute round at a time (the next one). With no bet it keeps looking (🔎): it runs every minute and shows a bet as soon as one turns up. The first bet found stays up (🔒) until you tap Run now again (Run now starts over: it clears the bet and runs the model fresh, any time in the round), even if later runs say otherwise (the small line shows what the latest run says) or the page reloads; it turns gray once its round is over. After Run now it looks for the next bet.</p>
  <p class="note"><b>1s / 5s</b>: 1-second or 5-second candles from the average price of 16 BTC markets, shown in spot terms (minus the live gap between that average and Coinbase spot, since perps trade a little above or below spot) (Coinbase, Kraken, Bitstamp, Gemini, Binance spot + futures, Binance.US, Bybit spot + futures, OKX spot + futures, BitMEX, Deribit, Bitfinex, Gate.io, Bitget), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). The candles before you opened the page are Coinbase's own trades (lined up with the all-market average), so the chart isn't empty while it connects. Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
  <p class="note"><b>1m window</b>: Coinbase 1-minute candles with 15-minute window lines. On both charts ▲▼ mark the model's calls and the yellow line is the window's price to beat: Kalshi's Target Price for the window (KXBTC15M); Polymarket's (PM) or Coinbase's opening price (CB) only if Kalshi's isn't available yet. Kalshi settles on the 60-second average of CF Benchmarks' BRTI before the close, so a price right at the line can still go either way.</p>
  <p class="note">Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a></p>
@@ -89,7 +87,7 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
 const $=id=>document.getElementById(id);
 const tm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),tms=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'});
 const hm=t=>tm(t).replace(/\s?[AP]M$/i,'');
-const W=900000;let D=null,asked=0,err=null,LOCK=null,resetAt=0;
+const W=900000;let D=null,asked=0,err=null,LOCK=null,resetAt=0,resetAsk=Infinity;
 try{const k=JSON.parse(localStorage.getItem('shLock')||'null');if(k&&k.lock)LOCK=k.lock;resetAt=+(k&&k.resetAt)||0}catch(e){}
 function saveLock(){try{localStorage.setItem('shLock',JSON.stringify({lock:LOCK,resetAt}))}catch(e){}}
 let alertWin=0,soundOn=false,AC=null;try{soundOn=localStorage.getItem('shBell')==='1'}catch(e){}
@@ -104,21 +102,20 @@ function render(){
  else if(!L.ok){box.className='';$('side').textContent='—';$('prob').textContent='';$('win').textContent='The last run failed';$('age').textContent=`${tms(L.at)} · ${ago(Date.now()-L.at)}`;$('out').textContent=L.err||'';}
  else{
   // No bet yet: keep looking (the model runs every minute and posts as soon as a run is a bet). The first bet found
-  // stays on screen (saved on the phone, so a reload doesn't lose it) until Reset is tapped. Only a bet whose round
-  // hasn't ended yet, and that came after the last Reset, can lock.
+  // stays on screen (saved on the phone, so a reload doesn't lose it) until Run now is tapped again. Only a bet whose round
+  // hasn't ended yet, and that came after the last Run now tap, can lock.
   const vL=verdict(L.pUp),rnd=t=>Math.floor(t/W)*W+W;
-  if(!LOCK&&vL!=='skip'&&L.at>resetAt&&Date.now()<rnd(L.at)+W){LOCK={at:L.at,side:L.side,pUp:L.pUp,why:L.why,v:vL};saveLock()}
-  const S=LOCK||{at:L.at,side:L.side,pUp:L.pUp,why:L.why,v:'skip'},v=S.v; // nothing locked = still looking: never show an old bet from before Reset
+  if(!LOCK&&vL!=='skip'&&(L.at>resetAt||L.answered>=resetAsk)&&Date.now()<rnd(L.at)+W){LOCK={at:L.at,side:L.side,pUp:L.pUp,why:L.why,v:vL};saveLock()}
+  const S=LOCK||{at:L.at,side:L.side,pUp:L.pUp,why:L.why,v:'skip'},v=S.v; // nothing locked = still looking: never show an old bet from before the last Run now
   const over=!!LOCK&&Date.now()>=Math.floor(S.at/W)*W+2*W;
   box.className=over?'skip':v;$('side').textContent=v==='up'?'BET UP':v==='dn'?'BET DOWN':'NO BET';
   $('prob').innerHTML=v==='skip'?`leans ${S.side} ${S.pUp.toFixed(1)}%`:`P(Up) ${S.pUp.toFixed(1)}%`;
   $('win').textContent='for the '+windowFor(S.at).replace(/\s?[AP]M(?=–)/i,'')+' round'+(over?' · round over':'');
   $('age').textContent=LOCK?`🔒 found ${tm(S.at)} · latest ${vL==='skip'?'no bet':vL==='up'?'UP':'DOWN'} ${L.pUp.toFixed(1)}%`:`🔎 looking for a bet · last run ${ago(Date.now()-L.at)}`;
   $('out').textContent=(L.lines||[]).join('\n');}
- $('reset').hidden=!LOCK;
  $('rule').innerHTML=`Bet <b class="g">UP ≥ ${UPMIN}%</b> · <b class="r">DOWN ≤ ${DNMAX}%</b> · else no bet`;
  if(L&&L.recent)$('rec').innerHTML=L.recent.map(r=>{const v=verdict(r.pUp);return `<span class="${v==='up'?'g':v==='dn'?'r':'skip'}">${hm(r.at)} ${v==='up'?'▲':v==='dn'?'▼':'·'}${r.pUp!=null?r.pUp.toFixed(1):''}</span>`}).join('');
- const pending=asked&&!(L&&L.answered>=asked);
+ const pending=asked&&Date.now()-asked<180000&&!(L&&(L.answered>=asked||L.at>=asked)); // done once any run after the tap shows up (or after 3 min)
  // 1 minute left in the window: flash Run now (and beep if 🔔 is on) until it's tapped
  const nw=Date.now(),wsA=Math.floor(nw/W)*W,leftA=wsA+W-nw,alarm=leftA<=60000&&!(asked>=wsA+W-60000);
  if(alarm&&alertWin!==wsA){alertWin=wsA;if(soundOn){beep();setTimeout(beep,260);setTimeout(beep,520)}}
@@ -128,7 +125,7 @@ function render(){
  dirty=true;
 }
 async function poll(){try{const r=await fetch('/model/latest',{cache:'no-store'});D=await r.json();err=null;if(D.ask&&D.ask>asked&&Date.now()-D.ask<180000)asked=D.ask}catch(e){err=String(e.message||e)}render()}
-$('run').onclick=async()=>{$('run').disabled=true;try{const r=await fetch('/model/ask',{method:'POST'});const j=await r.json();if(j.error){$('runNote').textContent=j.error;$('run').disabled=false;return}asked=j.t||Date.now()}catch(e){$('runNote').textContent='Couldn’t reach the site: '+(e.message||e);$('run').disabled=false;return}render()};
+$('run').onclick=async()=>{LOCK=null;resetAt=Date.now();resetAsk=Infinity;saveLock();render();$('run').disabled=true;try{const r=await fetch('/model/ask',{method:'POST'});const j=await r.json();if(j.error){$('runNote').textContent=j.error;$('run').disabled=false;return}asked=j.t||Date.now();resetAsk=asked}catch(e){$('runNote').textContent='Couldn’t reach the site: '+(e.message||e);$('run').disabled=false;return}render()};
 
 // ---- chart + volume: Coinbase BTC-USD 1-minute candles, live from its trade feed ----
 const CB='https://api.exchange.coinbase.com/products/BTC-USD/candles',G=60000;
@@ -392,7 +389,6 @@ $('upMin').onchange=setBetAt;$('dnMax').onchange=setBetAt;
 function bellUI(){$('bell').textContent=soundOn?'🔔':'🔕';$('bell').classList.toggle('on',soundOn)}
 document.addEventListener('pointerdown',()=>{if(soundOn&&!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}}},{once:true}); // any first tap unlocks sound
 $('bell').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('shBell',soundOn?'1':'0')}catch(e){}if(soundOn)beep();bellUI()};bellUI(); // phones only allow sound after a tap, so tap 🔔 once each time you open the page
-$('reset').onclick=()=>{LOCK=null;resetAt=Date.now();saveLock();render()}; // back to looking for the next bet
 $('infoBtn').onclick=()=>{$('info').hidden=false};$('infoClose').onclick=()=>{$('info').hidden=true};
 window.addEventListener('resize',()=>{fsize();size()});
 try{new ResizeObserver(()=>{fsize();size()}).observe(document.querySelector('.cbox'))}catch(e){}
