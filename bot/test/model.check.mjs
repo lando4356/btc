@@ -106,21 +106,23 @@ r = await call("/model/latest?name=both");
 ok(r.j.scan && r.j.scan.signal === "UP" && r.j.latest && r.j.latest.pUp === JSON.parse(store.get("model-latest")).pUp, "one request gives the page both bots' calls");
 ok((await call("/model/latest?name=nope")).status === 404, "unknown bots get nothing");
 
-// the third bot (the Pre-Kalshi Volume & Lead-Lag engine): its own code, its own box, its own numbers
+// the third bot (box 3, the scalp engine): its own code, its own box, its scalp alerts
 store.set("pre-code", "import json\nprint('pre')\n");
 const pc = await getNamed("pre", await token());
-ok(pc.status === 200 && pc.text.includes("pre"), "the phone page's runner gets the Pre-Kalshi engine's code");
-ok((await getNamed("pre", await token({ job_workflow_ref: PAPER }))).status === 403, "the paper bot can't get the Pre-Kalshi engine's code");
+ok(pc.status === 200 && pc.text.includes("pre"), "the phone page's runner gets the scalp engine's code");
+ok((await getNamed("pre", await token({ job_workflow_ref: PAPER }))).status === 403, "the paper bot can't get the scalp engine's code");
 ok((await getNamed("pre")).status === 403, "nobody else can download it");
-const preStats = { mins: 8.4, cb: 45008.78, lead: -2, vol6s: 173, cvd6s: 0.75, kalshiEst: 54, trueUp: 65, trueDown: 35, tag: "JUMP +11%", active: "UP", round: "20:00", strike: 45001.71, junk: "x" };
-r = await call("/model/post?name=pre", { method: "POST", body: { ...result, pUp: 65, signal: "UP", signalAt: NOW, signalPrice: 45008.78, signalConf: 65, pre: preStats } });
-ok(r.status === 403 && !store.has("pre-latest"), "a Pre-Kalshi post without GitHub's token is refused");
-r = await call("/model/post?name=pre", { method: "POST", body: { ...result, pUp: 65, signal: "UP", signalAt: NOW, signalPrice: 45008.78, signalConf: 65, pre: preStats }, auth: await token() });
+const scalp = { state: "tp", setup: "A", name: "LEAD-LAG JUMP", side: "YES", entry: 57, target: 72, exit: 72, pnl: 15, held: 31, at: NOW - 31000, exitAt: NOW,
+  ticker: "KXBTC15M-26DEC171730-30", mins: 8, futLead: 40, vol6s: 400, junk: "x" };
+r = await call("/model/post?name=pre", { method: "POST", body: { ...result, signal: "UP", signalAt: NOW - 31000, pre: scalp } });
+ok(r.status === 403 && !store.has("pre-latest"), "a scalp post without GitHub's token is refused");
+r = await call("/model/post?name=pre", { method: "POST", body: { ...result, signal: "UP", signalAt: NOW - 31000, pre: scalp }, auth: await token() });
 const pl = JSON.parse(store.get("pre-latest"));
-ok(r.status === 200 && pl.signal === "UP" && pl.signalKind === "call" && pl.pre.lead === -2 && pl.pre.vol6s === 173 && pl.pre.kalshiEst === 54 && pl.pre.trueUp === 65 && pl.pre.tag === "JUMP +11%" && pl.pre.round === "20:00" && !("junk" in pl.pre),
-  "the Pre-Kalshi engine posts to its own box with its numbers (Lead, Vol6s, KalshiEst, True UP, its tag)");
-await call("/model/post?name=pre", { method: "POST", body: { ...result, pre: { ...preStats, tag: "<b>hi</b>", round: "x" } }, auth: await token() });
-ok(JSON.parse(store.get("pre-latest")).pre.tag === null && JSON.parse(store.get("pre-latest")).pre.round === null, "only its own tag format is kept");
+ok(r.status === 200 && pl.pre.state === "tp" && pl.pre.side === "YES" && pl.pre.entry === 57 && pl.pre.exit === 72 && pl.pre.pnl === 15 && pl.pre.name === "LEAD-LAG JUMP" && pl.pre.ticker === "KXBTC15M-26DEC171730-30" && !("junk" in pl.pre),
+  "the scalp engine posts its alert to its own box (side, entry, target, exit, ¢ won)");
+await call("/model/post?name=pre", { method: "POST", body: { ...result, pre: { ...scalp, name: "<b>hi</b>", side: "MAYBE", state: "x" } }, auth: await token() });
+const pl2 = JSON.parse(store.get("pre-latest")).pre;
+ok(pl2.name === null && pl2.side === null && pl2.state === null, "only its own alert words are kept");
 r = await call("/model/latest?name=both");
 ok(r.j.pre && r.j.pre.pre && r.j.scan && r.j.latest, "one request gives the page all three bots");
 
@@ -149,14 +151,14 @@ ok(r.j.latest && clock === NOW, "the page gets a newer call right away");
 r = await call2("/model/latest?after=" + postedAt + "&wait=5");
 ok(r.j.latest && clock === NOW + 5000, "with nothing newer the page's wait ends on time");
 
-// a page from before the PRE box (no after3) isn't woken up by the Pre-Kalshi engine's ~5-second posts; the new page is
+// a page from before box 3 (no after3) isn't woken up by box 3's posts; the new page is
 r = await call2("/model/post?name=scan", { method: "POST", body: result, auth: await token() });
-r = await call2("/model/post?name=pre", { method: "POST", body: { ...result, pre: { trueUp: 60 } }, auth: await token() });
+r = await call2("/model/post?name=pre", { method: "POST", body: { ...result, pre: { state: "open", side: "NO", entry: 50 } }, auth: await token() });
 const pA = JSON.parse(rows.get("model-latest")).postedAt, sA = JSON.parse(rows.get("scan-latest")).postedAt, rA = JSON.parse(rows.get("pre-latest")).postedAt;
 clock = NOW; r = await call2(`/model/latest?name=both&after=${pA}&after2=${sA}&wait=5`);
 ok(r.j.pre && clock === NOW + 5000, "an old page (no after3) still waits its full time");
 clock = NOW; r = await call2(`/model/latest?name=both&after=${pA}&after2=${sA}&after3=${rA - 1}&wait=5`);
-ok(r.j.pre && clock === NOW, "the new page gets a newer Pre-Kalshi post right away");
+ok(r.j.pre && clock === NOW, "the new page gets a newer scalp post right away");
 clock = NOW; r = await call2(`/model/latest?name=both&after=${pA}&after2=${sA}&after3=${rA}&wait=5`);
 ok(clock === NOW + 5000, "…and waits when nothing is newer");
 
