@@ -37,9 +37,8 @@ function candles({ breakAfter = false } = {}) {
 }
 const toCb = (bs) => JSON.stringify(bs.slice().reverse().map((b) => [b.t / 1000, b.l, b.h, b.o, b.c, b.v]));
 
-const MAT = Math.max(Math.floor(NOW / 900000) * 900000 + 1000, NOW - 3 * G); // the model calls the round running now: keep its call inside this round
-const model = { at: MAT, ok: true, side: "UP", pUp: 61.4, lines: ["P(Up) 61.4%"], why: "schedule", postedAt: MAT,
-  recent: [{ at: MAT, side: "UP", pUp: 61.4 }] };
+const model = { at: NOW - 3 * G, ok: true, side: "UP", pUp: 61.4, lines: ["P(Up) 61.4%"], why: "schedule", postedAt: NOW - 3 * G,
+  recent: [{ at: NOW - 3 * G, side: "UP", pUp: 61.4 }] };
 const scan = { at: NOW - 20000, ok: true, side: "DOWN", pUp: 44.1, price: 45100, lines: ["Validation Accuracy: 55.10%", "scanning every 10 s for 60%+"],
   signal: "DOWN", signalAt: NOW - 5 * G, signalPrice: 45352.5, signalConf: 62.4, postedAt: NOW - 20000,
   recent: [{ at: NOW - 5 * G, side: "DOWN", pUp: 37.6 }] };
