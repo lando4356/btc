@@ -16,7 +16,10 @@ import urllib.request
 CODE_PATH = os.path.join(HERE, "_scan.py")
 # any version of his bot: "BTC: $x | UP: y% | DOWN: z%" (clock versions add "(Win: +123 | Reach: ±$80)" after the price)
 READ = re.compile(r"BTC: \$([\d,.]+)(?: \(Win:[^)]*\))? \| UP: ([\d.]+)% \| DOWN: ([\d.]+)%")
-SIG = re.compile(r"SIGNAL: CALL (UP|DOWN)")                       # its call line (it keeps running after it)
+# its call lines (it keeps running after them): "SIGNAL: CALL UP" / "DIRECTIONAL CALL: CALL UP" (its main calls) and
+# "BOUNCE CALL: BUY UP REVERSAL" (its bounce calls on the beaten-down side)
+SIG = re.compile(r"(?:SIGNAL|DIRECTIONAL CALL): CALL (UP|DOWN)")
+BOUNCE = re.compile(r"BOUNCE CALL: BUY (UP|DOWN) REVERSAL")
 FOUND = re.compile(r"SIGNAL FOUND: CALL (UP|DOWN) \(15m\) @ \$([\d,.]+)")
 CONF = re.compile(r"Confidence:\s+([\d.]+)%")
 ACC = re.compile(r"Validation Accuracy: ([\d.]+)%")
@@ -75,11 +78,11 @@ def main():
                     continue
                 up, dn = float(m.group(2)), float(m.group(3))
                 state["price"], state["pUp"] = float(m.group(1).replace(",", "")), up
-                state["botline"] = re.sub(r"\[\d\d:\d\d:\d\d\]\s*", "", line.replace("SIGNAL: ", ""))[:160]  # its own line (no clock: GitHub runs on UTC)
-                ms = SIG.search(line)
-                if ms:  # its call
-                    side = ms.group(1)
-                    found = {"signal": side, "signalAt": int(time.time() * 1000), "signalPrice": state["price"], "signalConf": up if side == "UP" else dn}
+                state["botline"] = re.sub(r"\[\d\d:\d\d:\d\d\]\s*|SIGNAL: |DIRECTIONAL CALL: |BOUNCE CALL: ", "", line)[:160]  # its own line (no clock: GitHub runs on UTC)
+                ms, mb = SIG.search(line), BOUNCE.search(line)
+                if ms or mb:  # its call
+                    side, kind = (ms or mb).group(1), "call" if ms else "bounce"
+                    found = {"signal": side, "signalKind": kind, "signalAt": int(time.time() * 1000), "signalPrice": state["price"], "signalConf": up if side == "UP" else dn}
                     state["signal"] = found
                     state["signals"] = ([{"at": found["signalAt"], "side": side, "pUp": up}] + state["signals"])[:12]
                     post(state, "signal"); last_post = time.time()
