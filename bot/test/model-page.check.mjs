@@ -110,6 +110,13 @@ if (chromium) {
     const c2 = await o2.page.evaluate(() => ({ cls: $("box2").className, m: $("meta2a").textContent }));
     ok(/skip/.test(c2.cls) && /15 min up/.test(c2.m), `the scan bot's box turns gray after its 15 minutes (${c2.m})`);
     await o2.ctx.close();
+    // after a call the bot waits for the next round (one call per round): the box says so
+    scan.signalAt = Math.floor(NOW / 900000) * 900000 + 2000; scan.recent = [{ at: scan.signalAt, side: "DOWN", pUp: 37.6 }];
+    scan.lines = ["Validation Accuracy: 55.10%", "called · waiting for the next round"];
+    const o4 = await open(bs);
+    const w4 = await o4.page.evaluate(() => $("meta2b").textContent);
+    ok(/⏸ called · scans again for the \d+:\d\d round/.test(w4), `after a call it says it's waiting for the next round (${w4})`);
+    await o4.ctx.close();
     // a close under the demand box removes it
     const o3 = await open(candles({ breakAfter: true }));
     const z3 = await o3.page.evaluate(() => { zonesCalc(); return ZN.zones.map((z) => ({ ...z })); });
