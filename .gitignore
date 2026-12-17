@@ -19,3 +19,4 @@ mac-bot-v48/cloudflare/.wrangler/
 mac-bot-v48/node_modules/
 model/_model.py
 model/_ensemble.py
+model/_ens/

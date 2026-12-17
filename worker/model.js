@@ -12,7 +12,11 @@ export const AUDIENCE = "btc-model";
 export const WORKFLOW = "lando4356/btc/.github/workflows/model-runner.yml@refs/heads/main";
 // the paper bot (fake money) may also download code: its own model ("ensemble"), never the phone page's posts
 export const PAPER_WORKFLOW = "lando4356/btc/.github/workflows/paper-bot.yml@refs/heads/main";
-const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code" };
+const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code", scan: "scan-code" };
+// who may download each model's code: the phone page's runner gets its two (the model and the scan bot), the paper bot its own
+const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], scan: [WORKFLOW] };
+// the phone page shows two bots, each with its own latest call: "" = the original model, scan = the terminal scan bot
+const LATEST_KEYS = { "": "model-latest", scan: "scan-latest" };
 const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150, MAX_ASKS_D1 = 2000, CODE = "model-code";
 let D1READY = false;
 async function db(env) {
@@ -80,6 +84,8 @@ function clean(b) {
     side: b.side === "UP" || b.side === "DOWN" ? b.side : null, pUp: Number.isFinite(+b.pUp) ? +b.pUp : null,
     lines: (Array.isArray(b.lines) ? b.lines : []).slice(0, 8).map((x) => s(x, 160)),
     err: b.err ? s(b.err, 400) : null, why: s(b.why, 20), answered: Number(b.answered) || null,
+    signal: b.signal === "UP" || b.signal === "DOWN" ? b.signal : null, price: Number.isFinite(+b.price) ? +b.price : null,
+    signalAt: Number(b.signalAt) || null, signalPrice: Number.isFinite(+b.signalPrice) ? +b.signalPrice : null, signalConf: Number.isFinite(+b.signalConf) ? +b.signalConf : null,
     recent: (Array.isArray(b.recent) ? b.recent : []).slice(0, 12).map((r) => ({ at: Number(r.at) || 0, side: r.side === "UP" || r.side === "DOWN" ? r.side : null, pUp: Number.isFinite(+r.pUp) ? +r.pUp : null })),
   };
 }
@@ -91,14 +97,16 @@ export async function modelRoute(request, env, url, J, opts = {}) {
     try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), opts); }
     catch (e) { return J({ error: "not allowed: " + e.message }, 403); }
     let b; try { b = await request.json(); } catch { return J({ error: "bad json" }, 400); }
-    await sput(env, LATEST, { ...clean(b), postedAt: now });
+    const lkey = LATEST_KEYS[url.searchParams.get("name") || ""];
+    if (!lkey) return J({ error: "no such bot" }, 404);
+    await sput(env, lkey, { ...clean(b), postedAt: now });
     MEMO = { at: 0, data: null };
     return J({ ok: true, store: env.MODEL_DB ? "d1" : "kv" });
   }
   if (p === "/model/code") { // only for our signed GitHub workflows: ?name=ensemble = the paper bot's model
     const name = url.searchParams.get("name") || "", ckey = CODE_KEYS[name];
     if (!ckey) return J({ error: "no such model" }, 404);
-    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), { ...opts, workflows: name ? [PAPER_WORKFLOW] : [WORKFLOW, PAPER_WORKFLOW] }); }
+    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), { ...opts, workflows: CODE_WHO[name] }); }
     catch (e) { return J({ error: "not allowed: " + e.message }, 403); }
     const code = await kv.get(ckey);
     return code ? new Response(code, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }) : J({ error: "no code uploaded" }, 404);
@@ -113,13 +121,15 @@ export async function modelRoute(request, env, url, J, opts = {}) {
   }
   if (p === "/model/latest") {
     const after = Number(url.searchParams.get("after")) || 0, wait = Number(url.searchParams.get("wait")) || 0;
-    if (!wait && MEMO.data && now - MEMO.at < 2000) return J(MEMO.data);
+    const name = url.searchParams.get("name") || "", lkey = LATEST_KEYS[name];
+    if (!lkey) return J({ error: "no such bot" }, 404);
+    if (!wait && !name && MEMO.data && now - MEMO.at < 2000) return J(MEMO.data);
     const data = await waitFor(env, wait, async () => {
-      const [latest, ask] = await Promise.all([sget(env, LATEST, true), sget(env, ASK, true)]);
+      const [latest, ask] = await Promise.all([sget(env, lkey, true), sget(env, ASK, true)]);
       const d = { latest: latest || null, ask: ask ? ask.t : null, now: Date.now(), store: env.MODEL_DB ? "d1" : "kv" };
       return { ready: !!(latest && latest.postedAt > after), data: d };
     }, opts);
-    if (!wait) MEMO = { at: now, data };
+    if (!wait && !name) MEMO = { at: now, data };
     return J(data);
   }
   if (p === "/model/ask" && request.method === "POST") {
