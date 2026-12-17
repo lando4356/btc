@@ -109,7 +109,7 @@ def main():
             ask = 0
             print("ask check failed:", e, flush=True)
         if ask and ask > answered:
-            if latest and latest["at"] < ask - 30000:  # the newest run is older than the tap: run fresh first
+            if latest and latest["at"] < ask:  # a tap always gets a fresh run, so the answer reflects that moment
                 latest = run_model(); next_run = time.time() + 55
                 if latest["ok"]:
                     recent = ([{"at": latest["at"], "side": latest["side"], "pUp": latest["pUp"]}] + recent)[:12]
