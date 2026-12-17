@@ -10,6 +10,9 @@
 export const ISSUER = "https://token.actions.githubusercontent.com";
 export const AUDIENCE = "btc-model";
 export const WORKFLOW = "lando4356/btc/.github/workflows/model-runner.yml@refs/heads/main";
+// the paper bot (fake money) may also download code: its own model ("ensemble"), never the phone page's posts
+export const PAPER_WORKFLOW = "lando4356/btc/.github/workflows/paper-bot.yml@refs/heads/main";
+const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code" };
 const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150, MAX_ASKS_D1 = 2000, CODE = "model-code";
 let D1READY = false;
 async function db(env) {
@@ -39,7 +42,7 @@ async function waitFor(env, secs, check, opts) {
 // The model's Python code is NOT in the repo (the repo is public). It lives in KV and is handed only to our signed
 // GitHub runner (/model/code). It goes in once through /model/code-upload with a one-time key; only the key's sha-256 is
 // here, and it's emptied after the upload ("" = uploads off).
-export const UPLOAD_SHA = "";
+export const UPLOAD_SHA = "fcb2ca246fd2bad76f9647f935ac9a29ed3d86d6a2cf07a01169255bb5854022";
 const sha256hex = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -47,7 +50,7 @@ const dec = (s) => JSON.parse(new TextDecoder().decode(b64u(s)));
 let JWKS = null; // { at, keys }
 
 // GitHub's OIDC token -> its claims if (and only if) it's genuine and from our workflow
-export async function verifyGithubToken(jwt, { fetchFn = fetch, now = Date.now() } = {}) {
+export async function verifyGithubToken(jwt, { fetchFn = fetch, now = Date.now(), workflows = [WORKFLOW] } = {}) {
   const parts = String(jwt || "").split(".");
   if (parts.length !== 3) throw new Error("not a token");
   const head = dec(parts[0]), claims = dec(parts[1]);
@@ -65,7 +68,7 @@ export async function verifyGithubToken(jwt, { fetchFn = fetch, now = Date.now()
   if (claims.iss !== ISSUER) throw new Error("wrong issuer");
   if ((Array.isArray(claims.aud) ? !claims.aud.includes(AUDIENCE) : claims.aud !== AUDIENCE)) throw new Error("wrong audience");
   if (!(claims.exp * 1000 > now) || claims.nbf * 1000 > now + 60000) throw new Error("expired");
-  if (claims.repository !== "lando4356/btc" || claims.job_workflow_ref !== WORKFLOW) throw new Error("not our workflow");
+  if (claims.repository !== "lando4356/btc" || !workflows.includes(claims.job_workflow_ref)) throw new Error("not our workflow");
   return claims;
 }
 
@@ -92,18 +95,20 @@ export async function modelRoute(request, env, url, J, opts = {}) {
     MEMO = { at: 0, data: null };
     return J({ ok: true, store: env.MODEL_DB ? "d1" : "kv" });
   }
-  if (p === "/model/code") { // only for the signed runner
-    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), opts); }
+  if (p === "/model/code") { // only for our signed GitHub workflows: ?name=ensemble = the paper bot's model
+    const name = url.searchParams.get("name") || "", ckey = CODE_KEYS[name];
+    if (!ckey) return J({ error: "no such model" }, 404);
+    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), { ...opts, workflows: name ? [PAPER_WORKFLOW] : [WORKFLOW, PAPER_WORKFLOW] }); }
     catch (e) { return J({ error: "not allowed: " + e.message }, 403); }
-    const code = await kv.get(CODE);
+    const code = await kv.get(ckey);
     return code ? new Response(code, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }) : J({ error: "no code uploaded" }, 404);
   }
   if (p === "/model/code-upload" && request.method === "POST") {
-    const sha = opts.uploadSha ?? UPLOAD_SHA;
-    if (!sha || (await sha256hex(url.searchParams.get("k") || "")) !== sha) return J({ error: "uploads are off" }, 403);
+    const sha = opts.uploadSha ?? UPLOAD_SHA, ckey = CODE_KEYS[url.searchParams.get("name") || ""];
+    if (!sha || !ckey || (await sha256hex(url.searchParams.get("k") || "")) !== sha) return J({ error: "uploads are off" }, 403);
     const code = await request.text();
     if (!code || code.length > 200000 || !/import /.test(code)) return J({ error: "that doesn't look like the model" }, 400);
-    await kv.put(CODE, code);
+    await kv.put(ckey, code);
     return J({ ok: true, bytes: code.length });
   }
   if (p === "/model/latest") {

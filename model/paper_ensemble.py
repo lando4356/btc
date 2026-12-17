@@ -1,0 +1,244 @@
+"""Paper bot (FAKE money, no Kalshi login): trades Kalshi's BTC 15-minute rounds (KXBTC15M) with ONLY the owner's
+15-minute ensemble model (LightGBM + Ridge + live order book / taker flow / Kraken spread, his "bot" code).
+
+His code is not in this public repo: like the phone page's model, it's kept on the site and handed only to this
+workflow (signed with GitHub's OIDC token) through /model/code?name=ensemble, saved as model/_ensemble.py (never
+committed) and run unchanged.
+
+Each round: just after it starts (:00/:15/:30/:45) run the model once. If it prints "KALSHI SIGNAL: BUY YES" or
+"BUY NO", paper-buy that side at Kalshi's real ask from the order book right then (10% of the balance, at least 1
+contract, plus Kalshi's taker fee) and hold to the end. "PASS" = no bet. Bets are scored on Kalshi's own result.
+State: bot/ensemble/state.json, every bet: bot/ensemble/trades.jsonl, summary: bot/RESULTS.md.
+"""
+import json, math, os, re, subprocess, sys, time, urllib.request
+
+BASE = os.environ.get("SITE", "https://btc.landomando-2020.workers.dev")
+END = time.time() + int(os.environ.get("RUN_SECS", "20400"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+OUT = os.path.join(ROOT, "bot", "ensemble")
+STATE, TRADES, RESULTS = os.path.join(OUT, "state.json"), os.path.join(OUT, "trades.jsonl"), os.path.join(ROOT, "bot", "RESULTS.md")
+CODE_PATH = os.path.join(HERE, "_ensemble.py")
+API = "https://api.elections.kalshi.com/trade-api/v2"
+START_BALANCE, STAKE = 30.0, 0.10
+ROUND = 900
+
+SIGNAL = re.compile(r"KALSHI SIGNAL:\s+(BUY YES|BUY NO|PASS)(?:\s+\(\+([\d.]+)% Net Edge\))?")
+STRIKE = re.compile(r"Kalshi Strike:\s+\$([\d,.]+) \(Ask: (\d+)")
+UP = re.compile(r"FINAL 15M DIRECTION:\s+([\d.]+)% UP")
+TRUE_P = re.compile(r"True Strike Prob:\s+([\d.]+)% YES")
+
+
+def github_token():
+    url, tok = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"), os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    if not url or not tok:
+        raise RuntimeError("no GitHub sign-in available (needs permissions: id-token: write)")
+    req = urllib.request.Request(url + "&audience=btc-model", headers={"Authorization": "bearer " + tok})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.load(r)["value"]
+
+
+def fetch_code():
+    req = urllib.request.Request(BASE + "/model/code?name=ensemble", headers={"Authorization": "Bearer " + github_token(), "User-Agent": "btc-paper-bot"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        code = r.read().decode()
+    with open(CODE_PATH, "w") as f:
+        f.write(code)
+    print("model code downloaded:", len(code), "bytes", flush=True)
+
+
+def kalshi(path):
+    req = urllib.request.Request(API + path, headers={"Accept": "application/json", "User-Agent": "btc-paper-bot"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.load(r)
+
+
+def iso_ts(s):
+    from datetime import datetime
+    return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+
+
+def current_round():
+    now = time.time()
+    found = kalshi("/markets?series_ticker=KXBTC15M&status=open&limit=10").get("markets", [])
+    found = [m for m in found if iso_ts(m["close_time"]) > now]
+    return min(found, key=lambda m: iso_ts(m["close_time"])) if found else None
+
+
+def asks(ticker):
+    """(YES ask, NO ask) in cents from the order book: YES ask = 100 - best NO bid, NO ask = 100 - best YES bid."""
+    book = kalshi(f"/markets/{ticker}/orderbook")
+    fp = book.get("orderbook_fp") or {}
+    if fp:
+        yes = [round(float(p) * 100) for p, q in (fp.get("yes_dollars") or []) if float(q) > 0]
+        no = [round(float(p) * 100) for p, q in (fp.get("no_dollars") or []) if float(q) > 0]
+    else:
+        ob = book.get("orderbook") or {}
+        yes = [int(p) for p, q in (ob.get("yes") or []) if float(q) > 0]
+        no = [int(p) for p, q in (ob.get("no") or []) if float(q) > 0]
+    return (100 - max(no)) if no else None, (100 - max(yes)) if yes else None
+
+
+def fee(count, cents):
+    p = cents / 100
+    return math.ceil(0.07 * count * p * (1 - p) * 100) / 100  # Kalshi taker fee, rounded up to the cent
+
+
+def run_model():
+    t0 = time.time()
+    try:
+        p = subprocess.run([sys.executable, CODE_PATH], capture_output=True, text=True, timeout=400, cwd=HERE)
+        out, code = p.stdout, p.returncode
+        err = p.stderr
+    except subprocess.TimeoutExpired:
+        out, code, err = "", 1, "took over 400 s"
+    sig, st, up, tp = SIGNAL.search(out), STRIKE.search(out), UP.search(out), TRUE_P.search(out)
+    if code != 0 or not up:
+        last = [l for l in (err or out).splitlines() if l.strip() and not l.startswith((" ", "Traceback", "  File"))]
+        return {"ok": False, "secs": round(time.time() - t0), "err": (last[-1] if last else "error")[:160]}
+    return {"ok": True, "secs": round(time.time() - t0), "up": float(up.group(1)),
+            "signal": sig.group(1) if sig else None, "edge": float(sig.group(2)) if sig and sig.group(2) else None,
+            "strike": float(st.group(1).replace(",", "")) if st else None, "model_ask": int(st.group(2)) if st else None,
+            "true_p": float(tp.group(1)) if tp else None}
+
+
+def load():
+    try:
+        with open(STATE) as f:
+            return json.load(f)
+    except Exception:
+        return {"balance": START_BALANCE, "open": [], "done": [], "rounds": 0, "passes": 0, "errors": 0, "since": int(time.time())}
+
+
+def save(s):
+    os.makedirs(OUT, exist_ok=True)
+    s["done"] = s["done"][-500:]
+    with open(STATE, "w") as f:
+        json.dump(s, f, indent=1)
+    write_results(s)
+
+
+def log_trade(t):
+    os.makedirs(OUT, exist_ok=True)
+    with open(TRADES, "a") as f:
+        f.write(json.dumps(t) + "\n")
+
+
+def settle(s):
+    still = []
+    for t in s["open"]:
+        if time.time() < t["close"] + 60:
+            still.append(t); continue
+        try:
+            m = kalshi(f"/markets/{t['ticker']}").get("market", {})
+        except Exception:
+            still.append(t); continue
+        res = (m.get("result") or "").lower()
+        if res not in ("yes", "no"):
+            still.append(t); continue
+        won = res == t["side"].lower()
+        t["result"], t["won"] = res, won
+        t["pnl"] = round((t["count"] if won else 0) - t["cost"] - t["fee"], 2)
+        s["balance"] = round(s["balance"] + (t["count"] if won else 0), 2)
+        s["done"].append(t); log_trade({**t, "kind": "settled"})
+        print(time.strftime("%H:%M:%S"), "settled", t["ticker"], t["side"], "won" if won else "lost", flush=True)
+    s["open"] = still
+
+
+def trade_round(s):
+    out = run_model()
+    s["rounds"] += 1
+    if not out["ok"]:
+        s["errors"] += 1
+        print(time.strftime("%H:%M:%S"), "model error:", out["err"], flush=True)
+        return
+    m = current_round()
+    if not m or out["signal"] in (None, "PASS"):
+        s["passes"] += 1
+        print(time.strftime("%H:%M:%S"), f"PASS (up {out['up']}%, {out['secs']}s)", flush=True)
+        return
+    side = "YES" if out["signal"] == "BUY YES" else "NO"
+    ya, na = asks(m["ticker"])
+    price = ya if side == "YES" else na
+    if not price or price >= 99:
+        s["passes"] += 1
+        print(time.strftime("%H:%M:%S"), "signal but no sellers at a usable price", flush=True)
+        return
+    count = max(1, int(s["balance"] * STAKE // (price / 100)))
+    while count > 1 and count * price / 100 + fee(count, price) > s["balance"]:
+        count -= 1
+    cost, f = round(count * price / 100, 2), fee(count, price)
+    if cost + f > s["balance"]:
+        print(time.strftime("%H:%M:%S"), "balance too low for a bet", flush=True)
+        return
+    s["balance"] = round(s["balance"] - cost - f, 2)
+    t = {"at": int(time.time()), "ticker": m["ticker"], "close": iso_ts(m["close_time"]), "strike": float(m.get("floor_strike") or 0),
+         "side": side, "price": price, "count": count, "cost": cost, "fee": f,
+         "model": {"up": out["up"], "true_p": out["true_p"], "edge": out["edge"], "ask_seen": out["model_ask"], "secs": out["secs"]}}
+    s["open"].append(t); log_trade({**t, "kind": "bought"})
+    print(time.strftime("%H:%M:%S"), f"BUY {side} x{count} @ {price}c ({out['secs']}s after the model started)", flush=True)
+
+
+def write_results(s):
+    done = s["done"]
+    won = sum(1 for t in done if t["won"])
+    pnl = round(sum(t["pnl"] for t in done), 2)
+    half = len(done) // 2
+    h1, h2 = round(sum(t["pnl"] for t in done[:half]), 2), round(sum(t["pnl"] for t in done[half:]), 2)
+    be = (sum(t["price"] for t in done) / len(done)) if done else 0
+    lines = [
+        "# 📄 Paper bot results (fake money)", "",
+        f"_Updated {time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime())}_", "",
+        "**Rules: ONLY the 15-minute ensemble model** (LightGBM + Ridge + live order book, taker flow and Kraken spread). "
+        "Runs once just after each round starts; BUY YES / BUY NO = paper bet at Kalshi's real ask (10% of the balance, plus the fee), held to the end; PASS = no bet.", "",
+        f"**Paper balance:** ${s['balance']:.2f} (started ${START_BALANCE:.0f}) · **Settled bets:** {len(done)} · **Won:** {won}"
+        + (f" ({won / len(done):.0%})" if done else "") + f" · **P&L:** ${pnl:+.2f}" + (f" · break-even ≈ {be:.0f}% (avg price paid)" if done else ""), "",
+        f"Rounds checked: {s['rounds']} · passed: {s['passes']} · model errors: {s['errors']} · open bets: {len(s['open'])}", "",
+    ]
+    if len(done) >= 10:
+        lines += [f"First half of bets: ${h1:+.2f} · second half: ${h2:+.2f}" + (" ✅ both profitable" if h1 > 0 and h2 > 0 else " ❌ not profitable in both halves"), ""]
+    for side in ("YES", "NO"):
+        d = [t for t in done if t["side"] == side]
+        if d:
+            lines.append(f"- BUY {side}: {len(d)} bets, {sum(t['won'] for t in d)} won, ${sum(t['pnl'] for t in d):+.2f}")
+    if done:
+        lines += ["", "| When (UTC) | Round | Side | Price | Contracts | Model UP % | Result | P&L |", "|---|---|---|---|---|---|---|---|"]
+        for t in reversed(done[-20:]):
+            lines.append(f"| {time.strftime('%m-%d %H:%M', time.gmtime(t['at']))} | {t['ticker'].split('-')[1]} | {t['side']} | {t['price']}¢ | {t['count']} | {t['model']['up']} | {'won' if t['won'] else 'lost'} | ${t['pnl']:+.2f} |")
+    with open(RESULTS, "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def main():
+    for i in range(10):
+        try:
+            fetch_code(); break
+        except Exception as e:
+            print("couldn't download the model yet:", e, flush=True); time.sleep(30)
+    else:
+        sys.exit("no model code")
+    s = load()
+    done_round = None
+    while time.time() < END:
+        now = time.time()
+        rnd = int(now // ROUND) * ROUND
+        if rnd != done_round and now - rnd >= 5 and now - rnd < 240:  # once per round, just after it starts
+            done_round = rnd
+            try:
+                trade_round(s)
+            except Exception as e:
+                s["errors"] += 1
+                print(time.strftime("%H:%M:%S"), "round failed:", str(e)[:160], flush=True)
+            save(s)
+        try:
+            n = len(s["open"]); settle(s)
+            if len(s["open"]) != n:
+                save(s)
+        except Exception as e:
+            print("settle failed:", str(e)[:160], flush=True)
+        time.sleep(5)
+    save(s)
+
+
+if __name__ == "__main__":
+    main()
