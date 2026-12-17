@@ -102,6 +102,18 @@ ok(JSON.parse(store.get("scan-latest")).signalKind === "bounce", "a bounce call 
 r = await call("/model/post?name=scan", { method: "POST", body: { ...result, signal: "UP", signalAt: NOW, signalPrice: 45005.81, signalConf: 61.2 }, auth: await token() });
 r = await call("/model/latest?name=scan");
 ok(r.j.latest && r.j.latest.signal === "UP" && r.j.latest.signalPrice === 45005.81, "the page reads the scan bot's call");
+// the owner's Mac can post the SCAN box with its own key; GitHub's copy waits while it does
+const macSha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mac-key")))].map((x) => x.toString(16).padStart(2, "0")).join("");
+const macPost = async (key, name = "scan", body = { ...result, signal: "DOWN", signalAt: NOW, signalPrice: 45100, signalConf: 58 }) => { const q = new Request("https://x/model/post?name=" + name, { method: "POST", body: JSON.stringify(body), headers: key ? { "X-Mac-Key": key } : {} }); const res = await modelRoute(q, { BUCKO_KV: kv }, new URL(q.url), J, { fetchFn, now: NOW, macKeySha: macSha }); return { status: res.status, j: await res.json() }; };
+ok((await macPost("wrong")).status === 403, "a Mac post with the wrong key is refused");
+ok((await macPost("mac-key", "")).status === 403, "the Mac key only works for the SCAN box");
+r = await macPost("mac-key");
+ok(r.status === 200 && JSON.parse(store.get("scan-latest")).src === "mac" && JSON.parse(store.get("scan-latest")).signal === "DOWN", "the Mac posts the SCAN box");
+r = await call("/model/post?name=scan", { method: "POST", body: { ...result, signal: "UP", signalAt: NOW, signalPrice: 45005.81, signalConf: 61.2 }, auth: await token() });
+ok(r.status === 200 && r.j.skipped && JSON.parse(store.get("scan-latest")).signal === "DOWN", "while the Mac is posting, GitHub's copy waits");
+store.set("scan-latest", JSON.stringify({ ...JSON.parse(store.get("scan-latest")), postedAt: Date.now() - 120000 }));
+r = await call("/model/post?name=scan", { method: "POST", body: { ...result, signal: "UP", signalAt: NOW, signalPrice: 45005.81, signalConf: 61.2 }, auth: await token() });
+ok(r.status === 200 && !r.j.skipped && JSON.parse(store.get("scan-latest")).src === "github", "when the Mac stops, GitHub's copy takes over again");
 r = await call("/model/latest?name=both");
 ok(r.j.scan && r.j.scan.signal === "UP" && r.j.latest && r.j.latest.pUp === JSON.parse(store.get("model-latest")).pUp, "one request gives the page both bots' calls");
 ok((await call("/model/latest?name=nope")).status === 404, "unknown bots get nothing");
