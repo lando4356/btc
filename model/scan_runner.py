@@ -4,8 +4,8 @@
 
 His code is not in this public repo: it's downloaded from the site's /model/code?name=scan with GitHub's signed token,
 saved as model/_scan.py (never committed) and run unchanged. It trains on ~10 days of Coinbase 1-minute data, checks
-every 10 seconds, and when UP or DOWN reaches 60% prints "SIGNAL FOUND" and stops; we then wait a minute and start it
-again (it retrains). Its live UP/DOWN reading is posted to /model/post?name=scan every ~30 s and every signal at once,
+every 10 seconds, and when UP or DOWN reaches 60% prints "SIGNAL FOUND" and stops; we then start it again (it retrains)
+in time for the next 15-minute round, so it makes at most about one call per round. Its live UP/DOWN reading is posted to /model/post?name=scan every ~30 s and every signal at once,
 so the page can show it in its own call box.
 """
 import os, re, subprocess, sys, time
@@ -81,7 +81,7 @@ def main():
                 state["signal"] = found
                 pup = found["signalConf"] if found["signal"] == "UP" else 100 - found["signalConf"]  # stored as P(Up), like the model's calls
                 state["signals"] = ([{"at": found["signalAt"], "side": found["signal"], "pUp": round(pup, 1)}] + state["signals"])[:12]
-                state["status"] = "signal found · restarting in 1 min"
+                state["status"] = "called · waiting for the next round"
                 post(state, "signal")
                 # This log is public (public repo): no call details here, those are for members.
                 print(time.strftime("%H:%M:%S"), "signal posted", flush=True)
@@ -91,7 +91,14 @@ def main():
         p.wait()
         if time.time() > END:
             break
-        time.sleep(60 if found else 30)  # like his loop: a minute after a signal, then it retrains and scans again
+        if found:
+            # one call per 15-minute round: after a call it waits for the next round (restarting ~90 s early, so it has
+            # retrained by the time the round starts), not 1 minute like the Terminal loop. In a big move the Terminal loop
+            # repeats the same call every 1-2 minutes (Dec 17: 12 DOWN calls in a row in a $700 rally).
+            nxt = (int(time.time()) // 900 + 1) * 900
+            time.sleep(max(60, nxt - 90 - time.time()))
+        else:
+            time.sleep(30)
 
 
 if __name__ == "__main__":
