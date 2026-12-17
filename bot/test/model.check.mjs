@@ -65,10 +65,11 @@ r = await call("/model/ask", { method: "POST" });
 ok(r.j.ok && JSON.parse(store.get("model-ask")).n === 1, "the count starts over the next day");
 
 // the model's code: uploaded once with a one-time key, handed only to the signed runner
-const up = async (k, body, uploadSha) => { const q = new Request("https://x/model/code-upload?k=" + k, { method: "POST", body }); const res = await modelRoute(q, { BUCKO_KV: kv }, new URL(q.url), J, { fetchFn, now: NOW, uploadSha }); return { status: res.status, j: await res.json() }; };
+const up = async (k, body, uploadSha, uploadUntil = Infinity) => { const q = new Request("https://x/model/code-upload?k=" + k, { method: "POST", body }); const res = await modelRoute(q, { BUCKO_KV: kv }, new URL(q.url), J, { fetchFn, now: NOW, uploadSha, uploadUntil }); return { status: res.status, j: await res.json() }; };
 const keySha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("one-time-key")))].map((x) => x.toString(16).padStart(2, "0")).join("");
 ok((await up("wrong", "import ccxt\n", keySha)).status === 403 && !store.has("model-code"), "upload with the wrong key is refused");
 ok((await up("one-time-key", "import ccxt\n", "")).status === 403, "uploads are off when the hash is empty");
+ok((await up("one-time-key", "import ccxt\n", keySha, NOW - 1)).status === 403 && !store.has("model-code"), "the right key stops working once its time is up");
 ok((await up("one-time-key", "hello", keySha)).status === 400, "something that isn't the model is refused");
 r = await up("one-time-key", "import ccxt\nprint('hi')\n", keySha);
 ok(r.status === 200 && store.get("model-code").startsWith("import ccxt"), "the model's code is stored with the right key");
