@@ -46,7 +46,9 @@ async function waitFor(env, secs, check, opts) {
 // The model's Python code is NOT in the repo (the repo is public). It lives in KV and is handed only to our signed
 // GitHub runner (/model/code). It goes in once through /model/code-upload with a one-time key; only the key's sha-256 is
 // here, and it's emptied after the upload ("" = uploads off).
-export const UPLOAD_SHA = "";
+export const UPLOAD_SHA = "8e4de68bceddc4d0bbcd01827ff46e9135ce297c4bc8760e5ad8e990f40a39ae";
+// and only until this time (ms): the key stops working on its own a few hours after it's added
+export const UPLOAD_UNTIL = 1797533206671; // 2026-12-17 18:46 UTC
 const sha256hex = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -113,7 +115,7 @@ export async function modelRoute(request, env, url, J, opts = {}) {
   }
   if (p === "/model/code-upload" && request.method === "POST") {
     const sha = opts.uploadSha ?? UPLOAD_SHA, ckey = CODE_KEYS[url.searchParams.get("name") || ""];
-    if (!sha || !ckey || (await sha256hex(url.searchParams.get("k") || "")) !== sha) return J({ error: "uploads are off" }, 403);
+    if (!sha || !ckey || (opts.now || Date.now()) > (opts.uploadUntil ?? UPLOAD_UNTIL) || (await sha256hex(url.searchParams.get("k") || "")) !== sha) return J({ error: "uploads are off" }, 403);
     const code = await request.text();
     if (!code || code.length > 200000 || !/import /.test(code)) return J({ error: "that doesn't look like the model" }, 400);
     await kv.put(ckey, code);
