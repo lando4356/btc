@@ -110,6 +110,12 @@ if (chromium) {
     const c2 = await o2.page.evaluate(() => ({ cls: $("box2").className, m: $("meta2a").textContent }));
     ok(/skip/.test(c2.cls) && /15 min up/.test(c2.m), `the scan bot's box turns gray after its 15 minutes (${c2.m})`);
     await o2.ctx.close();
+    // a bounce call shows as BOUNCE
+    scan.signalAt = NOW - 2 * G; scan.signal = "UP"; scan.signalKind = "bounce"; scan.signalConf = 31.5; scan.recent = [{ at: scan.signalAt, side: "UP", pUp: 31.5 }];
+    const o6 = await open(bs);
+    const w6 = await o6.page.evaluate(() => [$("side2").textContent, $("box2").className]);
+    ok(w6[0] === "BOUNCE UP" && /\bup\b/.test(w6[1]), `a bounce call shows as BOUNCE (${w6.join(" | ")})`);
+    await o6.ctx.close();
     // a close under the demand box removes it
     const o3 = await open(candles({ breakAfter: true }));
     const z3 = await o3.page.evaluate(() => { zonesCalc(); return ZN.zones.map((z) => ({ ...z })); });

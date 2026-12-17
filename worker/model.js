@@ -46,9 +46,9 @@ async function waitFor(env, secs, check, opts) {
 // The model's Python code is NOT in the repo (the repo is public). It lives in KV and is handed only to our signed
 // GitHub runner (/model/code). It goes in once through /model/code-upload with a one-time key; only the key's sha-256 is
 // here, and it's emptied after the upload ("" = uploads off).
-export const UPLOAD_SHA = "";
+export const UPLOAD_SHA = "9664c9a8db084bfd14accf211d6b889a9d1fdbdd85db2dc70caee26b7f394598";
 // and only until this time (ms): the key stops working on its own a few hours after it's added
-export const UPLOAD_UNTIL = 0;
+export const UPLOAD_UNTIL = 1797535301665; // 2026-12-17 19:21 UTC, then uploads switch off on their own
 const sha256hex = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -87,7 +87,7 @@ function clean(b) {
     lines: (Array.isArray(b.lines) ? b.lines : []).slice(0, 8).map((x) => s(x, 160)),
     err: b.err ? s(b.err, 400) : null, why: s(b.why, 20), answered: Number(b.answered) || null,
     signal: b.signal === "UP" || b.signal === "DOWN" ? b.signal : null, price: Number.isFinite(+b.price) ? +b.price : null,
-    signalAt: Number(b.signalAt) || null, signalPrice: Number.isFinite(+b.signalPrice) ? +b.signalPrice : null, signalConf: Number.isFinite(+b.signalConf) ? +b.signalConf : null,
+    signalKind: b.signalKind === "bounce" ? "bounce" : b.signal ? "call" : null, signalAt: Number(b.signalAt) || null, signalPrice: Number.isFinite(+b.signalPrice) ? +b.signalPrice : null, signalConf: Number.isFinite(+b.signalConf) ? +b.signalConf : null,
     recent: (Array.isArray(b.recent) ? b.recent : []).slice(0, 12).map((r) => ({ at: Number(r.at) || 0, side: r.side === "UP" || r.side === "DOWN" ? r.side : null, pUp: Number.isFinite(+r.pUp) ? +r.pUp : null })),
   };
 }
