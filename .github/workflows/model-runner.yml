@@ -1,5 +1,5 @@
-# Runs the owner's Python model (bot 1) and his terminal scan bot (bot 2), both unchanged and both kept off the repo,
-# nonstop, and posts their calls to /model on the site (each bot has its own call box).
+# Runs the owner's Python model (bot 1), his terminal scan bot (bot 2) and his Pre-Kalshi Volume & Lead-Lag engine (bot 3),
+# all unchanged and all kept off the repo, nonstop, and posts their calls to /model on the site (each bot has its own call box).
 # No password: each post is signed with GitHub's own sign-in token (OIDC), checked by the worker (worker/model.js).
 # Each run lasts ~5h40m, then starts the next one (GitHub's cron is often late); the 6-hour cron is a backup restarter.
 name: Model runner (phone page)
@@ -28,14 +28,16 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        run: pip install -q ccxt pandas numpy ta lightgbm scikit-learn
-      - name: Run both bots and post their calls (~5h40m)
+        run: pip install -q ccxt pandas numpy ta lightgbm scikit-learn scipy websocket-client
+      - name: Run all three bots and post their calls (~5h40m)
         env:
           RUN_SECS: "20400"
           PYTHONWARNINGS: ignore
-        # bot 1 = the model (runner.py), bot 2 = the terminal scan bot (scan_runner.py), side by side, each to its own box
+        # bot 1 = the model (runner.py), bot 2 = the terminal scan bot (scan_runner.py), bot 3 = the Pre-Kalshi engine
+        # (pre_runner.py), side by side, each to its own box
         run: |
           python model/scan_runner.py &
+          python model/pre_runner.py &
           python model/runner.py
           wait
       - name: Start the next run

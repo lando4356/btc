@@ -21,3 +21,5 @@ model/_model.py
 model/_ensemble.py
 model/_ens/
 model/_scan.py
+model/_pre.py
+__pycache__/
