@@ -2,10 +2,11 @@
 15-minute ensemble model (LightGBM + Ridge + live order book / taker flow / Kraken spread, his "bot" code).
 
 His code is not in this public repo: like the phone page's model, it's kept on the site and handed only to this
-workflow (signed with GitHub's OIDC token) through /model/code?name=ensemble, saved as model/_ensemble.py (never
-committed) and run unchanged.
+workflow (signed with GitHub's OIDC token) through /model/code?name=ensemble. It comes as his three files
+(features.py, train_model.py, live_call.py), written to model/_ens/ (never committed) and run unchanged:
+train_model.py when the run starts and every 3 hours (~2 min), live_call.py once per round (a few seconds).
 
-Each round: just after it starts (:00/:15/:30/:45) run the model once. If it prints "KALSHI SIGNAL: BUY YES" or
+Each round: just after it starts (:00/:15/:30/:45) run the live call once. If it prints "KALSHI SIGNAL: BUY YES" or
 "BUY NO", paper-buy that side at Kalshi's real ask from the order book right then (10% of the balance, at least 1
 contract, plus Kalshi's taker fee) and hold to the end. "PASS" = no bet. Bets are scored on Kalshi's own result.
 State: bot/ensemble/state.json, every bet: bot/ensemble/trades.jsonl, summary: bot/RESULTS.md.
@@ -18,7 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "bot", "ensemble")
 STATE, TRADES, RESULTS = os.path.join(OUT, "state.json"), os.path.join(OUT, "trades.jsonl"), os.path.join(ROOT, "bot", "RESULTS.md")
-CODE_PATH = os.path.join(HERE, "_ensemble.py")
+CODE_DIR = os.path.join(HERE, "_ens")
+RETRAIN = 3 * 3600
 API = "https://api.elections.kalshi.com/trade-api/v2"
 START_BALANCE, STAKE = 30.0, 0.10
 ROUND = 900
@@ -41,10 +43,20 @@ def github_token():
 def fetch_code():
     req = urllib.request.Request(BASE + "/model/code?name=ensemble", headers={"Authorization": "Bearer " + github_token(), "User-Agent": "btc-paper-bot"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        code = r.read().decode()
-    with open(CODE_PATH, "w") as f:
-        f.write(code)
-    print("model code downloaded:", len(code), "bytes", flush=True)
+        files = json.loads(r.read().decode())["files"]
+    os.makedirs(CODE_DIR, exist_ok=True)
+    for name, code in files.items():
+        with open(os.path.join(CODE_DIR, os.path.basename(name)), "w") as f:
+            f.write(code)
+    print("model code downloaded:", ", ".join(sorted(files)), flush=True)
+
+
+def train():
+    t0 = time.time()
+    p = subprocess.run([sys.executable, "train_model.py"], capture_output=True, text=True, timeout=900, cwd=CODE_DIR)
+    ok = p.returncode == 0 and os.path.exists(os.path.join(CODE_DIR, "btc_15m_bundle.joblib"))
+    print(time.strftime("%H:%M:%S"), "trained" if ok else "training failed", f"({time.time() - t0:.0f}s)", flush=True)
+    return ok
 
 
 def kalshi(path):
@@ -87,11 +99,11 @@ def fee(count, cents):
 def run_model():
     t0 = time.time()
     try:
-        p = subprocess.run([sys.executable, CODE_PATH], capture_output=True, text=True, timeout=400, cwd=HERE)
+        p = subprocess.run([sys.executable, "live_call.py"], capture_output=True, text=True, timeout=200, cwd=CODE_DIR)
         out, code = p.stdout, p.returncode
         err = p.stderr
     except subprocess.TimeoutExpired:
-        out, code, err = "", 1, "took over 400 s"
+        out, code, err = "", 1, "took over 200 s"
     sig, st, up, tp = SIGNAL.search(out), STRIKE.search(out), UP.search(out), TRUE_P.search(out)
     if code != 0 or not up:
         last = [l for l in (err or out).splitlines() if l.strip() and not l.startswith((" ", "Traceback", "  File"))]
@@ -216,13 +228,19 @@ def main():
         except Exception as e:
             print("couldn't download the model yet:", e, flush=True); time.sleep(30)
     else:
+        time.sleep(1800)  # don't restart every few minutes while the code isn't on the site
         sys.exit("no model code")
     s = load()
-    done_round = None
+    done_round, trained_at = None, 0
     while time.time() < END:
         now = time.time()
+        if now - trained_at > RETRAIN and (now % ROUND) > 30 and (now % ROUND) < 600:  # retrain mid-round, never right at a round start
+            train()  # a failed retrain keeps the last trained model for another 3 hours
+            trained_at = time.time() if os.path.exists(os.path.join(CODE_DIR, "btc_15m_bundle.joblib")) else 0
+            if not trained_at:
+                time.sleep(60); continue
         rnd = int(now // ROUND) * ROUND
-        if rnd != done_round and now - rnd >= 5 and now - rnd < 240:  # once per round, just after it starts
+        if trained_at and rnd != done_round and now - rnd >= 5 and now - rnd < 240:  # once per round, just after it starts
             done_round = rnd
             try:
                 trade_round(s)

@@ -42,7 +42,7 @@ jobs:
         run: |
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
-          git add bot/ensemble bot/RESULTS.md
+          git add bot/ensemble/state.json bot/ensemble/trades.jsonl bot/RESULTS.md 2>/dev/null || git add bot/RESULTS.md
           git commit -m "Paper bot results $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
           for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
       # GitHub's cron is often hours late or skipped, so each run starts the next one when it finishes.

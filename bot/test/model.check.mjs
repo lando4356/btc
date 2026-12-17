@@ -90,6 +90,16 @@ ok((await getNamed("other", await token({ job_workflow_ref: PAPER }))).status ==
 r = await call("/model/post", { method: "POST", body: result, auth: await token({ job_workflow_ref: PAPER }) });
 ok(r.status === 403, "the paper bot can't post calls to the phone page");
 
+// the second bot on the phone page (the terminal scan bot): its own code and its own latest call
+store.set("scan-code", "import ccxt\nprint('scan')\n");
+ok((await getNamed("scan", await token())).status === 200, "the phone page's runner gets the scan bot's code");
+ok((await getNamed("scan", await token({ job_workflow_ref: PAPER }))).status === 403, "the paper bot can't get the scan bot's code");
+r = await call("/model/post?name=scan", { method: "POST", body: { ...result, signal: "UP", signalAt: NOW, signalPrice: 45005.81, signalConf: 61.2 }, auth: await token() });
+ok(r.status === 200 && JSON.parse(store.get("scan-latest")).signal === "UP" && JSON.parse(store.get("scan-latest")).signalConf === 61.2, "the scan bot posts to its own box");
+r = await call("/model/latest?name=scan");
+ok(r.j.latest && r.j.latest.signal === "UP" && r.j.latest.signalPrice === 45005.81, "the page reads the scan bot's call");
+ok((await call("/model/latest?name=nope")).status === 404, "unknown bots get nothing");
+
 // with the D1 database: everything goes there, and the runner / page can wait for news instead of asking every few seconds
 const rows = new Map(); let d1Created = 0;
 const fakeD1 = { prepare: (sql) => ({ bind: (...a) => ({
