@@ -46,6 +46,9 @@ async function waitFor(env, secs, check, opts) {
 // The model's Python code is NOT in the repo (the repo is public). It lives in KV and is handed only to our signed
 // GitHub runner (/model/code). It goes in once through /model/code-upload with a one-time key; only the key's sha-256 is
 // here, and it's emptied after the upload ("" = uploads off).
+// the owner's Mac posting the SCAN box (see /model/post): sha-256 of the key in ~/Downloads/.sweaty_key on his Mac
+export const MAC_KEY_SHA = "4b11257bdbe309c347074f8fae5e0b8b33712471ee814bd0fe2f8578f4e86f96";
+const MAC_HOLD = 90000; // GitHub's copy stays quiet while the Mac posted in the last 90 s
 export const UPLOAD_SHA = "9664c9a8db084bfd14accf211d6b889a9d1fdbdd85db2dc70caee26b7f394598";
 // and only until this time (ms): the key stops working on its own a few hours after it's added
 export const UPLOAD_UNTIL = 1797535301665; // 2026-12-17 19:21 UTC, then uploads switch off on their own
@@ -96,12 +99,22 @@ let MEMO = { at: 0, data: null };
 export async function modelRoute(request, env, url, J, opts = {}) {
   const p = url.pathname, kv = env.BUCKO_KV, now = Date.now();
   if (p === "/model/post" && request.method === "POST") {
-    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), opts); }
-    catch (e) { return J({ error: "not allowed: " + e.message }, 403); }
+    const name = url.searchParams.get("name") || "", lkey = LATEST_KEYS[name];
+    // The owner's Mac can post the SCAN box too (his Terminal bot, same calls the instant he sees them), with its own key
+    // (kept only in a file on his Mac; only its sha-256 is here). While his Mac is posting, GitHub's copy waits.
+    const macKey = request.headers.get("X-Mac-Key") || "", sha = opts.macKeySha ?? MAC_KEY_SHA;
+    const fromMac = name === "scan" && !!macKey && !!sha && (await sha256hex(macKey)) === sha;
+    if (!fromMac) {
+      try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), opts); }
+      catch (e) { return J({ error: "not allowed: " + e.message }, 403); }
+    }
     let b; try { b = await request.json(); } catch { return J({ error: "bad json" }, 400); }
-    const lkey = LATEST_KEYS[url.searchParams.get("name") || ""];
     if (!lkey) return J({ error: "no such bot" }, 404);
-    await sput(env, lkey, { ...clean(b), postedAt: now });
+    if (name === "scan" && !fromMac) {
+      const cur = await sget(env, lkey);
+      if (cur && cur.src === "mac" && now - cur.postedAt < MAC_HOLD) return J({ ok: true, skipped: "the owner's Mac is posting", store: env.MODEL_DB ? "d1" : "kv" });
+    }
+    await sput(env, lkey, { ...clean(b), postedAt: now, src: fromMac ? "mac" : "github" });
     MEMO = { at: 0, data: null };
     return J({ ok: true, store: env.MODEL_DB ? "d1" : "kv" });
   }
