@@ -106,6 +106,24 @@ r = await call("/model/latest?name=both");
 ok(r.j.scan && r.j.scan.signal === "UP" && r.j.latest && r.j.latest.pUp === JSON.parse(store.get("model-latest")).pUp, "one request gives the page both bots' calls");
 ok((await call("/model/latest?name=nope")).status === 404, "unknown bots get nothing");
 
+// the third bot (the Pre-Kalshi Volume & Lead-Lag engine): its own code, its own box, its own numbers
+store.set("pre-code", "import json\nprint('pre')\n");
+const pc = await getNamed("pre", await token());
+ok(pc.status === 200 && pc.text.includes("pre"), "the phone page's runner gets the Pre-Kalshi engine's code");
+ok((await getNamed("pre", await token({ job_workflow_ref: PAPER }))).status === 403, "the paper bot can't get the Pre-Kalshi engine's code");
+ok((await getNamed("pre")).status === 403, "nobody else can download it");
+const preStats = { mins: 8.4, cb: 45008.78, lead: -2, vol6s: 173, cvd6s: 0.75, kalshiEst: 54, trueUp: 65, trueDown: 35, tag: "JUMP +11%", active: "UP", round: "20:00", strike: 45001.71, junk: "x" };
+r = await call("/model/post?name=pre", { method: "POST", body: { ...result, pUp: 65, signal: "UP", signalAt: NOW, signalPrice: 45008.78, signalConf: 65, pre: preStats } });
+ok(r.status === 403 && !store.has("pre-latest"), "a Pre-Kalshi post without GitHub's token is refused");
+r = await call("/model/post?name=pre", { method: "POST", body: { ...result, pUp: 65, signal: "UP", signalAt: NOW, signalPrice: 45008.78, signalConf: 65, pre: preStats }, auth: await token() });
+const pl = JSON.parse(store.get("pre-latest"));
+ok(r.status === 200 && pl.signal === "UP" && pl.signalKind === "call" && pl.pre.lead === -2 && pl.pre.vol6s === 173 && pl.pre.kalshiEst === 54 && pl.pre.trueUp === 65 && pl.pre.tag === "JUMP +11%" && pl.pre.round === "20:00" && !("junk" in pl.pre),
+  "the Pre-Kalshi engine posts to its own box with its numbers (Lead, Vol6s, KalshiEst, True UP, its tag)");
+await call("/model/post?name=pre", { method: "POST", body: { ...result, pre: { ...preStats, tag: "<b>hi</b>", round: "x" } }, auth: await token() });
+ok(JSON.parse(store.get("pre-latest")).pre.tag === null && JSON.parse(store.get("pre-latest")).pre.round === null, "only its own tag format is kept");
+r = await call("/model/latest?name=both");
+ok(r.j.pre && r.j.pre.pre && r.j.scan && r.j.latest, "one request gives the page all three bots");
+
 // with the D1 database: everything goes there, and the runner / page can wait for news instead of asking every few seconds
 const rows = new Map(); let d1Created = 0;
 const fakeD1 = { prepare: (sql) => ({ bind: (...a) => ({
@@ -130,6 +148,17 @@ clock = NOW; r = await call2("/model/latest?after=" + (postedAt - 1) + "&wait=20
 ok(r.j.latest && clock === NOW, "the page gets a newer call right away");
 r = await call2("/model/latest?after=" + postedAt + "&wait=5");
 ok(r.j.latest && clock === NOW + 5000, "with nothing newer the page's wait ends on time");
+
+// a page from before the PRE box (no after3) isn't woken up by the Pre-Kalshi engine's ~5-second posts; the new page is
+r = await call2("/model/post?name=scan", { method: "POST", body: result, auth: await token() });
+r = await call2("/model/post?name=pre", { method: "POST", body: { ...result, pre: { trueUp: 60 } }, auth: await token() });
+const pA = JSON.parse(rows.get("model-latest")).postedAt, sA = JSON.parse(rows.get("scan-latest")).postedAt, rA = JSON.parse(rows.get("pre-latest")).postedAt;
+clock = NOW; r = await call2(`/model/latest?name=both&after=${pA}&after2=${sA}&wait=5`);
+ok(r.j.pre && clock === NOW + 5000, "an old page (no after3) still waits its full time");
+clock = NOW; r = await call2(`/model/latest?name=both&after=${pA}&after2=${sA}&after3=${rA - 1}&wait=5`);
+ok(r.j.pre && clock === NOW, "the new page gets a newer Pre-Kalshi post right away");
+clock = NOW; r = await call2(`/model/latest?name=both&after=${pA}&after2=${sA}&after3=${rA}&wait=5`);
+ok(clock === NOW + 5000, "…and waits when nothing is newer");
 
 console.log(fails ? `\n${fails} check(s) failed` : "\nall checks passed");
 process.exit(fails ? 1 : 0);

@@ -12,11 +12,12 @@ export const AUDIENCE = "btc-model";
 export const WORKFLOW = "lando4356/btc/.github/workflows/model-runner.yml@refs/heads/main";
 // the paper bot (fake money) may also download code: its own model ("ensemble"), never the phone page's posts
 export const PAPER_WORKFLOW = "lando4356/btc/.github/workflows/paper-bot.yml@refs/heads/main";
-const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code", scan: "scan-code" };
-// who may download each model's code: the phone page's runner gets its two (the model and the scan bot), the paper bot its own
-const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], scan: [WORKFLOW] };
-// the phone page shows two bots, each with its own latest call: "" = the original model, scan = the terminal scan bot
-const LATEST_KEYS = { "": "model-latest", scan: "scan-latest" };
+const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code", scan: "scan-code", pre: "pre-code" };
+// who may download each model's code: the phone page's runner gets its three (the model, the scan bot, the Pre-Kalshi engine), the paper bot its own
+const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], scan: [WORKFLOW], pre: [WORKFLOW] };
+// the phone page shows three bots, each with its own latest call: "" = the original model, scan = the terminal scan bot,
+// pre = the Pre-Kalshi Volume & Lead-Lag engine
+const LATEST_KEYS = { "": "model-latest", scan: "scan-latest", pre: "pre-latest" };
 const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150, MAX_ASKS_D1 = 2000, CODE = "model-code";
 let D1READY = false;
 async function db(env) {
@@ -46,9 +47,9 @@ async function waitFor(env, secs, check, opts) {
 // The model's Python code is NOT in the repo (the repo is public). It lives in KV and is handed only to our signed
 // GitHub runner (/model/code). It goes in once through /model/code-upload with a one-time key; only the key's sha-256 is
 // here, and it's emptied after the upload ("" = uploads off).
-export const UPLOAD_SHA = "9664c9a8db084bfd14accf211d6b889a9d1fdbdd85db2dc70caee26b7f394598";
+export const UPLOAD_SHA = "ace7c65e811b678d2d536ac294a44b9979569faa3166e959b1e8f0987a1bf7f0";
 // and only until this time (ms): the key stops working on its own a few hours after it's added
-export const UPLOAD_UNTIL = 1797535301665; // 2026-12-17 19:21 UTC, then uploads switch off on their own
+export const UPLOAD_UNTIL = 1797566400000; // 2026-12-18 04:00 UTC, then uploads switch off on their own
 const sha256hex = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -89,7 +90,15 @@ function clean(b) {
     signal: b.signal === "UP" || b.signal === "DOWN" ? b.signal : null, price: Number.isFinite(+b.price) ? +b.price : null,
     signalKind: b.signalKind === "bounce" ? "bounce" : b.signal ? "call" : null, signalAt: Number(b.signalAt) || null, signalPrice: Number.isFinite(+b.signalPrice) ? +b.signalPrice : null, signalConf: Number.isFinite(+b.signalConf) ? +b.signalConf : null,
     recent: (Array.isArray(b.recent) ? b.recent : []).slice(0, 12).map((r) => ({ at: Number(r.at) || 0, side: r.side === "UP" || r.side === "DOWN" ? r.side : null, pUp: Number.isFinite(+r.pUp) ? +r.pUp : null })),
+    pre: b.pre && typeof b.pre === "object" ? preStats(b.pre) : null,
   };
+}
+// the Pre-Kalshi engine's own numbers from its latest line (Lead, Vol6s, KalshiEst, TrueUP/DOWN, its PRE-KALSHI tag)
+function preStats(p) {
+  const n = (x) => (x == null || x === "" || !Number.isFinite(+x) ? null : +x);
+  const tag = /^(JUMP|DROP) \+\d{1,3}%$/.test(String(p.tag || "")) ? String(p.tag) : null;
+  return { mins: n(p.mins), cb: n(p.cb), lead: n(p.lead), vol6s: n(p.vol6s), cvd6s: n(p.cvd6s), kalshiEst: n(p.kalshiEst), trueUp: n(p.trueUp),
+    trueDown: n(p.trueDown), tag, active: p.active === "UP" || p.active === "DOWN" ? p.active : null, round: /^\d\d:\d\d$/.test(String(p.round || "")) ? String(p.round) : null, strike: n(p.strike) };
 }
 
 let MEMO = { at: 0, data: null };
@@ -121,12 +130,14 @@ export async function modelRoute(request, env, url, J, opts = {}) {
     await kv.put(ckey, code);
     return J({ ok: true, bytes: code.length });
   }
-  if (p === "/model/latest" && url.searchParams.get("name") === "both") { // the phone page: both bots in one request
+  if (p === "/model/latest" && url.searchParams.get("name") === "both") { // the phone page: all its bots in one request
     const after = Number(url.searchParams.get("after")) || 0, after2 = Number(url.searchParams.get("after2")) || 0, wait = Number(url.searchParams.get("wait")) || 0;
+    // after3 = the Pre-Kalshi box; a page from before it had that box doesn't send after3, so its posts don't wake that page up
+    const a3 = url.searchParams.get("after3"), after3 = a3 == null ? null : Number(a3) || 0;
     return J(await waitFor(env, wait, async () => {
-      const [latest, scan, ask] = await Promise.all([sget(env, LATEST, true), sget(env, LATEST_KEYS.scan, true), sget(env, ASK, true)]);
-      const d = { latest: latest || null, scan: scan || null, ask: ask ? ask.t : null, now: Date.now(), store: env.MODEL_DB ? "d1" : "kv" };
-      return { ready: !!((latest && latest.postedAt > after) || (scan && scan.postedAt > after2)), data: d };
+      const [latest, scan, pre, ask] = await Promise.all([sget(env, LATEST, true), sget(env, LATEST_KEYS.scan, true), sget(env, LATEST_KEYS.pre, true), sget(env, ASK, true)]);
+      const d = { latest: latest || null, scan: scan || null, pre: pre || null, ask: ask ? ask.t : null, now: Date.now(), store: env.MODEL_DB ? "d1" : "kv" };
+      return { ready: !!((latest && latest.postedAt > after) || (scan && scan.postedAt > after2) || (after3 != null && pre && pre.postedAt > after3)), data: d };
     }, opts));
   }
   if (p === "/model/latest") {

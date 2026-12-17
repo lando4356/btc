@@ -9,7 +9,8 @@
 <!--
   Phone page for the owner's Python model. The model's code is NOT in this repo or on this page: GitHub runs it
   nonstop (.github/workflows/model-runner.yml -> model/runner.py) and posts only its call; bot 2 (his terminal scan bot,
-  model/scan_runner.py) posts to its own box. Reads both from /model/latest?name=both;
+  model/scan_runner.py) and bot 3 (his Pre-Kalshi Volume & Lead-Lag engine, model/pre_runner.py) post to their own boxes.
+  Reads all three from /model/latest?name=both;
   Run now posts /model/ask. Flow card (like aggr.trade): 5-second candles from the average price of 31 BTC markets (aggr.trade's list)
   (spot + perps, straight from each exchange's trade feed in the browser), buy/sell $ volume, CVD, liquidations and a
   big-trades list. Window chart: Coinbase BTC-USD 1-minute candles. Display only.
@@ -21,10 +22,10 @@
 .g{color:var(--g)}.r{color:var(--r)}.y{color:var(--y)}.note{color:var(--mu);font-size:11px;line-height:1.4}
 button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border-radius:8px;padding:6px 9px;background:#2f6fed;color:#fff;cursor:pointer}button:disabled{opacity:.6}
 #top{display:flex;align-items:center;gap:6px;flex:0 0 auto}
-#top2{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+#top2,#top3{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .bx{display:flex;align-items:baseline;gap:6px;padding:3px 9px;border-radius:10px;border:2px solid var(--b);background:var(--card);white-space:nowrap}
 .bx.up{border-color:var(--g);box-shadow:0 0 18px -8px var(--g)}.bx.dn{border-color:var(--r);box-shadow:0 0 18px -8px var(--r)}.bx.skip .sd{color:var(--mu)}
-.bx .tag{font:700 9px -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.6px;color:var(--mu);align-self:center}#box2{border-style:dashed}
+.bx .tag{font:700 9px -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.6px;color:var(--mu);align-self:center}#box2{border-style:dashed}#box3{border-style:dotted}
 #rule{font-size:11px;color:var(--tx)}#rule b.g,#rule b.r{font-weight:700}#rec span.skip{color:var(--mu);opacity:.75}
 #info input{width:64px;font:14px -apple-system,sans-serif;padding:4px 6px;border-radius:6px;border:1px solid var(--b);background:#0e1420;color:var(--tx)}
 .sd{font-size:19px;font-weight:800;letter-spacing:.5px}.bx.up .sd{color:var(--g)}.bx.dn .sd{color:var(--r)}.pb{font-size:12px;color:var(--mu)}.pb b{color:var(--tx);font-weight:600}
@@ -61,6 +62,10 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
   <div id="box2" class="bx"><span class="tag">SCAN</span><span id="side2" class="sd">…</span><span id="prob2" class="pb"></span></div>
   <div class="meta"><div id="meta2a"></div><div id="meta2b"></div></div>
  </div>
+ <div id="top3">
+  <div id="box3" class="bx"><span class="tag">PRE</span><span id="side3" class="sd">…</span><span id="prob3" class="pb"></span></div>
+  <div class="meta"><div id="meta3a"></div><div id="meta3b"></div></div>
+ </div>
  <div class="hud"><span>BTC <b id="px">—</b></span><span id="vsPtb" class="note">—</span><span id="left" class="note">—</span></div>
  <div id="main">
   <div class="pane">
@@ -86,7 +91,9 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <p class="note"><b>What the model printed</b></p><pre id="out">—</pre>
  <p class="note"><b>SCAN</b> (the second box, dashed): your scan bot (btc_scan_bot.py), exactly as you sent it, running nonstop on its own computer: it trains on about 10 days of 1-minute candles from Coinbase, Kraken, Bitstamp and Binance.US, checks every 5 seconds and keeps running. It makes its own two kinds of calls: <b class="g">CALL UP</b> / <b class="r">CALL DOWN</b> (its directional call, at its 55%) and <b>BOUNCE UP</b> / <b>BOUNCE DOWN</b> (its call to buy the beaten-down side, at 25–38%, when momentum and the other exchanges turn that way, with 5+ minutes left), each with its own 2-minute wait. The box keeps its latest call, colored for 15 minutes, then gray until the next one. The small line is what it sees right now, with its tag when it has one. 🔔 also beeps when it calls. On the charts its calls are hollow ▲▼ (the model's are solid).</p>
  <pre id="out2">—</pre>
- <p class="note"><b>DEMAND / SUPPLY boxes</b> (1m chart, and on 1s / 5s when the price is in them), the Bucko chart's rule: the last red candle before a big green candle that breaks the last swing high is DEMAND (the mirror is SUPPLY); a box goes away once a candle closes through it. <b>TP / SL boxes</b> on each call (the model's locked bet and the scan bot's calls), the Bucko chart's rule too: stop just past the last swing (0.2 ATR beyond it, kept 0.3–3 ATR away; ATR 14 on 1-minute candles), target 1.5× the stop distance; green = target side, red = stop side. Only each bot's newest call has a box (the scan bot can repeat a call every minute or two); older calls show ✅ or ❌ by their marker. Each box lasts the call's 15 minutes and fades once it hits TP ✅ or SL ❌ (a candle that touches both counts as SL). Entry = the price when the call came in. These are lines to watch, not bets.</p>
+ <p class="note"><b>PRE</b> (the third box, dotted): your Pre-Kalshi Volume &amp; Lead-Lag engine (btc_prekalshi.py), exactly as you sent it (with Kraken Futures in place of Binance futures, which blocks US connections), running nonstop on its own computer: it watches every Coinbase spot trade and every Kraken Futures trade live. Its call is the <b>VOLUME CONFIRMED FLIP</b>: <b class="g">CALL UP</b> / <b class="r">CALL DOWN</b> when its True UP / DOWN reaches 57% and $150k+ of net buying (or selling) hit Coinbase in 6 seconds with the futures lead agreeing; it flips right away when the confirmed volume switches sides, and starts fresh each round. The box keeps its latest flip, colored for 15 minutes, then gray. The small lines are what it sees right now (updated every ~5 seconds): True UP, KalshiEst (what Kalshi's line sees from the spot price), Lead (Kraken futures minus Coinbase, in $), Vol6s (net $ volume in the last 6 seconds, and its buy/sell ratio) and ⚡ PRE-KALSHI JUMP / DROP when its call is 6%+ ahead of the spot price. 🔔 also beeps when it flips. On the charts its flips are hollow ◇ diamonds, with TP / SL boxes like the others.</p>
+ <pre id="out3">—</pre>
+ <p class="note"><b>DEMAND / SUPPLY boxes</b> (1m chart, and on 1s / 5s when the price is in them), the Bucko chart's rule: the last red candle before a big green candle that breaks the last swing high is DEMAND (the mirror is SUPPLY); a box goes away once a candle closes through it. <b>TP / SL boxes</b> on each call (the model's locked bet, the scan bot's calls and the Pre-Kalshi engine's flips), the Bucko chart's rule too: stop just past the last swing (0.2 ATR beyond it, kept 0.3–3 ATR away; ATR 14 on 1-minute candles), target 1.5× the stop distance; green = target side, red = stop side. Only each bot's newest call has a box (the scan bot can repeat a call every minute or two); older calls show ✅ or ❌ by their marker. Each box lasts the call's 15 minutes and fades once it hits TP ✅ or SL ❌ (a candle that touches both counts as SL). Entry = the price when the call came in. These are lines to watch, not bets.</p>
  <p class="note">The model runs on its own computer with Binance US prices and runs every minute and whenever someone taps Run now. The top line says BET UP, BET DOWN or NO BET using your bet-at numbers (55% / 45% unless you change them); in between is a coin flip. The model calls <b>the round running now</b>, the way Kalshi settles it: early in the round its own read (from the 15-minute candle that closed when the round began) counts most; as the end gets close, where BTC is vs Kalshi's Target Price takes over, and in the last minute the part of Kalshi's 60-second closing average already in counts (Kalshi pays on the average BTC price over the last 60 seconds). With no bet it keeps looking (🔎): it runs every minute and shows a bet as soon as one turns up. The first bet found stays up (🔒) until you tap Run now again (Run now starts over: it clears the bet and runs the model fresh, any time in the round), even if later runs say otherwise (the small line shows what the latest run says) or the page reloads; it turns gray once its round is over. After Run now it looks for the next bet.</p>
  <p class="note"><b>1s / 5s</b>: 1-second or 5-second candles from the average price of 31 BTC markets (aggr.trade's list), shown in spot terms (minus the live gap between that average and Coinbase spot, since perps trade a little above or below spot) (aggr.trade's BTC markets: Coinbase, Kraken + Kraken futures, Bitstamp, Gemini, Binance spot + USDT futures + COIN-M futures, Binance.US, Bybit spot + USDT + inverse futures, OKX spot + USDT + inverse futures, BitMEX, Deribit, Bitfinex + futures, Gate.io + futures, Bitget + futures, HTX + futures, Crypto.com + futures, MEXC futures, Hyperliquid, dYdX, Phemex, Poloniex; from the US, Binance's USDT futures and BitMEX refuse the connection, so they only count elsewhere), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). The candles before you opened the page are Coinbase's own trades (lined up with the all-market average), so the chart isn't empty while it connects. Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
  <p class="note"><b>1m window</b>: Coinbase 1-minute candles with 15-minute window lines. On both charts ▲▼ mark the model's calls and the yellow line is the window's price to beat: Kalshi's Target Price for the window (KXBTC15M); Polymarket's (PM) or Coinbase's opening price (CB) only if Kalshi's isn't available yet. Kalshi settles on the 60-second average of CF Benchmarks' BRTI before the close, so a price right at the line can still go either way.</p>
@@ -134,7 +141,7 @@ function render(){
  if(pending)$('runNote').textContent=`Asked at ${tms(asked)}. A new call usually shows within 1–2 minutes (${ago(Date.now()-asked)}).`;
  dirty=true;
 }
-async function poll(){try{const r=await fetch('/model/latest?name=both',{cache:'no-store'});D=await r.json();D2=D.scan||null;err=null;if(D.ask&&D.ask>asked&&Date.now()-D.ask<180000)asked=D.ask}catch(e){err=String(e.message||e)}render()}
+async function poll(){try{const r=await fetch('/model/latest?name=both',{cache:'no-store'});D=await r.json();D2=D.scan||null;D3=D.pre||null;err=null;if(D.ask&&D.ask>asked&&Date.now()-D.ask<180000)asked=D.ask}catch(e){err=String(e.message||e)}render()}
 // ---- bot 2: the terminal scan bot. It posts what it sees every ~30 s and each call (60%+ one way) right away.
 let D2=null,sig2Seen=0;try{sig2Seen=+localStorage.getItem('shSig2')||0}catch(e){}
 function render2(){
@@ -151,7 +158,24 @@ function render2(){
  $('meta2b').textContent=/training/.test(st)?'⏳ training on fresh data (about a minute)':S.pUp!=null?`🔎 UP ${S.pUp.toFixed(1)}% · DOWN ${(100-S.pUp).toFixed(1)}%`+(tg?` · ${tg[1]}`:'')+` · ${ago(now-S.at)}`:'⏳ starting…';
  $('out2').textContent=(S.lines||[]).join('\n')||'—';
 }
-function renderAll(){render();render2()}
+// ---- bot 3: the Pre-Kalshi Volume & Lead-Lag engine. It posts what it sees every ~5 s and each flip right away.
+let D3=null,sig3Seen=0;try{sig3Seen=+localStorage.getItem('shSig3')||0}catch(e){}
+const sgn=(v,d=0)=>(v>=0?'+':'−')+Math.abs(v).toFixed(d),usdk=v=>(v>=0?'+':'−')+'$'+(Math.abs(v)>=1000?(Math.abs(v)/1000).toFixed(1)+'M':Math.abs(v)+'k');
+function render3(){
+ const S=D3,box=$('box3'),now=Date.now();
+ if(!S){box.className='bx';$('side3').textContent='…';$('prob3').textContent='';$('meta3a').textContent=err?'':'Waiting for the Pre-Kalshi engine’s first post…';$('meta3b').textContent='';return}
+ const P=S.pre||{},has=!!(S.signal&&S.signalAt),fresh=has&&now-S.signalAt<W;
+ if(has&&fresh&&S.signalAt>sig3Seen){const first=!sig3Seen;sig3Seen=S.signalAt;try{localStorage.setItem('shSig3',String(sig3Seen))}catch(e){}if(soundOn&&!first){beep();setTimeout(beep,200);setTimeout(beep,400)}}
+ const tag=P.tag?` · ⚡PRE-KALSHI ${P.tag}`:'';
+ if(has){box.className='bx '+(fresh?(S.signal==='UP'?'up':'dn'):'skip');$('side3').textContent='CALL '+S.signal; // its VOLUME CONFIRMED FLIP
+  $('prob3').innerHTML=S.signalConf!=null?S.signalConf.toFixed(0)+'%':'';
+  $('meta3a').textContent=`flip @ $${fmt(S.signalPrice,0)} · `+(fresh?`${hm(S.signalAt)}–${tm(S.signalAt+W)}`:`${tm(S.signalAt)} · 15 min up`)+tag;}
+ else{box.className='bx skip';$('side3').textContent='WATCHING';$('prob3').textContent='';$('meta3a').textContent='no flip yet'+tag;}
+ $('meta3b').textContent=P.trueUp==null?(S.ok?'':'⏳ connecting to Coinbase + Kraken Futures…'):
+  `True UP ${P.trueUp}% · Kalshi ${P.kalshiEst}% · Lead ${sgn(P.lead)} · Vol6s ${usdk(P.vol6s)} (${sgn(P.cvd6s,2)}) · ${ago(now-S.at)}`;
+ $('out3').textContent=(S.lines||[]).join('\n')+(P.round?`\nround ${P.round} UTC · its strike $${fmt(P.strike,2)}`:'')||'—';
+}
+function renderAll(){render();render2();render3()}
 $('run').onclick=async()=>{LOCK=null;resetAt=Date.now();resetAsk=Infinity;saveLock();render();$('run').disabled=true;try{const r=await fetch('/model/ask',{method:'POST'});const j=await r.json();if(j.error){$('runNote').textContent=j.error;$('run').disabled=false;return}asked=j.t||Date.now();resetAsk=asked}catch(e){$('runNote').textContent='Couldn’t reach the site: '+(e.message||e);$('run').disabled=false;return}render()};
 
 // ---- chart + volume: Coinbase BTC-USD 1-minute candles, live from its trade feed ----
@@ -253,11 +277,12 @@ function tpsl(t,d,entry,who){ // d: 1 = UP, -1 = DOWN
  for(const b of after){const hs=d>0?b.l<=sl:b.h>=sl,ht=d>0?b.h>=tp:b.l<=tp;if(hs||ht){res=hs?'sl':'tp';endT=Math.max(t+G,b.t+G);break}}
  return {t,d,entry,sl,tp,res,endT,who};
 }
-function callBoxes(){ // the model's locked bet + the scan bot's calls
+function callBoxes(){ // the model's locked bet + the scan bot's calls + the Pre-Kalshi engine's flips
  zonesCalc();const out=[];
  if(LOCK&&LOCK.v!=='skip'){const b=tpsl(LOCK.at,LOCK.v==='up'?1:-1,entryAt(LOCK.at),'MODEL');if(b)out.push(b)}
  const rs=D2&&D2.recent||[];
  rs.forEach((r,k)=>{if(!r.side||Date.now()-r.at>3*3600000)return;const e=k===0&&D2.signalAt===r.at&&D2.signalPrice!=null?D2.signalPrice:entryAt(r.at);const b=tpsl(r.at,r.side==='UP'?1:-1,e,'SCAN');if(b)out.push(b)});
+ (D3&&D3.recent||[]).forEach((r,k)=>{if(!r.side||Date.now()-r.at>3*3600000)return;const e=k===0&&D3.signalAt===r.at&&D3.signalPrice!=null?D3.signalPrice:entryAt(r.at);const b=tpsl(r.at,r.side==='UP'?1:-1,e,'PRE');if(b)out.push(b)});
  return out;
 }
 // xAt(t) = left edge of the candle holding time t (0 if it's before the chart, plotW if after)
@@ -289,7 +314,9 @@ function xAtFn(all,start,step,x,cw,plotW){const N=all.length;return t=>{if(!N)re
 function newestBoxes(BX){const seen={};return BX.filter(b=>!seen[b.who]&&(seen[b.who]=1))}
 function boxRes(BX){const m={};for(const b of BX)m[b.who+b.t]=b.res;return m}
 // how an older call's TP/SL ended, next to its marker
-function resMark(g,xx,b,y,up,res){if(res!=='tp'&&res!=='sl')return;g.save();g.font='9px -apple-system,BlinkMacSystemFont,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(res==='tp'?'✅':'❌',xx,up?y(b.l)+29:y(b.h)-29);g.restore()}
+function resMark(g,xx,b,y,up,res,o=29){if(res!=='tp'&&res!=='sl')return;g.save();g.font='9px -apple-system,BlinkMacSystemFont,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(res==='tp'?'✅':'❌',xx,up?y(b.l)+o:y(b.h)-o);g.restore()}
+// the Pre-Kalshi engine's flips: hollow ◇ below (UP) / above (DOWN) the candle, past the scan bot's marks
+function mark3(g,xx,b,y,up){const yy=up?y(b.l)+30:y(b.h)-30;g.strokeStyle=up?'#26a69a':'#ef5350';g.lineWidth=1.6;g.beginPath();g.moveTo(xx,yy-5);g.lineTo(xx+4,yy);g.lineTo(xx,yy+5);g.lineTo(xx-4,yy);g.closePath();g.stroke();g.lineWidth=1}
 // bot 2's calls: hollow triangles a little further from the candle than the model's solid ones
 function mark2(g,xx,b,y,up){g.strokeStyle=up?'#26a69a':'#ef5350';g.lineWidth=2;g.beginPath();if(up){const yy=y(b.l)+13;g.moveTo(xx,yy);g.lineTo(xx-5,yy+8);g.lineTo(xx+5,yy+8)}else{const yy=y(b.h)-13;g.moveTo(xx,yy);g.lineTo(xx-5,yy-8);g.lineTo(xx+5,yy-8)}g.closePath();g.stroke();g.lineWidth=1}
 function tag(txt,yy,bg,fg,xr){ctx.fillStyle=bg;ctx.fillRect(xr,yy-8,CW-xr,16);ctx.fillStyle=fg;ctx.textBaseline='middle';ctx.fillText(txt,xr+4,yy);ctx.textBaseline='alphabetic'}
@@ -329,6 +356,7 @@ function draw(){
  for(const r of rec){const bt=Math.floor(r.at/G)*G,i=all.findIndex(b=>b.t===bt);if(i<start)continue;const b=all[i],upc=r.side==='UP',xx=x(i);ctx.globalAlpha=verdict(r.pUp)==='skip'?0.3:1;
   ctx.fillStyle=upc?'#26a69a':'#ef5350';ctx.beginPath();if(upc){const yy=y(b.l)+4;ctx.moveTo(xx,yy);ctx.lineTo(xx-4,yy+7);ctx.lineTo(xx+4,yy+7)}else{const yy=y(b.h)-4;ctx.moveTo(xx,yy);ctx.lineTo(xx-4,yy-7);ctx.lineTo(xx+4,yy-7)}ctx.fill()}ctx.globalAlpha=1;
  for(const r of D2&&D2.recent||[]){const i=all.findIndex(b=>b.t===Math.floor(r.at/G)*G);if(i>=start&&r.side){mark2(ctx,x(i),all[i],y,r.side==='UP');resMark(ctx,x(i),all[i],y,r.side==='UP',RES['SCAN'+r.at])}}
+ for(const r of D3&&D3.recent||[]){const i=all.findIndex(b=>b.t===Math.floor(r.at/G)*G);if(i>=start&&r.side){mark3(ctx,x(i),all[i],y,r.side==='UP');resMark(ctx,x(i),all[i],y,r.side==='UP',RES['PRE'+r.at],43)}}
  zbLabels();
  // last price
  if(lastPrice!=null&&lastPrice>lo&&lastPrice<hi){const up=live?live.c>=live.o:true;let yy=y(lastPrice);if(P!=null&&Math.abs(yy-y(P))<16)yy=y(P)+(yy>=y(P)?16:-16);tag(fmt(lastPrice,0),yy,up?'#26a69a':'#ef5350','#fff',plotW)}
@@ -499,6 +527,7 @@ function fdraw(){
  for(const r of rec){const bt=Math.floor(r.at/TFms)*TFms,i=all.findIndex(b=>b.t===bt);if(i<start)continue;const b=all[i],upc=r.side==='UP',xx=x(i);c.globalAlpha=verdict(r.pUp)==='skip'?0.3:1;
   c.fillStyle=upc?'#26a69a':'#ef5350';c.beginPath();if(upc){const yy=y(b.l)+4;c.moveTo(xx,yy);c.lineTo(xx-4,yy+7);c.lineTo(xx+4,yy+7)}else{const yy=y(b.h)-4;c.moveTo(xx,yy);c.lineTo(xx-4,yy-7);c.lineTo(xx+4,yy-7)}c.fill()}c.globalAlpha=1;
  for(const r of D2&&D2.recent||[]){const i=all.findIndex(b=>b.t===Math.floor(r.at/TFms)*TFms);if(i>=start&&r.side){mark2(c,x(i),all[i],y,r.side==='UP');resMark(c,x(i),all[i],y,r.side==='UP',RES['SCAN'+r.at])}}
+ for(const r of D3&&D3.recent||[]){const i=all.findIndex(b=>b.t===Math.floor(r.at/TFms)*TFms);if(i>=start&&r.side){mark3(c,x(i),all[i],y,r.side==='UP');resMark(c,x(i),all[i],y,r.side==='UP',RES['PRE'+r.at],43)}}
  zbLabels();
  // volume: buy (green) on top of sell (red), in dollars
  c.fillStyle='#8a96ab';c.fillText('VOL '+usdK(vmax),2,vTop+9);
@@ -533,8 +562,8 @@ setInterval(()=>{if(BIG.length)renderBig()},1000);setInterval(()=>{if(bigDirty)r
 // news comes as soon as it's posted: the site holds each request open (up to 20 s) until there's a newer call
 async function pollLoop(){
  for(;;){
-  try{const after=D&&D.latest&&D.latest.postedAt||0,after2=D2&&D2.postedAt||0;const r=await fetch(`/model/latest?name=both&after=${after}&after2=${after2}&wait=20`,{cache:'no-store'});const j=await r.json();
-   D=j;D2=j.scan||null;err=null;if(D.ask&&D.ask>asked&&Date.now()-D.ask<180000)asked=D.ask;renderAll();
+  try{const after=D&&D.latest&&D.latest.postedAt||0,after2=D2&&D2.postedAt||0,after3=D3&&D3.postedAt||0;const r=await fetch(`/model/latest?name=both&after=${after}&after2=${after2}&after3=${after3}&wait=20`,{cache:'no-store'});const j=await r.json();
+   D=j;D2=j.scan||null;D3=j.pre||null;err=null;if(D.ask&&D.ask>asked&&Date.now()-D.ask<180000)asked=D.ask;renderAll();
    if(j.store!=='d1')await new Promise(r=>setTimeout(r,10000));} // slow store: ask every 10 s like before
   catch(e){err=String(e.message||e);render();await new Promise(r=>setTimeout(r,3000))}
  }
