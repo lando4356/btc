@@ -14,8 +14,10 @@ import json, os, re, subprocess, sys, time, urllib.request
 BASE = os.environ.get("SITE", "https://btc.landomando-2020.workers.dev")
 END = time.time() + int(os.environ.get("RUN_SECS", "20400"))
 HERE = os.path.dirname(os.path.abspath(__file__))
-LINE = re.compile(r"^(Out-of-Sample|Log Loss|High-Confidence|Next 15m)")
+LINE = re.compile(r"^(Out-of-Sample|Log Loss|High-Confidence|Next 15m|This Round)")
 PRED = re.compile(r"Next 15m Prediction: (UP|DOWN) \(P\(Up\) = ([\d.]+)%\)")
+# since Dec 17 the model also calls the round running now (end of window + Kalshi's final-minute average); that's the call
+THIS = re.compile(r"This Round Prediction: (UP|DOWN) \(P\(Up\) = ([\d.]+)%\)")
 
 
 CODE_PATH = os.path.join(HERE, "_model.py")
@@ -37,7 +39,7 @@ def run_model():
         out, err, code = p.stdout, p.stderr, p.returncode
     except subprocess.TimeoutExpired:
         out, err, code = "", "the model took over 4 minutes", 1
-    m = PRED.search(out)
+    m = THIS.search(out) or PRED.search(out)
     return {
         "at": int(t0 * 1000), "secs": round(time.time() - t0, 1),
         "lines": [l.strip() for l in out.splitlines() if LINE.match(l.strip())],
@@ -71,10 +73,10 @@ def http(path, body=None):
 
 
 def bet_key(r):
-    """(round it's for, side) when a run is a bet by the page's default rule: P(Up) 55%+ = UP, 45% or less = DOWN."""
+    """(round it's for = the one running, side) when a run is a bet by the page's default rule: P(Up) 55%+ = UP, 45% or less = DOWN."""
     if not r or not r.get("ok") or r.get("pUp") is None or 45 < r["pUp"] < 55:
         return None
-    return (r["at"] // 900000 * 900000 + 900000, "UP" if r["pUp"] >= 55 else "DOWN")
+    return (r["at"] // 900000 * 900000, "UP" if r["pUp"] >= 55 else "DOWN")  # the round running now
 
 
 def main():
