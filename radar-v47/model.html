@@ -248,7 +248,7 @@ function tpsl(t,d,entry,who){ // d: 1 = UP, -1 = DOWN
  if(i<0||!(ZN.A[i]>0))return null;const a=ZN.A[i],sw=d>0?ZN.SL[i]:ZN.SH[i];
  const base=!isNaN(sw)&&(sw-entry)*d<0?sw:d>0?Math.min(c[i].l,entry):Math.max(c[i].h,entry);
  const risk=Math.min(Math.max((entry-(base-d*0.2*a))*d,0.3*a),3*a),sl=entry-d*risk,tp=entry+d*1.5*risk;
- const after=(live?c.concat([live]):c).filter(b=>b.t>=Math.floor(t/G)*G&&b.t<t+W);let res='open',endT=t+W;
+ const after=(live?c.concat([live]):c).filter(b=>b.t>Math.floor(t/G)*G&&b.t<t+W);let res='open',endT=t+W;
  for(const b of after){const hs=d>0?b.l<=sl:b.h>=sl,ht=d>0?b.h>=tp:b.l<=tp;if(hs||ht){res=hs?'sl':'tp';endT=Math.max(t+G,b.t+G);break}}
  return {t,d,entry,sl,tp,res,endT,who};
 }
@@ -265,19 +265,23 @@ function drawZB(g,xAt,y,lo,hi,plotW,top,bot,BX){
  for(const d of [1,-1])for(const z of ZN.zones.filter(z=>z.dir===d&&z.end==null).slice(-2)){
   if(!(z.top>lo&&z.bot<hi))continue;const x0=xAt(z.t),y0=y(z.top),y1=y(z.bot),col=d>0?'rgba(38,166,154,':'rgba(239,83,80,';
   g.fillStyle=col+'.14)';g.fillRect(x0,y0,plotW-x0,Math.max(1,y1-y0));g.strokeStyle=col+'.8)';g.setLineDash([3,3]);g.lineWidth=1;g.strokeRect(x0+.5,y0+.5,plotW-x0-1,Math.max(1,y1-y0));g.setLineDash([]);
-  const ym=Math.min(Math.max((y0+y1)/2,top+6),bot-6);if(!labels.some(v=>Math.abs(v-ym)<11)){labels.push(ym);const t=d>0?'DEMAND':'SUPPLY';g.fillStyle=col+'.95)';g.fillText(t,plotW-g.measureText(t).width-3,ym)}
+  const ym=Math.min(Math.max((y0+y1)/2,top+6),bot-6);if(!labels.some(v=>Math.abs(v.y-ym)<11)){labels.push({y:ym,t:d>0?'DEMAND':'SUPPLY',col:col+'.95)'})}
  }
- const placed=[],put=(txt,x,yy,col,right)=>{const w=g.measureText(txt).width,xl=right?x-w:x;if(yy<top+5||yy>bot-5||placed.some(p=>Math.abs(p.y-yy)<10&&xl<p.x+p.w+4&&xl+w+4>p.x))return;placed.push({x:xl,y:yy,w});g.fillStyle=col;g.fillText(txt,xl,yy)};
+ const placed=[],put=(txt,x,yy,col,right)=>{const w=g.measureText(txt).width,xl=right?x-w:x;if(yy<top+5||yy>bot-5||placed.some(p=>Math.abs(p.y-yy)<10&&xl<p.x+p.w+4&&xl+w+4>p.x))return;placed.push({x:xl,y:yy,w});const a=g.globalAlpha;g.globalAlpha=a*.75;g.fillStyle='#0b0f17';g.fillRect(xl-2,yy-6,w+4,12);g.globalAlpha=a;g.fillStyle=col;g.fillText(txt,xl,yy)};
  const geo=b=>{const x0=xAt(b.t),x1=Math.max(x0+3,b.endT>now?plotW:xAt(b.endT));return {x0,x1,w:x1-x0,ye:y(b.entry),yt:y(b.tp),ys:y(b.sl),dim:b.res!=='open'||now>=b.endT}};
  for(const b of BX){const q=geo(b);if(q.x1<=0||q.x0>=plotW)continue;g.globalAlpha=q.dim?0.45:1;
   g.fillStyle='rgba(38,166,154,.2)';g.fillRect(q.x0,Math.min(q.ye,q.yt),q.w,Math.abs(q.yt-q.ye));g.fillStyle='rgba(239,83,80,.2)';g.fillRect(q.x0,Math.min(q.ye,q.ys),q.w,Math.abs(q.ys-q.ye));
   g.lineWidth=1;g.strokeStyle='rgba(38,166,154,.9)';g.beginPath();g.moveTo(q.x0,q.yt+.5);g.lineTo(q.x1,q.yt+.5);g.stroke();g.strokeStyle='rgba(239,83,80,.9)';g.beginPath();g.moveTo(q.x0,q.ys+.5);g.lineTo(q.x1,q.ys+.5);g.stroke();
   g.strokeStyle='rgba(220,220,220,.6)';g.setLineDash([2,2]);g.beginPath();g.moveTo(q.x0,q.ye+.5);g.lineTo(q.x1,q.ye+.5);g.stroke();g.setLineDash([]);g.globalAlpha=1}
- // labels: live calls first, and none on top of another (a narrow, fresh box puts its labels to its left, off the price axis)
+ g.restore();
+ // labels, written after the candles so none hide them: live calls first, none on top of another (a narrow, fresh box
+ // puts its labels to its left, off the price axis), each on a dark backing
+ return ()=>{g.save();g.beginPath();g.rect(0,top,plotW,bot-top);g.clip();g.font='9px -apple-system,BlinkMacSystemFont,sans-serif';g.textBaseline='middle';
+ for(const l of labels)put(l.t,plotW-3,l.y,l.col,true);
  for(const b of BX.slice().sort((p,q)=>geo(p).dim-geo(q).dim)){const q=geo(b);if(q.x1<=0||q.x0>=plotW)continue;g.globalAlpha=q.dim?0.6:1;
   const left=q.w<64&&q.x0>70,tx=left?q.x0-3:Math.max(2,q.x0+2);
   put(`${b.who} TP ${fmt(b.tp,0)}`+(b.res==='tp'?' ✅':''),tx,q.yt,'#7fe0d6',left);put(`SL ${fmt(b.sl,0)}`+(b.res==='sl'?' ❌':''),tx,q.ys,'#ff9a97',left);g.globalAlpha=1}
- g.textBaseline='alphabetic';g.restore();
+ g.textBaseline='alphabetic';g.restore()};
 }
 function xAtFn(all,start,step,x,cw,plotW){const N=all.length;return t=>{if(!N)return 0;const bt=Math.floor(t/step)*step;if(bt<all[start].t)return 0;if(bt>all[N-1].t)return plotW;let i=start;while(i<N-1&&all[i].t<bt)i++;return Math.max(0,x(i)-cw/2)}}
 // bot 2's calls: hollow triangles a little further from the candle than the model's solid ones
@@ -304,7 +308,7 @@ function draw(){
  for(let i=start;i<N;i++){const t=all[i].t;if(t%W!==0)continue;const xx=Math.round(x(i)-cw/2)+.5;ctx.strokeStyle='rgba(227,179,65,.22)';ctx.beginPath();ctx.moveTo(xx,0);ctx.lineTo(xx,vy0);ctx.stroke();if(xx+28<plotW){ctx.fillStyle='#8a96ab';ctx.fillText(hm(t),xx+2,CH-2)}}
  // price to beat
  if(P!=null){const yy=y(P),i0=all.findIndex(b=>b.t===ws0),x0=i0>=start?x(i0)-cw/2:0;ctx.strokeStyle='rgba(227,179,65,.95)';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x0,yy);ctx.lineTo(plotW,yy);ctx.stroke();ctx.setLineDash([]);tag(fmt(P,0),yy,'#e3b341','#1a1400',plotW)}
- drawZB(ctx,xAtFn(all,start,G,x,cw,plotW),y,lo,hi,plotW,0,priceH+6,BX);
+ const zbLabels=drawZB(ctx,xAtFn(all,start,G,x,cw,plotW),y,lo,hi,plotW,0,priceH+6,BX);
  // candles + volume bars (buy green / sell red where the split was seen live, else by candle color, dimmer)
  for(let i=start;i<N;i++){
   const b=all[i],up=b.c>=b.o,col=up?'#26a69a':'#ef5350',xx=x(i);
@@ -319,6 +323,7 @@ function draw(){
  for(const r of rec){const bt=Math.floor(r.at/G)*G,i=all.findIndex(b=>b.t===bt);if(i<start)continue;const b=all[i],upc=r.side==='UP',xx=x(i);ctx.globalAlpha=verdict(r.pUp)==='skip'?0.3:1;
   ctx.fillStyle=upc?'#26a69a':'#ef5350';ctx.beginPath();if(upc){const yy=y(b.l)+4;ctx.moveTo(xx,yy);ctx.lineTo(xx-4,yy+7);ctx.lineTo(xx+4,yy+7)}else{const yy=y(b.h)-4;ctx.moveTo(xx,yy);ctx.lineTo(xx-4,yy-7);ctx.lineTo(xx+4,yy-7)}ctx.fill()}ctx.globalAlpha=1;
  for(const r of D2&&D2.recent||[]){const i=all.findIndex(b=>b.t===Math.floor(r.at/G)*G);if(i>=start&&r.side)mark2(ctx,x(i),all[i],y,r.side==='UP')}
+ zbLabels();
  // last price
  if(lastPrice!=null&&lastPrice>lo&&lastPrice<hi){const up=live?live.c>=live.o:true;let yy=y(lastPrice);if(P!=null&&Math.abs(yy-y(P))<16)yy=y(P)+(yy>=y(P)?16:-16);tag(fmt(lastPrice,0),yy,up?'#26a69a':'#ef5350','#fff',plotW)}
 }
@@ -448,7 +453,7 @@ function fdraw(){
  // price to beat (only when it's on screen; otherwise an arrow says which way it is)
  if(P!=null){if(P>lo&&P<hi){c.strokeStyle='rgba(227,179,65,.95)';c.setLineDash([5,4]);c.beginPath();c.moveTo(0,y(P));c.lineTo(plotW,y(P));c.stroke();c.setLineDash([]);ftag(fmt(P0,0),y(P),'#e3b341','#1a1400',plotW)}
   else{c.fillStyle='#e3b341';c.fillText(`price to beat ${fmt(P0,0)} ${P>hi?'↑':'↓'}`,4,P>hi?12:priceH-4)}}
- drawZB(c,xAtFn(all,start,TFms,x,cw,plotW),y,lo,hi,plotW,0,priceH,callBoxes());
+ const zbLabels=drawZB(c,xAtFn(all,start,TFms,x,cw,plotW),y,lo,hi,plotW,0,priceH,callBoxes());
  // candles + liquidation dots
  for(let i=start;i<N;i++){const b=all[i],up=b.c>=b.o,col=up?'#26a69a':'#ef5350',xx=x(i);
   c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1;c.beginPath();c.moveTo(Math.round(xx)+.5,y(b.h));c.lineTo(Math.round(xx)+.5,y(b.l));c.stroke();
@@ -460,6 +465,7 @@ function fdraw(){
  for(const r of rec){const bt=Math.floor(r.at/TFms)*TFms,i=all.findIndex(b=>b.t===bt);if(i<start)continue;const b=all[i],upc=r.side==='UP',xx=x(i);c.globalAlpha=verdict(r.pUp)==='skip'?0.3:1;
   c.fillStyle=upc?'#26a69a':'#ef5350';c.beginPath();if(upc){const yy=y(b.l)+4;c.moveTo(xx,yy);c.lineTo(xx-4,yy+7);c.lineTo(xx+4,yy+7)}else{const yy=y(b.h)-4;c.moveTo(xx,yy);c.lineTo(xx-4,yy-7);c.lineTo(xx+4,yy-7)}c.fill()}c.globalAlpha=1;
  for(const r of D2&&D2.recent||[]){const i=all.findIndex(b=>b.t===Math.floor(r.at/TFms)*TFms);if(i>=start&&r.side)mark2(c,x(i),all[i],y,r.side==='UP')}
+ zbLabels();
  // volume: buy (green) on top of sell (red), in dollars
  c.fillStyle='#8a96ab';c.fillText('VOL '+usdK(vmax),2,vTop+9);
  if(vmax>0)for(let i=start;i<N;i++){const b=all[i],xx=x(i)-cw*.4,w=cw*.8,y0=vTop+vH,hs=b.x/vmax*vH,hb=b.b/vmax*vH;c.fillStyle='rgba(239,83,80,.85)';c.fillRect(xx,y0-hs,w,hs);c.fillStyle='rgba(38,166,154,.85)';c.fillRect(xx,y0-hs-hb,w,hb)}
