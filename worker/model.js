@@ -46,7 +46,7 @@ async function waitFor(env, secs, check, opts) {
 // The model's Python code is NOT in the repo (the repo is public). It lives in KV and is handed only to our signed
 // GitHub runner (/model/code). It goes in once through /model/code-upload with a one-time key; only the key's sha-256 is
 // here, and it's emptied after the upload ("" = uploads off).
-export const UPLOAD_SHA = "fcb2ca246fd2bad76f9647f935ac9a29ed3d86d6a2cf07a01169255bb5854022";
+export const UPLOAD_SHA = "";
 const sha256hex = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -118,6 +118,14 @@ export async function modelRoute(request, env, url, J, opts = {}) {
     if (!code || code.length > 200000 || !/import /.test(code)) return J({ error: "that doesn't look like the model" }, 400);
     await kv.put(ckey, code);
     return J({ ok: true, bytes: code.length });
+  }
+  if (p === "/model/latest" && url.searchParams.get("name") === "both") { // the phone page: both bots in one request
+    const after = Number(url.searchParams.get("after")) || 0, after2 = Number(url.searchParams.get("after2")) || 0, wait = Number(url.searchParams.get("wait")) || 0;
+    return J(await waitFor(env, wait, async () => {
+      const [latest, scan, ask] = await Promise.all([sget(env, LATEST, true), sget(env, LATEST_KEYS.scan, true), sget(env, ASK, true)]);
+      const d = { latest: latest || null, scan: scan || null, ask: ask ? ask.t : null, now: Date.now(), store: env.MODEL_DB ? "d1" : "kv" };
+      return { ready: !!((latest && latest.postedAt > after) || (scan && scan.postedAt > after2)), data: d };
+    }, opts));
   }
   if (p === "/model/latest") {
     const after = Number(url.searchParams.get("after")) || 0, wait = Number(url.searchParams.get("wait")) || 0;

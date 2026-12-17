@@ -98,6 +98,8 @@ r = await call("/model/post?name=scan", { method: "POST", body: { ...result, sig
 ok(r.status === 200 && JSON.parse(store.get("scan-latest")).signal === "UP" && JSON.parse(store.get("scan-latest")).signalConf === 61.2, "the scan bot posts to its own box");
 r = await call("/model/latest?name=scan");
 ok(r.j.latest && r.j.latest.signal === "UP" && r.j.latest.signalPrice === 45005.81, "the page reads the scan bot's call");
+r = await call("/model/latest?name=both");
+ok(r.j.scan && r.j.scan.signal === "UP" && r.j.latest && r.j.latest.pUp === JSON.parse(store.get("model-latest")).pUp, "one request gives the page both bots' calls");
 ok((await call("/model/latest?name=nope")).status === 404, "unknown bots get nothing");
 
 // with the D1 database: everything goes there, and the runner / page can wait for news instead of asking every few seconds
