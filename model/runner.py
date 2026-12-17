@@ -66,7 +66,7 @@ def http(path, body=None):
     if body is not None:
         headers["Authorization"] = "Bearer " + github_token()
     req = urllib.request.Request(BASE + path, data=None if body is None else json.dumps(body).encode(), headers=headers, method="POST" if body is not None else "GET")
-    with urllib.request.urlopen(req, timeout=20) as r:
+    with urllib.request.urlopen(req, timeout=35) as r:  # /model/ask can wait up to 20 s for a tap
         return json.load(r)
 
 
@@ -86,7 +86,15 @@ def main():
     else:
         sys.exit("no model code")
     latest, recent, posted_slot, answered = None, [], None, 0
-    posted_bet, bet_posts = None, {}  # extra posts as soon as a run is a bet, so the page finds it right away (at most 2 per round: KV's free write limit)
+    posted_bet, bet_posts = None, {}  # (slow store only) extra posts as soon as a run is a bet, at most 2 per round
+    posted_at = 0      # the run last posted
+    fast = False       # the site keeps calls in D1: post every run, and wait there for taps (a tap arrives in ~1 s)
+    try:               # a tap from before this runner started isn't waiting anymore
+        t0 = http("/model/ask").get("t", 0)
+        if t0 and time.time() * 1000 - t0 > 120000:
+            answered = t0
+    except Exception:
+        pass
     next_run = 0
     while time.time() < END:
         now = time.time()
@@ -97,42 +105,53 @@ def main():
             if latest["ok"]:
                 recent = ([{"at": latest["at"], "side": latest["side"], "pUp": latest["pUp"]}] + recent)[:12]
             next_run = now + 55
-        # which post is due: the run that started just after :14/:29/:44/:59 or :07/:22/:37/:52
+        # which post is due: every new run (fast store), or the run just after :14/:29/:44/:59 or :07/:22/:37/:52
         t = time.gmtime(latest["at"] / 1000) if latest else None
         slot = None
         if t and t.tm_min % 15 in (14, 7):
             slot = (t.tm_yday, t.tm_hour, t.tm_min)
         why = None
-        try:
-            ask = http("/model/ask").get("t", 0)
-        except Exception as e:
-            ask = 0
-            print("ask check failed:", e, flush=True)
+        if latest and latest["at"] > posted_at and (fast or not posted_at):  # the first run always goes out (that's how we learn the store)
+            why = "live"
+        elif slot and slot != posted_slot:
+            why = "on schedule"
+        elif not fast and bet_key(latest) and bet_key(latest) != posted_bet and bet_posts.get(bet_key(latest)[0], 0) < 2:
+            why = "bet found"
+        ask = 0
+        if not why:  # nothing to post: wait for a tap until the next run is due (the site answers as soon as someone taps)
+            w = max(1, min(20, int(next_run - time.time())))
+            t1 = time.time()
+            try:
+                ask = http(f"/model/ask?after={answered}&wait={w}" if fast else "/model/ask").get("t", 0)
+            except Exception as e:
+                print("ask check failed:", e, flush=True)
+            if not (ask and ask > answered) and time.time() - t1 < 2:
+                time.sleep(5)
         if ask and ask > answered:
             if latest and latest["at"] < ask:  # a tap always gets a fresh run, so the answer reflects that moment
                 latest = run_model(); next_run = time.time() + 55
                 if latest["ok"]:
                     recent = ([{"at": latest["at"], "side": latest["side"], "pUp": latest["pUp"]}] + recent)[:12]
             why = "run now"
-        elif slot and slot != posted_slot:
-            why = "on schedule"
-        elif bet_key(latest) and bet_key(latest) != posted_bet and bet_posts.get(bet_key(latest)[0], 0) < 2:
-            why = "bet found"
         if why and latest:
             try:
-                http("/model/post", {**latest, "why": why, "answered": ask if why == "run now" else None, "recent": recent})
+                res = http("/model/post", {**latest, "why": why, "answered": ask if why == "run now" else None, "recent": recent})
+                fast = res.get("store") == "d1"
+                posted_at = latest["at"]
                 if why == "run now":
                     answered = ask
                 elif why == "bet found":
                     posted_bet = bet_key(latest); bet_posts[posted_bet[0]] = bet_posts.get(posted_bet[0], 0) + 1
-                else:
+                elif why == "on schedule":
+                    posted_slot = slot
+                if slot:
                     posted_slot = slot
                 if bet_key(latest):
                     posted_bet = bet_key(latest)
                 print("posted", why, flush=True)
             except Exception as e:
                 print("post failed:", e, flush=True)
-        time.sleep(5)
+                time.sleep(5)
 
 
 if __name__ == "__main__":

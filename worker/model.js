@@ -1,13 +1,41 @@
 // Phone page (/model) for the owner's Python model, model/btc_15m_model.py (unchanged), run nonstop on GitHub by
 // .github/workflows/model-runner.yml. The runner posts results here. No password anywhere: each post carries a
 // GitHub sign-in token (OIDC) that only that workflow, in this repo, on main, can get; the worker checks GitHub's signature.
-// Storage: Workers KV (free plan: 1,000 writes a day), so the runner posts twice per 15-min window plus when someone
-// taps Run now (2 writes per tap, at most 150 taps a day). KV can take up to a minute to show a new value everywhere.
+// Storage: D1 (env.MODEL_DB; free plan: 5M reads + 100k writes a day, and a write is seen everywhere at once), so the
+// runner posts every run and a Run now tap reaches it in about a second: both sides wait on the database ("long poll":
+// /model/ask?after=&wait= and /model/latest?after=&wait= answer as soon as something new is there, at most 20 s).
+// Without D1 (tests, or before the database exists) it falls back to Workers KV, which can take up to a minute to show
+// a new value in other places and allows 1,000 writes a day (then: 2 posts per window + taps, at most 150 taps a day).
 
 export const ISSUER = "https://token.actions.githubusercontent.com";
 export const AUDIENCE = "btc-model";
 export const WORKFLOW = "lando4356/btc/.github/workflows/model-runner.yml@refs/heads/main";
-const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150, CODE = "model-code";
+const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150, MAX_ASKS_D1 = 2000, CODE = "model-code";
+let D1READY = false;
+async function db(env) {
+  const d = env.MODEL_DB; if (!d) return null;
+  if (!D1READY) { await d.prepare("CREATE TABLE IF NOT EXISTS model_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)").run(); D1READY = true; }
+  return d;
+}
+async function sget(env, k, fast) {
+  const d = await db(env);
+  if (d) { const r = await d.prepare("SELECT v FROM model_kv WHERE k = ?").bind(k).first(); return r ? JSON.parse(r.v) : null; }
+  return env.BUCKO_KV.get(k, fast ? { type: "json", cacheTtl: 30 } : "json");
+}
+async function sput(env, k, v) {
+  const d = await db(env);
+  if (d) { await d.prepare("INSERT INTO model_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(k, JSON.stringify(v)).run(); return; }
+  await env.BUCKO_KV.put(k, JSON.stringify(v));
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// wait (at most `secs`) until check() gives something; only with D1 (with KV the answer wouldn't change anyway)
+async function waitFor(env, secs, check, opts) {
+  let v = await check();
+  if (v.ready || !env.MODEL_DB || !(secs > 0)) return v.data;
+  const end = (opts.clock || Date.now)() + Math.min(20, secs) * 1000;
+  while ((opts.clock || Date.now)() < end) { await (opts.sleep || sleep)(1000); v = await check(); if (v.ready) break; }
+  return v.data;
+}
 // The model's Python code is NOT in the repo (the repo is public). It lives in KV and is handed only to our signed
 // GitHub runner (/model/code). It goes in once through /model/code-upload with a one-time key; only the key's sha-256 is
 // here, and it's emptied after the upload ("" = uploads off).
@@ -60,9 +88,9 @@ export async function modelRoute(request, env, url, J, opts = {}) {
     try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), opts); }
     catch (e) { return J({ error: "not allowed: " + e.message }, 403); }
     let b; try { b = await request.json(); } catch { return J({ error: "bad json" }, 400); }
-    await kv.put(LATEST, JSON.stringify({ ...clean(b), postedAt: now }));
+    await sput(env, LATEST, { ...clean(b), postedAt: now });
     MEMO = { at: 0, data: null };
-    return J({ ok: true });
+    return J({ ok: true, store: env.MODEL_DB ? "d1" : "kv" });
   }
   if (p === "/model/code") { // only for the signed runner
     try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), opts); }
@@ -79,20 +107,29 @@ export async function modelRoute(request, env, url, J, opts = {}) {
     return J({ ok: true, bytes: code.length });
   }
   if (p === "/model/latest") {
-    if (MEMO.data && now - MEMO.at < 2000) return J(MEMO.data);
-    const [latest, ask] = await Promise.all([kv.get(LATEST, { type: "json", cacheTtl: 30 }), kv.get(ASK, { type: "json", cacheTtl: 30 })]);
-    MEMO = { at: now, data: { latest: latest || null, ask: ask ? ask.t : null, now } };
-    return J(MEMO.data);
+    const after = Number(url.searchParams.get("after")) || 0, wait = Number(url.searchParams.get("wait")) || 0;
+    if (!wait && MEMO.data && now - MEMO.at < 2000) return J(MEMO.data);
+    const data = await waitFor(env, wait, async () => {
+      const [latest, ask] = await Promise.all([sget(env, LATEST, true), sget(env, ASK, true)]);
+      const d = { latest: latest || null, ask: ask ? ask.t : null, now: Date.now(), store: env.MODEL_DB ? "d1" : "kv" };
+      return { ready: !!(latest && latest.postedAt > after), data: d };
+    }, opts);
+    if (!wait) MEMO = { at: now, data };
+    return J(data);
   }
   if (p === "/model/ask" && request.method === "POST") {
-    const day = new Date(now).toISOString().slice(0, 10), a = (await kv.get(ASK, "json")) || { t: 0, day, n: 0 };
-    if (now - a.t < 20000) return J({ ok: true, pending: true, t: a.t });
+    const day = new Date(now).toISOString().slice(0, 10), a = (await sget(env, ASK)) || { t: 0, day, n: 0 };
+    if (now - a.t < (env.MODEL_DB ? 5000 : 20000)) return J({ ok: true, pending: true, t: a.t });
     const n = a.day === day ? a.n : 0;
-    if (n >= MAX_ASKS) return J({ error: "Run now is used up for today; the model still posts twice every 15 minutes" }, 429);
-    await kv.put(ASK, JSON.stringify({ t: now, day, n: n + 1 }));
+    if (n >= (env.MODEL_DB ? MAX_ASKS_D1 : MAX_ASKS)) return J({ error: "Run now is used up for today; the model still posts on its own" }, 429);
+    await sput(env, ASK, { t: now, day, n: n + 1 });
     MEMO = { at: 0, data: null };
     return J({ ok: true, t: now });
   }
-  if (p === "/model/ask") { const a = await kv.get(ASK, { type: "json", cacheTtl: 30 }); return J({ t: a ? a.t : 0 }); }
+  if (p === "/model/ask") { // the runner waits here for the next tap
+    const after = Number(url.searchParams.get("after")) || 0, wait = Number(url.searchParams.get("wait")) || 0;
+    const t = await waitFor(env, wait, async () => { const a = await sget(env, ASK, true); const t = a ? a.t : 0; return { ready: t > after, data: t }; }, opts);
+    return J({ t, store: env.MODEL_DB ? "d1" : "kv" });
+  }
   return null;
 }

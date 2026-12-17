@@ -78,5 +78,30 @@ ok((await getCode(await token({ repository: "someone/else" }))).status === 403, 
 const g = await getCode(await token());
 ok(g.status === 200 && g.text.startsWith("import ccxt"), "our signed runner gets the code");
 
+// with the D1 database: everything goes there, and the runner / page can wait for news instead of asking every few seconds
+const rows = new Map(); let d1Created = 0;
+const fakeD1 = { prepare: (sql) => ({ bind: (...a) => ({
+  first: async () => (/^SELECT/.test(sql) && rows.has(a[0]) ? { v: rows.get(a[0]) } : null),
+  run: async () => { if (/^INSERT/.test(sql)) rows.set(a[0], a[1]); return {}; } }),
+  run: async () => { if (/CREATE TABLE/.test(sql)) d1Created++; return {}; } }) };
+let clock = NOW, plant = false; const tick = async (ms) => { clock += ms; if (plant && clock - NOW === 3000) rows.set("model-ask", JSON.stringify({ t: clock, day: "x", n: 1 })); };
+const call2 = async (path, { method = "GET", body, auth } = {}) => {
+  const req = new Request("https://x" + path, { method, body: body ? JSON.stringify(body) : undefined, headers: auth ? { Authorization: "Bearer " + auth } : {} });
+  const res = await modelRoute(req, { BUCKO_KV: kv, MODEL_DB: fakeD1 }, new URL(req.url), J, { fetchFn, now: NOW, clock: () => clock, sleep: tick });
+  return { status: res.status, j: await res.json() };
+};
+r = await call2("/model/post", { method: "POST", body: result, auth: await token() });
+ok(r.j.ok && r.j.store === "d1" && rows.has("model-latest") && d1Created === 1, "with D1 the post goes to the database (table made once)");
+r = await call2("/model/ask?after=0&wait=20");
+ok(r.j.t === 0 && clock === NOW + 20000, "the runner's wait ends after 20 s when nobody taps");
+clock = NOW; plant = true;
+r = await call2("/model/ask?after=" + (NOW + 1) + "&wait=20");
+ok(r.j.t === NOW + 3000 && clock === NOW + 3000, "a tap reaches the waiting runner within a second (here: the tap at +3 s)");
+const postedAt = JSON.parse(rows.get("model-latest")).postedAt;
+clock = NOW; r = await call2("/model/latest?after=" + (postedAt - 1) + "&wait=20");
+ok(r.j.latest && clock === NOW, "the page gets a newer call right away");
+r = await call2("/model/latest?after=" + postedAt + "&wait=5");
+ok(r.j.latest && clock === NOW + 5000, "with nothing newer the page's wait ends on time");
+
 console.log(fails ? `\n${fails} check(s) failed` : "\nall checks passed");
 process.exit(fails ? 1 : 0);
