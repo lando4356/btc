@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="Sweaty Hands">
 <!--
   Phone page for the owner's Python model. The model's code is NOT in this repo or on this page: GitHub runs it
-  nonstop (.github/workflows/model-runner.yml -> model/runner.py) and posts only its call. Reads /model/latest;
+  nonstop (.github/workflows/model-runner.yml -> model/runner.py) and posts only its call; bot 2 (his terminal scan bot,
+  model/scan_runner.py) posts to its own box. Reads both from /model/latest?name=both;
   Run now posts /model/ask. Flow card (like aggr.trade): 5-second candles from the average price of 16 BTC markets
   (spot + perps, straight from each exchange's trade feed in the browser), buy/sell $ volume, CVD, liquidations and a
   big-trades list. Window chart: Coinbase BTC-USD 1-minute candles. Display only.
@@ -20,11 +21,13 @@
 .g{color:var(--g)}.r{color:var(--r)}.y{color:var(--y)}.note{color:var(--mu);font-size:11px;line-height:1.4}
 button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border-radius:8px;padding:6px 9px;background:#2f6fed;color:#fff;cursor:pointer}button:disabled{opacity:.6}
 #top{display:flex;align-items:center;gap:6px;flex:0 0 auto}
-#box{display:flex;align-items:baseline;gap:6px;padding:3px 9px;border-radius:10px;border:2px solid var(--b);background:var(--card);white-space:nowrap}
-#box.up{border-color:var(--g);box-shadow:0 0 18px -8px var(--g)}#box.dn{border-color:var(--r);box-shadow:0 0 18px -8px var(--r)}#box.skip #side{color:var(--mu)}
+#top2{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.bx{display:flex;align-items:baseline;gap:6px;padding:3px 9px;border-radius:10px;border:2px solid var(--b);background:var(--card);white-space:nowrap}
+.bx.up{border-color:var(--g);box-shadow:0 0 18px -8px var(--g)}.bx.dn{border-color:var(--r);box-shadow:0 0 18px -8px var(--r)}.bx.skip .sd{color:var(--mu)}
+.bx .tag{font:700 9px -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.6px;color:var(--mu);align-self:center}#box2{border-style:dashed}
 #rule{font-size:11px;color:var(--tx)}#rule b.g,#rule b.r{font-weight:700}#rec span.skip{color:var(--mu);opacity:.75}
 #info input{width:64px;font:14px -apple-system,sans-serif;padding:4px 6px;border-radius:6px;border:1px solid var(--b);background:#0e1420;color:var(--tx)}
-#side{font-size:21px;font-weight:800;letter-spacing:.5px}#box.up #side{color:var(--g)}#box.dn #side{color:var(--r)}#prob{font-size:12px;color:var(--mu)}#prob b{color:var(--tx);font-weight:600}
+.sd{font-size:19px;font-weight:800;letter-spacing:.5px}.bx.up .sd{color:var(--g)}.bx.dn .sd{color:var(--r)}.pb{font-size:12px;color:var(--mu)}.pb b{color:var(--tx);font-weight:600}
 .meta{flex:1;min-width:0;font-size:11px;color:var(--mu);line-height:1.3;overflow:hidden}.meta div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hud{display:flex;gap:10px;align-items:baseline;font-size:12px;padding:0 2px;flex:0 0 auto;white-space:nowrap;overflow:hidden}.hud b{font-size:15px}
 #main{flex:1 1 0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,36%);gap:4px}
@@ -50,9 +53,13 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
 <body>
 <div id="app">
  <div id="top">
-  <div id="box"><span id="side">…</span><span id="prob">Loading…</span></div>
+  <div id="box" class="bx"><span class="tag">MODEL</span><span id="side" class="sd">…</span><span id="prob" class="pb">Loading…</span></div>
   <div class="meta"><div id="rule"></div><div><span id="win"></span> · <span id="age"></span></div></div>
   <button id="run">Run now</button>
+ </div>
+ <div id="top2">
+  <div id="box2" class="bx"><span class="tag">SCAN</span><span id="side2" class="sd">…</span><span id="prob2" class="pb"></span></div>
+  <div class="meta"><div id="meta2a"></div><div id="meta2b"></div></div>
  </div>
  <div class="hud"><span>BTC <b id="px">—</b></span><span id="vsPtb" class="note">—</span><span id="left" class="note">—</span></div>
  <div id="main">
@@ -77,6 +84,9 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <p class="note"><b>When to bet</b> (saved on this phone):<br>Bet <b class="g">UP</b> when P(Up) is at least <input id="upMin" type="number" step="0.5" min="50" max="90">%<br>Bet <b class="r">DOWN</b> when P(Up) is at most <input id="dnMax" type="number" step="0.5" min="10" max="50">%<br>Anything in between = no bet. The model's own test counts 55% / 45% as its high-confidence calls (about 56% of those were right).</p>
  <p class="note"><b>1 minute left alert</b>: in the last minute of every window the Run now button turns yellow and flashes with a countdown until you tap it (the best time to run the model for the next window). Tap 🔔 to also beep; phones only allow sound after a tap, so tap it once each time you open the page.</p>
  <p class="note"><b>What the model printed</b></p><pre id="out">—</pre>
+ <p class="note"><b>SCAN</b> (the second box, dashed): your terminal scan bot (btc_scan_bot.py), unchanged, running nonstop on its own computer like your Terminal loop: it trains on about 10 days of Coinbase 1-minute candles, checks every 10 seconds, and calls <b class="g">CALL UP</b> or <b class="r">CALL DOWN</b> (for the next 15 minutes) when one side reaches 60%; a minute later it retrains and scans again. The box keeps its latest call, colored for the 15 minutes the call is about, then gray until the next one. The small line is what it sees right now. 🔔 also beeps when it calls. On the charts its calls are hollow ▲▼ (the model's are solid).</p>
+ <pre id="out2">—</pre>
+ <p class="note"><b>DEMAND / SUPPLY boxes</b> (1m chart, and on 1s / 5s when the price is in them), the Bucko chart's rule: the last red candle before a big green candle that breaks the last swing high is DEMAND (the mirror is SUPPLY); a box goes away once a candle closes through it. <b>TP / SL boxes</b> on each call (the model's locked bet and the scan bot's calls), the Bucko chart's rule too: stop just past the last swing (0.2 ATR beyond it, kept 0.3–3 ATR away; ATR 14 on 1-minute candles), target 1.5× the stop distance; green = target side, red = stop side. Each box lasts the call's 15 minutes and fades once it hits TP ✅ or SL ❌ (a candle that touches both counts as SL). Entry = the price when the call came in. These are lines to watch, not bets.</p>
  <p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. The top line says BET UP, BET DOWN or NO BET using your bet-at numbers (55% / 45% unless you change them); in between is a coin flip. The model calls one 15-minute round at a time (the next one). With no bet it keeps looking (🔎): it runs every minute and shows a bet as soon as one turns up. The first bet found stays up (🔒) until you tap Run now again (Run now starts over: it clears the bet and runs the model fresh, any time in the round), even if later runs say otherwise (the small line shows what the latest run says) or the page reloads; it turns gray once its round is over. After Run now it looks for the next bet.</p>
  <p class="note"><b>1s / 5s</b>: 1-second or 5-second candles from the average price of 16 BTC markets, shown in spot terms (minus the live gap between that average and Coinbase spot, since perps trade a little above or below spot) (Coinbase, Kraken, Bitstamp, Gemini, Binance spot + futures, Binance.US, Bybit spot + futures, OKX spot + futures, BitMEX, Deribit, Bitfinex, Gate.io, Bitget), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). The candles before you opened the page are Coinbase's own trades (lined up with the all-market average), so the chart isn't empty while it connects. Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
  <p class="note"><b>1m window</b>: Coinbase 1-minute candles with 15-minute window lines. On both charts ▲▼ mark the model's calls and the yellow line is the window's price to beat: Kalshi's Target Price for the window (KXBTC15M); Polymarket's (PM) or Coinbase's opening price (CB) only if Kalshi's isn't available yet. Kalshi settles on the 60-second average of CF Benchmarks' BRTI before the close, so a price right at the line can still go either way.</p>
@@ -98,8 +108,8 @@ function windowFor(at){const s=Math.floor(at/W)*W+W;return `${tm(s)}–${tm(s+W)
 function ago(ms){const s=Math.max(0,Math.round(ms/1000));return s<60?`${s}s ago`:s<3600?`${Math.floor(s/60)} min ago`:`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m ago`}
 function render(){
  const L=D&&D.latest,box=$('box');
- if(!L){box.className='';$('side').textContent='…';$('prob').textContent='';$('win').textContent=err?'Couldn’t reach the site: '+err:'Waiting for the model’s first run…';$('age').textContent='';}
- else if(!L.ok){box.className='';$('side').textContent='—';$('prob').textContent='';$('win').textContent='The last run failed';$('age').textContent=`${tms(L.at)} · ${ago(Date.now()-L.at)}`;$('out').textContent=L.err||'';}
+ if(!L){box.className='bx';$('side').textContent='…';$('prob').textContent='';$('win').textContent=err?'Couldn’t reach the site: '+err:'Waiting for the model’s first run…';$('age').textContent='';}
+ else if(!L.ok){box.className='bx';$('side').textContent='—';$('prob').textContent='';$('win').textContent='The last run failed';$('age').textContent=`${tms(L.at)} · ${ago(Date.now()-L.at)}`;$('out').textContent=L.err||'';}
  else{
   // No bet yet: keep looking (the model runs every minute and posts as soon as a run is a bet). The first bet found
   // stays on screen (saved on the phone, so a reload doesn't lose it) until Run now is tapped again. Only a bet whose round
@@ -108,7 +118,7 @@ function render(){
   if(!LOCK&&vL!=='skip'&&(L.at>resetAt||L.answered>=resetAsk)&&Date.now()<rnd(L.at)+W){LOCK={at:L.at,side:L.side,pUp:L.pUp,why:L.why,v:vL};saveLock()}
   const S=LOCK||{at:L.at,side:L.side,pUp:L.pUp,why:L.why,v:'skip'},v=S.v; // nothing locked = still looking: never show an old bet from before the last Run now
   const over=!!LOCK&&Date.now()>=Math.floor(S.at/W)*W+2*W;
-  box.className=over?'skip':v;$('side').textContent=v==='up'?'BET UP':v==='dn'?'BET DOWN':'NO BET';
+  box.className='bx '+(over?'skip':v);$('side').textContent=v==='up'?'BET UP':v==='dn'?'BET DOWN':'NO BET';
   $('prob').innerHTML=v==='skip'?`leans ${S.side} ${S.pUp.toFixed(1)}%`:`P(Up) ${S.pUp.toFixed(1)}%`;
   $('win').textContent='for the '+windowFor(S.at).replace(/\s?[AP]M(?=–)/i,'')+' round'+(over?' · round over':'');
   $('age').textContent=LOCK?`🔒 found ${tm(S.at)} · latest ${vL==='skip'?'no bet':vL==='up'?'UP':'DOWN'} ${L.pUp.toFixed(1)}%`:`🔎 looking for a bet · last run ${ago(Date.now()-L.at)}`;
@@ -124,7 +134,23 @@ function render(){
  if(pending)$('runNote').textContent=`Asked at ${tms(asked)}. A new call usually shows within 1–2 minutes (${ago(Date.now()-asked)}).`;
  dirty=true;
 }
-async function poll(){try{const r=await fetch('/model/latest',{cache:'no-store'});D=await r.json();err=null;if(D.ask&&D.ask>asked&&Date.now()-D.ask<180000)asked=D.ask}catch(e){err=String(e.message||e)}render()}
+async function poll(){try{const r=await fetch('/model/latest?name=both',{cache:'no-store'});D=await r.json();D2=D.scan||null;err=null;if(D.ask&&D.ask>asked&&Date.now()-D.ask<180000)asked=D.ask}catch(e){err=String(e.message||e)}render()}
+// ---- bot 2: the terminal scan bot. It posts what it sees every ~30 s and each call (60%+ one way) right away.
+let D2=null,sig2Seen=0;try{sig2Seen=+localStorage.getItem('shSig2')||0}catch(e){}
+function render2(){
+ const S=D2,box=$('box2'),now=Date.now();
+ if(!S){box.className='bx';$('side2').textContent='…';$('prob2').textContent='';$('meta2a').textContent=err?'':'Waiting for the scan bot’s first post…';$('meta2b').textContent='';return}
+ const has=!!(S.signal&&S.signalAt),fresh=has&&now-S.signalAt<W; // a call is about the next 15 minutes
+ if(has&&fresh&&S.signalAt>sig2Seen){const first=!sig2Seen;sig2Seen=S.signalAt;try{localStorage.setItem('shSig2',String(sig2Seen))}catch(e){}if(soundOn&&!first){beep();setTimeout(beep,200);setTimeout(beep,400)}}
+ if(has){box.className='bx '+(fresh?(S.signal==='UP'?'up':'dn'):'skip');$('side2').textContent='CALL '+S.signal;
+  $('prob2').innerHTML=S.signalConf!=null?S.signalConf.toFixed(1)+'%':'';
+  $('meta2a').textContent=`@ $${fmt(S.signalPrice,0)} · `+(fresh?`${hm(S.signalAt)}–${tm(S.signalAt+W)}`:`${tm(S.signalAt)} · 15 min up`);}
+ else{box.className='bx skip';$('side2').textContent='SCANNING';$('prob2').textContent='';$('meta2a').textContent='no call yet · calls at 60%+';}
+ const st=(S.lines||[]).find(l=>/training|signal found/.test(l));
+ $('meta2b').textContent=st&&/training/.test(st)?'⏳ training on fresh data (about a minute)':S.pUp!=null?`🔎 now UP ${S.pUp.toFixed(1)}% · DOWN ${(100-S.pUp).toFixed(1)}% · ${ago(now-S.at)}`:'⏳ starting…';
+ $('out2').textContent=(S.lines||[]).join('\n')||'—';
+}
+function renderAll(){render();render2()}
 $('run').onclick=async()=>{LOCK=null;resetAt=Date.now();resetAsk=Infinity;saveLock();render();$('run').disabled=true;try{const r=await fetch('/model/ask',{method:'POST'});const j=await r.json();if(j.error){$('runNote').textContent=j.error;$('run').disabled=false;return}asked=j.t||Date.now();resetAsk=asked}catch(e){$('runNote').textContent='Couldn’t reach the site: '+(e.message||e);$('run').disabled=false;return}render()};
 
 // ---- chart + volume: Coinbase BTC-USD 1-minute candles, live from its trade feed ----
@@ -195,6 +221,67 @@ function hud(){
 const cv=$('cv'),ctx=cv.getContext('2d');let CW=0,CH=0;
 function size(){const dpr=window.devicePixelRatio||1;CW=cv.clientWidth;CH=cv.clientHeight;cv.width=Math.round(CW*dpr);cv.height=Math.round(CH*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);dirty=true}
 function niceStep(raw){const p=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/p;return(n<1.5?1:n<3?2:n<7?5:10)*p}
+// ---- DEMAND / SUPPLY zones and TP / SL boxes, by the Bucko chart's rules (same as /calls): ATR 14, swings 2 left / 2 right;
+// demand = the last red candle (within 4) before a big green candle (body 60%+ of its range, range 1.2+ ATR) that closes over the
+// last swing high (supply = the mirror), gone once a candle closes through it. Stop just past the last swing (0.2 ATR beyond,
+// kept 0.3-3 ATR away), target 1.5x the stop. Computed from closed Coinbase 1-minute candles; drawn on both charts.
+let ZN={key:'',zones:[],A:[],SH:[],SL:[],c:[]};
+function zonesCalc(){
+ const c=bars,n=c.length,key=n?n+':'+c[n-1].t:'';if(key===ZN.key)return;
+ const A=new Array(n).fill(NaN),SH=new Array(n).fill(NaN),SL=new Array(n).fill(NaN),zones=[];let s=0,lastSH=NaN,lastSL=NaN;
+ for(let i=0;i<n;i++){const b=c[i],tr=i?Math.max(b.h-b.l,Math.abs(b.h-c[i-1].c),Math.abs(b.l-c[i-1].c)):b.h-b.l;
+  if(i<14){s+=tr;if(i===13){s/=14;A[i]=s}}else{s=(s*13+tr)/14;A[i]=s}
+  const p=i-2;if(p-2>=0){let isH=true,isL=true;for(let k=p-2;k<=i;k++){if(k===p)continue;if(k<p){if(!(c[k].h<c[p].h))isH=false;if(!(c[k].l>c[p].l))isL=false}else{if(!(c[k].h<=c[p].h))isH=false;if(!(c[k].l>=c[p].l))isL=false}}if(isH)lastSH=c[p].h;if(isL)lastSL=c[p].l}
+  SH[i]=lastSH;SL[i]=lastSL;
+  for(const z of zones)if(z.end==null&&(z.dir>0?b.c<z.bot:b.c>z.top))z.end=b.t;
+  if(i>0&&A[i]>0){const rng=b.h-b.l,br=rng>0?Math.abs(b.c-b.o)/rng:0,big=br>=0.6&&rng>=1.2*A[i];
+   const up=big&&b.c>b.o&&!isNaN(SH[i])&&b.c>SH[i]&&c[i-1].c<=SH[i],dn=big&&b.c<b.o&&!isNaN(SL[i])&&b.c<SL[i]&&c[i-1].c>=SL[i];
+   if(up||dn){const d=up?1:-1;let k0=i-1;for(let k=i-1;k>=Math.max(0,i-4);k--)if(d>0?c[k].c<c[k].o:c[k].c>c[k].o){k0=k;break}
+    const q=c[k0];zones.push(d>0?{dir:1,top:Math.max(q.o,q.c),bot:q.l,t:q.t,end:null}:{dir:-1,top:q.h,bot:Math.min(q.o,q.c),t:q.t,end:null})}}
+ }
+ ZN={key,zones,A,SH,SL,c};
+}
+function entryAt(t){const all=live?bars.concat([live]):bars,bt=Math.floor(t/G)*G,b=all.find(x=>x.t===bt);return b?b.o:null} // the price when the minute of the call started
+function tpsl(t,d,entry,who){ // d: 1 = UP, -1 = DOWN
+ const c=ZN.c,n=c.length;if(!n||entry==null)return null;
+ let i=-1;for(let k=n-1;k>=0;k--)if(c[k].t<t){i=k;break} // the last closed candle before the call
+ if(i<0||!(ZN.A[i]>0))return null;const a=ZN.A[i],sw=d>0?ZN.SL[i]:ZN.SH[i];
+ const base=!isNaN(sw)&&(sw-entry)*d<0?sw:d>0?Math.min(c[i].l,entry):Math.max(c[i].h,entry);
+ const risk=Math.min(Math.max((entry-(base-d*0.2*a))*d,0.3*a),3*a),sl=entry-d*risk,tp=entry+d*1.5*risk;
+ const after=(live?c.concat([live]):c).filter(b=>b.t>=Math.floor(t/G)*G&&b.t<t+W);let res='open',endT=t+W;
+ for(const b of after){const hs=d>0?b.l<=sl:b.h>=sl,ht=d>0?b.h>=tp:b.l<=tp;if(hs||ht){res=hs?'sl':'tp';endT=Math.max(t+G,b.t+G);break}}
+ return {t,d,entry,sl,tp,res,endT,who};
+}
+function callBoxes(){ // the model's locked bet + the scan bot's calls
+ zonesCalc();const out=[];
+ if(LOCK&&LOCK.v!=='skip'){const b=tpsl(LOCK.at,LOCK.v==='up'?1:-1,entryAt(LOCK.at),'MODEL');if(b)out.push(b)}
+ const rs=D2&&D2.recent||[];
+ rs.forEach((r,k)=>{if(!r.side||Date.now()-r.at>3*3600000)return;const e=k===0&&D2.signalAt===r.at&&D2.signalPrice!=null?D2.signalPrice:entryAt(r.at);const b=tpsl(r.at,r.side==='UP'?1:-1,e,'SCAN');if(b)out.push(b)});
+ return out;
+}
+// xAt(t) = left edge of the candle holding time t (0 if it's before the chart, plotW if after)
+function drawZB(g,xAt,y,lo,hi,plotW,top,bot,BX){
+ g.save();g.beginPath();g.rect(0,top,plotW,bot-top);g.clip();g.font='9px -apple-system,BlinkMacSystemFont,sans-serif';g.textBaseline='middle';const labels=[],now=Date.now();
+ for(const d of [1,-1])for(const z of ZN.zones.filter(z=>z.dir===d&&z.end==null).slice(-2)){
+  if(!(z.top>lo&&z.bot<hi))continue;const x0=xAt(z.t),y0=y(z.top),y1=y(z.bot),col=d>0?'rgba(38,166,154,':'rgba(239,83,80,';
+  g.fillStyle=col+'.14)';g.fillRect(x0,y0,plotW-x0,Math.max(1,y1-y0));g.strokeStyle=col+'.8)';g.setLineDash([3,3]);g.lineWidth=1;g.strokeRect(x0+.5,y0+.5,plotW-x0-1,Math.max(1,y1-y0));g.setLineDash([]);
+  const ym=Math.min(Math.max((y0+y1)/2,top+6),bot-6);if(!labels.some(v=>Math.abs(v-ym)<11)){labels.push(ym);const t=d>0?'DEMAND':'SUPPLY';g.fillStyle=col+'.95)';g.fillText(t,plotW-g.measureText(t).width-3,ym)}
+ }
+ const placed=[],put=(txt,x,yy,col,right)=>{const w=g.measureText(txt).width,xl=right?x-w:x;if(yy<top+5||yy>bot-5||placed.some(p=>Math.abs(p.y-yy)<10&&xl<p.x+p.w+4&&xl+w+4>p.x))return;placed.push({x:xl,y:yy,w});g.fillStyle=col;g.fillText(txt,xl,yy)};
+ const geo=b=>{const x0=xAt(b.t),x1=Math.max(x0+3,b.endT>now?plotW:xAt(b.endT));return {x0,x1,w:x1-x0,ye:y(b.entry),yt:y(b.tp),ys:y(b.sl),dim:b.res!=='open'||now>=b.endT}};
+ for(const b of BX){const q=geo(b);if(q.x1<=0||q.x0>=plotW)continue;g.globalAlpha=q.dim?0.45:1;
+  g.fillStyle='rgba(38,166,154,.2)';g.fillRect(q.x0,Math.min(q.ye,q.yt),q.w,Math.abs(q.yt-q.ye));g.fillStyle='rgba(239,83,80,.2)';g.fillRect(q.x0,Math.min(q.ye,q.ys),q.w,Math.abs(q.ys-q.ye));
+  g.lineWidth=1;g.strokeStyle='rgba(38,166,154,.9)';g.beginPath();g.moveTo(q.x0,q.yt+.5);g.lineTo(q.x1,q.yt+.5);g.stroke();g.strokeStyle='rgba(239,83,80,.9)';g.beginPath();g.moveTo(q.x0,q.ys+.5);g.lineTo(q.x1,q.ys+.5);g.stroke();
+  g.strokeStyle='rgba(220,220,220,.6)';g.setLineDash([2,2]);g.beginPath();g.moveTo(q.x0,q.ye+.5);g.lineTo(q.x1,q.ye+.5);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+ // labels: live calls first, and none on top of another (a narrow, fresh box puts its labels to its left, off the price axis)
+ for(const b of BX.slice().sort((p,q)=>geo(p).dim-geo(q).dim)){const q=geo(b);if(q.x1<=0||q.x0>=plotW)continue;g.globalAlpha=q.dim?0.6:1;
+  const left=q.w<64&&q.x0>70,tx=left?q.x0-3:Math.max(2,q.x0+2);
+  put(`${b.who} TP ${fmt(b.tp,0)}`+(b.res==='tp'?' ✅':''),tx,q.yt,'#7fe0d6',left);put(`SL ${fmt(b.sl,0)}`+(b.res==='sl'?' ❌':''),tx,q.ys,'#ff9a97',left);g.globalAlpha=1}
+ g.textBaseline='alphabetic';g.restore();
+}
+function xAtFn(all,start,step,x,cw,plotW){const N=all.length;return t=>{if(!N)return 0;const bt=Math.floor(t/step)*step;if(bt<all[start].t)return 0;if(bt>all[N-1].t)return plotW;let i=start;while(i<N-1&&all[i].t<bt)i++;return Math.max(0,x(i)-cw/2)}}
+// bot 2's calls: hollow triangles a little further from the candle than the model's solid ones
+function mark2(g,xx,b,y,up){g.strokeStyle=up?'#26a69a':'#ef5350';g.lineWidth=2;g.beginPath();if(up){const yy=y(b.l)+13;g.moveTo(xx,yy);g.lineTo(xx-5,yy+8);g.lineTo(xx+5,yy+8)}else{const yy=y(b.h)-13;g.moveTo(xx,yy);g.lineTo(xx-5,yy-8);g.lineTo(xx+5,yy-8)}g.closePath();g.stroke();g.lineWidth=1}
 function tag(txt,yy,bg,fg,xr){ctx.fillStyle=bg;ctx.fillRect(xr,yy-8,CW-xr,16);ctx.fillStyle=fg;ctx.textBaseline='middle';ctx.fillText(txt,xr+4,yy);ctx.textBaseline='alphabetic'}
 function draw(){
  if(!CW||!CH)return;dirty=false;ctx.clearRect(0,0,CW,CH);ctx.font='10px -apple-system,BlinkMacSystemFont,sans-serif';
@@ -206,6 +293,7 @@ function draw(){
  let lo=Infinity,hi=-Infinity,vmax=0;
  for(let i=start;i<N;i++){lo=Math.min(lo,all[i].l);hi=Math.max(hi,all[i].h);vmax=Math.max(vmax,all[i].v)}
  if(P!=null){lo=Math.min(lo,P);hi=Math.max(hi,P)}
+ const BX=callBoxes().filter(b=>b.endT>all[start].t);for(const b of BX){lo=Math.min(lo,b.sl,b.tp);hi=Math.max(hi,b.sl,b.tp)} // keep each call's TP and SL on screen
  const pad=(hi-lo)*0.08||10;lo-=pad;hi+=pad;
  const y=p=>6+(1-(p-lo)/(hi-lo))*(priceH-6),x=i=>(i-start)*cw+cw/2,vy0=CH-padB;
  // grid + prices
@@ -216,6 +304,7 @@ function draw(){
  for(let i=start;i<N;i++){const t=all[i].t;if(t%W!==0)continue;const xx=Math.round(x(i)-cw/2)+.5;ctx.strokeStyle='rgba(227,179,65,.22)';ctx.beginPath();ctx.moveTo(xx,0);ctx.lineTo(xx,vy0);ctx.stroke();if(xx+28<plotW){ctx.fillStyle='#8a96ab';ctx.fillText(hm(t),xx+2,CH-2)}}
  // price to beat
  if(P!=null){const yy=y(P),i0=all.findIndex(b=>b.t===ws0),x0=i0>=start?x(i0)-cw/2:0;ctx.strokeStyle='rgba(227,179,65,.95)';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(x0,yy);ctx.lineTo(plotW,yy);ctx.stroke();ctx.setLineDash([]);tag(fmt(P,0),yy,'#e3b341','#1a1400',plotW)}
+ drawZB(ctx,xAtFn(all,start,G,x,cw,plotW),y,lo,hi,plotW,0,priceH+6,BX);
  // candles + volume bars (buy green / sell red where the split was seen live, else by candle color, dimmer)
  for(let i=start;i<N;i++){
   const b=all[i],up=b.c>=b.o,col=up?'#26a69a':'#ef5350',xx=x(i);
@@ -229,6 +318,7 @@ function draw(){
  const rec=D&&D.latest&&D.latest.recent||[];
  for(const r of rec){const bt=Math.floor(r.at/G)*G,i=all.findIndex(b=>b.t===bt);if(i<start)continue;const b=all[i],upc=r.side==='UP',xx=x(i);ctx.globalAlpha=verdict(r.pUp)==='skip'?0.3:1;
   ctx.fillStyle=upc?'#26a69a':'#ef5350';ctx.beginPath();if(upc){const yy=y(b.l)+4;ctx.moveTo(xx,yy);ctx.lineTo(xx-4,yy+7);ctx.lineTo(xx+4,yy+7)}else{const yy=y(b.h)-4;ctx.moveTo(xx,yy);ctx.lineTo(xx-4,yy-7);ctx.lineTo(xx+4,yy-7)}ctx.fill()}ctx.globalAlpha=1;
+ for(const r of D2&&D2.recent||[]){const i=all.findIndex(b=>b.t===Math.floor(r.at/G)*G);if(i>=start&&r.side)mark2(ctx,x(i),all[i],y,r.side==='UP')}
  // last price
  if(lastPrice!=null&&lastPrice>lo&&lastPrice<hi){const up=live?live.c>=live.o:true;let yy=y(lastPrice);if(P!=null&&Math.abs(yy-y(P))<16)yy=y(P)+(yy>=y(P)?16:-16);tag(fmt(lastPrice,0),yy,up?'#26a69a':'#ef5350','#fff',plotW)}
 }
@@ -358,6 +448,7 @@ function fdraw(){
  // price to beat (only when it's on screen; otherwise an arrow says which way it is)
  if(P!=null){if(P>lo&&P<hi){c.strokeStyle='rgba(227,179,65,.95)';c.setLineDash([5,4]);c.beginPath();c.moveTo(0,y(P));c.lineTo(plotW,y(P));c.stroke();c.setLineDash([]);ftag(fmt(P0,0),y(P),'#e3b341','#1a1400',plotW)}
   else{c.fillStyle='#e3b341';c.fillText(`price to beat ${fmt(P0,0)} ${P>hi?'↑':'↓'}`,4,P>hi?12:priceH-4)}}
+ drawZB(c,xAtFn(all,start,TFms,x,cw,plotW),y,lo,hi,plotW,0,priceH,callBoxes());
  // candles + liquidation dots
  for(let i=start;i<N;i++){const b=all[i],up=b.c>=b.o,col=up?'#26a69a':'#ef5350',xx=x(i);
   c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1;c.beginPath();c.moveTo(Math.round(xx)+.5,y(b.h));c.lineTo(Math.round(xx)+.5,y(b.l));c.stroke();
@@ -368,6 +459,7 @@ function fdraw(){
  const rec=D&&D.latest&&D.latest.recent||[];
  for(const r of rec){const bt=Math.floor(r.at/TFms)*TFms,i=all.findIndex(b=>b.t===bt);if(i<start)continue;const b=all[i],upc=r.side==='UP',xx=x(i);c.globalAlpha=verdict(r.pUp)==='skip'?0.3:1;
   c.fillStyle=upc?'#26a69a':'#ef5350';c.beginPath();if(upc){const yy=y(b.l)+4;c.moveTo(xx,yy);c.lineTo(xx-4,yy+7);c.lineTo(xx+4,yy+7)}else{const yy=y(b.h)-4;c.moveTo(xx,yy);c.lineTo(xx-4,yy-7);c.lineTo(xx+4,yy-7)}c.fill()}c.globalAlpha=1;
+ for(const r of D2&&D2.recent||[]){const i=all.findIndex(b=>b.t===Math.floor(r.at/TFms)*TFms);if(i>=start&&r.side)mark2(c,x(i),all[i],y,r.side==='UP')}
  // volume: buy (green) on top of sell (red), in dollars
  c.fillStyle='#8a96ab';c.fillText('VOL '+usdK(vmax),2,vTop+9);
  if(vmax>0)for(let i=start;i<N;i++){const b=all[i],xx=x(i)-cw*.4,w=cw*.8,y0=vTop+vH,hs=b.x/vmax*vH,hb=b.b/vmax*vH;c.fillStyle='rgba(239,83,80,.85)';c.fillRect(xx,y0-hs,w,hs);c.fillStyle='rgba(38,166,154,.85)';c.fillRect(xx,y0-hs-hb,w,hb)}
@@ -401,13 +493,13 @@ setInterval(()=>{if(BIG.length)renderBig()},1000);setInterval(()=>{if(bigDirty)r
 // news comes as soon as it's posted: the site holds each request open (up to 20 s) until there's a newer call
 async function pollLoop(){
  for(;;){
-  try{const after=D&&D.latest&&D.latest.postedAt||0;const r=await fetch(`/model/latest?after=${after}&wait=20`,{cache:'no-store'});const j=await r.json();
-   D=j;err=null;if(D.ask&&D.ask>asked&&Date.now()-D.ask<180000)asked=D.ask;render();
+  try{const after=D&&D.latest&&D.latest.postedAt||0,after2=D2&&D2.postedAt||0;const r=await fetch(`/model/latest?name=both&after=${after}&after2=${after2}&wait=20`,{cache:'no-store'});const j=await r.json();
+   D=j;D2=j.scan||null;err=null;if(D.ask&&D.ask>asked&&Date.now()-D.ask<180000)asked=D.ask;renderAll();
    if(j.store!=='d1')await new Promise(r=>setTimeout(r,10000));} // slow store: ask every 10 s like before
   catch(e){err=String(e.message||e);render();await new Promise(r=>setTimeout(r,3000))}
  }
 }
-pollLoop();setInterval(render,1000);
+pollLoop();setInterval(renderAll,1000);
 </script>
 </body>
 </html>

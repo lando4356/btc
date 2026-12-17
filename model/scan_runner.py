@@ -1,0 +1,98 @@
+"""Runs the owner's terminal scan bot (bot 2 on the phone page) on GitHub, exactly like his Terminal loop:
+
+    while true; do python3 btc_scan_bot.py; sleep 60; done
+
+His code is not in this public repo: it's downloaded from the site's /model/code?name=scan with GitHub's signed token,
+saved as model/_scan.py (never committed) and run unchanged. It trains on ~10 days of Coinbase 1-minute data, checks
+every 10 seconds, and when UP or DOWN reaches 60% prints "SIGNAL FOUND" and stops; we then wait a minute and start it
+again (it retrains). Its live UP/DOWN reading is posted to /model/post?name=scan every ~30 s and every signal at once,
+so the page can show it in its own call box.
+"""
+import os, re, subprocess, sys, time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from runner import BASE, END, HERE, github_token, http  # same site, same signed posts
+
+import urllib.request
+
+CODE_PATH = os.path.join(HERE, "_scan.py")
+READ = re.compile(r"BTC: \$([\d,.]+) \| UP: ([\d.]+)% \| DOWN: ([\d.]+)%")
+FOUND = re.compile(r"SIGNAL FOUND: CALL (UP|DOWN) \(15m\) @ \$([\d,.]+)")
+CONF = re.compile(r"Confidence:\s+([\d.]+)%")
+ACC = re.compile(r"Validation Accuracy: ([\d.]+)%")
+
+
+def fetch_code():
+    req = urllib.request.Request(BASE + "/model/code?name=scan", headers={"Authorization": "Bearer " + github_token(), "User-Agent": "btc-scan-runner"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        code = r.read().decode()
+    with open(CODE_PATH, "w") as f:
+        f.write(code)
+    print("scan bot code downloaded:", len(code), "bytes", flush=True)
+
+
+def post(state, why):
+    body = {"at": int(time.time() * 1000), "ok": state["pUp"] is not None, "pUp": state["pUp"], "price": state["price"],
+            "side": None if state["pUp"] is None else ("UP" if state["pUp"] >= 50 else "DOWN"),
+            "lines": [l for l in (state["acc"], state["status"]) if l], "why": why, "recent": state["signals"][:12]}
+    if state["signal"]:
+        body.update(state["signal"])
+    try:
+        http("/model/post?name=scan", body)
+    except Exception as e:
+        print("post failed:", str(e)[:120], flush=True)
+
+
+def main():
+    for i in range(10):
+        try:
+            fetch_code(); break
+        except Exception as e:
+            print("couldn't download the scan bot yet:", e, flush=True); time.sleep(30)
+    else:
+        time.sleep(1800); sys.exit("no scan bot code")
+    state = {"pUp": None, "price": None, "acc": None, "status": "training…", "signal": None, "signals": []}
+    post(state, "training")
+    while time.time() < END:
+        p = subprocess.Popen([sys.executable, "-u", CODE_PATH], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=HERE,
+                             env={**os.environ, "PYTHONWARNINGS": "ignore"})
+        last_post, found = 0, None
+        state["status"] = "training…"
+        for line in p.stdout:
+            line = line.strip()
+            m = ACC.search(line)
+            if m:
+                state["acc"] = f"Validation Accuracy: {m.group(1)}%"
+                state["status"] = "scanning every 10 s for 60%+"
+                post(state, "trained"); continue
+            m = READ.search(line)
+            if m:
+                state["price"], state["pUp"] = float(m.group(1).replace(",", "")), float(m.group(2))
+                if time.time() - last_post >= 30:
+                    post(state, "scan"); last_post = time.time()
+                continue
+            m = FOUND.search(line)
+            if m:
+                found = {"signal": m.group(1), "signalAt": int(time.time() * 1000), "signalPrice": float(m.group(2).replace(",", ""))}
+                continue
+            m = CONF.search(line)
+            if m and found:
+                found["signalConf"] = float(m.group(1))
+                state["signal"] = found
+                pup = found["signalConf"] if found["signal"] == "UP" else 100 - found["signalConf"]  # stored as P(Up), like the model's calls
+                state["signals"] = ([{"at": found["signalAt"], "side": found["signal"], "pUp": round(pup, 1)}] + state["signals"])[:12]
+                state["status"] = "signal found · restarting in 1 min"
+                post(state, "signal")
+                # This log is public (public repo): no call details here, those are for members.
+                print(time.strftime("%H:%M:%S"), "signal posted", flush=True)
+            if time.time() > END:
+                p.kill()
+                break
+        p.wait()
+        if time.time() > END:
+            break
+        time.sleep(60 if found else 30)  # like his loop: a minute after a signal, then it retrains and scans again
+
+
+if __name__ == "__main__":
+    main()
