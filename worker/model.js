@@ -16,7 +16,7 @@ const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code", scan: "scan-cod
 // who may download each model's code: the phone page's runner gets its three (the model, the scan bot, the Pre-Kalshi engine), the paper bot its own
 const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], scan: [WORKFLOW], pre: [WORKFLOW] };
 // the phone page shows three bots, each with its own latest call: "" = the original model, scan = the terminal scan bot,
-// pre = the Pre-Kalshi Volume & Lead-Lag engine
+// pre = box 3, the Kalshi KXBTC15M Scalp Engine (since Dec 17; was the Pre-Kalshi engine, the slot kept its name)
 const LATEST_KEYS = { "": "model-latest", scan: "scan-latest", pre: "pre-latest" };
 const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150, MAX_ASKS_D1 = 2000, CODE = "model-code";
 let D1READY = false;
@@ -90,15 +90,15 @@ function clean(b) {
     signal: b.signal === "UP" || b.signal === "DOWN" ? b.signal : null, price: Number.isFinite(+b.price) ? +b.price : null,
     signalKind: b.signalKind === "bounce" ? "bounce" : b.signal ? "call" : null, signalAt: Number(b.signalAt) || null, signalPrice: Number.isFinite(+b.signalPrice) ? +b.signalPrice : null, signalConf: Number.isFinite(+b.signalConf) ? +b.signalConf : null,
     recent: (Array.isArray(b.recent) ? b.recent : []).slice(0, 12).map((r) => ({ at: Number(r.at) || 0, side: r.side === "UP" || r.side === "DOWN" ? r.side : null, pUp: Number.isFinite(+r.pUp) ? +r.pUp : null })),
-    pre: b.pre && typeof b.pre === "object" ? preStats(b.pre) : null,
+    pre: b.pre && typeof b.pre === "object" ? scalpStats(b.pre) : null,
   };
 }
-// the Pre-Kalshi engine's own numbers from its latest line (Lead, Vol6s, KalshiEst, TrueUP/DOWN, its PRE-KALSHI tag)
-function preStats(p) {
-  const n = (x) => (x == null || x === "" || !Number.isFinite(+x) ? null : +x);
-  const tag = /^(JUMP|DROP) \+\d{1,3}%$/.test(String(p.tag || "")) ? String(p.tag) : null;
-  return { mins: n(p.mins), cb: n(p.cb), lead: n(p.lead), vol6s: n(p.vol6s), cvd6s: n(p.cvd6s), kalshiEst: n(p.kalshiEst), trueUp: n(p.trueUp),
-    trueDown: n(p.trueDown), tag, active: p.active === "UP" || p.active === "DOWN" ? p.active : null, round: /^\d\d:\d\d$/.test(String(p.round || "")) ? String(p.round) : null, strike: n(p.strike) };
+// box 3's scalp: its latest alert (BUY YES / NO @ ¢, target) and how it ended (take profit / CVD stop / time exit, ¢ won or lost)
+function scalpStats(p) {
+  const n = (x) => (x == null || x === "" || !Number.isFinite(+x) ? null : +x), s = (x, re) => (re.test(String(x ?? "")) ? String(x) : null);
+  return { state: s(p.state, /^(open|tp|stop|time)$/), setup: s(p.setup, /^[A-Z]$/), name: s(p.name, /^[A-Z0-9 -]{1,30}$/), side: s(p.side, /^(YES|NO)$/),
+    entry: n(p.entry), target: n(p.target), exit: n(p.exit), pnl: n(p.pnl), held: n(p.held), at: n(p.at), exitAt: n(p.exitAt),
+    ticker: s(p.ticker, /^KXBTC15M-[A-Z0-9-]{1,30}$/), mins: n(p.mins), futLead: n(p.futLead), vol6s: n(p.vol6s) };
 }
 
 let MEMO = { at: 0, data: null };

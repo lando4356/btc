@@ -42,9 +42,9 @@ const model = { at: NOW - 3 * G, ok: true, side: "UP", pUp: 61.4, lines: ["P(Up)
 const scan = { at: NOW - 20000, ok: true, side: "DOWN", pUp: 44.1, price: 45100, lines: ["Validation Accuracy: 55.10%", "scanning every 10 s for 60%+"],
   signal: "DOWN", signalAt: NOW - 5 * G, signalPrice: 45352.5, signalConf: 62.4, postedAt: NOW - 20000,
   recent: [{ at: NOW - 5 * G, side: "DOWN", pUp: 37.6 }] };
-const pre = { at: NOW - 3000, ok: true, side: "UP", pUp: 61, price: 45120.5, lines: ["live", "( 8.4m) CB: $45,120.50 (Lead: +12) | Vol6s: $+210k (+0.45) | KalshiEst: 48% | TrueUP: 61% DOWN: 39%"],
-  signal: "UP", signalKind: "call", signalAt: NOW - 3 * G, signalPrice: 45200.25, signalConf: 65, postedAt: NOW - 3000,
-  recent: [{ at: NOW - 3 * G, side: "UP", pUp: 65 }], pre: { mins: 8.4, cb: 45120.5, lead: 12, vol6s: 210, cvd6s: 0.45, kalshiEst: 48, trueUp: 61, trueDown: 39, tag: "JUMP +11%", active: "UP", round: "20:00", strike: 45001.71 } };
+const pre = { at: NOW - 3000, ok: true, side: null, pUp: null, price: null, lines: ["running"], signal: "UP", signalKind: "call", signalAt: NOW - 20000, postedAt: NOW - 3000,
+  recent: [{ at: NOW - 20000, side: "UP", pUp: 57 }], pre: { state: "open", setup: "A", name: "LEAD-LAG JUMP", side: "YES", entry: 57, target: 72, at: NOW - 20000,
+  ticker: "KXBTC15M-26DEC171730-30", mins: 8.2, futLead: 40, vol6s: 400 } };
 
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)("playwright")); } catch (e) { console.log("⚠️  Playwright not found: page checks skipped (set NODE_PATH=\"$(npm root -g)\")"); }
@@ -89,22 +89,21 @@ if (chromium) {
     ok(t.side2 === "CALL DOWN" && /62\.4%/.test(t.prob2) && /45,353/.test(t.m2a) && /\bdn\b/.test(t.cls2), `the SCAN box shows its call (${t.side2} ${t.prob2} ${t.m2a})`);
     ok(/UP 44\.1% · DOWN 55\.9%/.test(t.m2), `…and what it sees right now (${t.m2})`);
     const t3 = await page.evaluate(() => ({ s: $("side3").textContent, p: $("prob3").textContent, c: $("box3").className, a: $("meta3a").textContent, b: $("meta3b").textContent, tag: $("box3").querySelector(".tag").textContent }));
-    ok(t3.tag === "PRE" && t3.s === "CALL UP" && /65%/.test(t3.p) && /\bup\b/.test(t3.c) && /45,200/.test(t3.a) && /PRE-KALSHI JUMP \+11%/.test(t3.a), `the PRE box shows its flip (${t3.s} ${t3.p} ${t3.a})`);
-    ok(/True UP 61%/.test(t3.b) && /Kalshi 48%/.test(t3.b) && /Lead \+12/.test(t3.b) && /Vol6s \+\$210k \(\+0\.45\)/.test(t3.b), `…and what it sees right now (${t3.b})`);
-    ok(after3s.length > 0 && after3s.every((v) => v === 0 || v === pre.postedAt), `the page waits on the PRE box too (after3=${after3s.slice(-1)})`);
+    ok(t3.tag === "SCALP" && t3.s === "BUY YES" && t3.p === "57¢" && /\bup\b/.test(t3.c) && /target 72¢/.test(t3.a) && /8\.2m left/.test(t3.a), `the SCALP box shows its open scalp (${t3.s} ${t3.p} ${t3.a})`);
+    ok(/FutLead \+40/.test(t3.b) && /Vol6s \+\$400k/.test(t3.b) && /held \d+s/.test(t3.b), `…with its FutLead and Vol6s (${t3.b})`);
+    ok(after3s.length > 0 && after3s.every((v) => v === 0 || v === pre.postedAt), `the page waits on the SCALP box too (after3=${after3s.slice(-1)})`);
     ok(both >= 1 && latestPlain === 0, `one request gets both bots (${both} both-requests, ${latestPlain} single)`);
     const z = await page.evaluate(() => { zonesCalc(); return ZN.zones.map((z) => ({ ...z })); });
     const red = bs[bs.length - 43], dem = z.find((x) => x.dir === 1 && x.t === red.t);
     ok(!!dem && Math.abs(dem.top - Math.max(red.o, red.c)) < 1e-6 && Math.abs(dem.bot - red.l) < 1e-6 && dem.end == null, "the red candle before the breakout is a DEMAND box (open)");
     const bx = await page.evaluate(() => callBoxes().map((b) => ({ ...b, a: ZN.A[ZN.c.findLastIndex((c) => c.t < b.t)] })));
-    ok(bx.length === 3 && bx.some((b) => b.who === "MODEL" && b.d === 1) && bx.some((b) => b.who === "SCAN" && b.d === -1) && bx.some((b) => b.who === "PRE" && b.d === 1), `every call gets a TP/SL box (${bx.map((b) => b.who + (b.d > 0 ? "↑" : "↓")).join(", ")})`);
+    ok(bx.length === 2 && bx.some((b) => b.who === "MODEL" && b.d === 1) && bx.some((b) => b.who === "SCAN" && b.d === -1), `the model's bet and the scan call get a TP/SL box (the scalp has its own ¢ target) (${bx.map((b) => b.who + (b.d > 0 ? "↑" : "↓")).join(", ")})`);
     for (const b of bx) {
       const risk = (b.entry - b.sl) * b.d;
       ok(risk > 0 && risk >= 0.3 * b.a - 1e-6 && risk <= 3 * b.a + 1e-6 && Math.abs((b.tp - b.entry) * b.d - 1.5 * risk) < 1e-6,
         `${b.who}: stop on the right side ${(risk / b.a).toFixed(2)} ATR away, target 1.5× (entry ${b.entry.toFixed(0)}, TP ${b.tp.toFixed(0)}, SL ${b.sl.toFixed(0)})`);
     }
     ok(bx.find((b) => b.who === "SCAN").entry === 45352.5, "the scan bot's box starts at its call price");
-    ok(bx.find((b) => b.who === "PRE").entry === 45200.25, "the Pre-Kalshi engine's box starts at its flip price");
     const lay = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, ih: innerHeight,
       fcv: $("fcv").width > 0, wide: [...document.querySelectorAll("#app > *, #top > *, #top2 > *, #top3 > *, .hud, #foot > *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).display !== "none").map((e) => e.id || e.className).slice(0, 5) }));
     ok(lay.sw <= 360 && lay.wide.length === 0, `nothing wider than a 360px phone (long text is cut off with …) ${lay.wide.join(",")}`);
@@ -124,6 +123,11 @@ if (chromium) {
     const o6 = await open(bs);
     const w6 = await o6.page.evaluate(() => [$("side2").textContent, $("box2").className]);
     ok(w6[0] === "BOUNCE UP" && /\bup\b/.test(w6[1]), `a bounce call shows as BOUNCE (${w6.join(" | ")})`);
+    const w7 = await o6.page.evaluate(() => { D3 = { ...D3, pre: { ...D3.pre, state: "tp", exit: 72, pnl: 15, held: 31, exitAt: Date.now() - 1000 } }; render3();
+      return [$("side3").textContent, $("prob3").textContent, $("box3").className, $("meta3a").textContent]; });
+    ok(w7[0] === "TP YES" && w7[1] === "+15¢" && /\bup\b/.test(w7[2]) && /57¢ → 72¢ in 31s/.test(w7[3]), `a finished scalp shows how it ended (${w7.join(" | ")})`);
+    const w8 = await o6.page.evaluate(() => { D3 = { ...D3, pre: { ...D3.pre, state: "stop", side: "NO", exit: 50, entry: 55, pnl: -5, held: 12 } }; render3(); return [$("side3").textContent, $("prob3").textContent, $("box3").className]; });
+    ok(w8[0] === "STOP NO" && w8[1] === "−5¢" && /\bdn\b/.test(w8[2]), `a stopped scalp shows red with the ¢ lost (${w8.join(" | ")})`);
     await o6.ctx.close();
     // a close under the demand box removes it
     const o3 = await open(candles({ breakAfter: true }));
