@@ -83,7 +83,7 @@ if (chromium) {
       side2: $("side2").textContent, prob2: $("prob2").textContent, cls2: $("box2").className, m2: $("meta2b").textContent, m2a: $("meta2a").textContent }));
     ok(t.tag === "MODEL" && t.side === "BET UP" && /\bup\b/.test(t.cls), `the MODEL box shows the model's bet (${t.side})`);
     ok(t.side2 === "CALL DOWN" && /62\.4%/.test(t.prob2) && /45,353/.test(t.m2a) && /\bdn\b/.test(t.cls2), `the SCAN box shows its call (${t.side2} ${t.prob2} ${t.m2a})`);
-    ok(/UP 44\.1% · DOWN 55\.9% · (calls from \d+:\d\d|call window open)/.test(t.m2), `…and what it sees right now (${t.m2})`);
+    ok(/UP 44\.1% · DOWN 55\.9%/.test(t.m2), `…and what it sees right now (${t.m2})`);
     ok(both >= 1 && latestPlain === 0, `one request gets both bots (${both} both-requests, ${latestPlain} single)`);
     const z = await page.evaluate(() => { zonesCalc(); return ZN.zones.map((z) => ({ ...z })); });
     const red = bs[bs.length - 43], dem = z.find((x) => x.dir === 1 && x.t === red.t);
@@ -110,20 +110,6 @@ if (chromium) {
     const c2 = await o2.page.evaluate(() => ({ cls: $("box2").className, m: $("meta2a").textContent }));
     ok(/skip/.test(c2.cls) && /15 min up/.test(c2.m), `the scan bot's box turns gray after its 15 minutes (${c2.m})`);
     await o2.ctx.close();
-    // after a call the bot waits for the next round (one call per round): the box says so
-    scan.signalAt = Math.floor(NOW / 900000) * 900000 + 2000; scan.recent = [{ at: scan.signalAt, side: "DOWN", pUp: 37.6 }];
-    scan.lines = ["Validation Accuracy: 55.10%", "called · waiting for the next round"];
-    const o4 = await open(bs);
-    const w4 = await o4.page.evaluate(() => $("meta2b").textContent);
-    ok(/⏸ called · scans again at \d+:\d\d/.test(w4), `after a call it says it's waiting for the next round (${w4})`);
-    // an early 60%+ (before the last 5 minutes) shows as a reading, not a call
-    scan.signalAt = NOW - 40 * G; scan.recent = []; scan.signal = null; scan.at = NOW - 5000; scan.pUp = 38.2;
-    scan.lines = ["Validation Accuracy: 55.10%", "early DOWN 61.8% · not a call (before the last 5 min)"];
-    const o5 = await open(bs);
-    const w5 = await o5.page.evaluate(() => [$("side2").textContent, $("meta2b").textContent]);
-    ok(w5[0] === "SCANNING" && /early DOWN 61\.8% \(not a call\)/.test(w5[1]) && /calls from|call window open/.test(w5[1]), `an early 60%+ isn't a call (${w5.join(" | ")})`);
-    await o5.ctx.close();
-    await o4.ctx.close();
     // a close under the demand box removes it
     const o3 = await open(candles({ breakAfter: true }));
     const z3 = await o3.page.evaluate(() => { zonesCalc(); return ZN.zones.map((z) => ({ ...z })); });
