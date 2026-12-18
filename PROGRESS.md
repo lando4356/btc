@@ -59,6 +59,8 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
 | Run 2 still on stale list prices: Kalshi renamed the order-book reply key to `orderbook_fp`, the bot only read `orderbook` (Nov 26) | Harness | `bot/book.mjs` reads both + `bot/test/book.test.mjs` runs before every Actions run; run 2 archived |
 | Only ~2 paper runs a day: GitHub cron late/skipped, 39% coverage (Nov 26) | Harness | each run starts the next one (`gh workflow run`), cron kept as backup |
 | Keys could leak into the repo | Harness | `.gitignore` wall + no login code in the paper bot |
+| Paper run started from a stale checkout, began over at $30 and lost its save to a git conflict (Dec 18) | Harness | `paper-bot.yml` pulls the newest results before running; save keeps the run's own files on a clash; lost run rebuilt from its log |
+| Cloudflare's build for #80 failed with no reachable log; the site kept the old page (Dec 18) | Harness | check the "Workers Builds: btc" run after every merge and verify the live page, not just the merge; this line's commit redeploys it |
 
 ## Next
 1. Run the paper bot on live order-book prices; let evidence checks grade it.
