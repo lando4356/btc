@@ -69,21 +69,20 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
   <div class="meta"><div id="meta3a"></div><div id="meta3b"></div></div>
  </div>
  <div class="hud"><span>BTC <b id="px">—</b></span><span id="vsPtb" class="note">—</span><span id="left" class="note">—</span></div>
- <div id="micro" class="hud" title="Tap for the 6 gates"><span class="mt">MICRO</span><span>⏱ <b id="mTimer">--:--</b></span><span>Lead <b id="mLead">—</b></span><span>TWAP60 <b id="mTwap" class="cy">—</b></span><span id="mDist">—</span><span id="mScore">gates —/6</span></div>
+ <div id="micro" class="hud" title="Tap for the 6 gates"><span class="mt">MICRO</span><span>⏱ <b id="mTimer">--:--</b></span><span id="mCall"><span class="note">SCANNING ORDER FLOW…</span></span><span>TWAP60 <b id="mTwap" class="cy">—</b></span><span id="mDist">—</span><span>Lead <b id="mLead">—</b></span></div>
  <div id="main">
   <div class="pane">
    <div class="tabs"><button id="ts1">1s</button><button id="t5" class="on">5s</button><button id="t1">1m</button><span class="note" id="fconn">connecting…</span><span class="note" id="conn" hidden>connecting…</span></div>
    <div class="cbox"><canvas id="fcv"></canvas><canvas id="cv" hidden></canvas>
     <div id="mPanel" hidden>
-     <h4>6-Gate Confluence Engine <span id="mScore2">— / 6</span></h4>
-     <div class="gt"><span>1. 15s Taker Flow Imbalance</span><span class="bd">—</span></div>
-     <div class="gt"><span>2. Adaptive Tape Velocity</span><span class="bd">—</span></div>
+     <h4>6-Gate Confluence Engine <span>AggrSignalEngine</span></h4>
+     <div class="gt"><span>1. 15s Taker Flow Imbalance</span><span class="bd" id="mG1">50%</span></div>
+     <div class="gt"><span>2. Adaptive Tape Velocity</span><span class="bd" id="mG2">1.0x</span></div>
      <div class="gt"><span>3. Perp-Spot Lead Spread</span><span class="bd" id="mG3">$0.0</span></div>
-     <div class="gt"><span>4. 60s TWAP Strike Cross</span><span class="bd">—</span></div>
-     <div class="gt"><span>5. Exhaustion / Liq Filter</span><span class="bd">—</span></div>
-     <div class="gt"><span>6. Time-Decay Window</span><span class="bd">—</span></div>
-     <div class="note" style="margin-top:6px">60s TWAP <b id="mTwapFull" class="cy">—</b> · strike <b id="mStrike">—</b><br>Settlement (final 60 s): <span id="mSettle">—</span></div>
-     <div class="note">The 6 gates, the LONG / SHORT call and the signal log turn on when the rest of the indicator's code is added (the copy that came in stopped at line 197).</div>
+     <div class="gt"><span>4. 60s TWAP Strike Cross</span><span class="bd" id="mG4">FLAT</span></div>
+     <div class="gt"><span>5. Exhaustion / Liq Filter</span><span class="bd" id="mG5">CLEAR</span></div>
+     <div class="gt"><span>6. Time-Decay Window</span><span class="bd" id="mG6">OPEN</span></div>
+     <div class="note" style="margin-top:6px">60s TWAP <b id="mTwapFull" class="cy">—</b> · strike <b id="mStrike">—</b> <span class="note">(Kalshi <span id="mKalshi">—</span>)</span><br>Settlement (final 60 s): <span id="mSettle">—</span></div>
      <button id="mLock">Lock Strike Now</button>
      <h4 style="margin-top:8px">Live Signal Log</h4><div id="mLog" class="note">—</div>
     </div>
@@ -110,7 +109,7 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <pre id="out2">—</pre>
  <p class="note"><b>SCALP</b> (the third box, dotted): your Kalshi KXBTC15M Scalp Engine, as you sent it (only its web addresses fixed, Kalshi's prices read from the new dollar fields as cents, and its cut-off NO entry finished as the mirror of the YES one), running nonstop on its own computer. It watches every Coinbase spot trade, every Kraken Futures trade and Kalshi's open market. <b>SCALP A (LEAD-LAG JUMP)</b>: <b class="g">BUY YES</b> when Kraken futures are $35+ above Coinbase with $150k+ net buying in 6 seconds, or <b class="r">BUY NO</b> for the mirror, only while the ask is 45–62¢ with a spread of 3¢ or less, 4–13 minutes left; target = entry + 15¢. It then calls the exit: <b>TP</b> (bid up 14¢+), <b>STOP</b> (the flow flips hard against it) or <b>TIME</b> (60 seconds held, or 2 minutes left), with the ¢ won or lost. One scalp at a time, 25 seconds apart. 🔔 beeps on each entry and exit. On the charts its entries are hollow ◇ diamonds. These are alerts to watch, not bets.</p>
  <pre id="out3">—</pre>
- <p class="note"><b>MICRO</b> (the cyan strip under the price): your "Kalshi 15m Microstructure Indicator" on this chart, with your AggrTimeSync clock. The copy that came in stops at line 197, before its 6-gate engine and LONG / SHORT calls, so for now it shows the part that came through: the round timer, the <b>60-second settlement TWAP</b> (the average Coinbase trade price over the last 60 seconds, like Kalshi's closing average; the cyan line on 1s / 5s), how far that TWAP is above or below the strike (Kalshi's Target Price, or tap the strip and use <b>Lock Strike Now</b>), and the <b>futures lead</b> (Kraken futures minus Coinbase spot). Tap the strip for the 6 gates. <b>Clock</b> (your AggrTimeSync): the 1s / 5s candles, the window timer and MICRO run on the exchanges' own trade timestamps (the median gap between them and this device's clock over the last 50 trades), like aggr.trade, not on the phone's clock; Coinbase, Kraken futures, Binance and Bybit trades go into the candle of their own exchange time.</p>
+ <p class="note"><b>MICRO</b> (the cyan strip under the price): your "Kalshi 15m Microstructure Indicator" with your <b>AggrSignalEngine</b> making the calls and your <b>AggrTimeSync</b> clock, exactly as sent, fed by the indicator's two streams: every Coinbase spot trade and every Kraken futures (PI_XBTUSD) trade, each at its exchange time. It shows the round timer, its latest call, the <b>60-second settlement TWAP</b> (average Coinbase trade price over the last 60 s, like Kalshi's closing average; the cyan line on 1s / 5s), the TWAP vs its strike (it locks the strike to the TWAP at the first trade of each window; Lock Strike Now sets it to the spot price; Kalshi's own is shown next to it) and the futures lead. <b class="g">LONG · BUY YES</b> when 66%+ of the last 15 s of taker volume is buying, volume is running 1.6x+ its recent average and the TWAP isn't more than $15 under the strike; <b class="r">SHORT · BUY NO</b> the mirror (34% or less buying, TWAP not more than $15 over). No calls within 25 s of the last one, in the final 90 s, above 4.5x volume (a climax) or when the TWAP is too far from the strike to get back in the time left. Calls are green / red dots with Y / N on the 1s / 5s chart (this window's), in the log (tap the strip) and beep with 🔔. It runs on this page, so it calls only while the page is open. <b>Clock</b> (your AggrTimeSync): the 1s / 5s candles, the window timer and MICRO run on the exchanges' own trade timestamps (the median gap between them and this device's clock over the last 50 trades), like aggr.trade, not on the phone's clock; Coinbase, Kraken futures, Binance and Bybit trades go into the candle of their own exchange time.</p>
  <p class="note"><b>DEMAND / SUPPLY boxes</b> (1m chart, and on 1s / 5s when the price is in them), the Bucko chart's rule: the last red candle before a big green candle that breaks the last swing high is DEMAND (the mirror is SUPPLY); a box goes away once a candle closes through it. <b>TP / SL boxes</b> on each call (the model's locked bet and the scan bot's calls), the Bucko chart's rule too: stop just past the last swing (0.2 ATR beyond it, kept 0.3–3 ATR away; ATR 14 on 1-minute candles), target 1.5× the stop distance; green = target side, red = stop side. Only each bot's newest call has a box (the scan bot can repeat a call every minute or two); older calls show ✅ or ❌ by their marker. Each box lasts the call's 15 minutes and fades once it hits TP ✅ or SL ❌ (a candle that touches both counts as SL). Entry = the price when the call came in. These are lines to watch, not bets.</p>
  <p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. The top line says BET UP, BET DOWN or NO BET using your bet-at numbers (55% / 45% unless you change them); in between is a coin flip. The model calls one 15-minute round at a time (the next one). With no bet it keeps looking (🔎): it runs every minute and shows a bet as soon as one turns up. The first bet found stays up (🔒) until you tap Run now again (Run now starts over: it clears the bet and runs the model fresh, any time in the round), even if later runs say otherwise (the small line shows what the latest run says) or the page reloads; it turns gray once its round is over. After Run now it looks for the next bet.</p>
  <p class="note"><b>1s / 5s</b>: 1-second or 5-second candles from the average price of 31 BTC markets (aggr.trade's list), shown in spot terms (minus the live gap between that average and Coinbase spot, since perps trade a little above or below spot) (aggr.trade's BTC markets: Coinbase, Kraken + Kraken futures, Bitstamp, Gemini, Binance spot + USDT futures + COIN-M futures, Binance.US, Bybit spot + USDT + inverse futures, OKX spot + USDT + inverse futures, BitMEX, Deribit, Bitfinex + futures, Gate.io + futures, Bitget + futures, HTX + futures, Crypto.com + futures, MEXC futures, Hyperliquid, dYdX, Phemex, Poloniex; from the US, Binance's USDT futures and BitMEX refuse the connection, so they only count elsewhere), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). The candles before you opened the page are Coinbase's own trades (lined up with the all-market average), so the chart isn't empty while it connects. Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
@@ -229,32 +228,59 @@ const TSYNC={off:0,s:[]};
 function syncClock(exMs){exMs=+exMs;if(!(exMs>0))return;TSYNC.s.push(exMs-Date.now());if(TSYNC.s.length>50)TSYNC.s.shift();const a=[...TSYNC.s].sort((x,y)=>x-y);TSYNC.off=a[Math.floor(a.length/2)]}
 function nowMs(){return Math.floor(Date.now()+TSYNC.off)}
 function k15win(tsMs){const n=(tsMs!=null?tsMs:nowMs())/1000,start=Math.floor(n/900)*900,end=start+900,rem=Math.max(0,end-n);return{start,end,elapsed:n-start,remaining:rem,inTwap:rem<=60}} // the Kalshi round: :00 / :15 / :30 / :45 UTC; inTwap = the final 60 s (Kalshi's BRTI average)
-// ---- the owner's "Kalshi 15m Microstructure Indicator" on this chart. The copy he sent stops at line 197 ("Lock 15m Strike
-// automatically at window open"), before its 6-gate engine and LONG / SHORT calls, so only the part that came through runs:
-// Coinbase spot + Kraken futures (PI_XBTUSD) ticks, the round timer, the 60-second settlement TWAP (spot ticks, the cyan line on 1s / 5s),
-// TWAP vs the strike and the futures lead spread. Strike = Kalshi's Target Price (his page estimated it from the spot price), or his
-// "Lock Strike Now" button. Nothing here touches the MODEL / SCAN / SCALP bots.
-const MI={ticks:[],spot:null,perp:null,twap:null,hist:[],lock:null};
-function microTick(price,size,side,src,exMs){ // side = the taker's side ('buy' / 'sell'), src = 'SPOT' or 'PERP', exMs = the exchange's trade time
- if(!(price>0))return;const now=(exMs>0?exMs:nowMs())/1000;if(src==='SPOT')MI.spot=price;if(src==='PERP')MI.perp=price;
- MI.ticks.push({t:now,p:price,sz:size,side,src});let k=0;while(k<MI.ticks.length&&now-MI.ticks[k].t>960)k++;if(k)MI.ticks.splice(0,k);
+// ---- the owner's "Kalshi 15m Microstructure Indicator" on this chart, with his AggrSignalEngine (paired with AggrTimeSync) making
+// the calls, ported as is. Feeds: his indicator's two streams, Coinbase spot (is_spot = true) and Kraken futures PI_XBTUSD
+// (is_spot = false, size = qty / price), each with its exchange trade time. Per tick: keep 960 s of ticks; the 60-second TWAP of spot
+// ticks (Kalshi's closing-average proxy); the strike auto-locks to that TWAP at the first tick of each :00 / :15 / :30 / :45 window
+// (Lock Strike Now sets it to the spot price); 15-second taker flow (buy %); velocity = 15 s volume vs the average of the last 240 ticks;
+// guardrails: 25 s cooldown, nothing in the final 90 s, no chasing past 4.5x, skip when |TWAP - strike| > time left x 0.45;
+// LONG (BUY YES) at buy % >= 66, velocity >= 1.6, TWAP - strike > -15; SHORT (BUY NO) at buy % <= 34, velocity >= 1.6, TWAP - strike < 15.
+// Markers are his 5-second candle times, cleared each new window. Runs on this page (while it's open). Nothing here touches MODEL / SCAN / SCALP.
+const ENG={ticks:[],vol:[],win:null,strike:null,last:0,markers:[],log:[],spot:null,perp:null,twap:null,dist:null,buyPct:50,vel:1,hist:[]};
+function engTick(exMs,price,size,side,isSpot){ // his AggrSignalEngine.on_tick
+ if(!(price>0)||!(exMs>0))return null;const t=exMs/1000;
+ if(isSpot)ENG.spot=price;else ENG.perp=price;
+ ENG.ticks.push({t,p:price,sz:size,sd:side,sp:isSpot});let k=0;while(k<ENG.ticks.length&&t-ENG.ticks[k].t>960)k++;if(k)ENG.ticks.splice(0,k);
+ const w=k15win(exMs),winStart=w.start,timeLeft=w.remaining;
+ let ss=0,sn=0,buy=0,sell=0;for(let i=ENG.ticks.length-1;i>=0;i--){const x=ENG.ticks[i],a=t-x.t;if(a>180)break; // (ticks arrive in time order; 180 s is far past both windows)
+  if(x.sp&&a<=60){ss+=x.p;sn++}if(a<=15){if(x.sd==='buy')buy+=x.sz;else if(x.sd==='sell')sell+=x.sz}}
+ const twap=sn?ss/sn:price;
+ if(ENG.win!==winStart){ENG.win=winStart;ENG.strike=twap;ENG.markers=[]} // auto-lock the strike at every window boundary
+ const dist=twap-ENG.strike,tot=buy+sell,buyPct=tot>0?buy/tot*100:50;
+ ENG.vol.push(tot);if(ENG.vol.length>240)ENG.vol.shift();const avg=ENG.vol.reduce((a,b)=>a+b,0)/ENG.vol.length,vel=avg>0?tot/avg:1;
+ Object.assign(ENG,{twap,dist,buyPct,vel,timeLeft});
+ const sec=Math.floor(t)*1000,h=ENG.hist;if(h.length&&h[h.length-1].t===sec)h[h.length-1].v=twap;else{h.push({t:sec,v:twap});if(h.length>2400)h.shift()}
+ const unreachable=Math.abs(dist)>timeLeft*0.45;
+ if(t-ENG.last<25||timeLeft<90||unreachable||vel>4.5)return null;
+ const candle=Math.floor(t/5)*5; // get_candle_bucket with bar_interval_sec = 5
+ let dir=null;if(buyPct>=66&&vel>=1.6&&dist>-15)dir='LONG';else if(buyPct<=34&&vel>=1.6&&dist<15)dir='SHORT';
+ if(!dir)return null;
+ ENG.last=t;const m={time:candle,price,direction:dir,action:dir==='LONG'?'BUY YES':'BUY NO',twap:Math.round(twap*100)/100,dist:Math.round(dist*100)/100,buy_pct:Math.round(buyPct*10)/10,at:exMs};
+ ENG.markers.push(m);ENG.log.unshift(m);if(ENG.log.length>40)ENG.log.pop();
+ if(soundOn){beep();setTimeout(beep,180)}fdirty=true;return m;
 }
-function microStrike(){const w=k15win();return MI.lock&&MI.lock.ws===w.start?MI.lock.p:ptb()}
-function microLoop(){ // 4x per second, like his engine loop
- if(!MI.spot)return;const nm=nowMs(),now=nm/1000,w=k15win(nm),tl=w.remaining;
- $('mTimer').textContent=`${String(Math.floor(tl/60)).padStart(2,'0')}:${String(Math.floor(tl%60)).padStart(2,'0')}`;
- let sum=0,n=0;for(let i=MI.ticks.length-1;i>=0;i--){const x=MI.ticks[i];if(now-x.t>60)break;if(x.src==='SPOT'){sum+=x.p;n++}}
- const twap=n?sum/n:MI.spot;MI.twap=twap;
- const sec=Math.floor(now)*1000,h=MI.hist;if(h.length&&h[h.length-1].t===sec)h[h.length-1].v=twap;else{h.push({t:sec,v:twap});if(h.length>2400)h.shift()}
- $('mTwap').textContent='$'+fmt(twap,0);
- const K=microStrike();if(K!=null){const d=twap-K;$('mDist').innerHTML=`<span class="${d>=0?'g':'r'}">${d>=0?'▲+':'▼−'}$${fmt(Math.abs(d),0)}</span> vs strike`;$('mStrike').textContent='$'+fmt(K,2)+(MI.lock&&MI.lock.ws===w.start?' (locked)':' (Kalshi)');$('mTwapFull').textContent='$'+fmt(twap,2)}
- if(MI.perp!=null){const L=MI.perp-MI.spot;$('mLead').textContent=(L>=0?'+':'−')+'$'+Math.abs(L).toFixed(1);$('mLead').className=L>=0?'g':'r';$('mG3').textContent=(L>=0?'$':'−$')+Math.abs(L).toFixed(1)}
+function microTick(price,size,side,src,exMs){engTick(exMs>0?exMs:nowMs(),price,size,side,src==='SPOT')} // side = taker side, src = SPOT / PERP
+const badge=(el,txt,cls)=>{el.textContent=txt;el.style.background=cls==='g'?'rgba(0,230,118,.2)':cls==='r'?'rgba(255,82,82,.2)':'#2a2e39';el.style.color=cls==='g'?'#00e676':cls==='r'?'#ff5252':'#787b86'};
+function microLoop(){ // 4x per second: the timer and the readings
+ const w=k15win(),tl=w.remaining;$('mTimer').textContent=`${String(Math.floor(tl/60)).padStart(2,'0')}:${String(Math.floor(tl%60)).padStart(2,'0')}`;
  $('mSettle').textContent=w.inTwap?'final 60 s now':'opens in '+Math.max(0,Math.ceil(tl-60))+' s';
+ if(ENG.twap==null)return;
+ $('mTwap').textContent='$'+fmt(ENG.twap,0);$('mTwapFull').textContent='$'+fmt(ENG.twap,2);
+ if(ENG.strike!=null){const d=ENG.dist;$('mDist').innerHTML=`<span class="${d>=0?'g':'r'}">${d>=0?'▲+':'▼−'}$${fmt(Math.abs(d),0)}</span> vs strike`;$('mStrike').textContent='$'+fmt(ENG.strike,2);const K=ptb();$('mKalshi').textContent=K!=null?'$'+fmt(K,2):'—'}
+ if(ENG.perp!=null&&ENG.spot!=null){const L=ENG.perp-ENG.spot;$('mLead').textContent=(L>=0?'+':'−')+'$'+Math.abs(L).toFixed(1);$('mLead').className=L>=0?'g':'r';badge($('mG3'),(L>=0?'$':'−$')+Math.abs(L).toFixed(1),null)}
+ badge($('mG1'),ENG.buyPct.toFixed(0)+'%',ENG.buyPct>=66?'g':ENG.buyPct<=34?'r':null);
+ badge($('mG2'),ENG.vel.toFixed(1)+'x',ENG.vel>=1.6&&ENG.vel<=4.5?(ENG.buyPct>=50?'g':'r'):null);
+ const un=Math.abs(ENG.dist)>tl*0.45;badge($('mG4'),un?'OUT OF REACH':(ENG.dist>=0?'+$':'−$')+Math.abs(ENG.dist).toFixed(0),un?null:ENG.dist>-15&&ENG.dist<15?null:ENG.dist>0?'g':'r');
+ badge($('mG5'),ENG.vel>4.5?'CLIMAX':'CLEAR',ENG.vel>4.5?'r':null);
+ const cool=nowMs()/1000-ENG.last<25;badge($('mG6'),tl<90?'CLOSED':cool?'COOLDOWN':'OPEN',tl<90||cool?'r':null);
+ const last=ENG.log[0],fresh=last&&nowMs()-last.at<120000;
+ $('mCall').innerHTML=last?`<b class="${last.direction==='LONG'?'g':'r'}">${last.direction} · ${last.action}</b> ${hm(last.at)}${fresh?'':' <span class="note">(older)</span>'}`:'<span class="note">SCANNING ORDER FLOW…</span>';
+ $('mLog').innerHTML=ENG.log.length?ENG.log.slice(0,12).map(m=>`<div class="${m.direction==='LONG'?'g':'r'}">${tms(m.at)} [${m.direction}] ${m.action} @ $${fmt(m.price,2)} | TWAP Diff: ${m.dist>=0?'+':''}${m.dist.toFixed(2)} · buy ${m.buy_pct}%</div>`).join(''):'—';
  fdirty=true;
 }
 setInterval(microLoop,250);
 $('micro').onclick=()=>{$('mPanel').hidden=!$('mPanel').hidden};
-$('mLock').onclick=e=>{e.stopPropagation();if(MI.spot){MI.lock={ws:k15win().start,p:MI.spot};microLoop()}};
+$('mLock').onclick=e=>{e.stopPropagation();if(ENG.spot){ENG.strike=ENG.spot;ENG.win=k15win().start;ENG.dist=(ENG.twap??ENG.spot)-ENG.strike;microLoop()}}; // his "Lock Strike Now": strike = the spot price
 let ws=null,wsT=null;
 function connect(){
  try{ws=new WebSocket('wss://ws-feed.exchange.coinbase.com')}catch(e){retry();return}
@@ -573,9 +599,12 @@ function fdraw(){
  if(P!=null){if(P>lo&&P<hi){c.strokeStyle='rgba(227,179,65,.95)';c.setLineDash([5,4]);c.beginPath();c.moveTo(0,y(P));c.lineTo(plotW,y(P));c.stroke();c.setLineDash([]);ftag(fmt(P0,0),y(P),'#e3b341','#1a1400',plotW)}
   else{c.fillStyle='#e3b341';c.fillText(`price to beat ${fmt(P0,0)} ${P>hi?'↑':'↓'}`,4,P>hi?12:priceH-4)}}
  // MICRO: the 60-second settlement TWAP (spot ticks), cyan, one point per candle
- if(MI.hist.length){const pts=new Map();for(const q of MI.hist)pts.set(Math.floor(q.t/TFms)*TFms,q.v);const idx=new Map();for(let i=start;i<N;i++)idx.set(all[i].t,i);
+ if(ENG.hist.length){const pts=new Map();for(const q of ENG.hist)pts.set(Math.floor(q.t/TFms)*TFms,q.v);const idx=new Map();for(let i=start;i<N;i++)idx.set(all[i].t,i);
   c.strokeStyle='#00e5ff';c.lineWidth=1.6;c.beginPath();let on=false;for(const[t,v]of pts){const i=idx.get(t);if(i==null||!(v>lo&&v<hi)){on=false;continue}if(on)c.lineTo(x(i),y(v));else{c.moveTo(x(i),y(v));on=true}}c.stroke();c.lineWidth=1;
-  if(MI.twap!=null&&MI.twap>lo&&MI.twap<hi){c.fillStyle='#00e5ff';c.fillText('TWAP60',4,Math.max(10,y(MI.twap)-4))}}
+  if(ENG.twap!=null&&ENG.twap>lo&&ENG.twap<hi){c.fillStyle='#00e5ff';c.fillText('TWAP60',4,Math.max(10,y(ENG.twap)-4))}}
+ // MICRO calls (his markers: this window's LONG = BUY YES / SHORT = BUY NO at their 5-second candle)
+ for(const m of ENG.markers){const i=all.findIndex(b=>b.t===Math.floor(m.time*1000/TFms)*TFms);if(i<start)continue;const b=all[i],L=m.direction==='LONG',xx=x(i),yy=L?y(b.l)+14:y(b.h)-14;
+  c.fillStyle=L?'#00e676':'#ff5252';c.strokeStyle='#00e5ff';c.lineWidth=1;c.beginPath();c.arc(xx,yy,5,0,Math.PI*2);c.fill();c.stroke();c.fillStyle='#fff';c.font='bold 7px -apple-system,sans-serif';c.textAlign='center';c.fillText(L?'Y':'N',xx,yy+2.5);c.textAlign='start';c.font='10px -apple-system,BlinkMacSystemFont,sans-serif'}
  const ALLBX=callBoxes(),RES=boxRes(ALLBX);
  const zbLabels=drawZB(c,xAtFn(all,start,TFms,x,cw,plotW),y,lo,hi,plotW,0,priceH,newestBoxes(ALLBX));
  // candles + liquidation dots

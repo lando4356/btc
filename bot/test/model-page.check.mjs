@@ -104,20 +104,38 @@ if (chromium) {
         `${b.who}: stop on the right side ${(risk / b.a).toFixed(2)} ATR away, target 1.5× (entry ${b.entry.toFixed(0)}, TP ${b.tp.toFixed(0)}, SL ${b.sl.toFixed(0)})`);
     }
     ok(bx.find((b) => b.who === "SCAN").entry === 45352.5, "the scan bot's box starts at its call price");
-    // MICRO: his microstructure indicator's TWAP / lead / timer, and his AggrTimeSync clock
+    // MICRO: his AggrTimeSync clock + AggrSignalEngine calls
     const mi = await page.evaluate(() => {
       const d = Date.now();
       for (const o of [-180, -220, -200, 5000, -190]) syncClock(d + o); // one wild sample: the median ignores it
       const off = TSYNC.off;
-      for (const [p, sz, side] of [[45000, 0.5, "buy"], [45010, 0.2, "sell"], [45020, 1, "buy"]]) microTick(p, sz, side, "SPOT");
-      microTick(45045, 0.3, "buy", "PERP");
-      MI.lock = null; microLoop(); fdraw();
-      return { off, twap: MI.twap, strip: $("micro").innerText, lead: $("mLead").textContent, timer: $("mTimer").textContent, hist: MI.hist.length,
-        k: k15win(Date.UTC(2026, 11, 18, 17, 14, 30)), panelHidden: $("mPanel").hidden };
+      Object.assign(ENG, { ticks: [], vol: [], win: null, strike: null, last: 0, markers: [], log: [], hist: [] });
+      const W0 = Math.floor(d / 900000) * 900000 - 900000, calls = [];
+      const feed = (ms, p, sz, side, spot) => { const m = engTick(ms, p, sz, side, spot); if (m) calls.push({ s: (ms - W0) / 1000, dir: m.direction, act: m.action, vel: ENG.vel, buy: ENG.buyPct, dist: m.dist }); };
+      // a quiet minute: alternating small trades (strike locks to the first TWAP of the window)
+      for (let s = 0; s < 120; s++) feed(W0 + s * 1000, 45000, 0.1, s % 2 ? "buy" : "sell", true);
+      const strike = ENG.strike, twapQuiet = ENG.twap;
+      // buyers step in: a run of bigger taker buys -> LONG (BUY YES)
+      for (let s = 120; s < 135; s++) feed(W0 + s * 1000, 45000 + (s - 120) * 0.5, 0.35, "buy", true);
+      const afterLong = calls.length;
+      // quiet again past the 25 s cooldown, then sellers -> SHORT (BUY NO)
+      for (let s = 135; s < 300; s++) feed(W0 + s * 1000, 45005, 0.1, s % 2 ? "buy" : "sell", true);
+      for (let s = 300; s < 315; s++) feed(W0 + s * 1000, 45005 - (s - 300) * 0.5, 0.35, "sell", true);
+      const afterShort = calls.length;
+      // the final 90 s: no calls even on a burst
+      for (let s = 815; s < 840; s++) feed(W0 + s * 1000, 45000, 0.1, s % 2 ? "buy" : "sell", true);
+      for (let s = 840; s < 855; s++) feed(W0 + s * 1000, 45000, 0.35, "buy", true);
+      engTick(W0 + 300000, 45100, 0.5, "buy", false); // a Kraken futures tick (perp): flow, not the TWAP
+      microLoop(); fdraw();
+      return { off, strike, twapQuiet, calls, afterLong, afterShort, strip: $("micro").innerText, log: $("mLog").innerText, k: k15win(Date.UTC(2026, 11, 18, 17, 14, 30)), lead: $("mLead").textContent, panelHidden: $("mPanel").hidden };
     });
     ok(Math.abs(mi.off + 190) <= 5, `the clock follows the exchanges' timestamps (median offset ${mi.off} ms, the wild sample ignored)`);
-    ok(Math.abs(mi.twap - 45010) < 1e-6 && /TWAP60 \$45,010\b/.test(mi.strip), `MICRO shows the 60-second settlement TWAP (${mi.twap})`);
-    ok(mi.lead === "+$25.0" && /^\d\d:\d\d$/.test(mi.timer) && mi.hist > 0, `…the futures lead (${mi.lead}) and the round timer (${mi.timer})`);
+    ok(mi.strike === 45000 && mi.twapQuiet === 45000, `the strike locks to the 60s TWAP at the window's first trade ($${mi.strike})`);
+    ok(mi.afterLong >= 1 && mi.calls[0].dir === "LONG" && mi.calls[0].act === "BUY YES" && mi.calls[0].buy >= 66 && mi.calls[0].vel >= 1.6 && mi.calls[0].vel <= 4.5, `buyers stepping in -> LONG · BUY YES (${JSON.stringify(mi.calls[0])})`);
+    ok(mi.calls.slice(0, mi.afterLong).every((c, i, a) => i === 0 || c.s - a[i - 1].s >= 25), "calls are at least 25 s apart");
+    ok(mi.afterShort > mi.afterLong && mi.calls[mi.afterShort - 1].dir === "SHORT" && mi.calls[mi.afterShort - 1].act === "BUY NO", `sellers -> SHORT · BUY NO (${JSON.stringify(mi.calls[mi.afterShort - 1])})`);
+    ok(mi.calls.length === mi.afterShort && mi.calls.every((c) => c.s < 810), "no calls in the final 90 seconds");
+    ok(/\[(LONG|SHORT)\] BUY (YES|NO) @ \$[\d,.]+ \| TWAP Diff: [+-]?[\d.]+/.test(mi.log) && /(LONG|SHORT) · BUY (YES|NO)/.test(mi.strip), `his print line in the log, the call on the strip (${mi.strip.replace(/\s+/g, " ").slice(0, 90)})`);
     ok(mi.k.remaining === 30 && mi.k.inTwap && mi.k.start === Date.UTC(2026, 11, 18, 17, 0) / 1000, "the round and its final-60-second window come from his window math");
     const fb = await page.evaluate(() => { // his get_candle_bucket: a trade goes into the candle of its own exchange time
       FREADY = true; const t = nowMs(), b0 = Math.floor(t / 1000) * 1000;
@@ -128,8 +146,8 @@ if (chromium) {
       return { cur, b0, nowT: fcur.t, prevB: prev && prev.b, prevX: prev && prev.x };
     });
     ok(fb.cur === fb.b0 && fb.nowT === fb.b0 + 1000 && fb.prevX === 700 && fb.prevB >= 1000, `trades go into the candle of their exchange time (late one back into its own second: sells $${fb.prevX})`);
-    const mp = await page.evaluate(() => { $("micro").click(); return [$("mPanel").hidden, $("mStrike").textContent]; });
-    ok(mi.panelHidden && mp[0] === false && /\$/.test(mp[1]), `tapping MICRO opens the 6 gates (strike ${mp[1]})`);
+    const mp = await page.evaluate(() => { $("micro").click(); return [$("mPanel").hidden, $("mStrike").textContent, $("mG1").textContent, $("mG2").textContent, $("mG6").textContent]; });
+    ok(mi.panelHidden && mp[0] === false && /\$/.test(mp[1]) && /%$/.test(mp[2]) && /x$/.test(mp[3]), `tapping MICRO opens the 6 gates (strike ${mp[1]}, flow ${mp[2]}, velocity ${mp[3]}, time ${mp[4]})`);
     await page.evaluate(() => { $("micro").click(); });
     const lay = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, ih: innerHeight,
       fcv: $("fcv").width > 0, wide: [...document.querySelectorAll("#app > *, #top > *, #top2 > *, #top3 > *, .hud, #foot > *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).display !== "none").map((e) => e.id || e.className).slice(0, 5) }));
