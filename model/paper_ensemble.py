@@ -9,9 +9,11 @@ and run unchanged. (Until Dec 18 this ran a split version of it: features.py + t
 Each round, just after it starts (:00/:15/:30/:45): read the new round's Target Price and YES ask from Kalshi, then run
 his run_15m_predictor(kalshi_strike=..., yes_ask_cents=...) once (the script's own way to check a Kalshi round; it
 trains on every run, ~1-3 min). If it prints "KALSHI SIGNAL: BUY YES" or "BUY NO", paper-buy that side at Kalshi's real
-ask from the order book right then (10% of the balance, at least 1 contract, plus Kalshi's taker fee) and hold to the
-end. "PASS" = no bet. Bets are scored on Kalshi's own result.
+ask from the order book right then ($50 a bet on a $500 paper balance since Dec 18, the owner's call; before that 10% of
+$30), plus Kalshi's taker fee, and hold to the end. "PASS" = no bet. Bets are scored on Kalshi's own result.
 State: bot/ensemble/state.json, every bet: bot/ensemble/trades.jsonl, summary: bot/RESULTS.md.
+The $30 record before the switch is kept as its own line on the results page ("before"), with the 12 bets of the
+Dec 18 06:12-11:53 CT run whose save failed (bot/ensemble/restored-run-2026-12-18.jsonl, rebuilt from its run log).
 """
 import json, math, os, re, subprocess, sys, time, urllib.request
 
@@ -21,12 +23,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "bot", "ensemble")
 STATE, TRADES, RESULTS = os.path.join(OUT, "state.json"), os.path.join(OUT, "trades.jsonl"), os.path.join(ROOT, "bot", "RESULTS.md")
+RESTORED = os.path.join(OUT, "restored-run-2026-12-18.jsonl")
 CODE_DIR = os.path.join(HERE, "_ens")
 SCRIPT = "btc_15m_ensemble.py"
 # his script's own function with the round's Kalshi numbers (its __main__ passes None, None = direction only); the file itself is untouched
 CALL = "import sys, btc_15m_ensemble as m; s, a = sys.argv[1:3]; m.run_15m_predictor(kalshi_strike=float(s) if s != 'none' else None, yes_ask_cents=int(a) if a != 'none' else None)"
 API = "https://api.elections.kalshi.com/trade-api/v2"
-START_BALANCE, STAKE = 30.0, 0.10
+START_BALANCE, BET_DOLLARS = 500.0, 50.0  # the owner, Dec 18: "give it 500. Do trades at 50 dollars" (before: $30 balance, 10% a bet)
 ROUND = 900
 
 SIGNAL = re.compile(r"KALSHI SIGNAL:\s+(BUY YES|BUY NO|PASS)(?:\s+\(\+([\d.]+)% Net Edge\))?")
@@ -123,12 +126,35 @@ def run_model(strike, ask):
             "true_p": float(tp.group(1)) if tp else None}
 
 
+def fresh():
+    return {"balance": START_BALANCE, "bet_dollars": BET_DOLLARS, "open": [], "done": [], "rounds": 0, "passes": 0, "errors": 0, "since": int(time.time())}
+
+
+def record(bets):
+    return {"bets": len(bets), "won": sum(1 for t in bets if t["won"]), "pnl": round(sum(t["pnl"] for t in bets), 2),
+            "avg_price": round(sum(t["price"] for t in bets) / len(bets), 1) if bets else 0}
+
+
 def load():
     try:
         with open(STATE) as f:
-            return json.load(f)
+            s = json.load(f)
     except Exception:
-        return {"balance": START_BALANCE, "open": [], "done": [], "rounds": 0, "passes": 0, "errors": 0, "since": int(time.time())}
+        return fresh()
+    if s.get("bet_dollars") == BET_DOLLARS:
+        return s
+    # the old $30 / 10% account: its record stays as its own line, the $500 / $50 account starts clean
+    old = list(s.get("done", []))
+    try:
+        with open(RESTORED) as f:
+            seen = {t["ticker"] for t in old}
+            old += [t for t in map(json.loads, filter(str.strip, f)) if t["ticker"] not in seen]
+    except Exception:
+        pass
+    n = fresh()
+    n["before"] = {**record(old), "balance": s.get("balance"), "until": int(time.time())}
+    n["open"] = [{**t, "old": True} for t in s.get("open", [])]  # bets still open from the old account: scored into "before", not the $500
+    return n
 
 
 def save(s):
@@ -160,8 +186,13 @@ def settle(s):
         won = res == t["side"].lower()
         t["result"], t["won"] = res, won
         t["pnl"] = round((t["count"] if won else 0) - t["cost"] - t["fee"], 2)
-        s["balance"] = round(s["balance"] + (t["count"] if won else 0), 2)
-        s["done"].append(t); log_trade({**t, "kind": "settled"})
+        log_trade({**t, "kind": "settled"})
+        if t.get("old"):  # a leftover bet from the $30 account
+            b = s["before"]; b["avg_price"] = round((b["avg_price"] * b["bets"] + t["price"]) / (b["bets"] + 1), 1)
+            b["bets"] += 1; b["won"] += int(won); b["pnl"] = round(b["pnl"] + t["pnl"], 2)
+        else:
+            s["balance"] = round(s["balance"] + (t["count"] if won else 0), 2)
+            s["done"].append(t)
         print(time.strftime("%H:%M:%S"), "settled", t["ticker"], t["side"], "won" if won else "lost", flush=True)
     s["open"] = still
 
@@ -185,7 +216,7 @@ def trade_round(s):
         s["passes"] += 1
         print(time.strftime("%H:%M:%S"), "signal but no sellers at a usable price", flush=True)
         return
-    count = max(1, int(s["balance"] * STAKE // (price / 100)))
+    count = max(1, int(BET_DOLLARS // (price / 100)))  # $50 of contracts at the ask (fee on top)
     while count > 1 and count * price / 100 + fee(count, price) > s["balance"]:
         count -= 1
     cost, f = round(count * price / 100, 2), fee(count, price)
@@ -211,11 +242,15 @@ def write_results(s):
         "# 📄 Paper bot results (fake money)", "",
         f"_Updated {time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime())}_", "",
         "**Rules: ONLY the 15-minute ensemble model, the one-file script** (btc_15m_ensemble.py: LightGBM + Ridge on 30 days of Coinbase candles + live order book, taker flow and Kraken spread). "
-        "Runs once just after each round starts, with that round's Kalshi Target Price and YES ask; BUY YES / BUY NO = paper bet at Kalshi's real ask (10% of the balance, plus the fee), held to the end; PASS = no bet.", "",
+        "Runs once just after each round starts, with that round's Kalshi Target Price and YES ask; BUY YES / BUY NO = paper bet at Kalshi's real ask ($50 a bet, plus the fee), held to the end; PASS = no bet.", "",
         f"**Paper balance:** ${s['balance']:.2f} (started ${START_BALANCE:.0f}) · **Settled bets:** {len(done)} · **Won:** {won}"
         + (f" ({won / len(done):.0%})" if done else "") + f" · **P&L:** ${pnl:+.2f}" + (f" · break-even ≈ {be:.0f}% (avg price paid)" if done else ""), "",
         f"Rounds checked: {s['rounds']} · passed: {s['passes']} · model errors: {s['errors']} · open bets: {len(s['open'])}", "",
     ]
+    b = s.get("before")
+    if b and b["bets"]:
+        lines += [f"**Before the $500 account** (until {time.strftime('%d %b %H:%M UTC', time.gmtime(b['until']))}; $30 balance, 10% a bet): "
+                  f"{b['bets']} bets · {b['won']} won ({b['won'] / b['bets']:.0%}) · P&L ${b['pnl']:+.2f} · break-even ≈ {b['avg_price']:.0f}% (avg price paid)", ""]
     if len(done) >= 10:
         lines += [f"First half of bets: ${h1:+.2f} · second half: ${h2:+.2f}" + (" ✅ both profitable" if h1 > 0 and h2 > 0 else " ❌ not profitable in both halves"), ""]
     for side in ("YES", "NO"):
