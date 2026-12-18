@@ -104,6 +104,33 @@ if (chromium) {
         `${b.who}: stop on the right side ${(risk / b.a).toFixed(2)} ATR away, target 1.5× (entry ${b.entry.toFixed(0)}, TP ${b.tp.toFixed(0)}, SL ${b.sl.toFixed(0)})`);
     }
     ok(bx.find((b) => b.who === "SCAN").entry === 45352.5, "the scan bot's box starts at its call price");
+    // MICRO: his microstructure indicator's TWAP / lead / timer, and his AggrTimeSync clock
+    const mi = await page.evaluate(() => {
+      const d = Date.now();
+      for (const o of [-180, -220, -200, 5000, -190]) syncClock(d + o); // one wild sample: the median ignores it
+      const off = TSYNC.off;
+      for (const [p, sz, side] of [[45000, 0.5, "buy"], [45010, 0.2, "sell"], [45020, 1, "buy"]]) microTick(p, sz, side, "SPOT");
+      microTick(45045, 0.3, "buy", "PERP");
+      MI.lock = null; microLoop(); fdraw();
+      return { off, twap: MI.twap, strip: $("micro").innerText, lead: $("mLead").textContent, timer: $("mTimer").textContent, hist: MI.hist.length,
+        k: k15win(Date.UTC(2026, 11, 18, 17, 14, 30)), panelHidden: $("mPanel").hidden };
+    });
+    ok(Math.abs(mi.off + 190) <= 5, `the clock follows the exchanges' timestamps (median offset ${mi.off} ms, the wild sample ignored)`);
+    ok(Math.abs(mi.twap - 45010) < 1e-6 && /TWAP60 \$45,010\b/.test(mi.strip), `MICRO shows the 60-second settlement TWAP (${mi.twap})`);
+    ok(mi.lead === "+$25.0" && /^\d\d:\d\d$/.test(mi.timer) && mi.hist > 0, `…the futures lead (${mi.lead}) and the round timer (${mi.timer})`);
+    ok(mi.k.remaining === 30 && mi.k.inTwap && mi.k.start === Date.UTC(2026, 11, 18, 17, 0) / 1000, "the round and its final-60-second window come from his window math");
+    const fb = await page.evaluate(() => { // his get_candle_bucket: a trade goes into the candle of its own exchange time
+      FREADY = true; const t = nowMs(), b0 = Math.floor(t / 1000) * 1000;
+      flow("Coinbase", 45000, 1000, true, t); const cur = fcur.t;
+      flow("Binance", 45001, 5000, true, b0 + 1000); // next second: rolls to a new candle
+      flow("Kraken futures", 45002, 700, false, b0 + 10); // late trade from the previous second: its volume goes to that candle
+      const prev = fbars.find((x) => x.t === b0);
+      return { cur, b0, nowT: fcur.t, prevB: prev && prev.b, prevX: prev && prev.x };
+    });
+    ok(fb.cur === fb.b0 && fb.nowT === fb.b0 + 1000 && fb.prevX === 700 && fb.prevB >= 1000, `trades go into the candle of their exchange time (late one back into its own second: sells $${fb.prevX})`);
+    const mp = await page.evaluate(() => { $("micro").click(); return [$("mPanel").hidden, $("mStrike").textContent]; });
+    ok(mi.panelHidden && mp[0] === false && /\$/.test(mp[1]), `tapping MICRO opens the 6 gates (strike ${mp[1]})`);
+    await page.evaluate(() => { $("micro").click(); });
     const lay = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, ih: innerHeight,
       fcv: $("fcv").width > 0, wide: [...document.querySelectorAll("#app > *, #top > *, #top2 > *, #top3 > *, .hud, #foot > *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).display !== "none").map((e) => e.id || e.className).slice(0, 5) }));
     ok(lay.sw <= 360 && lay.wide.length === 0, `nothing wider than a 360px phone (long text is cut off with …) ${lay.wide.join(",")}`);

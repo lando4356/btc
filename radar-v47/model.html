@@ -23,6 +23,8 @@
 button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border-radius:8px;padding:6px 9px;background:#2f6fed;color:#fff;cursor:pointer}button:disabled{opacity:.6}
 #top{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 #top2,#top3{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+#micro{cursor:pointer;font-size:11px;gap:8px;color:var(--mu)}#micro b{font-size:12px;color:var(--tx)}#micro .mt{font:700 9px -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.6px;color:#00e5ff;align-self:center}#micro .cy{color:#00e5ff}
+#mPanel{position:absolute;left:4px;top:4px;z-index:3;width:min(270px,80%);max-height:calc(100% - 8px);overflow:auto;background:rgba(19,23,34,.96);border:1px solid #2a2e39;border-radius:8px;padding:8px;font-size:11px}#mPanel h4{margin:0 0 5px;font-size:10px;color:#9598a1;text-transform:uppercase;display:flex;justify-content:space-between}#mPanel .gt{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #262b38}#mPanel .bd{padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:#2a2e39;color:#787b86}#mPanel button{font-size:11px;padding:4px 8px;margin-top:6px}
 .bx{display:flex;align-items:baseline;gap:6px;padding:3px 9px;border-radius:10px;border:2px solid var(--b);background:var(--card);white-space:nowrap}
 .bx.up{border-color:var(--g);box-shadow:0 0 18px -8px var(--g)}.bx.dn{border-color:var(--r);box-shadow:0 0 18px -8px var(--r)}.bx.skip .sd{color:var(--mu)}
 .bx .tag{font:700 9px -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.6px;color:var(--mu);align-self:center}#box2{border-style:dashed}#box3{border-style:dotted}
@@ -67,10 +69,25 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
   <div class="meta"><div id="meta3a"></div><div id="meta3b"></div></div>
  </div>
  <div class="hud"><span>BTC <b id="px">—</b></span><span id="vsPtb" class="note">—</span><span id="left" class="note">—</span></div>
+ <div id="micro" class="hud" title="Tap for the 6 gates"><span class="mt">MICRO</span><span>⏱ <b id="mTimer">--:--</b></span><span>Lead <b id="mLead">—</b></span><span>TWAP60 <b id="mTwap" class="cy">—</b></span><span id="mDist">—</span><span id="mScore">gates —/6</span></div>
  <div id="main">
   <div class="pane">
    <div class="tabs"><button id="ts1">1s</button><button id="t5" class="on">5s</button><button id="t1">1m</button><span class="note" id="fconn">connecting…</span><span class="note" id="conn" hidden>connecting…</span></div>
-   <div class="cbox"><canvas id="fcv"></canvas><canvas id="cv" hidden></canvas></div>
+   <div class="cbox"><canvas id="fcv"></canvas><canvas id="cv" hidden></canvas>
+    <div id="mPanel" hidden>
+     <h4>6-Gate Confluence Engine <span id="mScore2">— / 6</span></h4>
+     <div class="gt"><span>1. 15s Taker Flow Imbalance</span><span class="bd">—</span></div>
+     <div class="gt"><span>2. Adaptive Tape Velocity</span><span class="bd">—</span></div>
+     <div class="gt"><span>3. Perp-Spot Lead Spread</span><span class="bd" id="mG3">$0.0</span></div>
+     <div class="gt"><span>4. 60s TWAP Strike Cross</span><span class="bd">—</span></div>
+     <div class="gt"><span>5. Exhaustion / Liq Filter</span><span class="bd">—</span></div>
+     <div class="gt"><span>6. Time-Decay Window</span><span class="bd">—</span></div>
+     <div class="note" style="margin-top:6px">60s TWAP <b id="mTwapFull" class="cy">—</b> · strike <b id="mStrike">—</b><br>Settlement (final 60 s): <span id="mSettle">—</span></div>
+     <div class="note">The 6 gates, the LONG / SHORT call and the signal log turn on when the rest of the indicator's code is added (the copy that came in stopped at line 197).</div>
+     <button id="mLock">Lock Strike Now</button>
+     <h4 style="margin-top:8px">Live Signal Log</h4><div id="mLog" class="note">—</div>
+    </div>
+   </div>
   </div>
   <div class="pane">
    <div class="vol">
@@ -93,6 +110,7 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <pre id="out2">—</pre>
  <p class="note"><b>SCALP</b> (the third box, dotted): your Kalshi KXBTC15M Scalp Engine, as you sent it (only its web addresses fixed, Kalshi's prices read from the new dollar fields as cents, and its cut-off NO entry finished as the mirror of the YES one), running nonstop on its own computer. It watches every Coinbase spot trade, every Kraken Futures trade and Kalshi's open market. <b>SCALP A (LEAD-LAG JUMP)</b>: <b class="g">BUY YES</b> when Kraken futures are $35+ above Coinbase with $150k+ net buying in 6 seconds, or <b class="r">BUY NO</b> for the mirror, only while the ask is 45–62¢ with a spread of 3¢ or less, 4–13 minutes left; target = entry + 15¢. It then calls the exit: <b>TP</b> (bid up 14¢+), <b>STOP</b> (the flow flips hard against it) or <b>TIME</b> (60 seconds held, or 2 minutes left), with the ¢ won or lost. One scalp at a time, 25 seconds apart. 🔔 beeps on each entry and exit. On the charts its entries are hollow ◇ diamonds. These are alerts to watch, not bets.</p>
  <pre id="out3">—</pre>
+ <p class="note"><b>MICRO</b> (the cyan strip under the price): your "Kalshi 15m Microstructure Indicator" on this chart, with your AggrTimeSync clock. The copy that came in stops at line 197, before its 6-gate engine and LONG / SHORT calls, so for now it shows the part that came through: the round timer, the <b>60-second settlement TWAP</b> (the average Coinbase trade price over the last 60 seconds, like Kalshi's closing average; the cyan line on 1s / 5s), how far that TWAP is above or below the strike (Kalshi's Target Price, or tap the strip and use <b>Lock Strike Now</b>), and the <b>futures lead</b> (Kraken futures minus Coinbase spot). Tap the strip for the 6 gates. <b>Clock</b> (your AggrTimeSync): the 1s / 5s candles, the window timer and MICRO run on the exchanges' own trade timestamps (the median gap between them and this device's clock over the last 50 trades), like aggr.trade, not on the phone's clock; Coinbase, Kraken futures, Binance and Bybit trades go into the candle of their own exchange time.</p>
  <p class="note"><b>DEMAND / SUPPLY boxes</b> (1m chart, and on 1s / 5s when the price is in them), the Bucko chart's rule: the last red candle before a big green candle that breaks the last swing high is DEMAND (the mirror is SUPPLY); a box goes away once a candle closes through it. <b>TP / SL boxes</b> on each call (the model's locked bet and the scan bot's calls), the Bucko chart's rule too: stop just past the last swing (0.2 ATR beyond it, kept 0.3–3 ATR away; ATR 14 on 1-minute candles), target 1.5× the stop distance; green = target side, red = stop side. Only each bot's newest call has a box (the scan bot can repeat a call every minute or two); older calls show ✅ or ❌ by their marker. Each box lasts the call's 15 minutes and fades once it hits TP ✅ or SL ❌ (a candle that touches both counts as SL). Entry = the price when the call came in. These are lines to watch, not bets.</p>
  <p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. The top line says BET UP, BET DOWN or NO BET using your bet-at numbers (55% / 45% unless you change them); in between is a coin flip. The model calls one 15-minute round at a time (the next one). With no bet it keeps looking (🔎): it runs every minute and shows a bet as soon as one turns up. The first bet found stays up (🔒) until you tap Run now again (Run now starts over: it clears the bet and runs the model fresh, any time in the round), even if later runs say otherwise (the small line shows what the latest run says) or the page reloads; it turns gray once its round is over. After Run now it looks for the next bet.</p>
  <p class="note"><b>1s / 5s</b>: 1-second or 5-second candles from the average price of 31 BTC markets (aggr.trade's list), shown in spot terms (minus the live gap between that average and Coinbase spot, since perps trade a little above or below spot) (aggr.trade's BTC markets: Coinbase, Kraken + Kraken futures, Bitstamp, Gemini, Binance spot + USDT futures + COIN-M futures, Binance.US, Bybit spot + USDT + inverse futures, OKX spot + USDT + inverse futures, BitMEX, Deribit, Bitfinex + futures, Gate.io + futures, Bitget + futures, HTX + futures, Crypto.com + futures, MEXC futures, Hyperliquid, dYdX, Phemex, Poloniex; from the US, Binance's USDT futures and BitMEX refuse the connection, so they only count elsewhere), straight from each exchange's own feed. Under it: buy (green) and sell (red) volume in dollars, then CVD (buys minus sells, added up since you opened the page). The candles before you opened the page are Coinbase's own trades (lined up with the all-market average), so the chart isn't empty while it connects. Dots are liquidations (red = longs wiped out, green = shorts). It builds up from when you open the page. <b>Big trades</b>: one order hitting the book on one exchange, in dollars; 💥 = a liquidation. <b>Window / 5 min</b>: buy % vs sell % of every exchange's trades (* = only since you opened the page).</p>
@@ -203,16 +221,50 @@ async function loadBars(){
  }catch(e){$('conn').textContent='Coinbase didn’t answer, retrying…'}
  loading=false;
 }
+// ---- the owner's AggrTimeSync (aggr_time_sync.py), ported as is: the chart's clock follows the exchanges' own trade timestamps
+// (median of the last 50 "exchange time minus this device's clock" samples, so network jitter doesn't move it), like aggr.trade,
+// instead of the phone's clock. Fed by every Coinbase, Kraken futures, Binance and Bybit trade (his handlers); each of those trades goes into
+// the 1s / 5s candle of its own exchange time. Used for the candles, the 15-minute window and the MICRO strip; the bots' boxes keep their own times.
+const TSYNC={off:0,s:[]};
+function syncClock(exMs){exMs=+exMs;if(!(exMs>0))return;TSYNC.s.push(exMs-Date.now());if(TSYNC.s.length>50)TSYNC.s.shift();const a=[...TSYNC.s].sort((x,y)=>x-y);TSYNC.off=a[Math.floor(a.length/2)]}
+function nowMs(){return Math.floor(Date.now()+TSYNC.off)}
+function k15win(tsMs){const n=(tsMs!=null?tsMs:nowMs())/1000,start=Math.floor(n/900)*900,end=start+900,rem=Math.max(0,end-n);return{start,end,elapsed:n-start,remaining:rem,inTwap:rem<=60}} // the Kalshi round: :00 / :15 / :30 / :45 UTC; inTwap = the final 60 s (Kalshi's BRTI average)
+// ---- the owner's "Kalshi 15m Microstructure Indicator" on this chart. The copy he sent stops at line 197 ("Lock 15m Strike
+// automatically at window open"), before its 6-gate engine and LONG / SHORT calls, so only the part that came through runs:
+// Coinbase spot + Kraken futures (PI_XBTUSD) ticks, the round timer, the 60-second settlement TWAP (spot ticks, the cyan line on 1s / 5s),
+// TWAP vs the strike and the futures lead spread. Strike = Kalshi's Target Price (his page estimated it from the spot price), or his
+// "Lock Strike Now" button. Nothing here touches the MODEL / SCAN / SCALP bots.
+const MI={ticks:[],spot:null,perp:null,twap:null,hist:[],lock:null};
+function microTick(price,size,side,src,exMs){ // side = the taker's side ('buy' / 'sell'), src = 'SPOT' or 'PERP', exMs = the exchange's trade time
+ if(!(price>0))return;const now=(exMs>0?exMs:nowMs())/1000;if(src==='SPOT')MI.spot=price;if(src==='PERP')MI.perp=price;
+ MI.ticks.push({t:now,p:price,sz:size,side,src});let k=0;while(k<MI.ticks.length&&now-MI.ticks[k].t>960)k++;if(k)MI.ticks.splice(0,k);
+}
+function microStrike(){const w=k15win();return MI.lock&&MI.lock.ws===w.start?MI.lock.p:ptb()}
+function microLoop(){ // 4x per second, like his engine loop
+ if(!MI.spot)return;const nm=nowMs(),now=nm/1000,w=k15win(nm),tl=w.remaining;
+ $('mTimer').textContent=`${String(Math.floor(tl/60)).padStart(2,'0')}:${String(Math.floor(tl%60)).padStart(2,'0')}`;
+ let sum=0,n=0;for(let i=MI.ticks.length-1;i>=0;i--){const x=MI.ticks[i];if(now-x.t>60)break;if(x.src==='SPOT'){sum+=x.p;n++}}
+ const twap=n?sum/n:MI.spot;MI.twap=twap;
+ const sec=Math.floor(now)*1000,h=MI.hist;if(h.length&&h[h.length-1].t===sec)h[h.length-1].v=twap;else{h.push({t:sec,v:twap});if(h.length>2400)h.shift()}
+ $('mTwap').textContent='$'+fmt(twap,0);
+ const K=microStrike();if(K!=null){const d=twap-K;$('mDist').innerHTML=`<span class="${d>=0?'g':'r'}">${d>=0?'▲+':'▼−'}$${fmt(Math.abs(d),0)}</span> vs strike`;$('mStrike').textContent='$'+fmt(K,2)+(MI.lock&&MI.lock.ws===w.start?' (locked)':' (Kalshi)');$('mTwapFull').textContent='$'+fmt(twap,2)}
+ if(MI.perp!=null){const L=MI.perp-MI.spot;$('mLead').textContent=(L>=0?'+':'−')+'$'+Math.abs(L).toFixed(1);$('mLead').className=L>=0?'g':'r';$('mG3').textContent=(L>=0?'$':'−$')+Math.abs(L).toFixed(1)}
+ $('mSettle').textContent=w.inTwap?'final 60 s now':'opens in '+Math.max(0,Math.ceil(tl-60))+' s';
+ fdirty=true;
+}
+setInterval(microLoop,250);
+$('micro').onclick=()=>{$('mPanel').hidden=!$('mPanel').hidden};
+$('mLock').onclick=e=>{e.stopPropagation();if(MI.spot){MI.lock={ws:k15win().start,p:MI.spot};microLoop()}};
 let ws=null,wsT=null;
 function connect(){
  try{ws=new WebSocket('wss://ws-feed.exchange.coinbase.com')}catch(e){retry();return}
  ws.onopen=()=>{ws.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['matches']}));$('conn').textContent='Coinbase · live'};
- ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if((m.type==='match'||m.type==='last_match')&&m.price)tick(+m.price,+m.size||0,Date.parse(m.time)||Date.now(),m.side==='sell')};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if((m.type==='match'||m.type==='last_match')&&m.price){const et=Date.parse(m.time);tick(+m.price,+m.size||0,et||Date.now(),m.side==='sell');if(m.type==='match')microTick(+m.price,+m.size||0,m.side==='sell'?'buy':'sell','SPOT',et)}};
  ws.onclose=()=>{$('conn').textContent='reconnecting…';retry()};ws.onerror=()=>{try{ws.close()}catch(_){}};
 }
 function retry(){clearTimeout(wsT);wsT=setTimeout(connect,3000)}
 function tick(p,sz,t,up){ // up = the buyer took the ask
- if(sz>0)flow('Coinbase',p,sz*p,up);
+ if(sz>0)flow('Coinbase',p,sz*p,up,t);
  const b=Math.floor(t/G)*G,s=SPLIT.get(b)||{b:0,s:0};if(up)s.b+=sz;else s.s+=sz;SPLIT.set(b,s);
  if(SPLIT.size>400)SPLIT.delete(SPLIT.keys().next().value);
  lastPrice=p;if(!live)return;
@@ -223,13 +275,13 @@ function tick(p,sz,t,up){ // up = the buyer took the ask
 }
 let KB={ws:0,p:null},PMB={ws:0,p:null};
 async function pmBeat(){ // the window's target price: Kalshi's (KXBTC15M "Target Price", via /k); Polymarket's only if Kalshi has none yet
- const ws0=Math.floor(Date.now()/W)*W;if(KB.ws===ws0&&KB.p!=null)return;
+ const ws0=Math.floor(nowMs()/W)*W;if(KB.ws===ws0&&KB.p!=null)return;
  try{const m=await fetch('/k',{cache:'no-store'}).then(r=>r.json()),v=+m.floor_strike;if(Date.parse(m.close_time)===ws0+W&&v>0){KB={ws:ws0,p:v};dirty=true;fdirty=true;return}}catch(e){}
  if(PMB.ws===ws0&&PMB.p!=null)return;
  try{const j=await fetch('/pm/beat',{cache:'no-store'}).then(r=>r.json()),v=+j.beat;if(j.start===ws0){PMB={ws:ws0,p:v>0?v:null};dirty=true;fdirty=true}}catch(e){}
 }
-function ptbSrc(){const ws0=Math.floor(Date.now()/W)*W;return KB.ws===ws0&&KB.p!=null?'Kalshi':PMB.ws===ws0&&PMB.p!=null?'Polymarket':'Coinbase open'}
-function ptb(){const ws0=Math.floor(Date.now()/W)*W;if(KB.ws===ws0&&KB.p!=null)return KB.p;if(PMB.ws===ws0&&PMB.p!=null)return PMB.p;const b=live&&live.t===ws0?live:bars.find(x=>x.t===ws0);return b?b.o:null}
+function ptbSrc(){const ws0=Math.floor(nowMs()/W)*W;return KB.ws===ws0&&KB.p!=null?'Kalshi':PMB.ws===ws0&&PMB.p!=null?'Polymarket':'Coinbase open'}
+function ptb(){const ws0=Math.floor(nowMs()/W)*W;if(KB.ws===ws0&&KB.p!=null)return KB.p;if(PMB.ws===ws0&&PMB.p!=null)return PMB.p;const b=live&&live.t===ws0?live:bars.find(x=>x.t===ws0);return b?b.o:null}
 const usdK=v=>v>=1e9?'$'+(v/1e9).toFixed(2)+'B':v>=1e6?'$'+(v/1e6).toFixed(v>=1e7?1:2)+'M':'$'+Math.round(v/1e3)+'K';
 function volBox(barEl,txtEl,from,note){ // every exchange, in dollars
  let b=0,s=0;const fs=Math.floor(from/1000);for(let i=VSEC.length-1;i>=0&&VSEC[i].s>=fs;i--){b+=VSEC[i].b;s+=VSEC[i].x}
@@ -239,7 +291,7 @@ function volBox(barEl,txtEl,from,note){ // every exchange, in dollars
 }
 const t0=Date.now();
 function hud(){
- const now=Date.now(),ws0=Math.floor(now/W)*W,P=ptb(),px=lastPrice;
+ const now=nowMs(),ws0=Math.floor(now/W)*W,P=ptb(),px=lastPrice;
  $('px').textContent=px!=null?'$'+fmt(px):'—';
  if(P!=null&&px!=null){const d=px-P;$('vsPtb').innerHTML=`<span class="${d>=0?'g':'r'}">${d>=0?'▲ +':'▼ −'}$${fmt(Math.abs(d))}</span> vs <span class="y" title="${ptbSrc()}">$${fmt(P,2)}</span><span class="note"> ${ptbSrc()==='Kalshi'?'Kalshi':ptbSrc()==='Polymarket'?'PM':'CB'}</span>`}
  const left=Math.max(0,ws0+W-now);$('left').textContent=`${Math.floor(left/60000)}:${String(Math.floor(left%60000/1000)).padStart(2,'0')} left`;
@@ -388,13 +440,17 @@ async function seedFlow(){ // the last ~12 minutes of Coinbase trades as 1-secon
  }catch(e){}
 }
 function fbar(now){const b=Math.floor(now/FG)*FG;if(!fcur||fcur.t!==b){if(fcur&&fcur.o!=null){fbars.push(fcur);if(fbars.length>2400)fbars.shift()}const p=fcur&&fcur.c!=null?fcur.c:favg(now);fcur={t:b,o:p,h:p,l:p,c:p,b:0,x:0,ll:0,sl:0,cvd:fcvd}}return fcur}
-function flow(src,p,usd,buy){
+function flow(src,p,usd,buy,exMs){ // exMs = the trade's own time from the exchange (Coinbase, Kraken futures, Binance, Bybit send it)
  if(!(p>0)||!(usd>0)||!isFinite(usd))return;
- const now=Date.now();FSEEN[src]=now;FLAST[src]={p,t:now};
- if(warm(now)){const a=favg(now),c=fbar(now);
+ if(exMs>0)syncClock(exMs); // his handlers: every trade with an exchange time keeps the AggrTimeSync clock in sync
+ const now=nowMs();FSEEN[src]=now;FLAST[src]={p,t:now};
+ if(warm(now)){const a=favg(now),tb=Math.floor((exMs>0?exMs:now)/FG)*FG; // his get_candle_bucket: the candle is picked by the trade's exchange time
+  let old=null;if(fcur&&tb<fcur.t)for(let i=fbars.length-1;i>=0&&fbars[i].t>=tb;i--)if(fbars[i].t===tb){old=fbars[i];break}
+  if(old){if(buy)old.b+=usd;else old.x+=usd;fcvd+=buy?usd:-usd;if(fcur)fcur.cvd=fcvd} // arrived after its candle closed: its volume still goes to its own candle
+  else{const c=fbar(fcur&&tb<fcur.t?fcur.t:tb);
   if(c.o==null)c.o=c.h=c.l=a;
   c.c=a;if(a>c.h)c.h=a;if(a<c.l)c.l=a;
-  if(buy)c.b+=usd;else c.x+=usd;fcvd+=buy?usd:-usd;c.cvd=fcvd;}
+  if(buy)c.b+=usd;else c.x+=usd;fcvd+=buy?usd:-usd;c.cvd=fcvd;}}
  const s=Math.floor(now/1000);let v=VSEC[VSEC.length-1];if(!v||v.s!==s){v={s,b:0,x:0};VSEC.push(v);if(VSEC.length>1300)VSEC.splice(0,VSEC.length-1200)}if(buy)v.b+=usd;else v.x+=usd;
  const k=src+(buy?'+':'-'),q=PEND[k]; // one order often fills as many trades in the same instant: add them up
  if(q&&now-q.t0<150){q.usd+=usd;q.pv+=p*usd}else{if(q)bigOut(q);PEND[k]={t0:now,usd,pv:p*usd,buy,src}}
@@ -402,11 +458,11 @@ function flow(src,p,usd,buy){
 }
 function bigOut(q){if(q.usd>=BIGMIN){BIG.unshift({t:q.t0,src:q.src,buy:q.buy,usd:q.usd,p:q.pv/q.usd});if(BIG.length>80)BIG.pop();bigDirty=true}}
 function liq(src,p,usd,longLiq){ // longLiq = a long was force-sold (sell pressure); else a short was force-bought
- if(!(p>0)||!(usd>0)||!isFinite(usd))return;const now=Date.now();
+ if(!(p>0)||!(usd>0)||!isFinite(usd))return;const now=nowMs();
  if(FREADY){const c=fbar(now);if(c.o==null){const a=favg(now)||p;c.o=c.h=c.l=c.c=a}if(longLiq)c.ll+=usd;else c.sl+=usd;fdirty=true}
  if(usd>=BIGMIN/4){BIG.unshift({t:now,src,buy:!longLiq,usd,p,liq:true});if(BIG.length>80)BIG.pop();bigDirty=true}
 }
-setInterval(()=>{const now=Date.now();for(const k in PEND)if(now-PEND[k].t0>=150){bigOut(PEND[k]);delete PEND[k]}},100);
+setInterval(()=>{const now=nowMs();for(const k in PEND)if(now-PEND[k].t0>=150){bigOut(PEND[k]);delete PEND[k]}},100);
 function vfeed(name,url,subs,onmsg,ping){
  let ws,pi=null;vfeed.n=vfeed.n||{};try{ws=new WebSocket(url);ws.binaryType='arraybuffer'}catch(e){return}
  ws.onopen=()=>{(subs||[]).forEach(m=>ws.send(typeof m==='string'?m:JSON.stringify(m)));if(ping)pi=setInterval(()=>{try{ws.send(typeof ping[0]==='string'?ping[0]:JSON.stringify(ping[0]))}catch(e){}},ping[1])};
@@ -423,12 +479,12 @@ function startFlow(){
  vfeed('Binance futures','wss://fstream.binance.com/stream?streams=btcusdt@aggTrade/btcusdt@forceOrder',null,m=>{const d=m.data||m;
   if(d.e==='aggTrade')flow('Binance futures',+d.p,d.q*d.p,!d.m); // m = buyer was the maker -> the taker sold
   else if(d.e==='forceOrder'&&d.o&&d.o.s==='BTCUSDT'){const px=+d.o.ap||+d.o.p;liq('Binance futures',px,d.o.q*px,d.o.S==='SELL')}});
- vfeed('Binance','wss://data-stream.binance.vision/ws/btcusdt@trade',null,d=>{if(d.e==='trade')flow('Binance',+d.p,d.q*d.p,!d.m)});
+ vfeed('Binance','wss://data-stream.binance.vision/ws/btcusdt@trade',null,d=>{if(d.e==='trade')flow('Binance',+d.p,d.q*d.p,!d.m,+d.T)});
  vfeed('Binance.US','wss://stream.binance.us:9443/ws/btcusdt@trade',null,d=>{if(d.e==='trade')flow('Binance.US',+d.p,d.q*d.p,!d.m)});
  vfeed('Bybit futures','wss://stream.bybit.com/v5/public/linear',[{op:'subscribe',args:['publicTrade.BTCUSDT']},{op:'subscribe',args:['allLiquidation.BTCUSDT']}],m=>{
-  if(m.topic==='publicTrade.BTCUSDT'&&m.data)m.data.forEach(d=>flow('Bybit futures',+d.p,d.v*d.p,d.S==='Buy'));
+  if(m.topic==='publicTrade.BTCUSDT'&&m.data)m.data.forEach(d=>flow('Bybit futures',+d.p,d.v*d.p,d.S==='Buy',+d.T));
   else if(m.topic==='allLiquidation.BTCUSDT'&&m.data)[].concat(m.data).forEach(d=>liq('Bybit futures',+d.p,d.v*d.p,d.S==='Buy'))},[{op:'ping'},20000]); // Buy = a long was liquidated
- vfeed('Bybit spot','wss://stream.bybit.com/v5/public/spot',[{op:'subscribe',args:['publicTrade.BTCUSDT']}],m=>{if(m.topic==='publicTrade.BTCUSDT'&&m.data)m.data.forEach(d=>flow('Bybit spot',+d.p,d.v*d.p,d.S==='Buy'))},[{op:'ping'},20000]);
+ vfeed('Bybit spot','wss://stream.bybit.com/v5/public/spot',[{op:'subscribe',args:['publicTrade.BTCUSDT']}],m=>{if(m.topic==='publicTrade.BTCUSDT'&&m.data)m.data.forEach(d=>flow('Bybit spot',+d.p,d.v*d.p,d.S==='Buy',+d.T))},[{op:'ping'},20000]);
  vfeed('OKX','wss://ws.okx.com:8443/ws/v5/public',[{op:'subscribe',args:[{channel:'trades',instId:'BTC-USDT-SWAP'},{channel:'trades',instId:'BTC-USDT'}]},{op:'subscribe',args:[{channel:'liquidation-orders',instType:'SWAP'}]}],m=>{
   if(!m.arg||!m.data)return;
   if(m.arg.channel==='trades'){const fut=m.arg.instId==='BTC-USDT-SWAP';m.data.forEach(d=>flow(fut?'OKX futures':'OKX spot',+d.px,(fut?d.sz*0.01:+d.sz)*d.px,d.side==='buy'))} // 1 swap contract = 0.01 BTC
@@ -442,12 +498,12 @@ function startFlow(){
  vfeed('Binance COIN-M','wss://dstream.binance.com/stream?streams=btcusd_perp@aggTrade/btcusd_perp@forceOrder',null,m=>{const d=m.data||m; // 1 contract = $100
   if(d.e==='aggTrade')flow('Binance COIN-M',+d.p,d.q*100,!d.m);
   else if(d.e==='forceOrder'&&d.o)liq('Binance COIN-M',+d.o.ap||+d.o.p,d.o.q*100,d.o.S==='SELL')});
- vfeed('Bybit inverse','wss://stream.bybit.com/v5/public/inverse',[{op:'subscribe',args:['publicTrade.BTCUSD']}],m=>{if(m.topic==='publicTrade.BTCUSD'&&m.data)m.data.forEach(d=>flow('Bybit inverse',+d.p,+d.v,d.S==='Buy'))},[{op:'ping'},20000]); // v is in dollars
+ vfeed('Bybit inverse','wss://stream.bybit.com/v5/public/inverse',[{op:'subscribe',args:['publicTrade.BTCUSD']}],m=>{if(m.topic==='publicTrade.BTCUSD'&&m.data)m.data.forEach(d=>flow('Bybit inverse',+d.p,+d.v,d.S==='Buy',+d.T))},[{op:'ping'},20000]); // v is in dollars
  vfeed('OKX inverse','wss://ws.okx.com:8443/ws/v5/public',[{op:'subscribe',args:[{channel:'trades',instId:'BTC-USD-SWAP'}]}],m=>{if(m.arg&&m.arg.channel==='trades'&&m.data)m.data.forEach(d=>flow('OKX inverse',+d.px,d.sz*100,d.side==='buy'))},['ping',25000]); // 1 contract = $100
  vfeed('Bitfinex futures','wss://api-pub.bitfinex.com/ws/2',[{event:'subscribe',channel:'trades',symbol:'tBTCF0:USTF0'}],m=>{if(Array.isArray(m)&&m[1]==='te'&&Array.isArray(m[2])){const a=+m[2][2],px=+m[2][3];flow('Bitfinex futures',px,Math.abs(a)*px,a>0)}});
  vfeed('Gate futures','wss://fx-ws.gateio.ws/v4/ws/usdt',[{time:Math.floor(Date.now()/1000),channel:'futures.trades',event:'subscribe',payload:['BTC_USDT']}],m=>{if(m.channel==='futures.trades'&&m.event==='update'&&Array.isArray(m.result))m.result.forEach(d=>flow('Gate futures',+d.price,Math.abs(d.size)*0.0001*d.price,d.size>0))},[{time:0,channel:'futures.ping'},20000]); // 1 contract = 0.0001 BTC, size < 0 = sell
  vfeed('Bitget futures','wss://ws.bitget.com/v2/ws/public',[{op:'subscribe',args:[{instType:'USDT-FUTURES',channel:'trade',instId:'BTCUSDT'}]}],m=>{if(m.arg&&m.arg.channel==='trade'&&Array.isArray(m.data)&&m.action!=='snapshot')m.data.forEach(d=>flow('Bitget futures',+d.price,d.size*d.price,d.side==='buy'))},['ping',25000]);
- vfeed('Kraken futures','wss://futures.kraken.com/ws/v1',[{event:'subscribe',feed:'trade',product_ids:['PF_XBTUSD','PI_XBTUSD']}],m=>{if(m.feed==='trade'&&m.price>0)flow('Kraken futures',+m.price,m.product_id==='PI_XBTUSD'?+m.qty:m.qty*m.price,m.side==='buy')}); // PI = qty in dollars, PF = in BTC
+ vfeed('Kraken futures','wss://futures.kraken.com/ws/v1',[{event:'subscribe',feed:'trade',product_ids:['PF_XBTUSD','PI_XBTUSD']}],m=>{if(m.feed==='trade'&&m.price>0){flow('Kraken futures',+m.price,m.product_id==='PI_XBTUSD'?+m.qty:m.qty*m.price,m.side==='buy',+m.time);if(m.product_id==='PI_XBTUSD')microTick(+m.price,m.qty/m.price,m.side,'PERP',+m.time)}}); // PI = qty in dollars, PF = in BTC
  vfeed('HTX','wss://api.huobi.pro/ws',[{sub:'market.btcusdt.trade.detail',id:'t'}],(m,ws)=>{if(m.ping){ws.send(JSON.stringify({pong:m.ping}));return}if(m.tick&&Array.isArray(m.tick.data))m.tick.data.forEach(d=>flow('HTX',+d.price,d.amount*d.price,d.direction==='buy'))});
  vfeed('HTX futures','wss://api.hbdm.com/linear-swap-ws',[{sub:'market.BTC-USDT.trade.detail',id:'t'}],(m,ws)=>{if(m.ping){ws.send(JSON.stringify({pong:m.ping}));return}if(m.tick&&Array.isArray(m.tick.data))m.tick.data.forEach(d=>flow('HTX futures',+d.price,+d.trade_turnover||(+d.quantity||d.amount*0.001)*d.price,d.direction==='buy'))}); // 1 contract = 0.001 BTC
  const cdcSeen={};
@@ -469,7 +525,7 @@ const TH=[50000,100000,250000,500000,1000000];
 function thButtons(){$('thBtns').innerHTML=TH.map(v=>`<button class="${v===BIGMIN?'on':''}" data-v="${v}">${usdK(v)}</button>`).join(' ')}
 $('thBtns').onclick=e=>{const v=+e.target.dataset.v;if(!v)return;BIGMIN=v;try{localStorage.setItem('shBigMin',String(v))}catch(x){}for(let i=BIG.length-1;i>=0;i--)if(BIG[i].usd<(BIG[i].liq?v/4:v))BIG.splice(i,1);thButtons();bigDirty=true};
 function renderBig(){
- bigDirty=false;if(!BIG.length)return;const now=Date.now();
+ bigDirty=false;if(!BIG.length)return;const now=nowMs();
  $('bigList').innerHTML=BIG.slice(0,40).map(b=>{
   const k=Math.min(1,Math.log10(b.usd/(b.liq?BIGMIN/4:BIGMIN))/1.3),a=(0.22+0.6*k).toFixed(2);
   const bg=b.liq?`rgba(255,152,0,${a})`:b.buy?`rgba(38,166,154,${a})`:`rgba(239,83,80,${a})`;
@@ -490,13 +546,13 @@ function ftag(txt,yy,bg,fg,xr){fctx.fillStyle=bg;fctx.fillRect(xr,yy-8,FW2-xr,16
 function fdraw(){
  if(!FW2||!FH2)return;fdirty=false;const c=fctx,Wd=FW2,Hd=FH2;c.clearRect(0,0,Wd,Hd);c.font='10px -apple-system,BlinkMacSystemFont,sans-serif';
  const liveBars=fcur&&fcur.o!=null?fbars.concat([fcur]):fbars.slice();
- if(SOFF==null&&FREADY&&FLAST.Coinbase){const a=favg(Date.now());if(a!=null)SOFF=a-FLAST.Coinbase.p} // Coinbase vs the all-market average, so the history lines up
- if(FLAST.Coinbase&&Date.now()-FLAST.Coinbase.t<60000){const a=favg(Date.now());if(a!=null){const g=a-FLAST.Coinbase.p;BOFF=BOFF==null?g:BOFF*0.97+g*0.03}}
+ if(SOFF==null&&FREADY&&FLAST.Coinbase){const a=favg(nowMs());if(a!=null)SOFF=a-FLAST.Coinbase.p} // Coinbase vs the all-market average, so the history lines up
+ if(FLAST.Coinbase&&nowMs()-FLAST.Coinbase.t<60000){const a=favg(nowMs());if(a!=null){const g=a-FLAST.Coinbase.p;BOFF=BOFF==null?g:BOFF*0.97+g*0.03}}
  const firstLive=liveBars.length?liveBars[0].t:Infinity,bo=BOFF||0,off=(SOFF||0)-bo,sh=(b,k)=>({...b,o:b.o+k,h:b.h+k,l:b.l+k,c:b.c+k});
  // shown in spot terms: the average of every market minus the live gap between it and Coinbase spot (perps trade a little above/below spot), so it matches the header and the price to beat
  const raw=SEED.filter(b=>b.t<firstLive).map(b=>sh(b,off)).concat(liveBars.map(b=>sh(b,-bo)));
  const TFms=TAB==='1s'?1000:5000,all=TFms===1000?raw:group(raw,TFms),N=all.length;
- const live=Object.keys(FX).filter(k=>Date.now()-(FSEEN[k]||0)<60000).length;
+ const live=Object.keys(FX).filter(k=>nowMs()-(FSEEN[k]||0)<60000).length;
  $('fconn').textContent=`${live}/${Object.keys(FX).length} exchanges live`;
  if(N<2){c.fillStyle='#8a96ab';c.fillText('Loading…',10,20);return}
  if(!FREADY||!liveBars.length){c.fillStyle='#8a96ab';c.fillText('Coinbase history · live candles start as the exchanges connect…',4,Hd-24)}
@@ -516,6 +572,10 @@ function fdraw(){
  // price to beat (only when it's on screen; otherwise an arrow says which way it is)
  if(P!=null){if(P>lo&&P<hi){c.strokeStyle='rgba(227,179,65,.95)';c.setLineDash([5,4]);c.beginPath();c.moveTo(0,y(P));c.lineTo(plotW,y(P));c.stroke();c.setLineDash([]);ftag(fmt(P0,0),y(P),'#e3b341','#1a1400',plotW)}
   else{c.fillStyle='#e3b341';c.fillText(`price to beat ${fmt(P0,0)} ${P>hi?'↑':'↓'}`,4,P>hi?12:priceH-4)}}
+ // MICRO: the 60-second settlement TWAP (spot ticks), cyan, one point per candle
+ if(MI.hist.length){const pts=new Map();for(const q of MI.hist)pts.set(Math.floor(q.t/TFms)*TFms,q.v);const idx=new Map();for(let i=start;i<N;i++)idx.set(all[i].t,i);
+  c.strokeStyle='#00e5ff';c.lineWidth=1.6;c.beginPath();let on=false;for(const[t,v]of pts){const i=idx.get(t);if(i==null||!(v>lo&&v<hi)){on=false;continue}if(on)c.lineTo(x(i),y(v));else{c.moveTo(x(i),y(v));on=true}}c.stroke();c.lineWidth=1;
+  if(MI.twap!=null&&MI.twap>lo&&MI.twap<hi){c.fillStyle='#00e5ff';c.fillText('TWAP60',4,Math.max(10,y(MI.twap)-4))}}
  const ALLBX=callBoxes(),RES=boxRes(ALLBX);
  const zbLabels=drawZB(c,xAtFn(all,start,TFms,x,cw,plotW),y,lo,hi,plotW,0,priceH,newestBoxes(ALLBX));
  // candles + liquidation dots
