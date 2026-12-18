@@ -5,7 +5,7 @@
 // buyUrl:    where the "Get access" button sends people (the product's Whop checkout link).
 // While clientId or productId is empty, /model stays open to everyone (sign-in off).
 export const WHOP = {
-  clientId: "",
-  productId: "",
-  buyUrl: "",
+  clientId: "app_gZ6AfVuXBoJjsN", // "Sweaty Hands Sign In" app (Public OAuth client, PKCE)
+  productId: "prod_ZPHgZJZuNjxwi", // "Sweaty Hands", $50 / month
+  buyUrl: "https://whop.com/beattheclock11/sweaty-hands/",
 };
