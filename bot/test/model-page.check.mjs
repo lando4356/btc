@@ -149,6 +149,28 @@ if (chromium) {
     ok(mi.staleBlocked, "no call when Kalshi's price is stale or unknown");
     ok(mi.calls.length === mi.afterShort && mi.calls.every((c) => c.s < 810), "no calls in the final 90 seconds");
     ok(/\[(LONG|SHORT)\] BUY (YES|NO) @ \$[\d,.]+ \| TWAP Diff: [+-]?[\d.]+.* (YES|NO) ask \d+¢/.test(mi.log) && /(LONG|SHORT) · BUY (YES|NO)/.test(mi.strip), `his print line in the log, the call on the strip (${mi.strip.replace(/\s+/g, " ").slice(0, 90)})`);
+    const fl = await page.evaluate(() => { // the owner (Dec 18): calls up to $150 from the strike, and no lock (the other side calls right away)
+      const d = Date.now(), W0 = Math.floor(d / 900000) * 900000 - 900000, calls = [];
+      Object.assign(ENG, { ticks: [], vol: [], win: null, strike: null, last: 0, lastDir: null, markers: [], log: [], hist: [] });
+      Object.assign(KASK, { ya: 45, na: 40, at: Date.now(), end: W0 + 900000, ticker: "KXBTC15M-TEST" });
+      const feed = (s, p, sz, side) => { const m = engTick(W0 + s * 1000, p, sz, side, true); if (m) calls.push({ s, dir: m.direction, dist: m.dist }); };
+      for (let s = 0; s < 120; s++) feed(s, 45000, 0.1, s % 2 ? "buy" : "sell");          // strike locks at $45,000
+      for (let s = 120; s < 240; s++) feed(s, 45100, 0.1, s % 2 ? "buy" : "sell");        // BTC sits $100 over it
+      for (let s = 240; s < 244; s++) feed(s, 45100, 0.35, "sell");                        // sellers step in
+      const short = calls.find((c) => c.dir === "SHORT"), nShort = calls.filter((c) => c.dir === "SHORT").length;
+      for (let s = 244; s < 248; s++) feed(s, 45100, 0.35, "sell");                        // still selling: no repeat SHORT inside 25 s
+      const repeat = calls.filter((c) => c.dir === "SHORT").length > nShort;
+      for (let s = 248; s < 262; s++) feed(s, 45100, 0.5, "buy");                          // buyers take over: LONG right away
+      const flip = calls.find((c) => c.dir === "LONG");
+      for (let s = 300; s < 420; s++) feed(s, 45200, 0.1, s % 2 ? "buy" : "sell");        // $200 over the strike
+      const before = calls.length;
+      for (let s = 420; s < 435; s++) feed(s, 45200, 0.35, "sell");
+      return { short, repeat, flip, far: calls.length === before, calls };
+    });
+    ok(fl.short && fl.short.dist > 90, `a SHORT comes with BTC $100 over the strike (up to $150 now; was $15) (${JSON.stringify(fl.short)})`);
+    ok(!fl.repeat, "the same side doesn't repeat within 25 s");
+    ok(fl.flip && fl.flip.s - fl.short.s < 25, `no lock: the LONG comes right away after the SHORT (${fl.flip && fl.flip.s - fl.short.s}s later)`);
+    ok(fl.far, "nothing when BTC is more than $150 from the strike");
     ok(mi.k.remaining === 30 && mi.k.inTwap && mi.k.start === Date.UTC(2026, 11, 18, 17, 0) / 1000, "the round and its final-60-second window come from his window math");
     const fb = await page.evaluate(() => { // his get_candle_bucket: a trade goes into the candle of its own exchange time
       FREADY = true; const t = nowMs(), b0 = Math.floor(t / 1000) * 1000;
