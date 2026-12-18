@@ -111,7 +111,7 @@ if (chromium) {
       const off = TSYNC.off;
       Object.assign(ENG, { ticks: [], vol: [], win: null, strike: null, last: 0, markers: [], log: [], hist: [] });
       const W0 = Math.floor(d / 900000) * 900000 - 900000, calls = [];
-      Object.assign(KASK, { ya: 55, na: 46, at: Date.now(), end: W0 + 900000, ticker: "KXBTC15M-TEST" }); // Kalshi's live asks for that window
+      Object.assign(KASK, { ya: 68, na: 46, at: Date.now(), end: W0 + 900000, ticker: "KXBTC15M-TEST" }); // Kalshi's live asks for that window
       const feed = (ms, p, sz, side, spot) => { const m = engTick(ms, p, sz, side, spot); if (m) calls.push({ s: (ms - W0) / 1000, dir: m.direction, act: m.action, vel: ENG.vel, buy: ENG.buyPct, dist: m.dist }); };
       // a quiet minute: alternating small trades (strike locks to the first TWAP of the window)
       for (let s = 0; s < 120; s++) feed(W0 + s * 1000, 45000, 0.1, s % 2 ? "buy" : "sell", true);
@@ -123,12 +123,12 @@ if (chromium) {
       for (let s = 135; s < 300; s++) feed(W0 + s * 1000, 45005, 0.1, s % 2 ? "buy" : "sell", true);
       for (let s = 300; s < 315; s++) feed(W0 + s * 1000, 45005 - (s - 300) * 0.5, 0.35, "sell", true);
       const afterShort = calls.length;
-      // the Kalshi filter: YES at 70¢ (over 62¢) -> the same buy burst makes no LONG; price unknown -> no call either
-      KASK.ya = 70; const before = calls.length;
+      // the Kalshi filter: YES at 75¢ (over 70¢) -> the same buy burst makes no LONG; price unknown -> no call either
+      KASK.ya = 75; const before = calls.length;
       for (let s = 400; s < 520; s++) feed(W0 + s * 1000, 45005, 0.1, s % 2 ? "buy" : "sell", true);
       for (let s = 520; s < 535; s++) feed(W0 + s * 1000, 45005, 0.35, "buy", true);
       const blocked = calls.length === before, skipped = ENG.skipped && { ...ENG.skipped };
-      KASK.ya = 55; KASK.at = Date.now() - 60000; // stale price
+      KASK.ya = 68; KASK.at = Date.now() - 60000; // stale price
       for (let s = 560; s < 680; s++) feed(W0 + s * 1000, 45005, 0.1, s % 2 ? "buy" : "sell", true);
       for (let s = 680; s < 695; s++) feed(W0 + s * 1000, 45005, 0.35, "buy", true);
       const staleBlocked = calls.length === before; KASK.at = Date.now();
@@ -144,8 +144,8 @@ if (chromium) {
     ok(mi.afterLong >= 1 && mi.calls[0].dir === "LONG" && mi.calls[0].act === "BUY YES" && mi.calls[0].buy >= 66 && mi.calls[0].vel >= 1.6 && mi.calls[0].vel <= 4.5, `buyers stepping in -> LONG · BUY YES (${JSON.stringify(mi.calls[0])})`);
     ok(mi.calls.slice(0, mi.afterLong).every((c, i, a) => i === 0 || c.s - a[i - 1].s >= 25), "calls are at least 25 s apart");
     ok(mi.afterShort > mi.afterLong && mi.calls[mi.afterShort - 1].dir === "SHORT" && mi.calls[mi.afterShort - 1].act === "BUY NO", `sellers -> SHORT · BUY NO (${JSON.stringify(mi.calls[mi.afterShort - 1])})`);
-    ok(mi.firstAsk === 55, `each call carries Kalshi's ask at that moment (${mi.firstAsk}¢)`);
-    ok(mi.blocked && mi.skipped && mi.skipped.dir === "LONG" && mi.skipped.ask === 70, `Kalshi filter: no LONG when YES costs 70¢ (over 62¢) (${JSON.stringify(mi.skipped)})`);
+    ok(mi.firstAsk === 68, `a call at 68¢ goes through (up to 70¢) and carries Kalshi's ask (${mi.firstAsk}¢)`);
+    ok(mi.blocked && mi.skipped && mi.skipped.dir === "LONG" && mi.skipped.ask === 75, `Kalshi filter: no LONG when YES costs 75¢ (over 70¢) (${JSON.stringify(mi.skipped)})`);
     ok(mi.staleBlocked, "no call when Kalshi's price is stale or unknown");
     ok(mi.calls.length === mi.afterShort && mi.calls.every((c) => c.s < 810), "no calls in the final 90 seconds");
     ok(/\[(LONG|SHORT)\] BUY (YES|NO) @ \$[\d,.]+ \| TWAP Diff: [+-]?[\d.]+.* (YES|NO) ask \d+¢/.test(mi.log) && /(LONG|SHORT) · BUY (YES|NO)/.test(mi.strip), `his print line in the log, the call on the strip (${mi.strip.replace(/\s+/g, " ").slice(0, 90)})`);
