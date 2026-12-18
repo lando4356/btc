@@ -149,12 +149,6 @@ if (chromium) {
     ok(mi.staleBlocked, "no call when Kalshi's price is stale or unknown");
     ok(mi.calls.length === mi.afterShort && mi.calls.every((c) => c.s < 810), "no calls in the final 90 seconds");
     ok(/\[(LONG|SHORT)\] BUY (YES|NO) @ \$[\d,.]+ \| TWAP Diff: [+-]?[\d.]+.* (YES|NO) ask \d+¢/.test(mi.log) && /(LONG|SHORT) · BUY (YES|NO)/.test(mi.strip), `his print line in the log, the call on the strip (${mi.strip.replace(/\s+/g, " ").slice(0, 90)})`);
-    const cl = await page.evaluate(() => { // cashed out: tap the call to clear it; the next call shows up again
-      const hid0 = $("mPanel").hidden; $("mCall").click(); const s1 = $("micro").innerText, hid1 = $("mPanel").hidden;
-      ENG.log.unshift({ ...ENG.log[0], at: ENG.log[0].at + 60000 }); microLoop(); const s2 = $("micro").innerText; ENG.log.shift(); microLoop();
-      return { hid0, hid1, s1, s2 };
-    });
-    ok(/SCANNING ORDER FLOW/.test(cl.s1) && !/(LONG|SHORT) ·/.test(cl.s1) && cl.hid1 === cl.hid0 && /(LONG|SHORT) · BUY (YES|NO)/.test(cl.s2), `tapping the call clears it back to SCANNING (without opening the gates) and the next call shows (${cl.s2.replace(/\s+/g, " ").slice(0, 60)})`);
     ok(mi.k.remaining === 30 && mi.k.inTwap && mi.k.start === Date.UTC(2026, 11, 18, 17, 0) / 1000, "the round and its final-60-second window come from his window math");
     const fb = await page.evaluate(() => { // his get_candle_bucket: a trade goes into the candle of its own exchange time
       FREADY = true; const t = nowMs(), b0 = Math.floor(t / 1000) * 1000;

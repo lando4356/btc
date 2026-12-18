@@ -237,7 +237,7 @@ function k15win(tsMs){const n=(tsMs!=null?tsMs:nowMs())/1000,start=Math.floor(n/
 // guardrails: 25 s cooldown, nothing in the final 90 s, no chasing past 4.5x, skip when |TWAP - strike| > time left x 0.45;
 // LONG (BUY YES) at buy % >= 66, velocity >= 1.6, TWAP - strike > -15; SHORT (BUY NO) at buy % <= 34, velocity >= 1.6, TWAP - strike < 15.
 // Markers are his 5-second candle times, cleared each new window. Runs on this page (while it's open). Nothing here touches MODEL / SCAN / SCALP.
-const ENG={ticks:[],vol:[],win:null,strike:null,last:0,markers:[],log:[],spot:null,perp:null,twap:null,dist:null,buyPct:50,vel:1,hist:[],clr:0};
+const ENG={ticks:[],vol:[],win:null,strike:null,last:0,markers:[],log:[],spot:null,perp:null,twap:null,dist:null,buyPct:50,vel:1,hist:[]};
 function engTick(exMs,price,size,side,isSpot){ // his AggrSignalEngine.on_tick
  if(!(price>0)||!(exMs>0))return null;const t=exMs/1000;
  if(isSpot)ENG.spot=price;else ENG.perp=price;
@@ -283,8 +283,8 @@ function microLoop(){ // 4x per second: the timer and the readings
  const un=Math.abs(ENG.dist)>tl*0.45;badge($('mG4'),un?'OUT OF REACH':(ENG.dist>=0?'+$':'−$')+Math.abs(ENG.dist).toFixed(0),un?null:ENG.dist>-15&&ENG.dist<15?null:ENG.dist>0?'g':'r');
  badge($('mG5'),ENG.vel>4.5?'CLIMAX':'CLEAR',ENG.vel>4.5?'r':null);
  const cool=nowMs()/1000-ENG.last<25;badge($('mG6'),tl<90?'CLOSED':cool?'COOLDOWN':'OPEN',tl<90||cool?'r':null);
- const last=ENG.log[0]&&ENG.log[0].at>ENG.clr?ENG.log[0]:null,fresh=last&&nowMs()-last.at<120000; // tap the call to clear it (cashed out): back to SCANNING until the next call
- $('mCall').innerHTML=last?`<b class="${last.direction==='LONG'?'g':'r'}">${last.direction} · ${last.action} ${last.ask}¢</b> ${hm(last.at)}${fresh?'':' <span class="note">(older)</span>'} <span class="note">✕</span>`:'<span class="note">SCANNING ORDER FLOW…</span>';
+ const last=ENG.log[0],fresh=last&&nowMs()-last.at<120000;
+ $('mCall').innerHTML=last?`<b class="${last.direction==='LONG'?'g':'r'}">${last.direction} · ${last.action} ${last.ask}¢</b> ${hm(last.at)}${fresh?'':' <span class="note">(older)</span>'}`:'<span class="note">SCANNING ORDER FLOW…</span>';
  $('mLog').innerHTML=ENG.log.length?ENG.log.slice(0,12).map(m=>`<div class="${m.direction==='LONG'?'g':'r'}">${tms(m.at)} [${m.direction}] ${m.action} @ $${fmt(m.price,2)} | TWAP Diff: ${m.dist>=0?'+':''}${m.dist.toFixed(2)} · buy ${m.buy_pct}% · ${m.direction==='LONG'?'YES':'NO'} ask ${m.ask}¢</div>`).join(''):'—';
  const ok=Date.now()-KASK.at<10000;$('mAsk').innerHTML=ok?`YES <b class="${KASK.ya!=null&&KASK.ya<=ASK_MAX?'g':''}">${KASK.ya??'—'}¢</b> · NO <b class="${KASK.na!=null&&KASK.na<=ASK_MAX?'r':''}">${KASK.na??'—'}¢</b> (calls only at ${ASK_MAX}¢ or less)`:'Kalshi prices: waiting…';
  const sk=ENG.skipped;$('mSkip').textContent=sk&&nowMs()-sk.at<60000?`skipped a ${sk.dir} at ${tms(sk.at)}: ${sk.dir==='LONG'?'YES':'NO'} ${sk.ask==null?'price unknown':sk.ask+'¢'}`:'';
@@ -292,7 +292,6 @@ function microLoop(){ // 4x per second: the timer and the readings
 }
 setInterval(microLoop,250);
 $('micro').onclick=()=>{$('mPanel').hidden=!$('mPanel').hidden};
-$('mCall').onclick=e=>{const l=ENG.log[0];if(l&&l.at>ENG.clr){e.stopPropagation();ENG.clr=l.at;microLoop()}}; // clear the shown call; the engine keeps scanning
 $('mLock').onclick=e=>{e.stopPropagation();if(ENG.spot){ENG.strike=ENG.spot;ENG.win=k15win().start;ENG.dist=(ENG.twap??ENG.spot)-ENG.strike;microLoop()}}; // his "Lock Strike Now": strike = the spot price
 let ws=null,wsT=null;
 function connect(){
