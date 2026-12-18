@@ -1,22 +1,22 @@
 {
- "balance": 33.0,
+ "balance": 36.99,
  "open": [
   {
-   "at": 1797595285,
-   "ticker": "KXBTC15M-26DEC180715-15",
-   "close": 1797596100.0,
-   "strike": 44468.69,
+   "at": 1797618653,
+   "ticker": "KXBTC15M-26DEC181345-45",
+   "close": 1797619500.0,
+   "strike": 45832.08,
    "side": "YES",
-   "price": 57,
-   "count": 6,
-   "cost": 3.42,
-   "fee": 0.11,
+   "price": 71,
+   "count": 5,
+   "cost": 3.55,
+   "fee": 0.08,
    "model": {
-    "up": 74.3,
-    "true_p": 59.3,
-    "edge": 6.5,
-    "ask_seen": 51,
-    "secs": 43
+    "up": 55.7,
+    "true_p": 68.3,
+    "edge": 14.5,
+    "ask_seen": 52,
+    "secs": 44
    }
   }
  ],
@@ -335,10 +335,52 @@
    "result": "no",
    "won": true,
    "pnl": 2.01
+  },
+  {
+   "at": 1797595285,
+   "ticker": "KXBTC15M-26DEC180715-15",
+   "close": 1797596100.0,
+   "strike": 44468.69,
+   "side": "YES",
+   "price": 57,
+   "count": 6,
+   "cost": 3.42,
+   "fee": 0.11,
+   "model": {
+    "up": 74.3,
+    "true_p": 59.3,
+    "edge": 6.5,
+    "ask_seen": 51,
+    "secs": 43
+   },
+   "result": "yes",
+   "won": true,
+   "pnl": 2.47
+  },
+  {
+   "at": 1797617753,
+   "ticker": "KXBTC15M-26DEC181330-30",
+   "close": 1797618600.0,
+   "strike": 45725.25,
+   "side": "YES",
+   "price": 66,
+   "count": 5,
+   "cost": 3.3,
+   "fee": 0.08,
+   "model": {
+    "up": 29.5,
+    "true_p": 59.4,
+    "edge": 4.7,
+    "ask_seen": 53,
+    "secs": 44
+   },
+   "result": "yes",
+   "won": true,
+   "pnl": 1.62
   }
  ],
- "rounds": 23,
- "passes": 7,
+ "rounds": 26,
+ "passes": 8,
  "errors": 0,
  "since": 1797575516
 }

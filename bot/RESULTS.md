@@ -1,20 +1,22 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Fri, 18 Dec 2026 12:12:00 GMT_
+_Updated Fri, 18 Dec 2026 18:31:03 GMT_
 
 **Rules: ONLY the 15-minute ensemble model, the one-file script** (btc_15m_ensemble.py: LightGBM + Ridge on 30 days of Coinbase candles + live order book, taker flow and Kraken spread). Runs once just after each round starts, with that round's Kalshi Target Price and YES ask; BUY YES / BUY NO = paper bet at Kalshi's real ask (10% of the balance, plus the fee), held to the end; PASS = no bet.
 
-**Paper balance:** $33.00 (started $30) · **Settled bets:** 15 · **Won:** 11 (73%) · **P&L:** $+6.53 · break-even ≈ 62% (avg price paid)
+**Paper balance:** $36.99 (started $30) · **Settled bets:** 17 · **Won:** 13 (76%) · **P&L:** $+10.62 · break-even ≈ 62% (avg price paid)
 
-Rounds checked: 23 · passed: 7 · model errors: 0 · open bets: 1
+Rounds checked: 26 · passed: 8 · model errors: 0 · open bets: 1
 
-First half of bets: $-1.41 · second half: $+7.94 ❌ not profitable in both halves
+First half of bets: $-0.08 · second half: $+10.70 ❌ not profitable in both halves
 
-- BUY YES: 7 bets, 4 won, $-4.32
+- BUY YES: 9 bets, 6 won, $-0.23
 - BUY NO: 8 bets, 7 won, $+10.85
 
 | When (UTC) | Round | Side | Price | Contracts | Model UP % | Result | P&L |
 |---|---|---|---|---|---|---|---|
+| 12-18 18:15 | 26DEC181330 | YES | 66¢ | 5 | 29.5 | won | $+1.62 |
+| 12-18 12:01 | 26DEC180715 | YES | 57¢ | 6 | 74.3 | won | $+2.47 |
 | 12-18 11:15 | 26DEC180630 | NO | 58¢ | 5 | 43.7 | won | $+2.01 |
 | 12-18 11:01 | 26DEC180615 | NO | 52¢ | 5 | 56.7 | won | $+2.31 |
 | 12-18 10:45 | 26DEC180600 | YES | 77¢ | 3 | 36.9 | won | $+0.65 |

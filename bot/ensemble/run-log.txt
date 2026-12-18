@@ -1,39 +1,6 @@
 model code downloaded: btc_15m_ensemble.py
-06:32:43 BUY NO x4 @ 75c (46s after the model started)
-06:45:50 BUY YES x4 @ 64c (42s after the model started)
-06:46:00 settled KXBTC15M-26DEC180145-45 NO won
-07:01:23 BUY YES x3 @ 74c (43s after the model started)
-07:01:23 settled KXBTC15M-26DEC180200-00 YES lost
-07:15:51 BUY NO x5 @ 44c (43s after the model started)
-07:16:01 settled KXBTC15M-26DEC180215-15 YES won
-07:30:54 PASS (up 49.4%, 42s)
-07:31:04 settled KXBTC15M-26DEC180230-30 NO won
-07:45:52 BUY NO x9 @ 35c (43s after the model started)
-08:01:20 PASS (up 55.8%, 43s)
-08:01:20 settled KXBTC15M-26DEC180300-00 NO lost
-08:15:54 BUY NO x5 @ 53c (43s after the model started)
-08:30:51 BUY YES x3 @ 69c (42s after the model started)
-08:31:01 settled KXBTC15M-26DEC180330-30 NO won
-08:45:48 BUY YES x4 @ 65c (41s after the model started)
-08:46:03 settled KXBTC15M-26DEC180345-45 YES lost
-09:01:21 BUY NO x4 @ 58c (43s after the model started)
-09:01:21 settled KXBTC15M-26DEC180400-00 YES won
-09:15:54 PASS (up 43.6%, 42s)
-09:16:04 settled KXBTC15M-26DEC180415-15 NO won
-09:30:51 BUY YES x4 @ 77c (42s after the model started)
-09:45:53 PASS (up 71.3%, 42s)
-09:46:03 settled KXBTC15M-26DEC180445-45 YES lost
-10:01:21 PASS (up 46.2%, 43s)
-10:15:55 BUY NO x5 @ 52c (43s after the model started)
-10:30:52 BUY YES x3 @ 70c (42s after the model started)
-10:31:02 settled KXBTC15M-26DEC180530-30 NO won
-10:45:49 BUY YES x3 @ 77c (42s after the model started)
-10:46:04 settled KXBTC15M-26DEC180545-45 YES won
-11:01:22 BUY NO x5 @ 52c (42s after the model started)
-11:01:22 settled KXBTC15M-26DEC180600-00 YES won
-11:15:50 BUY NO x5 @ 58c (43s after the model started)
-11:16:00 settled KXBTC15M-26DEC180615-15 NO won
-11:30:53 PASS (up 46.1%, 42s)
-11:31:03 settled KXBTC15M-26DEC180630-30 NO won
-11:45:51 PASS (up 37.7%, 43s)
-12:01:25 BUY YES x6 @ 57c (43s after the model started)
+17:54:22 settled KXBTC15M-26DEC180715-15 YES won
+18:01:24 PASS (up 55.8%, 47s)
+18:15:53 BUY YES x5 @ 66c (44s after the model started)
+18:30:53 BUY YES x5 @ 71c (44s after the model started)
+18:31:03 settled KXBTC15M-26DEC181330-30 YES won
