@@ -149,6 +149,28 @@ if (chromium) {
     ok(mi.staleBlocked, "no call when Kalshi's price is stale or unknown");
     ok(mi.calls.length === mi.afterShort && mi.calls.every((c) => c.s < 810), "no calls in the final 90 seconds");
     ok(/\[(LONG|SHORT)\] BUY (YES|NO) @ \$[\d,.]+ \| TWAP Diff: [+-]?[\d.]+.* (YES|NO) ask \d+¢/.test(mi.log) && /(LONG|SHORT) · BUY (YES|NO)/.test(mi.strip), `his print line in the log, the call on the strip (${mi.strip.replace(/\s+/g, " ").slice(0, 90)})`);
+    const ksk = await page.evaluate(() => { // the owner (Dec 18): the strike is Kalshi's real Target Price, kept all round, new one each round
+      const d = Date.now(), W0 = Math.floor(d / 900000) * 900000 - 1800000, calls = [];
+      Object.assign(ENG, { ticks: [], vol: [], win: null, strike: null, last: 0, markers: [], log: [], hist: [] });
+      Object.assign(KASK, { ya: 4, na: 97, at: Date.now(), end: W0 + 900000, ticker: "KXBTC15M-A", strike: 45611.48 });
+      const feed = (s, p, sz, side) => { const m = engTick(W0 + s * 1000, p, sz, side, true); if (m) calls.push(m); };
+      for (let s = 0; s < 400; s++) feed(s, 45611, 0.1, s % 2 ? "buy" : "sell");
+      const atStart = ENG.strike;
+      ENG.win = null;                                                                    // the page restarts mid-round (reload / back from the Kalshi app)
+      for (let s = 420; s < 540; s++) feed(s, 45495, 0.1, s % 2 ? "buy" : "sell");      // BTC is $116 lower now
+      for (let s = 540; s < 555; s++) feed(s, 45495, 0.35, "buy");                       // buyers step in
+      const afterReload = ENG.strike, dist = ENG.dist, longs = calls.filter((m) => m.direction === "LONG").length;
+      Object.assign(KASK, { end: W0 + 1800000, ticker: "KXBTC15M-B", strike: 45480.1 });   // next round's market
+      feed(905, 45490, 0.1, "buy");
+      const nextRound = ENG.strike;
+      Object.assign(KASK, { strike: null, end: 0 });
+      ENG.win = null; feed(1500, 45700, 0.1, "buy");                                    // Kalshi's not loaded: falls back to its own lock
+      return { atStart, afterReload, dist, longs, nextRound, fallback: ENG.strike, badge: (microLoop(), $("mStrike").textContent), lockOff: $("mLock").disabled };
+    });
+    ok(ksk.atStart === 45611.48 && ksk.afterReload === 45611.48, `the strike is Kalshi's Target Price and stays on it after a mid-round restart ($${ksk.afterReload})`);
+    ok(ksk.dist < -100 && ksk.longs === 0, `so a restart can't make it think BTC is at the strike: gap ${ksk.dist.toFixed(0)}, no LONG at 4¢`);
+    ok(ksk.nextRound === 45480.1, `a new round starts over on its own Kalshi strike ($${ksk.nextRound})`);
+    ok(ksk.fallback === 45700, "until Kalshi's strike loads it uses its own lock (as before)");
     ok(mi.k.remaining === 30 && mi.k.inTwap && mi.k.start === Date.UTC(2026, 11, 18, 17, 0) / 1000, "the round and its final-60-second window come from his window math");
     const fb = await page.evaluate(() => { // his get_candle_bucket: a trade goes into the candle of its own exchange time
       FREADY = true; const t = nowMs(), b0 = Math.floor(t / 1000) * 1000;
