@@ -12,12 +12,13 @@ export const AUDIENCE = "btc-model";
 export const WORKFLOW = "lando4356/btc/.github/workflows/model-runner.yml@refs/heads/main";
 // the paper bot (fake money) may also download code: its own model ("ensemble"), never the phone page's posts
 export const PAPER_WORKFLOW = "lando4356/btc/.github/workflows/paper-bot.yml@refs/heads/main";
-const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code", scan: "scan-code", pre: "pre-code" };
+const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code", scan: "scan-code", pre: "pre-code", apex: "apex-code" };
 // who may download each model's code: the phone page's runner gets its three (the model, the scan bot, the Pre-Kalshi engine), the paper bot its own
-const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], scan: [WORKFLOW], pre: [WORKFLOW] };
+const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], scan: [WORKFLOW], pre: [WORKFLOW], apex: [WORKFLOW] };
 // the phone page shows three bots, each with its own latest call: "" = the original model, scan = the terminal scan bot,
 // pre = box 3, the Kalshi KXBTC15M Scalp Engine (since Dec 17; was the Pre-Kalshi engine, the slot kept its name)
-const LATEST_KEYS = { "": "model-latest", scan: "scan-latest", pre: "pre-latest" };
+// apex = box 4, the owner's Apex Engine (kalshi_apex_countdown.py, since Dec 18): its 4-model numbers and its buy countdown
+const LATEST_KEYS = { "": "model-latest", scan: "scan-latest", pre: "pre-latest", apex: "apex-latest" };
 const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150, MAX_ASKS_D1 = 2000, CODE = "model-code";
 let D1READY = false;
 async function db(env) {
@@ -47,9 +48,9 @@ async function waitFor(env, secs, check, opts) {
 // The model's Python code is NOT in the repo (the repo is public). It lives in KV and is handed only to our signed
 // GitHub runner (/model/code). It goes in once through /model/code-upload with a one-time key; only the key's sha-256 is
 // here, and it's emptied after the upload ("" = uploads off).
-export const UPLOAD_SHA = "0f1662ec9b9b8135fb8bd45ac7d72dee217287902da4966cad70b36994153872";
+export const UPLOAD_SHA = "19b914f086405fcfc39ad5c6d5844e9a8fa05a94d1d04e2d78b2b4c3f35cb14e";
 // and only until this time (ms): the key stops working on its own a few hours after it's added
-export const UPLOAD_UNTIL = 1797602400000; // 2026-12-18 14:00 UTC, then uploads switch off on their own
+export const UPLOAD_UNTIL = 1797660000000; // 2026-12-19 06:00 UTC (midnight Central), then uploads switch off on their own
 const sha256hex = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -91,6 +92,7 @@ function clean(b) {
     signalKind: b.signalKind === "bounce" ? "bounce" : b.signal ? "call" : null, signalAt: Number(b.signalAt) || null, signalPrice: Number.isFinite(+b.signalPrice) ? +b.signalPrice : null, signalConf: Number.isFinite(+b.signalConf) ? +b.signalConf : null,
     recent: (Array.isArray(b.recent) ? b.recent : []).slice(0, 12).map((r) => ({ at: Number(r.at) || 0, side: r.side === "UP" || r.side === "DOWN" ? r.side : null, pUp: Number.isFinite(+r.pUp) ? +r.pUp : null })),
     pre: b.pre && typeof b.pre === "object" ? scalpStats(b.pre) : null,
+    apex: b.apex && typeof b.apex === "object" ? apexStats(b.apex) : null,
   };
 }
 // box 3's scalp: its latest alert (BUY YES / NO @ ¢, target) and how it ended (take profit / CVD stop / time exit, ¢ won or lost)
@@ -99,6 +101,23 @@ function scalpStats(p) {
   return { state: s(p.state, /^(open|tp|stop|time)$/), setup: s(p.setup, /^[A-Z]$/), name: s(p.name, /^[A-Z0-9 -]{1,30}$/), side: s(p.side, /^(YES|NO)$/),
     entry: n(p.entry), target: n(p.target), exit: n(p.exit), pnl: n(p.pnl), held: n(p.held), at: n(p.at), exitAt: n(p.exitAt),
     ticker: s(p.ticker, /^KXBTC15M-[A-Z0-9-]{1,30}$/), mins: n(p.mins), futLead: n(p.futLead), vol6s: n(p.vol6s) };
+}
+
+// box 4's Apex Engine: only its own numbers, its buy countdown and its event feed (plain text), checked and trimmed
+function apexStats(a) {
+  const n = (x) => (x == null || x === "" || !Number.isFinite(+x) ? null : +x), t = (x, k) => String(x == null ? "" : x).replace(/[<>]/g, "").slice(0, k);
+  const cd = a.cd && typeof a.cd === "object" && /^(BUY|SELL) (YES|NO)$/.test(String(a.cd.type)) ? { type: String(a.cd.type), start: n(a.cd.start), reason: t(a.cd.reason, 120), exec: !!a.cd.exec } : null;
+  const br = a.brier && typeof a.brier === "object" ? a.brier : {};
+  return {
+    status: t(a.status, 40), ticker: /^KXBTC15M-[A-Z0-9-]{1,30}$/.test(String(a.ticker || "")) ? String(a.ticker) : null, strike: n(a.strike), closeTs: n(a.closeTs),
+    signal: t(a.signal, 140), cd,
+    pApex: n(a.pApex), pPhys: n(a.pPhys), pSgd: n(a.pSgd), pArf: n(a.pArf), pAmf: n(a.pAmf),
+    weights: (Array.isArray(a.weights) ? a.weights : []).slice(0, 4).map(n), votesYes: n(a.votesYes), votesNo: n(a.votesNo), evYes: n(a.evYes), evNo: n(a.evNo),
+    yesAsk: n(a.yesAsk), noAsk: n(a.noAsk), yesBid: n(a.yesBid), noBid: n(a.noBid),
+    idx: n(a.idx), kPrice: n(a.kPrice), kVel: n(a.kVel), twap: n(a.twap), lead: n(a.lead), obi: n(a.obi), spoof: n(a.spoof), sigma: n(a.sigma), vr: n(a.vr), hold: n(a.hold),
+    samples: n(a.samples), brier: { phys: n(br.phys), sgd: n(br.sgd), arf: n(br.arf), amf: n(br.amf) },
+    events: (Array.isArray(a.events) ? a.events : []).slice(0, 8).map((e) => ({ at: n(e && e.at), text: t(e && e.text, 140) })), at: n(a.at),
+  };
 }
 
 let MEMO = { at: 0, data: null };
@@ -134,10 +153,12 @@ export async function modelRoute(request, env, url, J, opts = {}) {
     const after = Number(url.searchParams.get("after")) || 0, after2 = Number(url.searchParams.get("after2")) || 0, wait = Number(url.searchParams.get("wait")) || 0;
     // after3 = the Pre-Kalshi box; a page from before it had that box doesn't send after3, so its posts don't wake that page up
     const a3 = url.searchParams.get("after3"), after3 = a3 == null ? null : Number(a3) || 0;
+    // after4 = the APEX box (Dec 18): same idea, pages from before it don't send after4 and aren't woken by its posts
+    const a4 = url.searchParams.get("after4"), after4 = a4 == null ? null : Number(a4) || 0;
     return J(await waitFor(env, wait, async () => {
-      const [latest, scan, pre, ask] = await Promise.all([sget(env, LATEST, true), sget(env, LATEST_KEYS.scan, true), sget(env, LATEST_KEYS.pre, true), sget(env, ASK, true)]);
-      const d = { latest: latest || null, scan: scan || null, pre: pre || null, ask: ask ? ask.t : null, now: Date.now(), store: env.MODEL_DB ? "d1" : "kv" };
-      return { ready: !!((latest && latest.postedAt > after) || (scan && scan.postedAt > after2) || (after3 != null && pre && pre.postedAt > after3)), data: d };
+      const [latest, scan, pre, apex, ask] = await Promise.all([sget(env, LATEST, true), sget(env, LATEST_KEYS.scan, true), sget(env, LATEST_KEYS.pre, true), after4 != null ? sget(env, LATEST_KEYS.apex, true) : null, sget(env, ASK, true)]);
+      const d = { latest: latest || null, scan: scan || null, pre: pre || null, apex: apex || null, ask: ask ? ask.t : null, now: Date.now(), store: env.MODEL_DB ? "d1" : "kv" };
+      return { ready: !!((latest && latest.postedAt > after) || (scan && scan.postedAt > after2) || (after3 != null && pre && pre.postedAt > after3) || (after4 != null && apex && apex.postedAt > after4)), data: d };
     }, opts));
   }
   if (p === "/model/latest") {
