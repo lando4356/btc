@@ -1,14 +1,16 @@
 """Paper bot (FAKE money, no Kalshi login): trades Kalshi's BTC 15-minute rounds (KXBTC15M) with ONLY the owner's
-15-minute ensemble model (LightGBM + Ridge + live order book / taker flow / Kraken spread, his "bot" code).
+15-minute ensemble model, his ONE-FILE script btc_15m_ensemble.py ("15-MINUTE BTC PRECISION CALL": LightGBM + Ridge
+trained on 30 days of Coinbase 1-minute candles + live order book / taker flow / Kraken spread), exactly as he sent it.
 
 His code is not in this public repo: like the phone page's model, it's kept on the site and handed only to this
-workflow (signed with GitHub's OIDC token) through /model/code?name=ensemble. It comes as his three files
-(features.py, train_model.py, live_call.py), written to model/_ens/ (never committed) and run unchanged:
-train_model.py when the run starts and every 3 hours (~2 min), live_call.py once per round (a few seconds).
+workflow (signed with GitHub's OIDC token) through /model/code?name=ensemble, written to model/_ens/ (never committed)
+and run unchanged. (Until Dec 18 this ran a split version of it: features.py + train_model.py + live_call.py.)
 
-Each round: just after it starts (:00/:15/:30/:45) run the live call once. If it prints "KALSHI SIGNAL: BUY YES" or
-"BUY NO", paper-buy that side at Kalshi's real ask from the order book right then (10% of the balance, at least 1
-contract, plus Kalshi's taker fee) and hold to the end. "PASS" = no bet. Bets are scored on Kalshi's own result.
+Each round, just after it starts (:00/:15/:30/:45): read the new round's Target Price and YES ask from Kalshi, then run
+his run_15m_predictor(kalshi_strike=..., yes_ask_cents=...) once (the script's own way to check a Kalshi round; it
+trains on every run, ~1-3 min). If it prints "KALSHI SIGNAL: BUY YES" or "BUY NO", paper-buy that side at Kalshi's real
+ask from the order book right then (10% of the balance, at least 1 contract, plus Kalshi's taker fee) and hold to the
+end. "PASS" = no bet. Bets are scored on Kalshi's own result.
 State: bot/ensemble/state.json, every bet: bot/ensemble/trades.jsonl, summary: bot/RESULTS.md.
 """
 import json, math, os, re, subprocess, sys, time, urllib.request
@@ -20,7 +22,9 @@ ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "bot", "ensemble")
 STATE, TRADES, RESULTS = os.path.join(OUT, "state.json"), os.path.join(OUT, "trades.jsonl"), os.path.join(ROOT, "bot", "RESULTS.md")
 CODE_DIR = os.path.join(HERE, "_ens")
-RETRAIN = 3 * 3600
+SCRIPT = "btc_15m_ensemble.py"
+# his script's own function with the round's Kalshi numbers (its __main__ passes None, None = direction only); the file itself is untouched
+CALL = "import sys, btc_15m_ensemble as m; s, a = sys.argv[1:3]; m.run_15m_predictor(kalshi_strike=float(s) if s != 'none' else None, yes_ask_cents=int(a) if a != 'none' else None)"
 API = "https://api.elections.kalshi.com/trade-api/v2"
 START_BALANCE, STAKE = 30.0, 0.10
 ROUND = 900
@@ -49,14 +53,6 @@ def fetch_code():
         with open(os.path.join(CODE_DIR, os.path.basename(name)), "w") as f:
             f.write(code)
     print("model code downloaded:", ", ".join(sorted(files)), flush=True)
-
-
-def train():
-    t0 = time.time()
-    p = subprocess.run([sys.executable, "train_model.py"], capture_output=True, text=True, timeout=900, cwd=CODE_DIR)
-    ok = p.returncode == 0 and os.path.exists(os.path.join(CODE_DIR, "btc_15m_bundle.joblib"))
-    print(time.strftime("%H:%M:%S"), "trained" if ok else "training failed", f"({time.time() - t0:.0f}s)", flush=True)
-    return ok
 
 
 def kalshi(path):
@@ -96,14 +92,27 @@ def fee(count, cents):
     return math.ceil(0.07 * count * p * (1 - p) * 100) / 100  # Kalshi taker fee, rounded up to the cent
 
 
-def run_model():
+def round_numbers():
+    """The new round's market, Target Price and YES ask. Right at a new round Kalshi takes ~30 s to list it, so keep looking ~2 min."""
+    for i in range(24):
+        m = current_round()
+        if m and m.get("floor_strike"):
+            ya, na = asks(m["ticker"])
+            if ya:
+                return m, float(m["floor_strike"]), ya
+        time.sleep(5)
+    return current_round(), None, None
+
+
+def run_model(strike, ask):
     t0 = time.time()
     try:
-        p = subprocess.run([sys.executable, "live_call.py"], capture_output=True, text=True, timeout=200, cwd=CODE_DIR)
+        p = subprocess.run([sys.executable, "-c", CALL, "none" if strike is None else repr(strike), "none" if ask is None else str(ask)],
+                           capture_output=True, text=True, timeout=600, cwd=CODE_DIR)
         out, code = p.stdout, p.returncode
         err = p.stderr
     except subprocess.TimeoutExpired:
-        out, code, err = "", 1, "took over 200 s"
+        out, code, err = "", 1, "took over 600 s"
     sig, st, up, tp = SIGNAL.search(out), STRIKE.search(out), UP.search(out), TRUE_P.search(out)
     if code != 0 or not up:
         last = [l for l in (err or out).splitlines() if l.strip() and not l.startswith((" ", "Traceback", "  File"))]
@@ -158,13 +167,13 @@ def settle(s):
 
 
 def trade_round(s):
-    out = run_model()
+    m, strike, ask = round_numbers()
+    out = run_model(strike, ask)
     s["rounds"] += 1
     if not out["ok"]:
         s["errors"] += 1
         print(time.strftime("%H:%M:%S"), "model error:", out["err"], flush=True)
         return
-    m = current_round()
     if not m or out["signal"] in (None, "PASS"):
         s["passes"] += 1
         print(time.strftime("%H:%M:%S"), f"PASS (up {out['up']}%, {out['secs']}s)", flush=True)
@@ -201,8 +210,8 @@ def write_results(s):
     lines = [
         "# 📄 Paper bot results (fake money)", "",
         f"_Updated {time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime())}_", "",
-        "**Rules: ONLY the 15-minute ensemble model** (LightGBM + Ridge + live order book, taker flow and Kraken spread). "
-        "Runs once just after each round starts; BUY YES / BUY NO = paper bet at Kalshi's real ask (10% of the balance, plus the fee), held to the end; PASS = no bet.", "",
+        "**Rules: ONLY the 15-minute ensemble model, the one-file script** (btc_15m_ensemble.py: LightGBM + Ridge on 30 days of Coinbase candles + live order book, taker flow and Kraken spread). "
+        "Runs once just after each round starts, with that round's Kalshi Target Price and YES ask; BUY YES / BUY NO = paper bet at Kalshi's real ask (10% of the balance, plus the fee), held to the end; PASS = no bet.", "",
         f"**Paper balance:** ${s['balance']:.2f} (started ${START_BALANCE:.0f}) · **Settled bets:** {len(done)} · **Won:** {won}"
         + (f" ({won / len(done):.0%})" if done else "") + f" · **P&L:** ${pnl:+.2f}" + (f" · break-even ≈ {be:.0f}% (avg price paid)" if done else ""), "",
         f"Rounds checked: {s['rounds']} · passed: {s['passes']} · model errors: {s['errors']} · open bets: {len(s['open'])}", "",
@@ -231,16 +240,14 @@ def main():
         time.sleep(1800)  # don't restart every few minutes while the code isn't on the site
         sys.exit("no model code")
     s = load()
-    done_round, trained_at = None, 0
+    if not os.path.exists(os.path.join(CODE_DIR, SCRIPT)):
+        sys.exit("the model bundle has no " + SCRIPT)
+    save(s)  # the results page shows this bot from the start
+    done_round = None
     while time.time() < END:
         now = time.time()
-        if now - trained_at > RETRAIN and (now % ROUND) > 30 and (now % ROUND) < 600:  # retrain mid-round, never right at a round start
-            train()  # a failed retrain keeps the last trained model for another 3 hours
-            trained_at = time.time() if os.path.exists(os.path.join(CODE_DIR, "btc_15m_bundle.joblib")) else 0
-            if not trained_at:
-                time.sleep(60); continue
         rnd = int(now // ROUND) * ROUND
-        if trained_at and rnd != done_round and now - rnd >= 5 and now - rnd < 240:  # once per round, just after it starts
+        if rnd != done_round and now - rnd >= 5 and now - rnd < 240:  # once per round, just after it starts
             done_round = rnd
             try:
                 trade_round(s)

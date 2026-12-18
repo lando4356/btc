@@ -18,7 +18,7 @@ done_when:    a check that FAILS before the change and PASSES after it
 
 | What | Where |
 |---|---|
-| Paper bot (runs on GitHub nonstop, ~5h40m per run, FAKE money): ONLY the owner's 15-minute ensemble model (his code kept off the repo, downloaded via `/model/code?name=ensemble` with the paper workflow's OIDC token); once per round just after it starts, BUY YES / BUY NO = paper bet at Kalshi's order-book ask (10% of balance + taker fee), held to the end and scored on Kalshi's result; PASS = no bet; state in `bot/ensemble/` | `model/paper_ensemble.py` (the old rule bot `bot/bot.mjs` with dip buys / bounce / takeoffs is retired, kept for history) |
+| Paper bot (runs on GitHub nonstop, ~5h40m per run, FAKE money): ONLY the owner's 15-minute ensemble model, his ONE-FILE script `btc_15m_ensemble.py` exactly as sent (since Dec 18; before that a split version, features.py + train_model.py + live_call.py, which he said was not it) (kept off the repo, downloaded via `/model/code?name=ensemble` as `{"files": {"btc_15m_ensemble.py": ...}}` with the paper workflow's OIDC token); once per round just after it starts, the round's Kalshi Target Price + YES ask go into his own `run_15m_predictor(kalshi_strike, yes_ask_cents)` (it trains on every run, ~1-3 min), BUY YES / BUY NO = paper bet at Kalshi's order-book ask (10% of balance + taker fee), held to the end and scored on Kalshi's result; PASS = no bet; state in `bot/ensemble/` | `model/paper_ensemble.py` (the old rule bot `bot/bot.mjs` with dip buys / bounce / takeoffs is retired, kept for history) |
 | Trading rules: v32 takeoff + dip | `bot/v32.mjs` |
 | Other rules, paper broker, scoreboard | `bot/strategy.mjs` |
 | Evidence checks (the loop) | `bot/checks.mjs` |

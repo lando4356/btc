@@ -47,9 +47,9 @@ async function waitFor(env, secs, check, opts) {
 // The model's Python code is NOT in the repo (the repo is public). It lives in KV and is handed only to our signed
 // GitHub runner (/model/code). It goes in once through /model/code-upload with a one-time key; only the key's sha-256 is
 // here, and it's emptied after the upload ("" = uploads off).
-export const UPLOAD_SHA = "ace7c65e811b678d2d536ac294a44b9979569faa3166e959b1e8f0987a1bf7f0";
+export const UPLOAD_SHA = "0f1662ec9b9b8135fb8bd45ac7d72dee217287902da4966cad70b36994153872";
 // and only until this time (ms): the key stops working on its own a few hours after it's added
-export const UPLOAD_UNTIL = 1797566400000; // 2026-12-18 04:00 UTC, then uploads switch off on their own
+export const UPLOAD_UNTIL = 1797602400000; // 2026-12-18 14:00 UTC, then uploads switch off on their own
 const sha256hex = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
