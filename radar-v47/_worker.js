@@ -190,23 +190,23 @@ async function pm5() {
 // crypto-price API (variant=fiveminute, the number its page shows). Public data, no key. Cached 1 s.
 const TOKR = new Map(), ONEM = new Map(), ONEB = new Map();
 async function oneMarket(url) {
-  const P = 300, now = Math.floor(Date.now() / 1000 / P) * P;
+  const tf15 = url.searchParams.get("tf") === "15", P = tf15 ? 900 : 300, now = Math.floor(Date.now() / 1000 / P) * P; // ?tf=15: the 15-minute market (/takeoff)
   let start = Number(url.searchParams.get("start")) || now;
   if (start % P || start < now - P || start > now + P) start = now;
-  const hit = ONEM.get(start);
+  const key = P + ":" + start, hit = ONEM.get(key);
   if (hit && Date.now() - hit.at < 1000) return J(hit.data);
-  const slug = "btc-updown-5m-" + start, hdr = { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (btc-one-relay)" }, signal: AbortSignal.timeout(3500) };
+  const slug = (tf15 ? "btc-updown-15m-" : "btc-updown-5m-") + start, hdr = { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (btc-one-relay)" }, signal: AbortSignal.timeout(3500) };
   const pj = (x) => (typeof x === "string" ? JSON.parse(x) : x);
-  const out = { slug, start, end: start + P, title: null, upToken: null, downToken: null, up: { bid: null, ask: null }, down: { bid: null, ask: null }, beat: ONEB.get(start) || null, beatSrc: ONEB.get(start) ? "polymarket" : null, at: Date.now() };
+  const out = { slug, start, end: start + P, title: null, upToken: null, downToken: null, up: { bid: null, ask: null }, down: { bid: null, ask: null }, beat: ONEB.get(key) || null, beatSrc: ONEB.get(key) ? "polymarket" : null, at: Date.now() };
   try {
-    let tk = TOKR.get(start);
+    let tk = TOKR.get(key);
     if (!tk) {
       const ev = (await (await fetch("https://gamma-api.polymarket.com/events?slug=" + slug, hdr)).json())[0], m = ev && ev.markets && ev.markets[0];
       if (m) {
         const outs = (pj(m.outcomes) || []).map((o) => String(o).toLowerCase()), toks = pj(m.clobTokenIds) || [];
         if (toks[outs.indexOf("up")] && toks[outs.indexOf("down")]) {
           tk = { title: String(ev.title || "").replace(/^Bitcoin Up or Down - /, ""), up: toks[outs.indexOf("up")], down: toks[outs.indexOf("down")] };
-          TOKR.set(start, tk); if (TOKR.size > 8) TOKR.delete(TOKR.keys().next().value);
+          TOKR.set(key, tk); if (TOKR.size > 8) TOKR.delete(TOKR.keys().next().value);
         }
       }
     }
@@ -229,13 +229,13 @@ async function oneMarket(url) {
     } catch (e) {}
     if (!out.beat) try {
       const iso = (t) => new Date(t * 1000).toISOString().replace(".000Z", "Z");
-      const r = await fetch(`https://polymarket.com/api/crypto/crypto-price?symbol=BTC&eventStartTime=${iso(start)}&variant=fiveminute&endDate=${iso(start + P)}&twapEnabled=true&twapLookbackSeconds=60`, hdr);
+      const r = await fetch(`https://polymarket.com/api/crypto/crypto-price?symbol=BTC&eventStartTime=${iso(start)}&variant=${tf15 ? "fifteen" : "fiveminute"}&endDate=${iso(start + P)}&twapEnabled=true&twapLookbackSeconds=60`, hdr);
       const v = r.ok ? Number((await r.json()).openPrice) : 0;
       if (v > 0) { out.beat = v; out.beatSrc = "polymarket"; }
     } catch (e) {}
-    if (out.beat) { ONEB.set(start, out.beat); if (ONEB.size > 8) ONEB.delete(ONEB.keys().next().value); }
+    if (out.beat) { ONEB.set(key, out.beat); if (ONEB.size > 8) ONEB.delete(ONEB.keys().next().value); }
   }
-  ONEM.set(start, { at: Date.now(), data: out }); if (ONEM.size > 6) ONEM.delete(ONEM.keys().next().value);
+  ONEM.set(key, { at: Date.now(), data: out }); if (ONEM.size > 6) ONEM.delete(ONEM.keys().next().value);
   return J(out);
 }
 
@@ -294,7 +294,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
-      if (url.pathname.startsWith("/auth/") || url.pathname === "/model" || url.pathname.startsWith("/model") || url.pathname === "/one" || url.pathname === "/one.html") { const g = await whopGate(request, env, url); if (g) return g; }
+      if (url.pathname.startsWith("/auth/") || url.pathname === "/model" || url.pathname.startsWith("/model") || url.pathname === "/one" || url.pathname === "/one.html" || url.pathname === "/takeoff" || url.pathname === "/takeoff.html") { const g = await whopGate(request, env, url); if (g) return g; }
       if (url.pathname === "/bucko/hook" && request.method === "POST") return await buckoHook(request, env, url);
       if (url.pathname === "/bucko/log") return await buckoLog(env, url);
       if (url.pathname === "/pm/whales") return await whales(url);
