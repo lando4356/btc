@@ -46,18 +46,25 @@ const pre = { at: NOW - 3000, ok: true, side: null, pUp: null, price: null, line
   recent: [{ at: NOW - 20000, side: "UP", pUp: 57 }], pre: { state: "open", setup: "A", name: "LEAD-LAG JUMP", side: "YES", entry: 57, target: 72, at: NOW - 20000,
   ticker: "KXBTC15M-26DEC171730-30", mins: 8.2, futLead: 40, vol6s: 400 } };
 
+const apex = { at: NOW - 2000, ok: true, lines: ["LIVE (0.5s POLL)"], postedAt: NOW - 2000, apex: { status: "LIVE (0.5s POLL)", ticker: "KXBTC15M-T1", strike: 45330, closeTs: NOW + 400000,
+  signal: "SCANNING — NO 3/4 CONSENSUS +EV (Y:1/4 | N:2/4)", cd: null, pApex: 0.352, pPhys: 0.351, pSgd: 0.883, pArf: 0.126, pAmf: 0.19, weights: [0.48, 0.14, 0.2, 0.18],
+  votesYes: 1, votesNo: 2, evYes: -0.048, evNo: -0.002, yesAsk: 0.38, noAsk: 0.63, yesBid: 0.37, noBid: 0.62, idx: 45300, kPrice: 45301, kVel: -0.25, twap: 45310, lead: 1.36,
+  obi: -0.16, spoof: 0.25, sigma: 3.02, vr: 0.68, hold: 75, samples: 57, brier: { phys: 0.359, sgd: 0.458, arf: 0.324, amf: 0.355 },
+  events: [{ at: NOW - 60000, text: "APEX LEARNED KXBTC15M-T0 -> YES (57 pts)" }], at: NOW - 2000 } };
+
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)("playwright")); } catch (e) { console.log("⚠️  Playwright not found: page checks skipped (set NODE_PATH=\"$(npm root -g)\")"); }
 if (chromium) {
-  let both = 0, latestPlain = 0; const after3s = [];
+  let both = 0, latestPlain = 0; const after3s = [], after4s = [];
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url, "http://x");
     const J = (o) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
     if (u.pathname === "/model") { res.writeHead(200, { "Content-Type": "text/html" }); return res.end(fs.readFileSync(FILE)); }
     if (u.pathname === "/model/latest") {
       if (u.searchParams.get("name") === "both") { both++; const wait = +u.searchParams.get("wait") || 0;
-        const out = () => J({ latest: model, scan, pre, ask: null, now: Date.now(), store: "d1" });
+        const out = () => J({ latest: model, scan, pre, apex: u.searchParams.has("after4") ? apex : null, ask: null, now: Date.now(), store: "d1" });
         if (u.searchParams.has("after3") && wait) after3s.push(+u.searchParams.get("after3"));
+        if (u.searchParams.has("after4") && wait) after4s.push(+u.searchParams.get("after4"));
         return wait && +u.searchParams.get("after") >= model.postedAt && +u.searchParams.get("after2") >= scan.postedAt && +u.searchParams.get("after3") >= pre.postedAt ? setTimeout(out, 1500) : out(); }
       latestPlain++; return J({ latest: model, ask: null, now: Date.now(), store: "d1" });
     }
@@ -184,6 +191,44 @@ if (chromium) {
     const mp = await page.evaluate(() => { $("micro").click(); return [$("mPanel").hidden, $("mStrike").textContent, $("mG1").textContent, $("mG2").textContent, $("mG6").textContent]; });
     ok(mi.panelHidden && mp[0] === false && /\$/.test(mp[1]) && /%$/.test(mp[2]) && /x$/.test(mp[3]), `tapping MICRO opens the 6 gates (strike ${mp[1]}, flow ${mp[2]}, velocity ${mp[3]}, time ${mp[4]})`);
     await page.evaluate(() => { $("micro").click(); });
+    // APEX (box 4): his Apex Engine's numbers + buy countdown from GitHub; his y / n / c as buttons; his sell check on the phone
+    const a0 = await page.evaluate(() => ({ tag: $("box4").querySelector(".tag").textContent, s: $("side4").textContent, p: $("prob4").textContent, a: $("meta4a").textContent, c: $("box4").className }));
+    ok(a0.tag === "APEX" && a0.s === "SCANNING" && a0.p === "YES 35.2%" && /NO 3\/4 CONSENSUS/.test(a0.a) && /skip/.test(a0.c), `the APEX box shows his engine scanning (${a0.s} ${a0.p} · ${a0.a})`);
+    ok(after4s.length > 0 && after4s.every((v) => v === 0 || v === apex.postedAt), `the page waits on the APEX box too (after4=${after4s.slice(-1)})`);
+    const ax = await page.evaluate(async () => {
+      const out = {}, A = D4.apex, now = Date.now(), snap = () => ({ s: $("side4").textContent, p: $("prob4").textContent, a: $("meta4a").textContent, b: $("meta4b").textContent, c: $("box4").className, y: !$("aY").hidden, sold: !$("aC").hidden });
+      Object.assign(KASK, { ya: 38, na: 63, yb: 37, nb: 62, at: now, ticker: "KXBTC15M-T1" });
+      A.at = now; A.cd = { type: "BUY YES", start: now - 1200, reason: "@ 38¢ (+12.0% EV | 3/4 VOTES)", exec: false }; render4(); out.cd = snap();
+      A.cd.exec = true; render4(); out.ex = snap();
+      $("aY").click(); out.pos = { ...POS }; out.hold = snap();
+      A.pApex = 0.6; KASK.yb = 51; render4(); out.sell = snap();
+      SCD.start = Date.now() - 5100; render4(); out.sellEx = snap(); out.lev1 = LEV.map((e) => e.text);
+      KASK.yb = 40; render4(); out.abort = snap(); out.lev2 = LEV.map((e) => e.text);
+      A.pApex = 0.2; render4(); out.edge = snap();
+      A.pApex = 0.6; $("aC").click(); out.sold = snap(); out.posAfter = POS; out.lev3 = LEV.map((e) => e.text);
+      $("aN").click(); KASK.ticker = "KXBTC15M-T2"; render4(); out.round = snap(); out.posRound = POS; out.lev4 = LEV.map((e) => e.text);
+      A.cd = null; A.at = Date.now() - 30000; render4(); out.stale = snap(); A.at = Date.now();
+      $("box4").click(); out.panel = { open: !$("aPanel").hidden, txt: $("aRows").textContent, log: $("aLog").textContent };
+      $("micro").click(); out.micro = { m: !$("mPanel").hidden, a: !$("aPanel").hidden }; $("micro").click();
+      return out;
+    });
+    ok(ax.cd.s === "⏳ BUY YES 4" && /\bcd\b/.test(ax.cd.c) && ax.cd.p === "38¢" && /\+12\.0% EV \| 3\/4 VOTES/.test(ax.cd.a), `his 5-second buy countdown shows (${ax.cd.s} ${ax.cd.p} · ${ax.cd.a})`);
+    ok(ax.ex.s === "🚀 BUY YES" && /\bup\b/.test(ax.ex.c) && /EXECUTE NOW/.test(ax.ex.b), `…then EXECUTE (${ax.ex.s} · ${ax.ex.b})`);
+    ok(ax.pos.side === "YES" && ax.pos.entry === 0.38 && ax.pos.ticker === "KXBTC15M-T1" && ax.hold.s === "HOLDING YES" && ax.hold.sold && !ax.hold.y, `his y key = the YES button: your trade is noted at the ask (${ax.hold.s} ${ax.hold.p})`);
+    ok(ax.sell.s === "⏳ SELL YES 5" && /PROFIT TARGET HIT \(\+13¢\) — LOCK IN BID @ 51¢/.test(ax.sell.a), `his sell check: +12¢ starts the sell countdown (${ax.sell.s} · ${ax.sell.a})`);
+    ok(ax.sellEx.s === "🚀 SELL YES" && /SELL NOW/.test(ax.sellEx.b) && ax.lev1.some((t) => /EXECUTE SELL YES PROFIT TARGET/.test(t)), `…then EXECUTE SELL (${ax.sellEx.s})`);
+    ok(ax.abort.s === "HOLDING YES" && ax.lev2.some((t) => /ABORTED SELL YES/.test(t)), "a sell countdown stops if the reason goes away, like his");
+    ok(/EDGE EXHAUSTED \(Model 20% < Net Bid 38¢\)/.test(ax.edge.a), `his edge-exhausted rule (${ax.edge.a})`);
+    ok(ax.posAfter === null && ax.sold.y && !ax.sold.sold && ax.lev3.some((t) => /CLOSED YES @ 40¢ \(\+2\.0¢\)/.test(t)), "his c key = SOLD: the trade is closed with its ¢");
+    ok(ax.posRound === null && ax.lev4.some((t) => /ROUND OVER: your NO @ 63¢ cleared/.test(t)), "a new round clears your trade, like his");
+    ok(/engine silent · last news 30s ago/.test(ax.stale.a), `a silent engine is flagged (${ax.stale.a})`);
+    ok(ax.panel.open && /4 models.*Phys.*SGD.*ARF.*Mondrian/.test(ax.panel.txt) && /Brier/.test(ax.panel.txt) && /APEX LEARNED/.test(ax.panel.log) && /POSITION LOGGED/.test(ax.panel.log), "tapping APEX opens all his numbers + his event feed");
+    ok(ax.micro.m && !ax.micro.a, "the MICRO and APEX panels don't open on top of each other");
+    await page.evaluate(() => { const A = D4.apex; A.cd = { type: "BUY NO", start: Date.now() - 2100, reason: "@ 63¢ (+9.7% EV | 3/4 VOTES)", exec: false }; render4(); });
+    await page.screenshot({ path: "/tmp/apex-cd.png" });
+    await page.evaluate(() => { D4.apex.cd = null; $("box4").click(); });
+    await page.screenshot({ path: "/tmp/apex-panel.png" });
+    await page.evaluate(() => { $("aPanel").hidden = true; render4(); });
     const lay = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, ih: innerHeight,
       fcv: $("fcv").width > 0, wide: [...document.querySelectorAll("#app > *, #top > *, #top2 > *, #top3 > *, .hud, #foot > *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).display !== "none").map((e) => e.id || e.className).slice(0, 5) }));
     ok(lay.sw <= 360 && lay.wide.length === 0, `nothing wider than a 360px phone (long text is cut off with …) ${lay.wide.join(",")}`);
