@@ -340,7 +340,7 @@ def walls_loop():
                     pass
                 if lv:
                     med = sorted(lv.values())[len(lv) // 2]
-                    ws = [(side, lo, usd) for (side, lo), usd in lv.items() if usd >= 3 * med and usd >= 250000]
+                    ws = [(side, lo, usd) for (side, lo), usd in lv.items() if usd >= 2 * med and usd >= 250000]  # a wall: twice the usual $5 band within $40, $250k+
                     with lock:
                         S["walls"] = ws; S["wallMed"] = med
         except Exception:
