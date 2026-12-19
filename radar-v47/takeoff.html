@@ -445,6 +445,7 @@ function engineTick(){
   if(!TK.seeded&&S.c1.length>30){TK.seed_1m_candles(S.c1.map(c=>({t:c.t/1000,o:c.o,h:c.h,l:c.l,c:c.c,v:c.v})));TK.seeded=true}
   if(S.px!=null&&TK.candles_1m.length)TK._metrics(S.px); // consensus follows the price between trades too
   const u=book('up'),d=book('down'),c=v=>v==null?null:Math.round(v*100),sp=u.ask!=null&&u.bid!=null?c(u.ask)-c(u.bid):99;
+  if(TK.active_signal==='WAIT')TK.signal_reason='Watching for large buys/sells & takeoff flow...'; // a guard's message only while it holds
   TK.evaluate_call(S.px,left,c(u.ask),c(d.ask),sp);
   if(TK.active_signal==='WAIT')S.active=null;
   S.last={t,left,K:ptbTick(),tw:twap(),up:u,dn:d,sp};
