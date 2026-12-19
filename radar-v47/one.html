@@ -21,6 +21,10 @@ body{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-b
 .px .d{font-size:11px;font-variant-numeric:tabular-nums}.g{color:var(--up)}.r{color:var(--dn)}.y{color:var(--ylw)}.c{color:var(--cy)}
 .btns{display:flex;gap:6px;margin:6px 0}.btns button{flex:1;border:0;border-radius:10px;padding:9px 0;font:800 15px -apple-system,sans-serif;color:#fff}
 #bUp{background:#1f7a71}#bDn{background:#b23b39}#bCl{background:#3a4458}.btns button:active{opacity:.7}
+.fair{font:700 11.5px ui-monospace,Menlo,monospace;background:#0e1420;border-radius:10px;padding:6px 8px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}.fair b{color:#fff}.fair b.g{color:var(--up)}.fair b.r{color:var(--dn)}.fair b.y{color:var(--ylw)}
+.tug{display:flex;align-items:center;gap:7px;margin-top:6px;font:800 14px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tug .bar{flex:1;height:10px;border-radius:6px;background:#ef5350;overflow:hidden;position:relative}.tug .bar i{display:block;height:100%;width:50%;background:#26a69a;transition:width .12s linear}
+.tug .bar:after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#0b0f17}
 #pos{font-size:12.5px;color:var(--mut);min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pos.alert{color:#fff;font-weight:800;animation:fl .6s infinite alternate}
 @keyframes fl{from{opacity:1}to{opacity:.45}}
 .tl{font:10.5px ui-monospace,Menlo,monospace;color:#b9c3d3;line-height:1.35;margin-top:3px;letter-spacing:-.02em}.tl b{color:var(--tx)}
@@ -38,11 +42,14 @@ canvas{display:block;width:100%;height:300px;margin-top:6px}
   <div class="row"><span class="lbl">MASTER CALL · BTC 5M · POLYMARKET</span><span class="lbl" id="slug">—</span></div>
   <div class="row"><div id="call" class="wait">WAIT</div><div id="timer">05:00</div></div>
   <div id="sub">loading…</div>
+  <div class="tug"><b id="tugU" class="g">UP —%</b><div class="bar"><i id="tugB"></i></div><b id="tugD" class="r">—% DOWN</b></div>
   <div class="px">
     <div><div class="k">PRICE TO BEAT</div><div class="v y" id="ptb">—</div><div class="d" id="ptbS">—</div></div>
     <div><div class="k">FAST LEAD</div><div class="v" id="btc">—</div><div class="d" id="btcD">—</div></div>
     <div><div class="k">60s TWAP</div><div class="v c" id="twap">—</div><div class="d" id="twapD">—</div></div>
   </div>
+  <div class="fair" id="fair">Micro Fair: — vs Poly Ask: —</div>
+  <div class="tl" id="micro">MICRO —</div>
   <div class="btns"><button id="bUp">UP</button><button id="bDn">DOWN</button><button id="bCl">CLOSE</button></div>
   <div id="pos">no position · tap UP or DOWN after you buy on Polymarket</div>
   <div class="tl" id="t1">Consensus: — | Win: — | +EV: — | Size: —</div>
@@ -57,7 +64,7 @@ canvas{display:block;width:100%;height:300px;margin-top:6px}
 <b>ONE</b> is a single engine for Polymarket's <b>5-minute BTC Up or Down</b> rounds (:00, :05, :10 …). It finds each round by itself (btc-updown-5m-&lt;start&gt;), reads both the Up and Down order books (straight from Polymarket's gamma API + CLOB websocket, the CLOB book as backup, no keys) and moves to the next round the second it starts.<br><br>
 <b>Price to beat</b> (yellow): Polymarket's own number for the round when it has it; until then the engine's own lock, the 60-second average (TWAP) of Coinbase BTC at the round's start (or the first trade if the page opened late). Polymarket settles on the 60-second average at the end vs the start, so the cyan 60s TWAP vs the yellow line is what matters at the bell.<br><br>
 <b>Fast Futures Lead</b> (bright line) = 0.40 × OKX perpetual + 0.35 × Bybit perpetual + 0.25 × Coinbase spot, recomputed on every trade straight from each exchange's own websocket (no proxy), so it moves before Polymarket's Chainlink price; the dashed cyan 60s TWAP (Coinbase) is the settlement line, and the gap between them is drawn at "now". <b>Feeds</b>: OKX BTC-USDT-SWAP trades + ticker + liquidations, Bybit BTCUSDT trades + liquidations, Coinbase BTC-USD trades + ticker (its top-of-book size: a 5+ BTC wall pulled before price gets there = spoof), Bitstamp trades; 30-second CVD = taker buys minus sells on all four; basis = the perpetuals minus Coinbase. 300 Coinbase 1-minute candles load at start; the 5m / 15m / 1h trends and the 1-hour VWAP update on every trade = the 4 consensus votes.<br><br>
-<b>The call</b>: <b class="g">BUY UP @ Xc</b> or <b class="r">BUY DOWN @ Xc</b> when the win chance is 58%+ and, after Polymarket's crypto fee (fee = 0.07 × price × (1 − price) per share), the edge is +1.5¢ or more; or on a beaten-down 25–38¢ bounce / rejection with the 30-second CVD and the last 15 seconds behind it. Never when that side's bid-ask spread is over 4¢, when the price has crossed the 1-hour VWAP 4+ times in 15 minutes (chop), or against a fresh spoof wall. 3-second voice countdown, then it says "Buy UP at X cents now". 25 seconds between calls, at most 3 a round; no flipping back and forth. <b>Size</b>: quarter Kelly, 2x when it's 6% of the bankroll or more, else 1x. In the last 45 seconds no new calls: the subtitle shows <b>NEXT 5M BIAS</b>.<br><br>
+<b>MICRO is the brain</b>: your MICRO engine (AggrSignalEngine, exactly as on Sweaty Hands: 60s spot TWAP vs the price to beat, 15-second taker buy % ≥ 66 / ≤ 34, velocity ≥ 1.6x and ≤ 4.5x, TWAP within $15 of the strike the right way, reachable in the time left) sets the direction; it stays UP or DOWN until MICRO fires the other way or the round ends. Every call needs MICRO on that side; the 1-hour candles never block it. the <b>UP X% | Y% DOWN</b> bar is that win chance for each side, live 10 times a second; <b>Micro Fair</b> = MICRO's win chance in cents (Fast Lead distance to the price to beat, seconds left, MICRO's flow); <b>Gap</b> = fair − Polymarket's ask. <b>STALE QUOTE STRIKE</b>: Gap ≥ +8¢ (Polymarket hasn't repriced) → at once. <b>MICRO DIP BUY</b> (UP) / <b>MICRO POP SHORT</b> (DOWN): MICRO holds while the Fast Lead pulls back $15–45 from its 30-second high (low) and that side's ask drops 6¢+ under its 30-second peak → at once, at the discount. <b>SMART MONEY SWEEP</b>: the ask size on that side drops 40%+ in 3 s (or the level is taken) while MICRO holds → 2x. Also: <b>The call</b>: <b class="g">BUY UP @ Xc</b> or <b class="r">BUY DOWN @ Xc</b> when the win chance is 58%+ and, after Polymarket's crypto fee (fee = 0.07 × price × (1 − price) per share), the edge is +1.5¢ or more; or on a beaten-down 25–38¢ bounce / rejection with the 30-second CVD and the last 15 seconds behind it. Never when that side's bid-ask spread is over 4¢, or against a fresh spoof wall (the 1-hour chop count is shown, it no longer blocks). Stale and dip calls fire at once; edge and bounce calls get a 3-second voice countdown, then it says "Buy UP at X cents now". 25 seconds between calls, at most 3 a round; no flipping back and forth. <b>Size</b>: quarter Kelly, 2x when it's 6% of the bankroll or more, else 1x. In the last 45 seconds no new calls: the subtitle shows <b>NEXT 5M BIAS</b>.<br><br>
 <b>Position</b>: tap UP or DOWN right after you buy (it notes the price), CLOSE when you sell. It alerts at <b>+12¢</b> (lock the profit) or when the round turns against you (reversal exit).<br><br>
 Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a>
 </div>
@@ -97,8 +104,29 @@ function trade(src,p,usd,buy,tms){
   S.trades.push({t,usd,buy}); const k=Math.floor(t/5000)*5000,b=S.buckets.get(k)||{b:0,s:0};b[buy?'b':'s']+=usd;S.buckets.set(k,b);
   if(src==='cb'){S.px=p;S.pxT=t;candle(p,usd/p,t)}
   else if(src==='bs')S.bs=p; else if(src==='okx'){S.okx=p;S.okxT=t} else if(src==='by'){S.by=p;S.byT=t}
-  S.feeds[src]=Date.now(); leadTick();
+  S.feeds[src]=Date.now(); leadTick(); microTick(p,usd/p,buy,src==='cb',t); // MICRO: Coinbase spot = its TWAP; every venue's takers = its flow
 }
+// ---------------- MICRO: the owner's AggrSignalEngine (Sweaty Hands' MICRO strip), his rules exactly ----------------
+// 60 s TWAP of spot ticks, 15 s taker buy % (BTC size), velocity = 15 s volume / average of the last 240 readings,
+// dist = TWAP - price to beat; LONG at buy % >= 66 + velocity >= 1.6 + dist > -15, SHORT at buy % <= 34 + velocity >= 1.6 + dist < 15;
+// nothing above 4.5x (a climax) or when the TWAP can't get back in the time left (|dist| > seconds left x 0.45).
+// ONE keeps MICRO's last direction as the consensus until MICRO fires the other way (or the round ends): it "refuses to flip".
+const M={ticks:[],vol:[],twap:null,dist:null,buyPct:50,vel:1,fire:null,dir:null,dirAt:0,round:0};
+function microTick(price,size,buy,isSpot,tms){
+  if(!(price>0)||!(tms>0))return;const t=tms/1000;
+  M.ticks.push({t,p:price,sz:size,b:buy,sp:isSpot});let k=0;while(k<M.ticks.length&&t-M.ticks[k].t>960)k++;if(k)M.ticks.splice(0,k);
+  const r=roundOf(tms),timeLeft=Math.max(0,r+P-t);
+  let ss=0,sn=0,b=0,se=0;for(let i=M.ticks.length-1;i>=0;i--){const x=M.ticks[i],a=t-x.t;if(a>180)break;if(x.sp&&a<=60){ss+=x.p;sn++}if(a<=15){if(x.b)b+=x.sz;else se+=x.sz}}
+  const twap=sn?ss/sn:price,strike=S.ptb.start===r&&S.ptb.v!=null?S.ptb.v:twap,dist=twap-strike,tot=b+se,buyPct=tot>0?b/tot*100:50;
+  M.vol.push(tot);if(M.vol.length>240)M.vol.shift();const avg=M.vol.reduce((a,c)=>a+c,0)/M.vol.length,vel=avg>0?tot/avg:1;
+  Object.assign(M,{twap,dist,buyPct,vel,timeLeft});
+  if(M.round!==r){M.round=r;M.dir=null;M.fire=null} // a new round starts with no consensus
+  const unreachable=Math.abs(dist)>timeLeft*0.45;if(unreachable||vel>4.5)return;
+  let dir=null;if(buyPct>=66&&vel>=1.6&&dist>-15)dir='UP';else if(buyPct<=34&&vel>=1.6&&dist<15)dir='DOWN';
+  if(!dir)return; M.fire={dir,t:tms}; if(M.dir!==dir){M.dir=dir;M.dirAt=tms}
+}
+const microLock=()=>M.dir&&M.round===roundOf(now())?M.dir:null;
+
 // Fast Futures Lead = 0.40 OKX perp + 0.35 Bybit perp + 0.25 Coinbase spot, on every trade (a venue silent for 15 s drops out and the rest are re-weighted)
 function leadTick(){
   const n=Date.now(),parts=[[S.okx,0.40,S.feeds.okx],[S.by,0.35,S.feeds.by],[S.px,0.25,S.feeds.cb]].filter(([v,,f])=>v!=null&&n-f<15000);
@@ -166,7 +194,7 @@ async function direct(start){ // straight from Polymarket: gamma for the round's
   if(!tk){const ev=(await (await fetch('https://gamma-api.polymarket.com/events?slug='+slug,{cache:'no-store'})).json())[0],m=ev&&ev.markets&&ev.markets[0];if(!m)return null;
     const pj=x=>typeof x==='string'?JSON.parse(x):x,outs=(pj(m.outcomes)||[]).map(o=>String(o).toLowerCase()),toks=pj(m.clobTokenIds)||[];
     tk={title:String(ev.title||'').replace(/^Bitcoin Up or Down - /,''),up:toks[outs.indexOf('up')],down:toks[outs.indexOf('down')]};if(!tk.up||!tk.down)return null;TOK.set(start,tk)}
-  const best=async id=>{const b=await (await fetch('https://clob.polymarket.com/book?token_id='+id,{cache:'no-store'})).json();const bs=(b.bids||[]).map(x=>+x.price),as=(b.asks||[]).map(x=>+x.price);return{bid:bs.length?Math.max(...bs):null,ask:as.length?Math.min(...as):null}};
+  const best=async id=>{const b=await (await fetch('https://clob.polymarket.com/book?token_id='+id,{cache:'no-store'})).json();if(Date.now()-(S.mk.at||0)>3000&&S.mk.slug===slug)setLevels(id===tk.up?'up':'down',b.asks||[]);const bs=(b.bids||[]).map(x=>+x.price),as=(b.asks||[]).map(x=>+x.price);return{bid:bs.length?Math.max(...bs):null,ask:as.length?Math.min(...as):null}};
   const [up,down]=await Promise.all([best(tk.up),best(tk.down)]);
   return{slug,start,end:start+P,title:tk.title,upToken:tk.up,downToken:tk.down,up,down,beat:null,at:Date.now()};
 }
@@ -178,6 +206,18 @@ async function market(start){
   if(!j||!j.slug)return null; if(BEAT.start===start)j.beat=BEAT.v; S.feeds.pm=Date.now(); return j;
 }
 let pmWS=null,pmTok='';
+const LV={up:new Map(),down:new Map()},AH={up:[],down:[]}; // ask levels per token; ask history {t, px, sz}
+function askSeen(k){ // after any book change: note the best ask and its size
+  const m=LV[k];let px=null;for(const [p,z] of m)if(z>0&&(px==null||p<px))px=p;const sz=px!=null?m.get(px):null,H=AH[k],t=now(),L=H[H.length-1];
+  if(px!=null&&(!L||L.px!==px||L.sz!==sz))H.push({t,px,sz});while(H.length&&H[0].t<t-60000)H.shift();return px;
+}
+function setLevels(k,asks){LV[k]=new Map();for(const x of asks){const p=+x.price,z=+x.size;if(p>0&&p<1&&z>0)LV[k].set(p,z)}askSeen(k)}
+// SMART MONEY SWEEP: the favored token's best-ask size drops 40%+ within 3 s (or the whole level is taken and the ask moves up)
+// (the level as it stood 3 s ago counts)
+function sweep(k){const H=AH[k],t=now(),L=H[H.length-1];if(!L)return false;
+  for(let i=0;i<H.length;i++){const h=H[i];if(h===L||(h.t<t-3000&&!(H[i+1]&&H[i+1].t>=t-3000)))continue;
+    if(h.px===L.px&&h.sz>0&&L.sz<=h.sz*0.6)return true;if(L.px>h.px&&h.sz>0)return true}return false}
+const askPeak=(k,ms)=>{const t=now(),H=AH[k];let m=null;for(let i=0;i<H.length;i++){const h=H[i],live=h.t>=t-ms||(H[i+1]&&H[i+1].t>t-ms);if(live&&(m==null||h.px>m))m=h.px}return m}; // the ask's highest point in the window (the level that was up at its start counts)
 function pmStream(){
   const m=S.mk; if(!m.upToken||pmTok===m.upToken)return; pmTok=m.upToken;
   try{if(pmWS)pmWS.close()}catch(e){}
@@ -188,9 +228,10 @@ function pmStream(){
   ws.onmessage=e=>{if(S.mk.slug!==mine)return;let d;try{d=JSON.parse(e.data)}catch(x){return}
     for(const ev of (Array.isArray(d)?d:[d])){
       const side=id=>id===S.mk.upToken?'up':id===S.mk.downToken?'down':null;
-      if(ev.event_type==='book'){const k=side(ev.asset_id);if(!k)continue;const bs=(ev.bids||ev.buys||[]).map(x=>+x.price),as=(ev.asks||ev.sells||[]).map(x=>+x.price);
+      if(ev.event_type==='book'){const k=side(ev.asset_id);if(!k)continue;const bs=(ev.bids||ev.buys||[]).map(x=>+x.price),as=(ev.asks||ev.sells||[]).map(x=>+x.price);setLevels(k,ev.asks||ev.sells||[]);
         S.mk[k]={bid:bs.length?Math.max(...bs):null,ask:as.length?Math.min(...as):null};S.mk.at=Date.now();S.feeds.pm=Date.now()}
       else if(ev.event_type==='price_change'||ev.event_type==='best_bid_ask'){for(const c of (ev.price_changes||[ev])){const k=side(c.asset_id);if(!k)continue;
+        if(c.price!=null&&c.size!=null&&String(c.side).toUpperCase()==='SELL'){const p=+c.price,z=+c.size;if(z>0)LV[k].set(p,z);else LV[k].delete(p);if(c.best_ask!=null)for(const q of [...LV[k].keys()])if(q<+c.best_ask)LV[k].delete(q);askSeen(k)}
         if(c.best_bid!=null||c.best_ask!=null){S.mk[k]={bid:c.best_bid!=null?+c.best_bid:S.mk[k].bid,ask:c.best_ask!=null?+c.best_ask:S.mk[k].ask};S.mk.at=Date.now();S.feeds.pm=Date.now()}}}
     }};
 }
@@ -262,26 +303,32 @@ function evaluate(){
   if(S.round!==r){S.round=r;S.roundCalls=0;S.cd=null;S.active=null;S.calls=S.calls.filter(c=>c.at>t-1800000)}
   const up=book('up'),dn=book('down'),out={t,left,K,tw,T,f30,lq,sd,up,dn,cands:[],why:''};
   if(K==null||tw==null||S.px==null){out.why='waiting for prices';return out}
-  // win chance: where the 60s TWAP will finish vs the price to beat, tilted by the votes, the 30s CVD and liquidations
-  // where the closing 60s TWAP lands: the Fast Futures Lead is where BTC is going; in the last minute part of it is already locked in
+  // MICRO's implied fair price: where the closing 60s TWAP lands (the Fast Futures Lead is where BTC is going; in the last
+  // minute part of the close is already locked in) vs the price to beat with the seconds left, tilted by MICRO's consensus
+  // and flow, the 30s CVD, liquidations, the basis and spoofs. No 1h-candle votes in it: they can't veto MICRO.
   const lead=S.lead??S.px,m=left>=60?lead:(tw*(60-left)+lead*left)/60,v=left>=60?Math.max(3,left-30):Math.max(1,left*left/180);
-  const z0=(m-K)/(sd*Math.sqrt(v)),net=T?(T.up-T.dn)/4:0,bz=basisTilt();out.lead=lead;out.basis=basisNow();
-  const sp=spoofTilt(t),z=z0+0.25*net+0.35*f30.n+0.15*lq.n+0.10*bz+sp;out.pUp=Math.min(.97,Math.max(.03,Phi(z)));out.pDn=1-out.pUp;
-  const mom15=S.px-(pxAgo(15)??S.px),chop=T&&T.cross>=4,spoofOn=S.spoof&&t-S.spoof.t<15000;
+  const lock=microLock(),z0=(m-K)/(sd*Math.sqrt(v)),bz=basisTilt();out.lead=lead;out.basis=basisNow();out.lock=lock;
+  const mt=(lock==='UP'?0.5:lock==='DOWN'?-0.5:0)+Math.max(-1,Math.min(1,(M.buyPct-50)/16))*Math.min(M.vel/1.6,1)*0.3;
+  const sp=spoofTilt(t),z=z0+0.35*mt/0.8+0.15*f30.n+0.15*lq.n+0.10*bz+sp;out.pUp=Math.min(.97,Math.max(.03,Phi(z)));out.pDn=1-out.pUp;
+  const net=T?(T.up-T.dn)/4:0,mom15=S.px-(pxAgo(15)??S.px),chop=T&&T.cross>=4,spoofOn=S.spoof&&t-S.spoof.t<15000;
   out.chop=chop;out.mom15=mom15;
-  out.bias=(net+0.8*f30.n+(T?Math.sign(T.d5)*0.25:0))>=0?'UP':'DOWN';
-  for(const [side,bk,p] of [['UP',up,out.pUp],['DOWN',dn,out.pDn]]){
+  out.bias=lock&&left>FINAL?lock:(0.5*net+0.8*f30.n+(m-K)/(sd*Math.sqrt(Math.max(3,left)))+mt)>=0?'UP':'DOWN';
+  // the Fast Lead's 30 s high / low (for the dip / pop)
+  let hi30=null,lo30=null;for(let i=S.leadPts.length-1;i>=0&&S.leadPts[i].t>=t-30000;i--){const q=S.leadPts[i].v;hi30=hi30==null?q:Math.max(hi30,q);lo30=lo30==null?q:Math.min(lo30,q)}
+  for(const [side,bk,p,k] of [['UP',up,out.pUp,'up'],['DOWN',dn,out.pDn,'down']]){
     const a=bk.ask,b=bk.bid;if(a==null||b==null)continue;
-    const spread=Math.round((a-b)*100),ev=p-a-fee(a),votes=T?(side==='UP'?T.up:T.dn):0;
-    const cvdOk=side==='UP'?f30.n>=0.25&&mom15>0:f30.n<=-0.25&&mom15<0;
-    const main=p>=0.58&&ev>=0.015,bounce=a>=0.25&&a<=0.38&&cvdOk&&ev>-fee(a);
-    const kel=Math.max(0,(p-a)/(1-a))/4;
-    const c={side,ask:a,bid:b,spread,p,ev,votes,kind:main?'edge':bounce?'bounce':null,size:kel>=0.06?'2x':'1x',kel};
-    c.block=spread>4?'spread '+spread+'¢':chop?'chop':spoofOn&&((side==='UP'&&S.spoof.side==='bid')||(side==='DOWN'&&S.spoof.side==='ask'))?'spoof '+S.spoof.side:null;
+    const spread=Math.round((a-b)*100),ev=p-a-fee(a),votes=T?(side==='UP'?T.up:T.dn):0,fair=Math.round(p*100),gap=fair-Math.round(a*100);
+    const match=lock===side,cvdOk=side==='UP'?f30.n>=0.25&&mom15>0:f30.n<=-0.25&&mom15<0;
+    const pull=side==='UP'?(hi30!=null?hi30-lead:0):(lo30!=null?lead-lo30:0),peak=askPeak(k,30000),disc=peak!=null?Math.round((peak-a)*100):0;
+    const stale=match&&gap>=8,dip=match&&pull>=15&&pull<=45&&disc>=6,edge=match&&p>=0.58&&ev>=0.015,bounce=match&&a>=0.25&&a<=0.38&&cvdOk&&ev>-fee(a);
+    const kel=Math.max(0,(p-a)/(1-a))/4,sw=match&&sweep(k);
+    const c={side,ask:a,bid:b,spread,p,ev,votes,fair,gap,disc,pull,sweep:sw,kind:stale?'stale':dip?'dip':edge?'edge':bounce?'bounce':null,size:sw||kel>=0.06?'2x':'1x',kel};
+    c.block=spread>4?'spread '+spread+'¢':!match?(lock?'MICRO is '+lock:'no MICRO consensus'):spoofOn&&((side==='UP'&&S.spoof.side==='bid')||(side==='DOWN'&&S.spoof.side==='ask'))?'spoof '+S.spoof.side:null;
     out.cands.push(c);
   }
-  out.best=out.cands.filter(c=>c.kind&&!c.block).sort((a,b)=>b.ev-a.ev)[0]||null;
-  out.lead=out.cands.slice().sort((a,b)=>b.ev-a.ev)[0]||null;
+  const rank={dip:4,stale:3,edge:2,bounce:1}; // a dip under MICRO is also usually a stale quote: shown as the dip (with its discount)
+  out.best=out.cands.filter(c=>c.kind&&!c.block).sort((a,b)=>rank[b.kind]-rank[a.kind]||b.ev-a.ev)[0]||null;
+  out.lead=out.cands.slice().sort((a,b)=>(b.side===lock)-(a.side===lock)||b.ev-a.ev)[0]||null;
   return out;
 }
 function decide(E){
@@ -290,23 +337,31 @@ function decide(E){
   if(locked){S.cd=null;S.active=null;return} // the last 45 s: no entries (open positions are still watched)
   const b=E.best;
   if(S.active){ // the call stays while it still holds; it ends after 4 s without it
-    const still=b&&b.side===S.active.side;S.active.gone=still?0:(S.active.gone||t);if(!still&&t-S.active.gone>4000)S.active=null;
-    if(S.active)return}
+    const still=(b&&b.side===S.active.side)||(microLock()===S.active.side&&E.cands.some(c=>c.side===S.active.side&&!c.block&&c.ev>0));S.active.gone=still?0:(S.active.gone||t);if(!still&&t-S.active.gone>4000)S.active=null;
+    // a new STALE / DIP setup (a better price) replaces the showing call once the 25 s are up
+    if(S.active&&!(b&&(b.kind==='stale'||b.kind==='dip')&&Math.abs(b.ask-S.active.ask)>=0.02&&t-S.lastCall>=COOL*1000&&S.roundCalls<MAXC&&!(b.side!==S.active.side&&t-S.active.at<60000)))return;
+    if(S.active){fire(b,t);return}}
   if(S.cd){ // 3-second countdown: the setup has to hold all the way
     if(!b||b.side!==S.cd.side){S.cd=null;return}
     const n=3-Math.floor((t-S.cd.at)/1000);
     if(n!==S.cd.n){S.cd.n=n;if(n>0)say(String(n))}
     if(t-S.cd.at>=3000){
-      const c={side:b.side,ask:b.ask,p:b.p,ev:b.ev,size:b.size,kind:b.kind,at:t,px:S.lead??S.px,round:roundOf(t)};
-      S.active=c;S.calls.push(c);S.cd=null;S.lastCall=t;S.roundCalls++;
-      say(`Buy ${b.side} at ${Math.round(b.ask*100)} cents now`);}
+      fire(b,t);}
     return}
   if(!b)return;
   if(S.roundCalls>=MAXC||t-S.lastCall<COOL*1000)return;
   const prev=S.calls[S.calls.length-1];if(prev&&prev.round===roundOf(t)&&prev.side!==b.side&&t-prev.at<60000)return; // no scalping: no flip within a minute
+  if(b.kind==='stale'||b.kind==='dip'){fire(b,t);return} // the lag / the discount won't wait: at once
   S.cd={side:b.side,at:t,n:3};say(`${b.side}. 3`);
 }
 
+const TAG={stale:'STALE QUOTE STRIKE',dip:'MICRO DIP BUY',edge:'MICRO EDGE',bounce:'MICRO BOUNCE'};
+function fire(b,t){
+  const c={side:b.side,ask:b.ask,p:b.p,ev:b.ev,size:b.size,kind:b.kind,fair:b.fair,gap:b.gap,disc:b.disc,sweep:b.sweep,at:t,px:S.lead??S.px,round:roundOf(t)};
+  if(c.kind==='dip'&&c.side==='DOWN')c.tag='MICRO POP SHORT';else c.tag=TAG[c.kind];
+  S.active=c;S.calls.push(c);S.cd=null;S.lastCall=t;S.roundCalls++;
+  say(`${c.kind==='stale'?'Stale quote strike. ':c.kind==='dip'?(c.side==='UP'?'Micro dip buy. ':'Micro pop short. '):''}${c.sweep?'Smart money sweep, double size. ':''}Buy ${c.side} at ${Math.round(c.ask*100)} cents now`);
+}
 // ---------------- position ----------------
 function take(side){const E=S.last;const a=book(side==='UP'?'up':'down').ask;POS={side,entry:a??(S.active&&S.active.side===side?S.active.ask:null),slug:S.mk.slug,at:now(),alerted:null};savePos();render()}
 function posCheck(E){
@@ -330,16 +385,21 @@ function render(){
   const lft=Math.max(0,Math.ceil(E.left));$('timer').textContent=String(Math.floor(lft/60)).padStart(2,'0')+':'+String(lft%60).padStart(2,'0');$('timer').className=E.left<FINAL?'end':'';
   $('slug').textContent=S.mk.title?S.mk.title.replace(/^.*?,\s*/,'').replace(/ ET$/,' ET'):(S.mk.slug||'—').replace('btc-updown-','');
   let cls='wait',txt='WAIT',sub='';
-  if(S.active){cls=S.active.side==='UP'?'up':'dn';txt=`BUY ${S.active.side} @ ${cents(S.active.ask)}`;sub=`<b>${S.active.kind==='bounce'?'bounce setup':'edge'}</b> · win ${Math.round(S.active.p*100)}% · ${S.active.ev>=0?'+':''}${(S.active.ev*100).toFixed(1)}¢ · ${S.active.size} · call ${S.roundCalls}/${MAXC}`}
+  if(S.active){const A=S.active;cls=A.side==='UP'?'up':'dn';txt=`BUY ${A.side} @ ${cents(A.ask)}`;
+    sub=`<b>${A.tag} @ ${cents(A.ask)}</b>${A.kind==='dip'?` · Discount: −${A.disc}¢ off peak`:A.kind==='stale'?` · ${A.gap}¢ under fair`:''}${A.sweep?' · <b class="y">SMART MONEY SWEEP</b>':''} · win ${Math.round(A.p*100)}% · ${A.size} · ${S.roundCalls}/${MAXC}`}
   else if(S.cd){cls='cd';txt=`BUY ${S.cd.side} in ${Math.max(1,S.cd.n)}…`;sub='3-second countdown: the setup has to hold'}
   else if(E.left<FINAL){sub=`<b>NEXT 5M BIAS: <span class="${E.bias==='UP'?'g':'r'}">${E.bias}</span></b> · no new calls in the last ${FINAL}s`}
-  else{const L=E.lead;sub=E.why||(L?`best: ${L.side} ${cents(L.ask)} · win ${Math.round(L.p*100)}% · ${L.ev>=0?'+':''}${(L.ev*100).toFixed(1)}¢${L.block?' · blocked: '+L.block:''}`:'waiting for Polymarket prices')+(S.roundCalls>=MAXC?' · 3/3 calls used':'')}
+  else{const L=E.lead;sub=E.why||(L?`MICRO ${E.lock?'<b class="'+(E.lock==='UP'?'g':'r')+'">'+E.lock+'</b>':'none'} · ${L.side} ${cents(L.ask)} · win ${Math.round(L.p*100)}%${L.block?' · '+L.block:''}`:'waiting for Polymarket prices')+(S.roundCalls>=MAXC?' · 3/3 calls used':'')}
   call.className=cls;call.textContent=txt;card.className='card'+(cls==='wait'?'':' '+cls);$('sub').innerHTML=sub;
   $('ptb').textContent=f2(E.K);$('ptbS').innerHTML=S.ptb.src==='polymarket'?'Polymarket':S.ptb.src?`<span class="y">${S.ptb.src} (est.)</span>`:'—';
   $('btc').textContent=f2(S.lead);const dB=S.lead!=null&&E.K!=null?S.lead-E.K:null;$('btcD').innerHTML=dB==null?'—':`<span class="${dB>=0?'g':'r'}">${dB>=0?'▲':'▼'} ${sg(dB,2)}</span>`;
   $('twap').textContent=f2(E.tw);const dT=E.tw!=null&&E.K!=null?E.tw-E.K:null;$('twapD').innerHTML=dT==null?'—':`<span class="${dT>=0?'g':'r'}">${dT>=0?'▲':'▼'} ${sg(dT,2)}</span>`;
   const T=E.T,L=S.active||E.best||E.lead,side=L&&L.side;
   const votes=T&&side?(side==='UP'?T.up:T.dn):T?Math.max(T.up,T.dn):null;
+  {const F=(S.active&&E.cands.find(c=>c.side===S.active.side))||E.cands.find(c=>c.side===E.lock)||E.lead;
+   $('fair').innerHTML=F?`Micro Fair: <b>${F.fair}¢</b> vs Poly Ask: <b>${cents(F.ask)}</b> (Gap: <b class="${F.gap>=8?'g':F.gap<0?'r':''}">${F.gap>=0?'+':''}${F.gap}¢</b>) ${F.side}${F.sweep?' · <b class="y">SWEEP</b>':''}`:'Micro Fair: — vs Poly Ask: —';
+   $('micro').innerHTML=`MICRO <b class="${E.lock==='UP'?'g':E.lock==='DOWN'?'r':''}">${E.lock||'—'}</b> · buy ${M.buyPct.toFixed(0)}% · vel ${M.vel.toFixed(1)}x · its TWAP ${M.dist==null?'—':sg(M.dist,0)} vs beat`}
+  if(E.pUp!=null){const u=Math.round(E.pUp*100);$('tugU').textContent=`UP ${u}%`;$('tugD').textContent=`${100-u}% DOWN`;$('tugB').style.width=(E.pUp*100).toFixed(1)+'%'} // MICRO's tug-of-war, 10x a second
   $('t1').innerHTML=`Consensus: <b>${votes==null?'—':votes+'/4'}</b>${side?' '+side:''} | Win: <b>${L&&L.p!=null?Math.round(L.p*100)+'%':'—'}</b> | +EV: <b>${L&&L.ev!=null?(L.ev>=0?'+':'')+(L.ev*100).toFixed(1)+'¢':'—'}</b> | Size: <b>${L?L.size:'—'}</b>`;
   const lq=E.lq||{L:0,S:0},basis=basisNow(),sp=L&&L.ask!=null&&L.bid!=null?Math.round((L.ask-L.bid)*100):null;
   const reg=!T?'—':E.chop?'CHOP':(T.up===4||T.dn===4)?'TREND '+(T.up===4?'UP':'DN'):Math.abs(E.f30?E.f30.n:0)>.4?'FLOW':'MIXED';

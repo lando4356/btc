@@ -28,40 +28,50 @@ await page.goto("http://one.test/one");
 const R = await page.evaluate(() => {
   const out = {}, R0 = Math.floor(Date.now() / 300000) * 300 + 600; // a round 10 min ahead, on our own clock
   const setT = (s) => { OFF = s * 1000 - Date.now(); };
-  // 300 one-minute candles: a slow climb (5m / 15m / 1h up, price over the 1h VWAP)
-  S.c1 = []; for (let i = 300; i >= 1; i--) { const t = (R0 - i * 60) * 1000, p = 44700 + (300 - i) * 1; S.c1.push({ t, o: p - 0.5, h: p + 2, l: p - 2, c: p, v: 5, pv: 5 * p }); }
+  // 300 one-minute candles: a slow DROP (5m / 15m / 1h down, under the 1h VWAP): the 1h candles must not veto MICRO's UP
+  S.c1 = []; for (let i = 300; i >= 1; i--) { const t = (R0 - i * 60) * 1000, p = 46000 - (300 - i) * 2; S.c1.push({ t, o: p + 0.5, h: p + 2, l: p - 2, c: p, v: 5, pv: 5 * p }); }
   const mk = (start, up, down, beat) => ({ slug: "btc-updown-5m-" + start, start, end: start + 300, title: "test", upToken: "U" + start, downToken: "D" + start, up, down, beat: beat ?? null, at: Date.now() });
-  // the minute before the bell: BTC flat at 45000 (the page's own lock = the 60s TWAP at the bell)
-  let px = 45000;
-  for (let s = R0 - 70; s < R0; s++) { setT(s); trade("cb", px, 2000, s % 2 === 0, s * 1000); sample(); }
-  S.mk = mk(R0, { bid: 0.5, ask: 0.52 }, { bid: 0.47, ask: 0.49 });
-  setT(R0); tick();
+  const all = (s, px, usd, buy) => { trade("cb", px, usd, buy, s * 1000); trade("okx", px + 5, usd, buy, s * 1000); trade("by", px + 4, usd, buy, s * 1000); trade("bs", px, usd / 4, buy, s * 1000); };
+  const run = (a, b, fn) => { for (let s = a; s < b; s++) { setT(s); fn(s); S.mk.at = Date.now(); for (let q = 0; q < 4; q++) { OFF += 250; tick(); } } };
+  // the minute before the bell: BTC flat at 45000, balanced small trades
+  let px = 45000; S.mk = mk(R0 - 300, { bid: 0.5, ask: 0.51 }, { bid: 0.48, ask: 0.5 });
+  run(R0 - 80, R0, (s) => all(s, px, 2000, s % 2 === 0));
+  S.mk = mk(R0, { bid: 0.5, ask: 0.52 }, { bid: 0.47, ask: 0.49 }); setT(R0); tick();
   out.lock = { v: S.ptb.v, src: S.ptb.src };
-  // 60 s in: BTC climbs to +$60 on taker buying
-  for (let s = R0 + 1; s <= R0 + 60; s++) { setT(s); px = 45000 + (s - R0); trade("cb", px, 30000, true, s * 1000); trade("okx", px + 5, 10000, s % 3 !== 0, s * 1000); trade("by", px + 4, 8000, true, s * 1000); trade("bs", px, 3000, true, s * 1000); S.mk.at = Date.now(); for (let q = 0; q < 4; q++) { OFF += 250; tick(); } }
-  out.leadF = { lead: S.lead, want: 0.40 * S.okx + 0.35 * S.by + 0.25 * S.px, pts: S.leadPts.length };
-  out.call = { txt: $("call").textContent, sub: $("sub").textContent, t1: $("t1").textContent, calls: S.calls.length, first: S.calls[0] && { side: S.calls[0].side, ask: S.calls[0].ask, p: S.calls[0].p, ev: S.calls[0].ev, at: S.calls[0].at / 1000 - R0 } };
-  // the countdown took 3 s: the first sign of the setup came before the call
-  out.cdSeen = S.calls[0] ? S.calls[0].at / 1000 - R0 >= 3 : false;
-  // cooldown + max 3 a round: keep it going 150 s more
-  for (let s = R0 + 61; s <= R0 + 250; s++) { setT(s); px += 0.5; trade("cb", px, 30000, true, s * 1000); S.mk.at = Date.now(); S.mk.up = { bid: 0.5, ask: 0.52 }; for (let q = 0; q < 4; q++) { OFF += 250; tick(); } if (s === R0 + 200) out.calls200 = S.calls.map((c) => c.at / 1000 - R0); }
-  out.allCalls = S.calls.map((c) => Math.round(c.at / 1000 - R0));
+  // 30 s quiet, then a buy burst: MICRO locks UP; Polymarket still asks 52¢ -> STALE QUOTE STRIKE at once
+  run(R0 + 1, R0 + 30, (s) => all(s, px, 2000, s % 2 === 0));
+  let lockAt = null; run(R0 + 30, R0 + 40, (s) => { px += 3; all(s, px, 12000, true); if (lockAt == null && microLock() === "UP") lockAt = s; });
+  out.micro = { lock: microLock(), lockAt: lockAt && lockAt - R0, buy: M.buyPct, vel: M.vel };
+  const RC = () => S.calls.filter((c) => c.round === R0), c0 = RC()[0]; out.stale = c0 && { kind: c0.kind, tag: c0.tag, side: c0.side, ask: c0.ask, gap: c0.gap, fair: c0.fair, at: c0.at / 1000 - R0, macroDown: S.last.T.dn };
+  out.tug = { u: $("tugU").textContent, d: $("tugD").textContent, w: $("tugB").style.width, p: S.last.pUp };
+  out.box = { call: $("call").textContent, sub: $("sub").textContent, fair: $("fair").textContent, t1: $("t1").textContent };
+  // MICRO holds UP; the Fast Lead pulls back $25 from its 30-second high and Up drops from 66¢ to 55¢ -> MICRO DIP BUY at 55¢
+  run(R0 + 40, R0 + 70, (s) => { all(s, px, 2000, s % 2 === 0); S.mk.up = { bid: 0.69, ask: 0.7 }; LV.up = new Map([[0.7, 500]]); askSeen("up"); });
+  out.dipPre = { lock: microLock(), calls: S.calls.length };
+  run(R0 + 70, R0 + 76, (s) => { px -= 5; all(s, px, 1500, s % 2 === 0); const a = Math.round((0.7 - (s - R0 - 69) * 0.02) * 100) / 100; S.mk.up = { bid: a - 0.01, ask: a }; LV.up = new Map([[a, 400]]); askSeen("up"); }); // the ask slides 2¢ a second with the pullback
+  const c1 = RC().find((c) => c.kind === "dip"); out.dip = c1 && { kind: c1.kind, tag: c1.tag, ask: c1.ask, disc: c1.disc, at: c1.at / 1000 - R0 };
+  out.dipBox = $("sub").textContent;
+  // SMART MONEY SWEEP: the Up ask size goes 500 -> 200 in 2 s while MICRO holds -> 2x
+  run(R0 + 76, R0 + 110, (s) => { all(s, px, 2000, s % 2 === 0); S.mk.up = { bid: 0.54, ask: 0.55 }; LV.up = new Map([[0.55, 500]]); askSeen("up"); });
+  setT(R0 + 110); LV.up = new Map([[0.55, 500]]); askSeen("up"); setT(R0 + 111.5); LV.up = new Map([[0.55, 200]]); askSeen("up");
+  OFF += 100; S.last = evaluate(); const cu = S.last.cands.find((c) => c.side === "UP"); out.sweep = { sweep: cu && cu.sweep, size: cu && cu.size };
+  out.allCalls = RC().map((c) => Math.round(c.at / 1000 - R0));
+  // MICRO flips DOWN: UP calls are blocked
+  run(R0 + 112, R0 + 140, (s) => { px -= 4; all(s, px, 12000, false); });
+  out.flip = { lock: microLock(), upBlock: (S.last.cands.find((c) => c.side === "UP") || {}).block };
   // last 45 s: no new calls, NEXT 5M BIAS
   setT(R0 + 262); tick(); out.final = { txt: $("call").textContent, sub: $("sub").textContent, timer: $("timer").textContent };
   // position: UP at 52¢, then the Up bid at 65¢ = +13¢ -> profit lock
   setT(R0 + 263); S.mk.up = { bid: 0.5, ask: 0.52 }; S.mk.at = Date.now(); take("UP"); S.mk.up = { bid: 0.65, ask: 0.66 }; tick(); out.pos = { txt: $("pos").textContent, cls: $("pos").className, entry: POS && POS.entry };
   $("bCl").click(); out.closed = POS === null;
-  // the next round, ready before the bell: switched to at once
-  S.next = mk(R0 + 300, { bid: 0.4, ask: 0.42 }, { bid: 0.57, ask: 0.6 }); setT(R0 + 300.3); tick(); out.roll = { slug: S.mk.slug, tok: S.mk.upToken, calls: S.roundCalls, lock: S.ptb.src };
-  // Polymarket's price to beat replaces the page's own lock
+  // the next round, ready before the bell: switched to at once; MICRO starts over
+  S.next = mk(R0 + 300, { bid: 0.4, ask: 0.42 }, { bid: 0.57, ask: 0.6 }); setT(R0 + 300.3); tick(); out.roll = { slug: S.mk.slug, tok: S.mk.upToken, calls: S.roundCalls, lock: microLock() };
   S.mk.beat = 45210.5; S.mk.start = R0 + 300; setT(R0 + 302); tick(); out.pm = { v: S.ptb.v, src: S.ptb.src, shown: $("ptb").textContent, srcShown: $("ptbS").textContent };
-  // spread guard: a 10¢ spread on the side that has the edge
-  S.mk.up = { bid: 0.4, ask: 0.5 }; S.mk.down = { bid: 0.45, ask: 0.6 }; S.mk.at = Date.now(); px = 45400; for (let s = R0 + 303; s < R0 + 330; s++) { setT(s); trade("cb", px, 30000, true, s * 1000); S.mk.at = Date.now(); tick(); }
-  out.spread = { calls: S.roundCalls, why: (S.last.cands.find((c) => c.side === "UP") || {}).block };
-  // chop: price whipping across the 1h VWAP every minute -> blocked
-  const v = S.last.T.vwap; for (let i = 1; i <= 15; i++) S.c1[S.c1.length - i].c = v + (i % 2 ? 30 : -30);
-  S.mk.up = { bid: 0.5, ask: 0.52 }; for (let s = R0 + 330; s < R0 + 360; s++) { setT(s); trade("cb", px, 30000, true, s * 1000); S.mk.at = Date.now(); tick(); }
-  out.chop = { calls: S.roundCalls, chop: S.last.chop, cross: S.last.T.cross, why: (S.last.cands.find((c) => c.side === "UP") || {}).block };
+  // spread guard: MICRO UP but a 10¢ spread on Up
+  px = 45205; run(R0 + 303, R0 + 330, (s) => all(s, px, 2000, s % 2 === 0));
+  S.mk.up = { bid: 0.3, ask: 0.4 }; const nBefore = S.roundCalls; run(R0 + 330, R0 + 345, (s) => { px += 4; all(s, px, 12000, true); S.mk.up = { bid: 0.3, ask: 0.4 }; });
+  out.spread = { lock: microLock(), calls: S.roundCalls - nBefore, why: (S.last.cands.find((c) => c.side === "UP") || {}).block };
+  out.leadF = { lead: S.lead, want: 0.40 * S.okx + 0.35 * S.by + 0.25 * S.px, pts: S.leadPts.length };
   { const ot = tag, seen = []; tag = (t, ...a) => { seen.push(t); return ot(t, ...a); }; draw(); tag = ot; out.tags = seen; }
   out.wide = document.documentElement.scrollWidth;
   return out;
@@ -71,18 +81,22 @@ await page.screenshot({ path: "/tmp/one.png", fullPage: true });
 await browser.close();
 
 ok(R.lock.v === 45000 && R.lock.src === "TWAP lock", `the page locks the price to beat at the bell: the 60s TWAP ($${R.lock.v}, ${R.lock.src})`);
-ok(R.call.first && R.call.first.side === "UP" && R.call.first.ask === 0.52 && R.call.first.p >= 0.58 && R.call.first.ev >= 0.015, `buyers push BTC over the price to beat -> ONE call BUY UP @ 52¢ (${JSON.stringify(R.call.first)})`);
-ok(R.cdSeen, "it came after the 3-second countdown");
-ok(/BUY UP @ 52¢|WAIT|BUY UP in/.test(R.call.txt) && /Consensus: \d\/4 UP \| Win: \d+% \| \+EV: [+-]\d+\.\d¢ \| Size: [12]x/.test(R.call.t1), `banner + telemetry (${R.call.txt} · ${R.call.t1})`);
+ok(R.micro.lock === "UP" && R.micro.lockAt != null, `MICRO (his rules: buy % ≥ 66, velocity ≥ 1.6) locks UP on the buy burst (at ${R.micro.lockAt} s)`);
+ok(R.stale && R.stale.kind === "stale" && R.stale.tag === "STALE QUOTE STRIKE" && R.stale.side === "UP" && R.stale.ask === 0.52 && R.stale.gap >= 8 && R.stale.at - R.micro.lockAt < 1.5, `STALE QUOTE STRIKE at once: fair ${R.stale && R.stale.fair}¢ vs ask 52¢ (gap +${R.stale && R.stale.gap}¢)`);
+ok(R.stale && R.stale.macroDown >= 3, `…even with the 1h candles down (${R.stale && R.stale.macroDown}/4 down): no macro veto`);
+ok(/Micro Fair: \d+¢ vs Poly Ask: 52¢ \(Gap: \+\d+¢\)/.test(R.box.fair) && /STALE QUOTE STRIKE @ 52¢/.test(R.box.sub), `in the box: ${R.box.fair} · ${R.box.sub.slice(0, 50)}`);
+ok(/^UP \d+%$/.test(R.tug.u) && /^\d+% DOWN$/.test(R.tug.d) && parseInt(R.tug.u.slice(3)) + parseInt(R.tug.d) === 100 && Math.abs(parseFloat(R.tug.w) - R.tug.p * 100) < 0.2, `tug-of-war meter: ${R.tug.u} | ${R.tug.d}`);
+ok(R.dipPre.lock === "UP" && R.dip && R.dip.kind === "dip" && R.dip.tag === "MICRO DIP BUY" && R.dip.ask <= 0.64 && R.dip.disc >= 6, `MICRO holds UP through a pullback: MICRO DIP BUY @ ${R.dip && Math.round(R.dip.ask * 100)}¢, ${R.dip && R.dip.disc}¢ off the peak`);
+ok(/MICRO DIP BUY @ \d+¢ · Discount: −\d+¢ off peak/.test(R.dipBox), `box: ${R.dipBox.slice(0, 60)}`);
+ok(R.sweep.sweep && R.sweep.size === "2x", "ask size −60% in 2 s while MICRO holds = SMART MONEY SWEEP, 2x");
 ok(R.allCalls.length <= 3 && R.allCalls.every((s, i, a) => i === 0 || s - a[i - 1] >= 25), `25 s between calls, 3 a round at most (${R.allCalls.join(", ")} s)`);
-ok(R.allCalls.every((s) => s < 255), "no call in the last 45 s");
+ok(R.flip.lock === "DOWN" && /MICRO is DOWN/.test(R.flip.upBlock || ""), `MICRO flips DOWN: no UP calls (${R.flip.upBlock})`);
 ok(R.final.txt === "WAIT" && /NEXT 5M BIAS: (UP|DOWN)/.test(R.final.sub) && R.final.timer === "00:38", `last 45 s: WAIT + ${R.final.sub.slice(0, 40)} (${R.final.timer})`);
 ok(R.pos.entry === 0.52 && /SELL · \+13¢ PROFIT LOCK/.test(R.pos.txt) && R.pos.cls === "alert", `position UP @ 52¢ alerts at +12¢ or more (${R.pos.txt})`);
 ok(R.closed, "CLOSE clears the position");
-ok(R.roll.slug.endsWith(String(R.roll.slug.split("-").pop())) && R.roll.tok && R.roll.tok.startsWith("U") && R.roll.calls === 0, `at the bell the next round's market is in use at once (${R.roll.slug}, ${R.roll.tok}), calls reset`);
+ok(R.roll.tok && R.roll.tok.startsWith("U") && R.roll.calls === 0 && R.roll.lock === null, `at the bell the next round's market is in use at once (${R.roll.slug}), calls and MICRO start over`);
 ok(R.pm.v === 45210.5 && R.pm.src === "polymarket" && R.pm.shown === "45,210.50" && R.pm.srcShown === "Polymarket", `Polymarket's own price to beat replaces the page's lock (${R.pm.shown} ${R.pm.srcShown})`);
-ok(R.spread.calls === 0 && /spread 10¢/.test(R.spread.why || ""), `the 4¢ spread guard blocks (${R.spread.why})`);
-ok(R.chop.calls === 0 && R.chop.chop && R.chop.cross >= 4 && R.chop.why === "chop", `the chop filter blocks after ${R.chop.cross} VWAP crosses`);
+ok(R.spread.lock === "UP" && R.spread.calls === 0 && /spread 10¢/.test(R.spread.why || ""), `the 4¢ spread guard blocks even MICRO (${JSON.stringify(R.spread)})`);
 ok(Math.abs(R.leadF.lead - R.leadF.want) < 1e-6 && R.leadF.pts > 50, `Fast Futures Lead = 0.40 OKX + 0.35 Bybit + 0.25 Coinbase on every trade ($${R.leadF.lead.toFixed(2)}, ${R.leadF.pts} points)`);
 ok(R.tags.length === 3, `the chart tags the Fast Lead, the 60s TWAP and the price to beat (${R.tags.join(" · ")})`);
 ok(R.wide <= 390, `fits a 390px phone (${R.wide}px)`);
