@@ -293,6 +293,21 @@ if (chromium) {
       ftag = of; tag = ot; ENG5.strike = keep; fbars = kb; fcur = kc; showTab(tab); return { f, m, err };
     });
     ok(!ch5.err && ch5.f.some((t) => /^f:5M [\d,]+$/.test(t)) && ch5.m.some((t) => /^m:5M [\d,]+$/.test(t)), `5M: its price to beat is drawn on the 1s/5s and 1m charts (${(ch5.f || []).concat(ch5.m || []).filter((t) => /5M/.test(t)).join(" · ") || ch5.err})`);
+    // APEX on the Polymarket 5-minute round (owner, Dec 19: "Make apex go off of it also")
+    const ap5 = await page.evaluate(async () => {
+      await pollPM5(); const A = D4.apex, keep = JSON.parse(JSON.stringify(A)), kp = POS, now = Date.now();
+      Object.assign(A, { market: "pm5", engine: "macro", ticker: PM.slug, strike: PM.beat, at: now, closeTs: PM.end * 1000, cd: null, callsThisRound: 1,
+        roundCall: { type: "BUY YES", reason: "@ 45¢ (+12.0% EV | 4/4 VOTES | 15M BULL)", at: now - 1000, ticker: PM.slug } });
+      POS = null; SCD = null; render4();
+      const call = { s: $("side4").textContent, p: $("prob4").textContent, b: $("meta4b").textContent, y: $("aY").textContent, n: $("aN").textContent };
+      $("aY").click(); const pos = POS && { side: POS.side, entry: POS.entry, ticker: POS.ticker }, bid = apexBid("YES", A);
+      $("aPanel").hidden = false; render4(); const rows = $("aRows").textContent; $("aPanel").hidden = true;
+      for (const k of Object.keys(A)) delete A[k]; Object.assign(A, keep); POS = kp; SCD = null; savePos(); render4();
+      return { call, pos, bid, rows, slug: PM.slug, yAfter: $("aY").textContent };
+    });
+    ok(ap5.call.s === "🎯 BUY UP" && ap5.call.p === "45¢" && ap5.call.y === "UP" && ap5.call.n === "DOWN" && /tap UP after you buy/.test(ap5.call.b), `APEX on 5M: its call reads BUY UP at Polymarket's Up ask (${ap5.call.s} ${ap5.call.p} · ${ap5.call.b})`);
+    ok(ap5.pos && ap5.pos.side === "YES" && ap5.pos.entry === 0.45 && ap5.pos.ticker === ap5.slug && ap5.bid === 0.44, `APEX on 5M: tapping UP holds the 5-minute round at the Up ask; the sell side watches the Up bid (${JSON.stringify(ap5.pos)} bid ${ap5.bid})`);
+    ok(/Polymarket 5M UP ask\/bid/.test(ap5.rows) && ap5.yAfter === "YES", "APEX on 5M: the panel shows Polymarket's Up / Down book; on Kalshi the buttons stay YES / NO");
     // his MACRO-TREND Apex (owner Dec 18: "Put it on the webpage with the chart"): one call per round that stays up, his +20¢ / thesis-broken exit
     const mx = await page.evaluate(() => {
       const said = [], real = Date.now, t0 = real(); let off = 0; Date.now = () => t0 + off;

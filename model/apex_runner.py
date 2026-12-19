@@ -17,6 +17,13 @@ dashboard drawing and the y / n / c keys. On the page, y / n / c are buttons and
 here. His memory file (~/kalshi_quant/apex_memory.pkl, what it learns after every round) is kept between runs by the
 workflow (actions/cache).
 
+MARKET (owner, Dec 19 3 AM CT: "Make apex go off of it also", right after the charts got the 5M line): APEX now runs on
+the 5M box's Polymarket 5-minute round instead of Kalshi's 15-minute one. pm5_poller() below takes the place of his
+kalshi_poller(): the round's name, its price to beat, its end and the Up / Down book come from the site's /pm5 (the same
+numbers as the 5M box and the chart's purple 5M line). YES = Up, NO = Down. What happens when the round changes is his
+code line for line (learn the round from TWAP vs strike, reset the one call). Nothing else in his engine is changed.
+APEX_MARKET=kalshi in the workflow's environment puts his own kalshi_poller() back.
+
 Posts to /model/post?name=apex: right away when his countdown starts, aborts or says EXECUTE, when the round changes,
 and every 5 s with his latest numbers. At most one post every 2 s (the page counts his 5-second countdown down from its start time,
 so a late post still shows the right second).
@@ -30,6 +37,8 @@ CODE_PATH = os.path.join(HERE, "_apex.py")
 BEAT = 5.0       # seconds between "here are my numbers" posts when nothing changed
 MIN_GAP = 2.0    # at most one post every 2 s: his countdown restarts often, and the site's database allows ~100k writes a day for all bots
 STAMP = re.compile(r"^\[\d\d:\d\d:\d\d\]\s*")
+MARKET = "kalshi" if os.environ.get("APEX_MARKET", "").lower() == "kalshi" else "pm5"
+PM5_URL = BASE + "/pm5"
 
 
 def fetch_code():
@@ -79,7 +88,7 @@ def snapshot(E, events):
         if hasattr(s, "vwap_1h"):  # V2: his 1H magnets and Kraken funding row
             extra.update({"v2": True, "vwap1h": r4(s.vwap_1h), "prevHrHigh": r4(s.prev_hr_high), "prevHrLow": r4(s.prev_hr_low),
                           "fundingBias": r4(s.funding_bias), "warmup": (s.warmup_status or "")[:40]})
-    return {**extra,
+    return {**extra, "market": MARKET,
         "status": s.kalshi_status, "ticker": s.ticker if s.ticker != "SCANNING..." else None, "strike": r4(s.strike),
         "closeTs": int(s.close_ts * 1000) if s.close_ts else None,
         "signal": STAMP.sub("", sig)[:140], "cd": cd,
@@ -93,6 +102,60 @@ def snapshot(E, events):
         "samples": s.ai.samples_learned, "brier": {k: r4(v) for k, v in s.ai.brier.items()},
         "events": events[:8], "at": int(now * 1000),
     }
+
+
+async def pm5_poller(E):
+    """His kalshi_poller() on the Polymarket 5-minute round (see MARKET above). A new round is only taken once its price
+    to beat is known (a few seconds at most): until then the old round stays, with its clock run out, so his engine
+    never sees the new round with the old strike."""
+    state, aiohttp, datetime = E["state"], E["aiohttp"], E["datetime"]
+    c = lambda v: None if v is None else float(v) / 100.0
+    async with aiohttp.ClientSession(headers={"Accept": "application/json", "User-Agent": "btc-apex-runner"}) as session:
+        while True:
+            try:
+                async with session.get(PM5_URL, timeout=aiohttp.ClientTimeout(total=3)) as resp:
+                    if resp.status == 200:
+                        m = await resp.json()
+                        new_tk = m.get("slug")
+                        if new_tk and (new_tk == state.active_ticker or m.get("beat")):
+                            # --- his round change, as in his kalshi_poller() ---
+                            if (
+                                state.active_ticker
+                                and new_tk != state.active_ticker
+                                and state.strike > 0
+                                and state.twap_60s > 0
+                            ):
+                                outcome = int(state.twap_60s >= state.strike)
+                                state.ai.learn_round(state.round_snapshots, outcome)
+                                ts = datetime.now().strftime("%H:%M:%S")
+                                state.logs.appendleft(
+                                    f"[{ts}] MACRO V2 LEARNED {state.active_ticker} -> {'YES' if outcome else 'NO'} ({len(state.round_snapshots)} pts)"
+                                )
+                                state.round_snapshots = []
+                                state.calls_this_round = 0
+                                state.round_locked_dir = None
+                                if state.pos_ticker == state.active_ticker:
+                                    state.pos_side = None
+                                    state.pos_entry = 0.0
+                                    state.cd_type = None
+
+                            state.active_ticker = new_tk
+                            state.ticker = new_tk
+                            if m.get("beat"):
+                                state.strike = float(m["beat"])
+                            if m.get("end"):
+                                state.close_ts = float(m["end"])
+                            # the Up token's book: YES = Up, NO = Down (Down ask = 1 - Up bid, Down bid = 1 - Up ask).
+                            # Empty side, as his FIX does for Kalshi: nothing to sell into (bid 0), nothing for sale under $1 (ask 1).
+                            ya, na, yb, nb = (c(m.get(k)) for k in ("upAsk", "downAsk", "upBid", "downBid"))
+                            state.yes_ask = ya if ya is not None else 1.0
+                            state.no_ask = na if na is not None else 1.0
+                            state.yes_bid = yb if yb is not None else 0.0
+                            state.no_bid = nb if nb is not None else 0.0
+                            state.kalshi_status = "LIVE · POLYMARKET 5M (0.5s POLL)"
+            except Exception as e:
+                state.kalshi_status = f"Retry ({type(e).__name__})"
+            await asyncio.sleep(0.5)
 
 
 def post(body):
@@ -157,7 +220,8 @@ async def run(E):
         await E["warmup_historical_candles"]()
         E["_warm"] = True
         print("warmup:", s.warmup_status, flush=True)
-    feeds = [E[f]() for f in ("coinbase_feed", "bitstamp_feed", "kraken_perp_feed", "kraken_derivatives_poller", "kalshi_poller") if f in E]
+    feeds = [E[f]() for f in ("coinbase_feed", "bitstamp_feed", "kraken_perp_feed", "kraken_derivatives_poller") if f in E]
+    feeds.append(pm5_poller(E) if MARKET == "pm5" else E["kalshi_poller"]())  # the market: Polymarket 5M (owner, Dec 19) or his Kalshi 15M
     tasks = [asyncio.create_task(c) for c in feeds + [engine(), poster()]]
     try:
         await asyncio.sleep(max(0.0, END - time.time()))
@@ -176,7 +240,7 @@ def main():
     else:
         time.sleep(1800); sys.exit("no apex engine code")
     E = load_engine()
-    print("apex engine loaded (%s); memory:" % ("MACRO" if is_macro(E) else "first Apex"), E["state"].ai.samples_learned, "samples learned so far", flush=True)
+    print("apex engine loaded (%s) on %s; memory:" % ("MACRO" if is_macro(E) else "first Apex", "Polymarket 5M" if MARKET == "pm5" else "Kalshi 15M"), E["state"].ai.samples_learned, "samples learned so far", flush=True)
     while time.time() < END:
         try:
             asyncio.run(run(E))
