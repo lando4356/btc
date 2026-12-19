@@ -7,7 +7,7 @@ import { WHOP } from "./whop-config.js";
 
 const WHOP_API = "https://api.whop.com";
 const SESSION_HOURS = 12;
-export const PROTECTED = (p) => p === "/model" || p === "/model.html" || p === "/model/" || p === "/model/latest" || p === "/model/ask" || p === "/one" || p === "/one.html"; // /one: ONE, the single-bot Polymarket 15m page (Dec 19)
+export const PROTECTED = (p) => p === "/model" || p === "/model.html" || p === "/model/" || p === "/model/latest" || p === "/model/ask" || p === "/one" || p === "/one.html" || p === "/takeoff" || p === "/takeoff.html"; // /one: ONE, the single-bot Polymarket 15m page (Dec 19)
 export const gateOn = (cfg = WHOP) => !!(cfg.clientId && cfg.productId);
 
 const enc = new TextEncoder();
