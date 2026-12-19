@@ -108,7 +108,7 @@ async def run(E):
             del events[12:]
             seen_logs[:] = logs
             sig = s.signal or ""
-            key = (s.cd_type, int(s.cd_start_ts), sig.startswith("🚀"), s.ticker, s.ai.samples_learned)
+            key = (s.cd_type, int(s.cd_start_ts), sig.startswith("🚀"), s.ticker, s.ai.samples_learned, s.votes_yes, s.votes_no)  # votes: the page's x/4 consensus strip
             now = time.time()
             if now - last_post < MIN_GAP:
                 continue
