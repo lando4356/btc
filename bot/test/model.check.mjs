@@ -180,6 +180,13 @@ ok(r.status === 200 && al.cd.type === "BUY NO" && al.cd.exec === true && !("junk
 ok(al.events.length === 2 && !/[<>]/.test(al.events[1].text), "its event feed is kept as plain text");
 await call("/model/post?name=apex", { method: "POST", body: { ...result, apex: { ...apex, cd: { type: "SELL EVERYTHING", start: 1 }, ticker: "<b>" } }, auth: await token() });
 ok(JSON.parse(store.get("apex-latest")).apex.cd === null && JSON.parse(store.get("apex-latest")).apex.ticker === null, "only its own countdown words are kept");
+// his MACRO-TREND Apex (Dec 18): its 15M numbers and the round's one call get through; nothing else does
+await call("/model/post?name=apex", { method: "POST", auth: await token(), body: { ...result, apex: { ...apex, engine: "macro", macroBias: "STRONG UPTREND (BULLISH)<script>", ema5: 0.22, ema15: "0.07", cvd5m: 1.4, callsThisRound: 1,
+  roundCall: { type: "BUY YES", reason: "@ 74¢ (+18.3% EV | 4/4 VOTES | 15M BULL)", at: NOW, ticker: "KXBTC15M-26DEC181845-45", extra: "x" } } } });
+const am = JSON.parse(store.get("apex-latest")).apex;
+ok(am.engine === "macro" && am.macroBias === "STRONG UPTREND (BULLISH)script" && am.ema5 === 0.22 && am.ema15 === 0.07 && am.callsThisRound === 1 && am.roundCall.type === "BUY YES" && /15M BULL/.test(am.roundCall.reason) && am.roundCall.ticker === "KXBTC15M-26DEC181845-45" && am.roundCall.extra === undefined, "the MACRO engine's 15M numbers and its one round call are kept (cleaned)");
+await call("/model/post?name=apex", { method: "POST", auth: await token(), body: { ...result, apex: { ...apex, engine: "macro", roundCall: { type: "SELL ALL", at: 1 } } } });
+ok(JSON.parse(store.get("apex-latest")).apex.roundCall === null, "…only a BUY YES / BUY NO round call");
 r = await call("/model/latest?name=both&after4=0");
 ok(r.j.apex && r.j.apex.apex && r.j.pre && r.j.scan && r.j.latest, "one request gives the page all four bots");
 r = await call("/model/latest?name=both");
