@@ -63,7 +63,7 @@ canvas{display:block;width:100%;height:300px;margin-top:6px}
 <div id="info">
 <b>ONE</b> is a single engine for Polymarket's <b>5-minute BTC Up or Down</b> rounds (:00, :05, :10 …). It finds each round by itself (btc-updown-5m-&lt;start&gt;), reads both the Up and Down order books (straight from Polymarket's gamma API + CLOB websocket, the CLOB book as backup, no keys) and moves to the next round the second it starts.<br><br>
 <b>Price to beat</b> (yellow): Polymarket's own number for the round when it has it; until then the engine's own lock, the 60-second average (TWAP) of Coinbase BTC at the round's start (or the first trade if the page opened late). Polymarket settles on the 60-second average at the end vs the start, so the cyan 60s TWAP vs the yellow line is what matters at the bell.<br><br>
-<b>Fast Futures Lead</b> (bright line) = 0.40 × OKX perpetual + 0.35 × Bybit perpetual + 0.25 × Coinbase spot, recomputed on every trade straight from each exchange's own websocket (no proxy), so it moves before Polymarket's Chainlink price; the dashed cyan 60s TWAP (Coinbase) is the settlement line, and the gap between them is drawn at "now". <b>Feeds</b>: OKX BTC-USDT-SWAP trades + ticker + liquidations, Bybit BTCUSDT trades + liquidations, Coinbase BTC-USD trades + ticker (its top-of-book size: a 5+ BTC wall pulled before price gets there = spoof), Bitstamp trades; 30-second CVD = taker buys minus sells on all four; basis = the perpetuals minus Coinbase. 300 Coinbase 1-minute candles load at start; the 5m / 15m / 1h trends and the 1-hour VWAP update on every trade = the 4 consensus votes.<br><br>
+<b>Fast Futures Lead</b> (bright line) = 0.40 × OKX perpetual + 0.35 × Bybit perpetual + 0.25 × Coinbase spot, recomputed on every trade straight from each exchange's own websocket (no proxy), so it moves before Polymarket's Chainlink price; the dashed cyan 60s TWAP (Coinbase) is the settlement line, and the gap between them is drawn at "now". <b>Feeds</b> (the aggr.trade stack, AGGR: X/33 LIVE): every BTC market aggr.trade reads, straight from each exchange's public websocket: spot Coinbase, Bitstamp, Kraken, Bitfinex, Gemini, Binance, Binance.US, Gate.io, MEXC, Bitget, Bybit, OKX, HTX, Crypto.com, Poloniex; perpetuals Bybit, OKX, Kraken futures, Bitget, Gate, MEXC, Deribit, Binance (USDT + COIN-M), Bybit + OKX inverse, BitMEX, Bitfinex, HTX, Crypto.com, Hyperliquid, dYdX, Phemex; liquidations from Bybit, OKX, Binance, Deribit. Every USDT price and amount is converted with Coinbase's live USDT-USD rate. The <b>global price</b> (the 60s TWAP, the candles, MICRO's TWAP) = the mean of every market that traded in the last 10 s (0.3%+ off the median left out); the 30-second CVD and the liquidations are all markets; MICRO's flow = every market's takers. Coinbase alone is still the spot check for exits and its top-of-book size the spoof check (a 5+ BTC wall pulled before price gets there); basis = OKX/Bybit perps minus the global price. 300 Coinbase 1-minute candles load at start; the 5m / 15m / 1h trends and the 1-hour VWAP update on every trade = the 4 consensus votes.<br><br>
 <b>MICRO is the brain</b>: your MICRO engine (AggrSignalEngine, exactly as on Sweaty Hands: 60s spot TWAP vs the price to beat, 15-second taker buy % ≥ 66 / ≤ 34, velocity ≥ 1.6x and ≤ 4.5x, TWAP within $15 of the strike the right way, reachable in the time left) sets the direction; it stays UP or DOWN until MICRO fires the other way or the round ends. Every call needs MICRO on that side; the 1-hour candles never block it. the <b>UP X% | Y% DOWN</b> bar is that win chance for each side, live 10 times a second; <b>Micro Fair</b> = MICRO's win chance in cents (Fast Lead distance to the price to beat, seconds left, MICRO's flow); <b>Gap</b> = fair − Polymarket's ask. <b>STALE QUOTE STRIKE</b>: Gap ≥ +8¢ (Polymarket hasn't repriced) → at once. <b>MICRO DIP BUY</b> (UP) / <b>MICRO POP SHORT</b> (DOWN): MICRO holds while the Fast Lead pulls back $15–45 from its 30-second high (low) and that side's ask drops 6¢+ under its 30-second peak → at once, at the discount. <b>SMART MONEY SWEEP</b>: the ask size on that side drops 40%+ in 3 s (or the level is taken) while MICRO holds → 2x. Also: <b>The call</b>: <b class="g">BUY UP @ Xc</b> or <b class="r">BUY DOWN @ Xc</b> when the win chance is 58%+ and, after Polymarket's crypto fee (fee = 0.07 × price × (1 − price) per share), the edge is +1.5¢ or more; or on a beaten-down 25–38¢ bounce / rejection with the 30-second CVD and the last 15 seconds behind it. Never when that side's bid-ask spread is over 4¢, or against a fresh spoof wall (the 1-hour chop count is shown, it no longer blocks). Stale and dip calls fire at once; edge and bounce calls get a 3-second voice countdown, then it says "Buy UP at X cents now". 25 seconds between calls, at most 3 a round; no flipping back and forth. <b>Size</b>: quarter Kelly, 2x when it's 6% of the bankroll or more, else 1x. In the last 45 seconds no new calls: the subtitle shows <b>NEXT 5M BIAS</b>.<br><br>
 <b>Position</b>: tap UP or DOWN right after you buy (it notes the price), CLOSE when you sell. It alerts at <b>+12¢</b> (lock the profit). <b>CASH OUT [side] NOW</b> only when MICRO's win chance for your side stays under 49% for 3 full seconds (back over 50% inside 3 s = <b>HOLDING — SHAKEOUT ABSORBED</b>), or falls straight under 42% on massive volume (velocity 2.5x+); never when only the futures (OKX / Bybit) wick against you while Coinbase spot holds with its buyers on your side (<b>HOLD — FUTURES WICK ONLY</b>), and never in the last 90 s while the 60s TWAP and Coinbase are both $25+ on your side of the price to beat (<b>HOLD — TWAP CUSHION</b>).<br><br>
 Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a>
@@ -84,7 +84,7 @@ const fee=a=>FEE*a*(1-a);
 
 // ---------------- state ----------------
 const S={
-  px:null, pxT:0, bs:null, okx:null, okxT:0, by:null, byT:0, lead:null, leadPts:[], cbBook:null, basisH:[],
+  px:null, pxT:0, cb:null, cbH:[], usdt:1, okx:null, okxT:0, by:null, byT:0, lead:null, leadPts:[], cbBook:null, basisH:[],
   secs:[],            // {t (s), p (Coinbase last), tw (60s TWAP)}  ~20 min
   trades:[],          // {t ms, usd, buy}  last 120 s, all three venues
   liqs:[],            // {t ms, usd, side:'long'|'short'}
@@ -93,19 +93,41 @@ const S={
   mk:{}, next:null,   // round market (/one/market + live CLOB stream)
   ptb:{start:0,v:null,src:null},
   walls:{}, spoof:null, calls:[], cd:null, active:null, lastCall:0, roundCalls:0, round:0,
-  feeds:{cb:0,bs:0,okx:0,by:0,pm:0}, voice:false, tf:1, last:{},
+  feeds:{pm:0}, voice:false, tf:1, last:{},
 };
 let POS=null;try{POS=JSON.parse(localStorage.getItem('one-pos')||'null')}catch(e){}
 const savePos=()=>{try{localStorage.setItem('one-pos',JSON.stringify(POS))}catch(e){}};
 
 // ---------------- trades / candles ----------------
-function trade(src,p,usd,buy,tms){
-  const t=tms||now(); if(!(p>0)||!(usd>0))return;
-  S.trades.push({t,usd,buy,src});if(src==='okx'||src==='by')futTick(t); const k=Math.floor(t/5000)*5000,b=S.buckets.get(k)||{b:0,s:0};b[buy?'b':'s']+=usd;S.buckets.set(k,b);
-  if(src==='cb'){S.px=p;S.pxT=t;candle(p,usd/p,t)}
-  else if(src==='bs')S.bs=p; else if(src==='okx'){S.okx=p;S.okxT=t} else if(src==='by'){S.by=p;S.byT=t}
-  S.feeds[src]=Date.now(); leadTick(); microTick(p,usd/p,buy,src==='cb',t); // MICRO: Coinbase spot = its TWAP; every venue's takers = its flow
+// ---------------- the aggr.trade stack: every venue normalized to USD, one global price / CVD / liquidation stream ----------------
+// quote: USDT pairs are converted with Coinbase's live USDT-USD rate (S.usdt); kind: spot or perp
+const VENUES={'Coinbase':['spot','USD'],'Bitstamp':['spot','USD'],'Kraken':['spot','USD'],'Bitfinex':['spot','USD'],'Gemini':['spot','USD'],'Binance':['spot','USDT'],'Binance.US':['spot','USDT'],
+ 'Gate.io':['spot','USDT'],'MEXC':['spot','USDT'],'Bitget':['spot','USDT'],'Bybit spot':['spot','USDT'],'OKX spot':['spot','USDT'],'HTX':['spot','USDT'],'Crypto.com':['spot','USDT'],'Poloniex':['spot','USDT'],
+ 'Bybit futures':['perp','USDT'],'OKX futures':['perp','USDT'],'Kraken futures':['perp','USD'],'Bitget futures':['perp','USDT'],'Gate futures':['perp','USDT'],'MEXC futures':['perp','USDT'],'Deribit':['perp','USD'],
+ 'Binance futures':['perp','USDT'],'Binance COIN-M':['perp','USD'],'Bybit inverse':['perp','USD'],'OKX inverse':['perp','USD'],'BitMEX':['perp','USD'],'Bitfinex futures':['perp','USDT'],'HTX futures':['perp','USDT'],
+ 'Crypto.com futures':['perp','USD'],'Hyperliquid':['perp','USD'],'dYdX':['perp','USD'],'Phemex':['perp','USDT']};
+const LAST={}; // venue -> {p (USD), at}
+function agg(name,p,amt,buy,tms,usdAmt){ // amt in the pair's quote (USD or USDT); usdAmt = already dollars (inverse contracts)
+  const v=VENUES[name];if(!v||!(p>0)||!(amt>0)||!isFinite(amt))return;const r=v[1]==='USDT'?S.usdt:1;
+  trade(name,p*r,usdAmt?amt:amt*r,buy,tms);
 }
+function aggLiq(name,p,amt,longLiq,tms){const v=VENUES[name];if(!v||!(p>0)||!(amt>0))return;const r=v[1]==='USDT'?S.usdt:1;S.liqs.push({t:tms&&Math.abs(tms-now())<60000?tms:now(),usd:amt*r,side:longLiq?'long':'short',src:name});S.feeds[name]=Date.now()}
+function globalPx(){ // one global price: the mean of every venue that traded in the last 10 s, outliers (0.3% off the median) left out
+  const n=Date.now(),xs=[];for(const k in LAST)if(n-LAST[k].at<10000)xs.push(LAST[k].p);if(!xs.length)return null;
+  xs.sort((a,b)=>a-b);const med=xs[xs.length>>1],ok=xs.filter(x=>Math.abs(x/med-1)<0.003);return ok.reduce((a,b)=>a+b,0)/ok.length;
+}
+function trade(src,p,usd,buy,tms){
+  const t=tms&&Math.abs(tms-now())<60000?tms:now(); if(!(p>0)||!(usd>0))return;
+  S.trades.push({t,usd,buy,src}); const k=Math.floor(t/5000)*5000,b=S.buckets.get(k)||{b:0,s:0};b[buy?'b':'s']+=usd;S.buckets.set(k,b);
+  LAST[src]={p,at:Date.now()};S.feeds[src]=Date.now();
+  if(src==='Coinbase'){S.cb=p;const H=S.cbH,L=H[H.length-1];if(L&&t-L.t<100)L.v=p;else H.push({t,v:p});while(H.length&&H[0].t<t-60000)H.shift()}
+  else if(src==='OKX futures'){S.okx=p;S.okxT=t} else if(src==='Bybit futures'){S.by=p;S.byT=t}
+  if(src==='OKX futures'||src==='Bybit futures')futTick(t);
+  const g=globalPx();if(g!=null){S.px=g;S.pxT=t;candle(g,usd/p,t)}
+  leadTick(); microTick(p,usd/p,buy,(VENUES[src]||[])[0]==='spot',t); // MICRO: every spot venue's ticks = its TWAP; every venue's takers = its flow
+}
+const cbAgo=ms=>{const H=S.cbH,t=now()-ms;for(let i=H.length-1;i>=0;i--)if(H[i].t<=t)return H[i].v;return H.length?H[0].v:null};
+async function usdtRate(){try{const j=await (await fetch('https://api.exchange.coinbase.com/products/USDT-USD/ticker',{cache:'no-store'})).json();const r=+j.price;if(r>0.97&&r<1.03)S.usdt=r}catch(e){}}
 // ---------------- MICRO: the owner's AggrSignalEngine (Sweaty Hands' MICRO strip), his rules exactly ----------------
 // 60 s TWAP of spot ticks, 15 s taker buy % (BTC size), velocity = 15 s volume / average of the last 240 readings,
 // dist = TWAP - price to beat; LONG at buy % >= 66 + velocity >= 1.6 + dist > -15, SHORT at buy % <= 34 + velocity >= 1.6 + dist < 15;
@@ -129,7 +151,7 @@ const microLock=()=>M.dir&&M.round===roundOf(now())?M.dir:null;
 
 // Fast Futures Lead = 0.40 OKX perp + 0.35 Bybit perp + 0.25 Coinbase spot, on every trade (a venue silent for 15 s drops out and the rest are re-weighted)
 function leadTick(){
-  const n=Date.now(),parts=[[S.okx,0.40,S.feeds.okx],[S.by,0.35,S.feeds.by],[S.px,0.25,S.feeds.cb]].filter(([v,,f])=>v!=null&&n-f<15000);
+  const n=Date.now(),parts=[[S.okx,0.40,S.feeds['OKX futures']],[S.by,0.35,S.feeds['Bybit futures']],[S.cb,0.25,S.feeds['Coinbase']]].filter(([v,,f])=>v!=null&&n-f<15000);
   if(!parts.length)return; let w=0,sum=0;for(const [v,k] of parts){sum+=v*k;w+=k} S.lead=sum/w;
   const t=now(),L=S.leadPts[S.leadPts.length-1];
   if(L&&t-L.t<40)L.v=S.lead;else S.leadPts.push({t,v:S.lead});
@@ -189,7 +211,7 @@ function futTick(t){const f=[S.okx,S.by].filter(v=>v!=null);if(!f.length)return;
   if(L&&t-L.t<100)L.v=v;else H.push({t,v});while(H.length&&H[0].t<t-60000)H.shift()}
 const futAgo=ms=>{const H=S.fut||[],t=now()-ms;for(let i=H.length-1;i>=0;i--)if(H[i].t<=t)return H[i].v;return H.length?H[0].v:null};
 const futNow=()=>{const H=S.fut||[];return H.length?H[H.length-1].v:null};
-function spotFlow(sec){const t0=now()-sec*1000;let b=0,s=0;for(const x of S.trades)if(x.t>=t0&&x.src==='cb')x.buy?b+=x.usd:s+=x.usd;return b-s}
+function spotFlow(sec){const t0=now()-sec*1000;let b=0,s=0;for(const x of S.trades)if(x.t>=t0&&x.src==='Coinbase')x.buy?b+=x.usd:s+=x.usd;return b-s}
 function flow(sec){const t0=now()-sec*1000;let b=0,s=0;for(const x of S.trades)if(x.t>=t0)x.buy?b+=x.usd:s+=x.usd;return{cvd:b-s,vol:b+s,n:(b-s)/((b+s)||1)}}
 function liq30(){const t0=now()-30000;let L=0,Sh=0;for(const x of S.liqs)if(x.t>=t0)x.side==='long'?L+=x.usd:Sh+=x.usd;return{L,S:Sh,n:(Sh-L)/((Sh+L)||1)}}
 
@@ -256,33 +278,65 @@ function rollover(){ // at :00/:05/… switch to the next round's tokens at once
 const book=k=>{const b=S.mk[k];return Date.now()-(S.mk.at||0)<8000&&b?b:{bid:null,ask:null}};
 
 // ---------------- exchange feeds ----------------
-function sock(name,url,onopen,onmsg,ping){
-  let ws;const go=()=>{try{ws=new WebSocket(url)}catch(e){return setTimeout(go,5000)}
-    ws.onopen=()=>{onopen(ws);if(ping)ws._p=setInterval(()=>{try{ping(ws)}catch(e){}},20000)};
-    ws.onmessage=e=>{try{onmsg(e.data)}catch(x){}};ws.onclose=()=>{clearInterval(ws._p);setTimeout(go,3000)};ws.onerror=()=>{try{ws.close()}catch(e){}}};
-  go();
+function vfeed(name,url,subs,onmsg,ping){ // one exchange websocket, reconnecting (backs off quietly when an exchange refuses your country)
+  let ws,pi=null;vfeed.n=vfeed.n||{};try{ws=new WebSocket(url);ws.binaryType='arraybuffer'}catch(e){return}
+  ws.onopen=()=>{(subs||[]).forEach(m=>ws.send(typeof m==='string'?m:JSON.stringify(m)));if(ping)pi=setInterval(()=>{try{ws.send(typeof ping[0]==='string'?ping[0]:JSON.stringify(ping[0]))}catch(e){}},ping[1])};
+  ws.onmessage=async e=>{vfeed.n[name]=0;let t=e.data;
+    if(typeof t!=='string'){try{t=await new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}catch(x){return}} // HTX sends gzip
+    if(t==='pong')return;let m;try{m=JSON.parse(t)}catch(x){return}try{onmsg(m,ws)}catch(x){}};
+  ws.onclose=()=>{clearInterval(pi);const n=vfeed.n[name]||0;vfeed.n[name]=n+1;setTimeout(()=>vfeed(name,url,subs,onmsg,ping),Math.min(60000,3000*2**n))};
+  ws.onerror=()=>{try{ws.close()}catch(e){}};
 }
-function feeds(){
-  // OKX perpetual: trades + tickers on BTC-USDT-SWAP, liquidation-orders (SWAP, BTC-USDT only)
-  sock('okx','wss://ws.okx.com:8443/ws/v5/public',w=>w.send(JSON.stringify({op:'subscribe',args:[{channel:'trades',instId:'BTC-USDT-SWAP'},{channel:'tickers',instId:'BTC-USDT-SWAP'},{channel:'liquidation-orders',instType:'SWAP'}]})),
-    d=>{if(d==='pong')return;const m=JSON.parse(d),ch=m.arg&&m.arg.channel;if(!m.data)return;
-      if(ch==='trades')for(const x of m.data){const p=+x.px;trade('okx',p,p*(+x.sz)*0.01,x.side==='buy',+x.ts)}
-      else if(ch==='tickers'){const x=m.data[0];if(x&&+x.last>0&&now()-S.okxT>1000){S.okx=+x.last;S.feeds.okx=Date.now();leadTick()}}
-      else if(ch==='liquidation-orders')for(const it of m.data){if(it.instId!=='BTC-USDT-SWAP'&&it.instFamily!=='BTC-USDT')continue;for(const x of it.details||[]){S.liqs.push({t:+x.ts||now(),usd:(+x.bkPx)*(+x.sz)*0.01,side:x.side==='sell'?'long':'short'})}}},
-    w=>w.send('ping'));
-  // Bybit linear perpetual: publicTrade + allLiquidation on BTCUSDT
-  sock('by','wss://stream.bybit.com/v5/public/linear',w=>w.send(JSON.stringify({op:'subscribe',args:['publicTrade.BTCUSDT','allLiquidation.BTCUSDT']})),
-    d=>{const m=JSON.parse(d);
-      if(m.topic==='publicTrade.BTCUSDT')for(const x of m.data||[]){const p=+x.p;trade('by',p,p*(+x.v),x.S==='Buy',+x.T)}
-      else if(m.topic==='allLiquidation.BTCUSDT')for(const x of m.data||[])S.liqs.push({t:+x.T||now(),usd:(+x.p)*(+x.v),side:x.S==='Buy'?'long':'short'})},
-    w=>w.send(JSON.stringify({op:'ping'})));
-  // Coinbase spot: matches + ticker on BTC-USD (the ticker's best bid / ask size = the wall spoof check)
-  sock('cb','wss://ws-feed.exchange.coinbase.com',w=>w.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['matches','ticker']})),
-    d=>{const m=JSON.parse(d);if(m.type==='match'||m.type==='last_match'){const p=+m.price,q=+m.size;trade('cb',p,p*q,m.side==='sell',Date.parse(m.time)||now())} // maker sell = taker buy
-      else if(m.type==='ticker')walls(m)});
-  // Bitstamp spot: live_trades_btcusd
-  sock('bs','wss://ws.bitstamp.net',w=>w.send(JSON.stringify({event:'bts:subscribe',data:{channel:'live_trades_btcusd'}})),
-    d=>{const m=JSON.parse(d);if(m.event==='trade'){const x=m.data;trade('bs',+x.price,+x.price*+x.amount,x.type===0,x.microtimestamp?+x.microtimestamp/1000:now())}});
+function feeds(){ // aggr.trade's BTC markets, each straight from the exchange (no keys)
+  const A=agg,L=aggLiq;
+  // ---- spot ----
+  vfeed('Coinbase','wss://ws-feed.exchange.coinbase.com',[{type:'subscribe',product_ids:['BTC-USD'],channels:['matches','ticker']}],m=>{
+    if(m.type==='match'||m.type==='last_match')A('Coinbase',+m.price,m.size*m.price,m.side==='sell',Date.parse(m.time));else if(m.type==='ticker')walls(m)}); // maker sell = taker buy; ticker = top of book (spoof check)
+  vfeed('Bitstamp','wss://ws.bitstamp.net',[{event:'bts:subscribe',data:{channel:'live_trades_btcusd'}}],m=>{if(m.event!=='trade')return;const d=typeof m.data==='string'?JSON.parse(m.data):m.data;A('Bitstamp',+d.price,d.amount*d.price,+d.type===0,d.microtimestamp?d.microtimestamp/1000:0)});
+  vfeed('Kraken','wss://ws.kraken.com/v2',[{method:'subscribe',params:{channel:'trade',symbol:['BTC/USD']}}],m=>{if(m.channel==='trade'&&m.type==='update'&&m.data)m.data.forEach(d=>A('Kraken',+d.price,d.qty*d.price,d.side==='buy',Date.parse(d.timestamp)))},[{method:'ping'},30000]);
+  vfeed('Bitfinex','wss://api-pub.bitfinex.com/ws/2',[{event:'subscribe',channel:'trades',symbol:'tBTCUSD'}],m=>{if(Array.isArray(m)&&m[1]==='te'&&Array.isArray(m[2])){const a=+m[2][2],px=+m[2][3];A('Bitfinex',px,Math.abs(a)*px,a>0,+m[2][1])}});
+  vfeed('Gemini','wss://api.gemini.com/v1/marketdata/btcusd?trades=true&bids=false&offers=false&heartbeat=false',null,m=>{if(m.type==='update'&&m.events&&m.socket_sequence>0)m.events.forEach(e=>{if(e.type==='trade')A('Gemini',+e.price,e.amount*e.price,e.makerSide==='ask')})});
+  vfeed('Binance','wss://data-stream.binance.vision/ws/btcusdt@trade',null,d=>{if(d.e==='trade')A('Binance',+d.p,d.q*d.p,!d.m,+d.T)});
+  vfeed('Binance.US','wss://stream.binance.us:9443/ws/btcusdt@trade',null,d=>{if(d.e==='trade')A('Binance.US',+d.p,d.q*d.p,!d.m,+d.T)});
+  vfeed('Gate.io','wss://api.gateio.ws/ws/v4/',[{time:Math.floor(Date.now()/1000),channel:'spot.trades',event:'subscribe',payload:['BTC_USDT']}],m=>{if(m.channel==='spot.trades'&&m.event==='update'&&m.result){const r=m.result;A('Gate.io',+r.price,r.amount*r.price,r.side==='buy',+r.create_time_ms)}},[{time:0,channel:'spot.ping'},20000]);
+  vfeed('MEXC','wss://wbs.mexc.com/ws',[{method:'SUBSCRIPTION',params:['spot@public.deals.v3.api@BTCUSDT']}],m=>{const d=m.d&&m.d.deals;if(Array.isArray(d))d.forEach(x=>A('MEXC',+x.p,x.v*x.p,x.S===1,+x.t))},[{method:'PING'},20000]); // MEXC's JSON stream (it may only serve its newer protobuf one)
+  vfeed('Bitget','wss://ws.bitget.com/v2/ws/public',[{op:'subscribe',args:[{instType:'SPOT',channel:'trade',instId:'BTCUSDT'}]}],m=>{if(m.arg&&m.arg.channel==='trade'&&Array.isArray(m.data)&&m.action!=='snapshot')m.data.forEach(d=>A('Bitget',+d.price,d.size*d.price,d.side==='buy',+d.ts))},['ping',25000]);
+  vfeed('Bybit spot','wss://stream.bybit.com/v5/public/spot',[{op:'subscribe',args:['publicTrade.BTCUSDT']}],m=>{if(m.topic==='publicTrade.BTCUSDT'&&m.data)m.data.forEach(d=>A('Bybit spot',+d.p,d.v*d.p,d.S==='Buy',+d.T))},[{op:'ping'},20000]);
+  vfeed('HTX','wss://api.huobi.pro/ws',[{sub:'market.btcusdt.trade.detail',id:'t'}],(m,ws)=>{if(m.ping){ws.send(JSON.stringify({pong:m.ping}));return}if(m.tick&&Array.isArray(m.tick.data))m.tick.data.forEach(d=>A('HTX',+d.price,d.amount*d.price,d.direction==='buy',+d.ts))});
+  vfeed('Poloniex','wss://ws.poloniex.com/ws/public',[{event:'subscribe',channel:['trades'],symbols:['BTC_USDT']}],m=>{if(m.channel==='trades'&&Array.isArray(m.data))m.data.forEach(d=>A('Poloniex',+d.price,+d.amount||d.quantity*d.price,d.takerSide==='buy',+d.ts))},[{event:'ping'},25000]);
+  // ---- perpetual futures + liquidations ----
+  vfeed('Bybit futures','wss://stream.bybit.com/v5/public/linear',[{op:'subscribe',args:['publicTrade.BTCUSDT','allLiquidation.BTCUSDT']}],m=>{
+    if(m.topic==='publicTrade.BTCUSDT'&&m.data)m.data.forEach(d=>A('Bybit futures',+d.p,d.v*d.p,d.S==='Buy',+d.T));
+    else if(m.topic==='allLiquidation.BTCUSDT'&&m.data)[].concat(m.data).forEach(d=>L('Bybit futures',+d.p,d.v*d.p,d.S==='Buy',+d.T))},[{op:'ping'},20000]); // Buy = a long was liquidated
+  vfeed('OKX futures','wss://ws.okx.com:8443/ws/v5/public',[{op:'subscribe',args:[{channel:'trades',instId:'BTC-USDT-SWAP'},{channel:'trades',instId:'BTC-USDT'},{channel:'tickers',instId:'BTC-USDT-SWAP'},{channel:'liquidation-orders',instType:'SWAP'}]}],m=>{
+    if(!m.arg||!m.data)return;const ch=m.arg.channel;
+    if(ch==='trades'){const fut=m.arg.instId==='BTC-USDT-SWAP';m.data.forEach(d=>A(fut?'OKX futures':'OKX spot',+d.px,(fut?d.sz*0.01:+d.sz)*d.px,d.side==='buy',+d.ts))} // 1 swap contract = 0.01 BTC
+    else if(ch==='tickers'){const x=m.data[0];if(x&&+x.last>0&&now()-S.okxT>1000){S.okx=+x.last*S.usdt;S.feeds['OKX futures']=Date.now();leadTick()}}
+    else if(ch==='liquidation-orders')m.data.forEach(o=>{if(o.instId==='BTC-USDT-SWAP'||o.instFamily==='BTC-USDT')(o.details||[]).forEach(d=>L('OKX futures',+d.bkPx,d.sz*0.01*d.bkPx,d.posSide==='long'||(d.posSide==='net'&&d.side==='sell'),+d.ts))})},['ping',25000]);
+  vfeed('Kraken futures','wss://futures.kraken.com/ws/v1',[{event:'subscribe',feed:'trade',product_ids:['PF_XBTUSD']}],m=>{if(m.feed==='trade'&&m.price>0)A('Kraken futures',+m.price,m.qty*m.price,m.side==='buy',+m.time)});
+  vfeed('Bitget futures','wss://ws.bitget.com/v2/ws/public',[{op:'subscribe',args:[{instType:'USDT-FUTURES',channel:'trade',instId:'BTCUSDT'}]}],m=>{if(m.arg&&m.arg.channel==='trade'&&Array.isArray(m.data)&&m.action!=='snapshot')m.data.forEach(d=>A('Bitget futures',+d.price,d.size*d.price,d.side==='buy',+d.ts))},['ping',25000]);
+  vfeed('Gate futures','wss://fx-ws.gateio.ws/v4/ws/usdt',[{time:Math.floor(Date.now()/1000),channel:'futures.trades',event:'subscribe',payload:['BTC_USDT']}],m=>{if(m.channel==='futures.trades'&&m.event==='update'&&Array.isArray(m.result))m.result.forEach(d=>A('Gate futures',+d.price,Math.abs(d.size)*0.0001*d.price,d.size>0,+d.create_time_ms))},[{time:0,channel:'futures.ping'},20000]); // 1 contract = 0.0001 BTC
+  let mexFirst=true;
+  vfeed('MEXC futures','wss://contract.mexc.com/edge',[{method:'sub.deal',param:{symbol:'BTC_USDT'}}],m=>{if(m.channel!=='push.deal'||!m.data)return;if(mexFirst){mexFirst=false;return}[].concat(m.data).forEach(d=>A('MEXC futures',+d.p,d.v*0.0001*d.p,d.T===1,+d.t))},[{method:'ping'},15000]); // 1 contract = 0.0001 BTC
+  vfeed('Deribit','wss://www.deribit.com/ws/api/v2',[{jsonrpc:'2.0',id:1,method:'public/subscribe',params:{channels:['trades.BTC-PERPETUAL.raw']}}],m=>{if(m.params&&Array.isArray(m.params.data))m.params.data.forEach(d=>{A('Deribit',+d.price,+d.amount,d.direction==='buy',+d.timestamp,true);if(d.liquidation)L('Deribit',+d.price,+d.amount,d.direction==='sell',+d.timestamp)})}); // amount = dollars; liquidation trades are flagged
+  vfeed('Binance futures','wss://fstream.binance.com/stream?streams=btcusdt@aggTrade/btcusdt@forceOrder',null,m=>{const d=m.data||m;
+    if(d.e==='aggTrade')A('Binance futures',+d.p,d.q*d.p,!d.m,+d.T);else if(d.e==='forceOrder'&&d.o&&d.o.s==='BTCUSDT'){const px=+d.o.ap||+d.o.p;L('Binance futures',px,d.o.q*px,d.o.S==='SELL',+d.o.T)}});
+  vfeed('Binance COIN-M','wss://dstream.binance.com/stream?streams=btcusd_perp@aggTrade/btcusd_perp@forceOrder',null,m=>{const d=m.data||m; // 1 contract = $100
+    if(d.e==='aggTrade')A('Binance COIN-M',+d.p,d.q*100,!d.m,+d.T,true);else if(d.e==='forceOrder'&&d.o)L('Binance COIN-M',+d.o.ap||+d.o.p,d.o.q*100,d.o.S==='SELL',+d.o.T)});
+  vfeed('Bybit inverse','wss://stream.bybit.com/v5/public/inverse',[{op:'subscribe',args:['publicTrade.BTCUSD']}],m=>{if(m.topic==='publicTrade.BTCUSD'&&m.data)m.data.forEach(d=>A('Bybit inverse',+d.p,+d.v,d.S==='Buy',+d.T,true))},[{op:'ping'},20000]);
+  vfeed('OKX inverse','wss://ws.okx.com:8443/ws/v5/public',[{op:'subscribe',args:[{channel:'trades',instId:'BTC-USD-SWAP'}]}],m=>{if(m.arg&&m.arg.channel==='trades'&&m.data)m.data.forEach(d=>A('OKX inverse',+d.px,d.sz*100,d.side==='buy',+d.ts,true))},['ping',25000]);
+  vfeed('BitMEX','wss://ws.bitmex.com/realtime?subscribe=trade:XBTUSD',null,m=>{if(m.table==='trade'&&m.action==='insert'&&m.data)m.data.forEach(d=>A('BitMEX',+d.price,+d.size,d.side==='Buy',Date.parse(d.timestamp),true))});
+  vfeed('Bitfinex futures','wss://api-pub.bitfinex.com/ws/2',[{event:'subscribe',channel:'trades',symbol:'tBTCF0:USTF0'}],m=>{if(Array.isArray(m)&&m[1]==='te'&&Array.isArray(m[2])){const a=+m[2][2],px=+m[2][3];A('Bitfinex futures',px,Math.abs(a)*px,a>0,+m[2][1])}});
+  vfeed('HTX futures','wss://api.hbdm.com/linear-swap-ws',[{sub:'market.BTC-USDT.trade.detail',id:'t'}],(m,ws)=>{if(m.ping){ws.send(JSON.stringify({pong:m.ping}));return}if(m.tick&&Array.isArray(m.tick.data))m.tick.data.forEach(d=>A('HTX futures',+d.price,+d.trade_turnover||(+d.quantity||d.amount*0.001)*d.price,d.direction==='buy',+d.ts))});
+  const cdc={};
+  vfeed('Crypto.com','wss://stream.crypto.com/exchange/v1/market',[{id:1,method:'subscribe',params:{channels:['trade.BTC_USDT','trade.BTCUSD-PERP']}}],(m,ws)=>{
+    if(m.method==='public/heartbeat'){ws.send(JSON.stringify({id:m.id,method:'public/respond-heartbeat'}));return}
+    const r=m.result;if(!r||!Array.isArray(r.data))return;const perp=r.instrument_name==='BTCUSD-PERP';if(!cdc[r.instrument_name]){cdc[r.instrument_name]=1;return} // the first push is history
+    r.data.forEach(d=>A(perp?'Crypto.com futures':'Crypto.com',+d.p,d.q*d.p,d.s==='BUY',+d.t))});
+  let hl=true;
+  vfeed('Hyperliquid','wss://api.hyperliquid.xyz/ws',[{method:'subscribe',subscription:{type:'trades',coin:'BTC'}}],m=>{if(m.channel!=='trades'||!Array.isArray(m.data))return;if(hl){hl=false;return}m.data.forEach(d=>A('Hyperliquid',+d.px,d.sz*d.px,d.side==='B',+d.time))},[{method:'ping'},50000]);
+  vfeed('dYdX','wss://indexer.dydx.trade/v4/ws',[{type:'subscribe',channel:'v4_trades',id:'BTC-USD'}],m=>{if(m.type==='channel_data'&&m.contents&&Array.isArray(m.contents.trades))m.contents.trades.forEach(d=>A('dYdX',+d.price,d.size*d.price,d.side==='BUY',Date.parse(d.createdAt)))});
+  vfeed('Phemex','wss://ws.phemex.com',[{id:1,method:'trade_p.subscribe',params:['BTCUSDT']}],m=>{if(Array.isArray(m.trades_p)&&m.type==='incremental')m.trades_p.forEach(d=>A('Phemex',+d[2],d[3]*d[2],d[1]==='Buy',d[0]/1e6))},[{id:0,method:'server.ping',params:[]},20000]);
 }
 // L2 wall spoof check on Coinbase's top of book (its ticker): a best bid / ask of 5+ BTC and 5x the usual size that is
 // pulled within 30 s while price never traded into it = a spoof (fake support / resistance)
@@ -293,13 +347,13 @@ function walls(m){
   for(const [k,px,sz] of [['bid',b.bid,b.bs],['ask',b.ask,b.as]]){
     const big=sz>=5&&sz>=5*med;
     if(big&&(!W[k]||W[k].p!==px))W[k]={p:px,t,sz};
-    else if(W[k]&&(!big||W[k].p!==px)){const w=W[k],traded=k==='bid'?S.px!=null&&S.px<=w.p:S.px!=null&&S.px>=w.p;
+    else if(W[k]&&(!big||W[k].p!==px)){const w=W[k],traded=k==='bid'?S.cb!=null&&S.cb<=w.p:S.cb!=null&&S.cb>=w.p;
       if(!traded&&t-w.t>=1500&&t-w.t<30000&&(k==='bid'?px>=w.p:px<=w.p))S.spoof={side:k,t,usd:w.sz*w.p,p:w.p};
       W[k]=big?{p:px,t,sz}:null}
   }
 }
 
-const basisNow=()=>{const f=[[S.okx,S.feeds.okx],[S.by,S.feeds.by]].filter(([v,a])=>v!=null&&Date.now()-a<15000).map(([v])=>v);return f.length&&S.px!=null?f.reduce((a,b)=>a+b,0)/f.length-S.px:null};
+const basisNow=()=>{const f=[[S.okx,S.feeds['OKX futures']],[S.by,S.feeds['Bybit futures']]].filter(([v,a])=>v!=null&&Date.now()-a<15000).map(([v])=>v);return f.length&&S.px!=null?f.reduce((a,b)=>a+b,0)/f.length-S.px:null};
 function basisTilt(){const b=basisNow(),t=now();if(b==null)return 0;const H=S.basisH;if(!H.length||t-H[H.length-1].t>1000)H.push({t,b});while(H.length&&H[0].t<t-300000)H.shift();
   const avg=H.reduce((a,x)=>a+x.b,0)/H.length;return Math.max(-1,Math.min(1,(b-avg)/15))} // futures pulling over their usual premium = buyers in a hurry
 const spoofTilt=t=>S.spoof&&t-S.spoof.t<15000?(S.spoof.side==='bid'?-0.15:0.15):0; // a pulled bid wall was fake support
@@ -388,9 +442,9 @@ function posCheck(E){
     else if(p>EXIT.back&&X.below){if(t-X.below<EXIT.hold)X.absorbed=t;X.below=0} // recovered inside 3 s: the wick was absorbed
     const crash=p<EXIT.crash&&M.vel>=EXIT.crashVel,sustained=X.below&&t-X.below>=EXIT.hold;
     if(crash||sustained){
-      const sgn=U?1:-1,fm=futNow()!=null&&futAgo(5000)!=null?(futNow()-futAgo(5000))*sgn:0,sm=S.px!=null&&pxAgo(5)!=null?(S.px-pxAgo(5))*sgn:0;
+      const sgn=U?1:-1,fm=futNow()!=null&&futAgo(5000)!=null?(futNow()-futAgo(5000))*sgn:0,sm=S.cb!=null&&cbAgo(5000)!=null?(S.cb-cbAgo(5000))*sgn:0; // Coinbase spot
       const wickOnly=fm<=-8&&(sm>-5||sm>fm/3)&&spotFlow(10)*sgn>0;
-      const cushion=E.left<EXIT.late&&E.tw!=null&&S.px!=null&&E.K!=null&&(E.tw-E.K)*sgn>=EXIT.cushion&&(S.px-E.K)*sgn>=EXIT.cushion;
+      const cushion=E.left<EXIT.late&&E.tw!=null&&S.px!=null&&E.K!=null&&(E.tw-E.K)*sgn>=EXIT.cushion&&((S.cb??S.px)-E.K)*sgn>=EXIT.cushion;
       if(wickOnly)note='HOLD — FUTURES WICK ONLY';else if(cushion)note='HOLD — TWAP CUSHION';else a=`CASH OUT ${POS.side} NOW`;
     }else if(X.below)note=`watching: under 49% for ${((t-X.below)/1000).toFixed(1)}s`;
     else if(X.absorbed&&t-X.absorbed<6000)note='HOLDING — SHAKEOUT ABSORBED';
@@ -433,7 +487,7 @@ function render(){
   const ps=posCheck(E);$('pos').textContent=ps?ps.txt:'no position · tap UP or DOWN after you buy on Polymarket';$('pos').className=ps&&ps.alert?'alert':'';
   const u=book('up'),d=book('down'),c=v=>v==null?'—':Math.round(v*100);
   $('book').textContent=`Up ${c(u.bid)}/${c(u.ask)}¢ · Down ${c(d.bid)}/${c(d.ask)}¢`;
-  const fresh=k=>Date.now()-S.feeds[k]<15000;$('feeds').textContent=['CB:cb','BS:bs','OKX:okx','BY:by','PM:pm'].map(x=>{const [n,k]=x.split(':');return (fresh(k)?'● ':'○ ')+n}).join(' ');
+  const names=Object.keys(VENUES),live=names.filter(k=>Date.now()-(S.feeds[k]||0)<30000).length;$('feeds').textContent=`AGGR: ${live}/${names.length} LIVE · PM ${Date.now()-S.feeds.pm<15000?'●':'○'}`;
 }
 
 // ---------------- chart ----------------
@@ -492,7 +546,7 @@ function bind(){
   $('inf').onclick=()=>{const i=$('info');i.style.display=i.style.display==='block'?'none':'block'};
 }
 function start(){
-  warmup();setInterval(warmup,600000);feeds();pollMarket();setInterval(pollMarket,1500);
+  usdtRate();setInterval(usdtRate,30000);warmup();setInterval(warmup,600000);feeds();pollMarket();setInterval(pollMarket,1500);
   setInterval(tick,100);(function raf(){draw();requestAnimationFrame(raf)})(); // 60fps chart
 }
 bind();if(!window.ONE_TEST)start();
