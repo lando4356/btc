@@ -100,6 +100,7 @@ const R = await page.evaluate(() => {
   out.leadF = { lead: S.lead, want: 0.40 * S.okx + 0.35 * S.by + 0.25 * S.cb, pts: S.leadPts.length, okx: S.okx, okxRaw: LAST['OKX futures'] && LAST['OKX futures'].p, cb: S.cb, gpx: S.px, badge: $('feeds').textContent };
   { const b = S.liqs.length; aggLiq('Bybit futures', 45000, 100000, true); aggLiq('Binance futures', 45000, 50000, false); out.liq = { n: S.liqs.length - b, usd: S.liqs.slice(-2).map((x) => Math.round(x.usd)) }; }
   { const ot = tag, seen = []; tag = (t, ...a) => { seen.push(t); return ot(t, ...a); }; draw(); tag = ot; out.tags = seen; }
+  { const r = cv.getBoundingClientRect(), ot = tag, seen = []; crossOn({ clientX: r.left + 100, clientY: r.top + 60 }); tag = (t, ...a) => { seen.push(t); return ot(t, ...a); }; draw(); tag = ot; out.cross = seen.filter((x) => /\.\d\d$/.test(x)).length >= 2; out.candles = OB.size; }
   out.wide = document.documentElement.scrollWidth;
   return out;
 });
@@ -137,7 +138,8 @@ ok(Math.abs(R.leadF.lead - R.leadF.want) < 1e-6 && R.leadF.pts > 50, `Fast Futur
 ok(Math.abs(R.leadF.okx - (R.leadF.cb + 5) * 0.9995) < 0.01 && R.leadF.cb > 0 && R.leadF.gpx > 0, `USDT markets converted with the USDT-USD rate (OKX ${R.leadF.okx.toFixed(2)} = ${(R.leadF.cb + 5).toFixed(2)} USDT × 0.9995); global price $${R.leadF.gpx.toFixed(2)}`);
 ok(/^AGGR: \d+\/33 LIVE/.test(R.leadF.badge), `feed badge: ${R.leadF.badge}`);
 ok(R.liq.n === 2 && R.liq.usd[0] === Math.round(100000 * 0.9995) && R.liq.usd[1] === Math.round(50000 * 0.9995), `liquidations from every venue join one stream (${R.liq.usd.join(", ")})`);
-ok(R.tags.length === 3, `the chart tags the Fast Lead, the 60s TWAP and the price to beat (${R.tags.join(" · ")})`);
+ok(R.candles > 10 && R.cross, `finplot chart: ${R.candles} 5-second candles, crosshair with its price tag`);
+ok(R.tags.length >= 3, `the chart tags the Fast Lead, the 60s TWAP and the price to beat (${R.tags.join(" · ")})`);
 ok(R.wide <= 390, `fits a 390px phone (${R.wide}px)`);
 ok(errors.length === 0, `no script errors ${errors.slice(0, 3).join(" | ")}`);
 console.log(fails ? `${fails} check(s) failed` : "all checks passed");

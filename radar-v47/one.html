@@ -31,7 +31,7 @@ body{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-b
 #chartWrap{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px}
 .tabs{display:flex;gap:6px;align-items:center}.tabs button{background:#0e1420;color:var(--mut);border:1px solid var(--line);border-radius:9px;padding:4px 12px;font:700 13px -apple-system,sans-serif}
 .tabs button.on{color:#fff;border-color:#3b82f6;background:#13213a}.tabs .sp{flex:1}.tabs .st{font-size:11px;color:var(--mut)}
-canvas{display:block;width:100%;height:300px;margin-top:6px}
+canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;touch-action:pan-y}
 .foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;color:var(--mut)}
 .foot button{background:none;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:5px 10px;font-size:15px}
 #info{display:none;font-size:12.5px;line-height:1.5;color:#b9c3d3;background:var(--card);border-radius:12px;padding:10px 12px;margin-top:8px}
@@ -57,14 +57,14 @@ canvas{display:block;width:100%;height:300px;margin-top:6px}
   <div class="tl" id="t3">Aggr Vol 15s: —</div>
 </div>
 <div id="chartWrap">
-  <div class="tabs"><span class="st"><b style="color:#7cffb2">━ Fast Lead</b> <b style="color:#00e5ff">┅ 60s TWAP</b> <b style="color:#e3b341">┅ Beat</b></span><span class="sp"></span><span class="st" id="feeds">feeds…</span></div>
+  <div class="tabs"><span class="st">finplot · 5s candles · touch for crosshair</span><span class="sp"></span><span class="st" id="feeds">feeds…</span></div>
   <canvas id="cv"></canvas>
 </div>
 <div class="foot"><span id="book">Up —/— · Down —/—</span><span><button id="snd" title="voice">🔇</button> <button id="inf">ⓘ</button></span></div>
 <div id="info">
 <b>ONE</b> is a single engine for Polymarket's <b>5-minute BTC Up or Down</b> rounds (:00, :05, :10 …). It finds each round by itself (btc-updown-5m-&lt;start&gt;), reads both the Up and Down order books (straight from Polymarket's gamma API + CLOB websocket, the CLOB book as backup, no keys) and moves to the next round the second it starts.<br><br>
 <b>Price to beat</b> (yellow): Polymarket's own number for the round when it has it; until then the engine's own lock, the 60-second average (TWAP) of Coinbase BTC at the round's start (or the first trade if the page opened late). Polymarket settles on the 60-second average at the end vs the start, so the cyan 60s TWAP vs the yellow line is what matters at the bell.<br><br>
-<b>Fast Futures Lead</b> (bright line) = 0.40 × OKX perpetual + 0.35 × Bybit perpetual + 0.25 × Coinbase spot, recomputed on every trade straight from each exchange's own websocket (no proxy), so it moves before Polymarket's Chainlink price; the dashed cyan 60s TWAP (Coinbase) is the settlement line, and the gap between them is drawn at "now". <b>Feeds</b> (the aggr.trade stack, AGGR: X/33 LIVE): every BTC market aggr.trade reads, straight from each exchange's public websocket: spot Coinbase, Bitstamp, Kraken, Bitfinex, Gemini, Binance, Binance.US, Gate.io, MEXC, Bitget, Bybit, OKX, HTX, Crypto.com, Poloniex; perpetuals Bybit, OKX, Kraken futures, Bitget, Gate, MEXC, Deribit, Binance (USDT + COIN-M), Bybit + OKX inverse, BitMEX, Bitfinex, HTX, Crypto.com, Hyperliquid, dYdX, Phemex; liquidations from Bybit, OKX, Binance, Deribit. Every USDT price and amount is converted with Coinbase's live USDT-USD rate. The <b>global price</b> (the 60s TWAP, the candles, MICRO's TWAP) = the mean of every market that traded in the last 10 s (0.3%+ off the median left out); the 30-second CVD and the liquidations are all markets; MICRO's flow = every market's takers. Coinbase alone is still the spot check for exits and its top-of-book size the spoof check (a 5+ BTC wall pulled before price gets there); basis = OKX/Bybit perps minus the global price. 300 Coinbase 1-minute candles load at start; the 5m / 15m / 1h trends and the 1-hour VWAP update on every trade = the 4 consensus votes.<br><br>
+<b>Chart</b>: finplot's look (white plot, hollow green / solid red 5-second candles of the global price, a grey volume panel with green buy / red sell bars + the round's CVD (purple), legend top-left, touch and drag for finplot's crosshair with price, time and the candle's O/H/L/C). <b>Fast Futures Lead</b> (green / black line) = 0.40 × OKX perpetual + 0.35 × Bybit perpetual + 0.25 × Coinbase spot, recomputed on every trade straight from each exchange's own websocket (no proxy), so it moves before Polymarket's Chainlink price; the dashed cyan 60s TWAP (Coinbase) is the settlement line, and the gap between them is drawn at "now". <b>Feeds</b> (the aggr.trade stack, AGGR: X/33 LIVE): every BTC market aggr.trade reads, straight from each exchange's public websocket: spot Coinbase, Bitstamp, Kraken, Bitfinex, Gemini, Binance, Binance.US, Gate.io, MEXC, Bitget, Bybit, OKX, HTX, Crypto.com, Poloniex; perpetuals Bybit, OKX, Kraken futures, Bitget, Gate, MEXC, Deribit, Binance (USDT + COIN-M), Bybit + OKX inverse, BitMEX, Bitfinex, HTX, Crypto.com, Hyperliquid, dYdX, Phemex; liquidations from Bybit, OKX, Binance, Deribit. Every USDT price and amount is converted with Coinbase's live USDT-USD rate. The <b>global price</b> (the 60s TWAP, the candles, MICRO's TWAP) = the mean of every market that traded in the last 10 s (0.3%+ off the median left out); the 30-second CVD and the liquidations are all markets; MICRO's flow = every market's takers. Coinbase alone is still the spot check for exits and its top-of-book size the spoof check (a 5+ BTC wall pulled before price gets there); basis = OKX/Bybit perps minus the global price. 300 Coinbase 1-minute candles load at start; the 5m / 15m / 1h trends and the 1-hour VWAP update on every trade = the 4 consensus votes.<br><br>
 <b>MICRO is the brain</b>: your MICRO engine (AggrSignalEngine, exactly as on Sweaty Hands: 60s spot TWAP vs the price to beat, 15-second taker buy % ≥ 66 / ≤ 34, velocity ≥ 1.6x and ≤ 4.5x, TWAP within $15 of the strike the right way, reachable in the time left) sets the direction; it stays UP or DOWN until MICRO fires the other way or the round ends. Every call needs MICRO on that side; the 1-hour candles never block it. the <b>UP X% | Y% DOWN</b> bar is that win chance for each side, live 10 times a second; <b>Micro Fair</b> = MICRO's win chance in cents (Fast Lead distance to the price to beat, seconds left, MICRO's flow); <b>Gap</b> = fair − Polymarket's ask. <b>STALE QUOTE STRIKE</b>: Gap ≥ +8¢ (Polymarket hasn't repriced) → at once. <b>MICRO DIP BUY</b> (UP) / <b>MICRO POP SHORT</b> (DOWN): MICRO holds while the Fast Lead pulls back $15–45 from its 30-second high (low) and that side's ask drops 6¢+ under its 30-second peak → at once, at the discount. <b>SMART MONEY SWEEP</b>: the ask size on that side drops 40%+ in 3 s (or the level is taken) while MICRO holds → 2x. Also: <b>The call</b>: <b class="g">BUY UP @ Xc</b> or <b class="r">BUY DOWN @ Xc</b> when the win chance is 58%+ and, after Polymarket's crypto fee (fee = 0.07 × price × (1 − price) per share), the edge is +1.5¢ or more; or on a beaten-down 25–38¢ bounce / rejection with the 30-second CVD and the last 15 seconds behind it. Never when that side's bid-ask spread is over 4¢, or against a fresh spoof wall (the 1-hour chop count is shown, it no longer blocks). Stale and dip calls fire at once; edge and bounce calls get a 3-second voice countdown, then it says "Buy UP at X cents now". 25 seconds between calls, at most 3 a round; no flipping back and forth. <b>Size</b>: quarter Kelly, 2x when it's 6% of the bankroll or more, else 1x. In the last 45 seconds no new calls: the subtitle shows <b>NEXT 5M BIAS</b>.<br><br>
 <b>Volume</b> (like aggr.trade): every market's taker buys and sells in dollars, rolled over 15 s and 60 s (<b>Aggr Vol 15s</b> line; green / red bars under the chart). The 15 s buy % and the 60 s net CVD move MICRO's UP / DOWN %, so heavy buying holds UP through a thin dip. BUY UP needs 56%+ buy volume, BUY DOWN 56%+ sell volume. <b>Whale prints</b>: a single order of $100k+ (its fills on one exchange added up), <b>sweeps</b>: $250k+ of one side across all markets in 3 s; dots on the volume band, the latest in the box.<br><br><b>Position</b>: tap UP or DOWN right after you buy (it notes the price), CLOSE when you sell. It alerts at <b>+12¢</b> (lock the profit). <b>CASH OUT [side] NOW</b> only when MICRO's win chance for your side stays under 49% for 3 full seconds (back over 50% inside 3 s = <b>HOLDING — SHAKEOUT ABSORBED</b>), or falls straight under 42% on massive volume (velocity 2.5x+), and only once your side's share of the last 15 s of volume is under 45% (else <b>HOLD — VOLUME STILL X%</b>); never when only the futures (OKX / Bybit) wick against you while Coinbase spot holds with its buyers on your side (<b>HOLD — FUTURES WICK ONLY</b>), and never in the last 90 s while the 60s TWAP and Coinbase are both $25+ on your side of the price to beat (<b>HOLD — TWAP CUSHION</b>).<br><br>
 Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a>
@@ -124,7 +124,7 @@ function trade(src,p,usd,buy,tms){
   if(src==='Coinbase'){S.cb=p;const H=S.cbH,L=H[H.length-1];if(L&&t-L.t<100)L.v=p;else H.push({t,v:p});while(H.length&&H[0].t<t-60000)H.shift()}
   else if(src==='OKX futures'){S.okx=p;S.okxT=t} else if(src==='Bybit futures'){S.by=p;S.byT=t}
   if(src==='OKX futures'||src==='Bybit futures')futTick(t);
-  const g=globalPx();if(g!=null){S.px=g;S.pxT=t;candle(g,usd/p,t)}
+  const g=globalPx();if(g!=null){S.px=g;S.pxT=t;candle(g,usd/p,t);obTick(g,t)}
   leadTick(); microTick(p,usd/p,buy,(VENUES[src]||[])[0]==='spot',t); // MICRO: every spot venue's ticks = its TWAP; every venue's takers = its flow
 }
 const cbAgo=ms=>{const H=S.cbH,t=now()-ms;for(let i=H.length-1;i>=0;i--)if(H[i].t<=t)return H[i].v;return H.length?H[0].v:null};
@@ -513,57 +513,87 @@ function render(){
 
 // ---------------- chart ----------------
 const cv=$('cv'),cx=cv.getContext('2d');
-function draw(){ // every animation frame (60fps): the Fast Futures Lead moves first, the 60s TWAP (settlement) follows
+// ---------------- chart: finplot's look (highfestiva/finplot defaults) ----------------
+// white plot, faint grid (alpha .2), hollow green up candles (#26a69a), solid red down candles (#ef5350), a separate
+// volume panel on finplot's odd-plot grey (#eaeaea) with its light bull / bear volume colors (#92d2cc / #f7a9a7), the
+// price axis on the right, a legend box top-left (#666a / #ddd), and its crosshair (#0007) with price + time labels.
+const FP={bg:'#fff',fg:'#000',odd:'#eaeaea',grid:'rgba(0,0,0,.2)',bull:'#26a69a',bear:'#ef5350',vbull:'#92d2cc',vbear:'#f7a9a7',cross:'rgba(0,0,0,.44)',legBg:'rgba(102,102,102,.67)',legTx:'#ddd'};
+const CS=5; // candle seconds
+const OB=new Map(); // 5-s candle start (ms) -> {o,h,l,c}
+function obTick(p,t){const k=Math.floor(t/(CS*1000))*CS*1000;const c=OB.get(k);if(!c)OB.set(k,{o:p,h:p,l:p,c:p});else{c.h=Math.max(c.h,p);c.l=Math.min(c.l,p);c.c=p}
+  if(OB.size>200)for(const q of OB.keys()){if(q<t-900000)OB.delete(q);else break}}
+let XH=null; // crosshair (finger / mouse position on the chart)
+function crossOn(e){const r=cv.getBoundingClientRect(),pt=e.touches?e.touches[0]:e;XH={x:pt.clientX-r.left,y:pt.clientY-r.top}}
+function draw(){ // every animation frame (60fps)
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
   if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
-  const E=S.last,tms=now(),t=tms/1000,r=roundOf(tms),x0=Math.max(r-90,t-240),x1=Math.max(r+P,t+20); // the round (+ up to 90 s before it)
-  const axW=60,pw=W-axW,ph=H*0.72,hTop=ph+6,hH=H-hTop-2,X=s=>(s-x0)/(x1-x0)*pw;
+  const E=S.last,tms=now(),t=tms/1000,r=roundOf(tms),x0=Math.max(r-90,t-240),x1=Math.max(r+P,t+20);
+  const axW=62,pw=W-axW,ph=Math.round(H*0.70),vTop=ph+3,vH=H-vTop-16,X=s=>(s-x0)/(x1-x0)*pw,Xi=x=>x0+x/pw*(x1-x0);
+  // panels: price (white), volume (finplot's odd-plot grey), time axis strip
+  cx.fillStyle=FP.bg;cx.fillRect(0,0,W,H);cx.fillStyle=FP.odd;cx.fillRect(0,vTop,pw,vH);
+  const cs=[];for(const [k,c] of OB){const s=k/1000;if(s+CS>=x0&&s<=x1)cs.push([s,c])}
   const lp=S.leadPts.filter(q=>q.t/1000>=x0),tw=S.secs.filter(q=>q.t>=x0&&q.tw!=null);
-  const vals=lp.map(q=>q.v).concat(tw.map(q=>q.tw));if(E.K!=null)vals.push(E.K);
-  if(!vals.length){cx.fillStyle='#8a96ab';cx.font='13px -apple-system';cx.fillText('Connecting…',10,20);return}
-  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*0.12,6);lo-=pad;hi+=pad;
-  const Y=p=>ph-(p-lo)/(hi-lo)*ph;cx.font='10px -apple-system,sans-serif';
-  for(let s=Math.ceil(x0/60)*60;s<=x1;s+=60){const xx=Math.round(X(s))+.5;cx.strokeStyle=s===r?'rgba(227,179,65,.5)':'rgba(255,255,255,.05)';cx.beginPath();cx.moveTo(xx,0);cx.lineTo(xx,H);cx.stroke()}
-  {const xx=Math.round(X(r+P-FINAL))+.5;cx.strokeStyle='rgba(227,179,65,.18)';cx.setLineDash([2,3]);cx.beginPath();cx.moveTo(xx,0);cx.lineTo(xx,ph);cx.stroke();cx.setLineDash([])} // the last 45 s
+  const vals=lp.map(q=>q.v).concat(tw.map(q=>q.tw));for(const [,c] of cs)vals.push(c.h,c.l);if(E.K!=null)vals.push(E.K);
+  cx.font='10px -apple-system,sans-serif';
+  if(!vals.length){cx.fillStyle='#555';cx.font='13px -apple-system';cx.fillText('Connecting…',10,20);return}
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*0.1,6);lo-=pad;hi+=pad;
+  const Y=p=>ph-(p-lo)/(hi-lo)*ph,Yi=y=>lo+(ph-y)/ph*(hi-lo);
+  // grid + axes (finplot: thin black grid at 20%, numbers on the right, times at the bottom)
+  cx.strokeStyle=FP.grid;cx.lineWidth=1;cx.fillStyle=FP.fg;
   const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4)));const st=[1,2,5,10].map(k=>k*step).find(k=>(hi-lo)/k<=5)||step*10;
-  cx.fillStyle='#8a96ab';for(let p=Math.ceil(lo/st)*st;p<hi;p+=st){const yy=Math.round(Y(p))+.5;cx.strokeStyle='rgba(255,255,255,.05)';cx.beginPath();cx.moveTo(0,yy);cx.lineTo(pw,yy);cx.stroke();cx.fillText(f0(p),pw+4,yy+3)}
-  // yellow: price to beat
-  if(E.K!=null){const yy=Y(E.K);cx.strokeStyle='#e3b341';cx.setLineDash([7,4]);cx.lineWidth=1.5;cx.beginPath();cx.moveTo(Math.max(0,X(r)),yy);cx.lineTo(pw,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1}
-  // cyan dashed: the 60s TWAP (settlement line)
-  cx.strokeStyle='#00e5ff';cx.lineWidth=1.6;cx.setLineDash([5,3]);cx.beginPath();tw.forEach((q,i)=>{const xx=X(q.t+0.5),yy=Y(q.tw);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});
-  if(tw.length&&E.tw!=null)cx.lineTo(X(t),Y(E.tw));cx.stroke();cx.setLineDash([]);
-  // bright: the Fast Futures Lead, tick by tick (green over the price to beat, white under)
-  if(lp.length){cx.lineWidth=2;cx.lineJoin='round';cx.strokeStyle=E.K!=null&&S.lead>=E.K?'#7cffb2':'#ffffff';cx.shadowColor=cx.strokeStyle;cx.shadowBlur=6;cx.beginPath();
-    lp.forEach((q,i)=>{const xx=X(q.t/1000),yy=Y(q.v);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});cx.lineTo(X(t),Y(S.lead));cx.stroke();cx.shadowBlur=0;cx.lineWidth=1;
-    const xx=X(t),yy=Y(S.lead);cx.fillStyle=cx.strokeStyle;cx.beginPath();cx.arc(xx,yy,3+1.5*Math.abs(Math.sin(tms/250)),0,7);cx.fill()}
-  // the lead-lag gap: Fast Lead minus TWAP, drawn between the two at "now"
-  if(S.lead!=null&&E.tw!=null){const xx=X(t)+6,a=Y(S.lead),b=Y(E.tw),g=S.lead-E.tw;cx.strokeStyle='rgba(255,255,255,.35)';cx.beginPath();cx.moveTo(xx,a);cx.lineTo(xx,b);cx.stroke();
-    cx.fillStyle=g>=0?'#7cffb2':'#ff8a80';cx.font='bold 10px -apple-system';cx.fillText('gap '+sg(g,0),Math.min(xx+3,pw-52),(a+b)/2+3);cx.font='10px -apple-system,sans-serif'}
-  // tags on the right: lead, TWAP, beat (kept apart)
-  const tags=[];if(S.lead!=null)tags.push([Y(S.lead),f2(S.lead),E.K!=null&&S.lead>=E.K?'#1f9e5a':'#d84343','#fff']);if(E.tw!=null)tags.push([Y(E.tw),f0(E.tw),'#00b8d4','#001318']);if(E.K!=null)tags.push([Y(E.K),f0(E.K),'#e3b341','#1a1400']);
+  for(let p=Math.ceil(lo/st)*st;p<hi;p+=st){const yy=Math.round(Y(p))+.5;cx.globalAlpha=.25;cx.beginPath();cx.moveTo(0,yy);cx.lineTo(pw,yy);cx.stroke();cx.globalAlpha=1;cx.fillText(f0(p),pw+5,yy+3.5)}
+  for(let s=Math.ceil(x0/60)*60;s<=x1;s+=60){const xx=Math.round(X(s))+.5;cx.globalAlpha=s===r?.6:.25;cx.strokeStyle=s===r?'#b08800':FP.grid;cx.beginPath();cx.moveTo(xx,0);cx.lineTo(xx,vTop+vH);cx.stroke();cx.globalAlpha=1;
+    const d=new Date(s*1000);cx.fillStyle='#333';cx.fillText(`${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}`,xx-12,H-4)}
+  cx.strokeStyle=FP.fg;cx.globalAlpha=.6;cx.beginPath();cx.moveTo(pw+.5,0);cx.lineTo(pw+.5,vTop+vH);cx.moveTo(0,vTop+vH+.5);cx.lineTo(pw,vTop+vH+.5);cx.stroke();cx.globalAlpha=1;
+  {const xx=Math.round(X(r+P-FINAL))+.5;cx.strokeStyle='rgba(176,136,0,.35)';cx.setLineDash([2,3]);cx.beginPath();cx.moveTo(xx,0);cx.lineTo(xx,ph);cx.stroke();cx.setLineDash([])} // the last 45 s
+  // candles: hollow up, solid down, 1px wicks (finplot)
+  const bw=Math.max(1,X(CS)-X(0)-1.5);
+  for(const [s,c] of cs){const xl=X(s)+0.75,xm=Math.round(xl+bw/2)+.5,up=c.c>=c.o,col=up?FP.bull:FP.bear;
+    cx.strokeStyle=col;cx.beginPath();cx.moveTo(xm,Y(c.h));cx.lineTo(xm,Y(c.l));cx.stroke();
+    const yt=Y(Math.max(c.o,c.c)),yb=Y(Math.min(c.o,c.c)),hh=Math.max(1,yb-yt);
+    if(up){cx.fillStyle=FP.bg;cx.fillRect(xl,yt,bw,hh);cx.strokeRect(Math.round(xl)+.5,Math.round(yt)+.5,Math.max(1,Math.round(bw)-1),Math.max(1,Math.round(hh)-1))}else{cx.fillStyle=col;cx.fillRect(xl,yt,bw,hh)}}
+  // price to beat (gold), 60s TWAP (cyan dashed), Fast Lead (green / black line)
+  if(E.K!=null){const yy=Math.round(Y(E.K))+.5;cx.strokeStyle='#c99a00';cx.setLineDash([7,4]);cx.lineWidth=1.6;cx.beginPath();cx.moveTo(Math.max(0,X(r)),yy);cx.lineTo(pw,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1}
+  cx.strokeStyle='#00a6c7';cx.lineWidth=1.6;cx.setLineDash([5,3]);cx.beginPath();tw.forEach((q,i)=>{const xx=X(q.t+0.5),yy=Y(q.tw);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});if(tw.length&&E.tw!=null)cx.lineTo(X(t),Y(E.tw));cx.stroke();cx.setLineDash([]);
+  if(lp.length){const above=E.K!=null&&S.lead>=E.K;cx.strokeStyle=above?'#0a8f4e':'#111';cx.lineWidth=1.8;cx.lineJoin='round';cx.beginPath();
+    lp.forEach((q,i)=>{const xx=X(q.t/1000),yy=Y(q.v);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});cx.lineTo(X(t),Y(S.lead));cx.stroke();cx.lineWidth=1;
+    cx.fillStyle=cx.strokeStyle;cx.beginPath();cx.arc(X(t),Y(S.lead),2.5+1.2*Math.abs(Math.sin(tms/250)),0,7);cx.fill()}
+  if(S.lead!=null&&E.tw!=null){const xx=X(t)+6,a=Y(S.lead),b=Y(E.tw),g=S.lead-E.tw;cx.strokeStyle='rgba(0,0,0,.35)';cx.beginPath();cx.moveTo(xx,a);cx.lineTo(xx,b);cx.stroke();
+    cx.fillStyle=g>=0?'#0a8f4e':'#c62828';cx.font='bold 10px -apple-system';cx.fillText('gap '+sg(g,0),Math.min(xx+3,pw-52),(a+b)/2+3);cx.font='10px -apple-system,sans-serif'}
+  // right-axis value tags
+  const tags=[];if(S.lead!=null)tags.push([Y(S.lead),f2(S.lead),E.K!=null&&S.lead>=E.K?'#0a8f4e':'#c62828','#fff']);if(E.tw!=null)tags.push([Y(E.tw),f0(E.tw),'#00a6c7','#fff']);if(E.K!=null)tags.push([Y(E.K),f0(E.K),'#e3b341','#1a1400']);
   tags.sort((a,b)=>a[0]-b[0]);for(let i=1;i<tags.length;i++)if(tags[i][0]-tags[i-1][0]<15)tags[i][0]=tags[i-1][0]+15;for(const g of tags)tag(g[1],Math.min(ph-7,Math.max(7,g[0])),g[2],g[3],pw);
   // the engine's calls
   for(const c of S.calls){const s=c.at/1000;if(s<x0)continue;const xx=X(s),yy=Y(c.px),U=c.side==='UP';
-    cx.fillStyle=U?'#26a69a':'#ef5350';cx.beginPath();if(U){cx.moveTo(xx,yy+6);cx.lineTo(xx-7,yy+18);cx.lineTo(xx+7,yy+18)}else{cx.moveTo(xx,yy-6);cx.lineTo(xx-7,yy-18);cx.lineTo(xx+7,yy-18)}cx.fill();
+    cx.fillStyle=U?FP.bull:FP.bear;cx.beginPath();if(U){cx.moveTo(xx,yy+6);cx.lineTo(xx-7,yy+18);cx.lineTo(xx+7,yy+18)}else{cx.moveTo(xx,yy-6);cx.lineTo(xx-7,yy-18);cx.lineTo(xx+7,yy-18)}cx.fill();
     cx.font='bold 9px -apple-system';cx.textAlign='center';cx.fillText(`BUY ${c.side} ${Math.round(c.ask*100)}¢`,xx,U?yy+28:yy-22);cx.textAlign='start';cx.font='10px -apple-system,sans-serif'}
-  for(const w of WH){const s=w.t/1000;if(s<x0)continue;const xx=X(s),yy=w.buy?hTop+4:H-4,rr=Math.min(7,2+Math.sqrt(w.usd/100000)*1.6); // whale prints / sweeps on the volume band
-    cx.fillStyle=w.buy?'rgba(124,255,178,.85)':'rgba(255,138,128,.85)';cx.beginPath();cx.arc(xx,yy,rr,0,7);cx.fill();if(w.kind==='cluster'){cx.strokeStyle='#fff';cx.stroke()}}
-  if(S.cd){cx.fillStyle='#e3b341';cx.font='bold 12px -apple-system';cx.fillText(`BUY ${S.cd.side} in ${Math.max(1,S.cd.n)}…`,8,16);cx.font='10px -apple-system,sans-serif'}
-  // bottom: buy / sell volume per 5 s (all venues) + the round's CVD
-  cx.strokeStyle='rgba(255,255,255,.08)';cx.beginPath();cx.moveTo(0,hTop-3);cx.lineTo(pw,hTop-3);cx.stroke();
+  // volume panel: buy (green) / sell (red) per 5 s in finplot's volume colors, the round's CVD, whale prints
   const bk=[];for(const [k,b] of S.buckets){const s=k/1000;if(s>=x0&&s<=t)bk.push([s,b])}bk.sort((a,b)=>a[0]-b[0]);
-  const mv=Math.max(1,...bk.map(([,b])=>Math.max(b.b,b.s))),mid=hTop+hH/2,bw=Math.max(1,X(5)-X(0)-1);
-  for(const [s,b] of bk){const xx=X(s);cx.fillStyle='rgba(38,166,154,.75)';const hb=b.b/mv*(hH/2-1);cx.fillRect(xx,mid-hb,bw,hb);cx.fillStyle='rgba(239,83,80,.75)';cx.fillRect(xx,mid,bw,b.s/mv*(hH/2-1))}
+  const mv=Math.max(1,...bk.map(([,b])=>Math.max(b.b,b.s))),mid=vTop+vH/2,vw=Math.max(1,X(5)-X(0)-1);
+  for(const [s,b] of bk){const xx=X(s);const hb=b.b/mv*(vH/2-1),hs=b.s/mv*(vH/2-1);cx.fillStyle=FP.vbull;cx.fillRect(xx,mid-hb,vw,hb);cx.fillStyle=FP.vbear;cx.fillRect(xx,mid,vw,hs);
+    cx.strokeStyle=FP.bull;cx.strokeRect(Math.round(xx)+.5,Math.round(mid-hb)+.5,Math.max(1,Math.round(vw)-1),Math.max(0,Math.round(hb)-1));cx.strokeStyle=FP.bear;cx.strokeRect(Math.round(xx)+.5,Math.round(mid)+.5,Math.max(1,Math.round(vw)-1),Math.max(0,Math.round(hs)-1))}
   let cum=0;const cp=[];for(const [s,b] of bk){if(s<r)continue;cum+=b.b-b.s;cp.push([s+5,cum])}
-  if(cp.length>1){const m=Math.max(1,...cp.map(x=>Math.abs(x[1])));cx.strokeStyle='#ffd54f';cx.lineWidth=1.4;cx.beginPath();cp.forEach(([s,v],i)=>{const xx=X(s),yy=mid-v/m*(hH/2-1);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});cx.stroke();cx.lineWidth=1}
-  cx.fillStyle='#ffd54f';cx.fillText('CVD '+(cum>=0?'+':'−')+'$'+usdK(cum),pw+4,mid+3);cx.fillStyle='#8a96ab';cx.fillText('vol',2,hTop+9);
+  if(cp.length>1){const m=Math.max(1,...cp.map(x=>Math.abs(x[1])));cx.strokeStyle='#6a1b9a';cx.lineWidth=1.4;cx.beginPath();cp.forEach(([s,v],i)=>{const xx=X(s),yy=mid-v/m*(vH/2-1);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});cx.stroke();cx.lineWidth=1}
+  for(const w of WH){const s=w.t/1000;if(s<x0)continue;const xx=X(s),yy=w.buy?vTop+5:vTop+vH-5,rr=Math.min(7,2+Math.sqrt(w.usd/100000)*1.6);
+    cx.fillStyle=w.buy?FP.bull:FP.bear;cx.beginPath();cx.arc(xx,yy,rr,0,7);cx.fill();if(w.kind==='cluster'){cx.strokeStyle='#000';cx.stroke()}}
+  cx.fillStyle='#333';cx.fillText('CVD',pw+5,mid-3);cx.fillText((cum>=0?'+':'−')+usdK(cum),pw+5,mid+9);
+  // legend (finplot's grey box, top-left)
+  {const items=[['BTC 5s','#333'],['Fast Lead','#0a8f4e'],['60s TWAP','#00a6c7'],['Beat','#c99a00']];cx.font='bold 10px -apple-system';let w=8;for(const [n] of items)w+=cx.measureText(n).width+16;
+    cx.fillStyle=FP.legBg;cx.fillRect(4,4,w,16);let xx=10;for(const [n,c] of items){cx.fillStyle=c==='#333'?FP.legTx:c;cx.fillRect(xx,10,7,4);cx.fillStyle=FP.legTx;cx.fillText(n,xx+10,15.5);xx+=cx.measureText(n).width+16}cx.font='10px -apple-system,sans-serif'}
+  if(S.cd){cx.fillStyle='#b08800';cx.font='bold 12px -apple-system';cx.fillText(`BUY ${S.cd.side} in ${Math.max(1,S.cd.n)}…`,8,34);cx.font='10px -apple-system,sans-serif'}
+  // crosshair (finplot): dashed lines + price on the right axis + time at the bottom
+  if(XH&&XH.x>=0&&XH.x<=pw&&XH.y>=0&&XH.y<=vTop+vH){cx.strokeStyle=FP.cross;cx.setLineDash([4,3]);cx.beginPath();cx.moveTo(XH.x+.5,0);cx.lineTo(XH.x+.5,vTop+vH);if(XH.y<=ph){cx.moveTo(0,XH.y+.5);cx.lineTo(pw,XH.y+.5)}cx.stroke();cx.setLineDash([]);
+    if(XH.y<=ph)tag(f2(Yi(XH.y)),XH.y,'#333','#fff',pw);const d=new Date(Xi(XH.x)*1000),ts=`${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+    cx.font='bold 10px -apple-system';const w=cx.measureText(ts).width+8;cx.fillStyle='#333';cx.fillRect(Math.min(pw-w,Math.max(0,XH.x-w/2)),H-15,w,14);cx.fillStyle='#fff';cx.fillText(ts,Math.min(pw-w,Math.max(0,XH.x-w/2))+4,H-4.5);cx.font='10px -apple-system,sans-serif';
+    const c=cs.find(([s])=>Xi(XH.x)>=s&&Xi(XH.x)<s+CS);if(c){const [,o]=c;cx.fillStyle='#222';cx.font='10px ui-monospace,Menlo,monospace';cx.fillText(`O ${f0(o.o)} H ${f0(o.h)} L ${f0(o.l)} C ${f0(o.c)}`,6,32+(S.cd?14:0));cx.font='10px -apple-system,sans-serif'}}
 }
 function tag(txt,y,bg,fg,x){cx.font='bold 10px -apple-system,sans-serif';const w=cx.measureText(txt).width+8;cx.fillStyle=bg;cx.fillRect(x+1,y-7,Math.min(w,57),14);cx.fillStyle=fg;cx.fillText(txt,x+4,y+3.5);cx.font='10px -apple-system,sans-serif'}
 
 // ---------------- loop ----------------
 function tick(){sweepCluster();sample();rollover();S.last=evaluate();decide(S.last);render()}
 function bind(){
+  cv.addEventListener('pointermove',crossOn);cv.addEventListener('pointerdown',crossOn);cv.addEventListener('touchmove',crossOn,{passive:true});cv.addEventListener('pointerleave',()=>XH=null);cv.addEventListener('touchend',()=>setTimeout(()=>XH=null,1500));
   $('bUp').onclick=()=>take('UP');$('bDn').onclick=()=>take('DOWN');$('bCl').onclick=()=>{POS=null;savePos();render()};
   $('snd').onclick=()=>{S.voice=!S.voice;$('snd').textContent=S.voice?'🔊':'🔇';if(S.voice)say('Voice on')};
   $('inf').onclick=()=>{const i=$('info');i.style.display=i.style.display==='block'?'none':'block'};
