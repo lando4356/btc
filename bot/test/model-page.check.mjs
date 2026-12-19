@@ -230,6 +230,8 @@ if (chromium) {
       window.SpeechSynthesisUtterance = function (t) { this.text = t; };
       Object.defineProperty(window, "speechSynthesis", { value: { speak: (u) => said.push(u.text), cancel: () => said.push("|") }, configurable: true });
       const A = D4.apex, step = (ms) => { off = ms; A.at = Date.now(); Object.assign(KASK, { at: Date.now(), ticker: "KXBTC15M-T2" }); render4(); };
+      let osc = 0; AC = { resume() {}, destination: {}, createGain: () => ({ connect() {}, gain: {} }), createOscillator: () => { osc++; return { connect() {}, start() {}, stop() {}, frequency: {} }; } };
+      soundOn = false; $("bell").click(); beep(); const bell = said.splice(0), beeps = osc;
       soundOn = true; POS = null; SCD = null; savePos(); A.ticker = "KXBTC15M-T2"; Object.assign(KASK, { ya: 38, na: 63, yb: 37, nb: 62 }); A.pApex = 0.6;
       A.cd = { type: "BUY YES", start: t0, reason: "@ 38¢ (+12.0% EV | 3/4 VOTES)", exec: false };
       for (const ms of [0, 1100, 2100, 3100, 4100]) step(ms);
@@ -242,9 +244,10 @@ if (chromium) {
       A.cd = { type: "BUY NO", start: Date.now(), reason: "@ 63¢", exec: false }; step(12100); A.cd = null; step(13000); const cancel = said.splice(0);
       A.pApex = 0.2; $("aN").click(); Object.assign(KASK, { at: Date.now(), ticker: "KXBTC15M-T3" }); render4(); const round = said.splice(0);
       soundOn = false; A.cd = { type: "BUY YES", start: Date.now(), reason: "x", exec: false }; render4(); const off1 = said.splice(0);
-      A.cd = null; render4(); Date.now = real; delete window.speechSynthesis; return { buy, took, sell, hold, sold, quiet, cancel, round, off1 };
+      A.cd = null; render4(); Date.now = real; delete window.speechSynthesis; return { buy, took, sell, hold, sold, quiet, cancel, round, off1, bell, beeps: beeps + osc };
     });
     const said = (a) => a.filter((t) => t !== "|").join(" / ");
+    ok(said(vx.bell) === "Voice on." && vx.beeps === 0, `🔔 says "Voice on" and nothing on the page beeps anymore (owner: "Turn beep off"; ${vx.beeps} beeps)`);
     ok(said(vx.buy) === "Get ready to buy up. / 3 / 2 / 1 / Buy up now, 38 cents.", `APEX says the buy out loud (${said(vx.buy)})`);
     ok(said(vx.took) === "Got it. Holding up, 38 cents.", `…and the YES tap (${said(vx.took)})`);
     ok(said(vx.sell) === "Get ready to sell your up. / 3 / 2 / 1 / Sell now, 51 cents.", `…and the sell countdown (${said(vx.sell)})`);
