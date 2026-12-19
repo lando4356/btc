@@ -14,6 +14,13 @@ from the order book right then ($50 a bet on a fresh $500 paper balance, plus Ka
 "I bought" (his y / n key), so his own sell rules run: when his 5-second SELL countdown reaches EXECUTE (+20c profit,
 or the whole 15-minute trend broken across the strike), it paper-sells at Kalshi's real bid (his c key). Otherwise the
 bet is held to the end and scored on Kalshi's own result. Never more than one bet per round (also across runs).
+Since Dec 19 9:25 AM CT (owner: "Make it buy when consensus hits 60 percent in same direction that model thinks when
+it's 45 percent down or 55 percent up only. And hold 75 percent profit"): his V2 engine still runs as sent, but the
+paper bot no longer bets on its round call or sells on its EXECUTE SELL. It buys (once a round, 10 to 3 min left) when
+his V2 consensus (p_apex, the UP % / DOWN % of the page's APEX strip) is 60%+ for a side AND the MODEL bot (his 15-min
+model, its latest P(Up) from the site's /model/latest, under 5 min old) agrees: P(Up) 55%+ for YES, 45% or less for NO.
+It then holds: sells only once the bid is 75% over what it paid (e.g. bought 40c -> sells at 70c), otherwise to the
+end (so a bet bought at 57c or more is always held to Kalshi's result).
 State: bot/v2/state.json, every bet: bot/v2/trades.jsonl, summary: bot/RESULTS.md. The ensemble model's accounts
 stay as their own lines on the results page ("before").
 """
@@ -30,6 +37,8 @@ STATE, TRADES, RESULTS = os.path.join(OUT, "state.json"), os.path.join(OUT, "tra
 ENS_STATE = os.path.join(ROOT, "bot", "ensemble", "state.json")
 CODE_PATH = os.path.join(HERE, "_paper_v2.py")
 START_BALANCE, BET_DOLLARS = 500.0, 50.0
+CONS_MIN, MODEL_UP, MODEL_DOWN, TAKE = 0.60, 55.0, 45.0, 1.75  # owner, Dec 19 9:25 AM
+MODEL = {"pUp": None, "at": 0.0}
 HIS_WINDOW = "elif 30.0 <= t_rem <= 840.0 and state.calls_this_round < MAX_CALLS_PER_ROUND:"
 PAPER_WINDOW = "elif 180.0 <= t_rem <= 600.0 and state.calls_this_round < MAX_CALLS_PER_ROUND:  # PAPER BOT (owner): bets only with 10 to 3 min left"
 
@@ -210,8 +219,9 @@ def write_results(s):
         f"_Updated {time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime())}_", "",
         "**Rules (since Dec 18): ONLY the Macro-Trend Apex V2** (kalshi_macro_apex_v2.py: 4 models on the 5m/15m trend, 1H VWAP, "
         "Kraken funding, +6% edge after fees, ONE call per round), running nonstop. **Owner's paper rule: bets only with 10 to 3 minutes left in the round.** "
-        "Its call = paper bet at Kalshi's real ask ($50 a bet, plus the fee); then its own sell rules (+20¢, or the 15-minute trend broken) "
-        "sell at Kalshi's real bid, otherwise held to the end.", "",
+        "Since Dec 19 9:25 AM CT: it bets ($50 at Kalshi's real ask, plus the fee) only when V2's consensus is 60%+ for a side AND the MODEL "
+        "bot agrees (P(Up) 55%+ for YES, 45% or less for NO), 10 to 3 min left, once a round; it sells at Kalshi's real bid only at 75% over what it paid, "
+        "otherwise holds to the end. Before that: V2's own round call and its sell rules (+20¢, or the 15-minute trend broken).", "",
         f"**Paper balance:** ${s['balance']:.2f} (started ${START_BALANCE:.0f}) · **Settled bets:** {len(done)} · **Won:** {won}"
         + (f" ({won / len(done):.0%})" if done else "") + f" · **P&L:** ${pnl:+.2f}" + (f" · break-even ≈ {be:.0f}% (avg price paid)" if done else ""), "",
         f"Calls bet: {s['calls']} · sold early by its sell rule: {len(sold)} · skipped: {s['skipped']} · errors: {s['errors']} · open bets: {len(s['open'])}", "",
@@ -238,32 +248,52 @@ def write_results(s):
         f.write("\n".join(lines) + "\n")
 
 
+def model_now():
+    """the MODEL bot's latest P(Up) from the site (it posts about once a minute)"""
+    req = urllib.request.Request(BASE + "/model/latest", headers={"User-Agent": "btc-paper-v2"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        d = json.loads(r.read().decode()).get("latest") or {}
+    if d.get("ok") and d.get("pUp") is not None:
+        MODEL.update(pUp=float(d["pUp"]), at=float(d.get("at", 0)) / 1000)
+
+
+def signal(p_apex, p_up_model):
+    """consensus 60%+ on a side AND the MODEL agrees (55%+ up / 45% or less) -> that side, else None"""
+    if p_up_model is None:
+        return None
+    if p_apex >= CONS_MIN and p_up_model >= MODEL_UP:
+        return "YES"
+    if 1 - p_apex >= CONS_MIN and p_up_model <= MODEL_DOWN:
+        return "NO"
+    return None
+
+
 def watch_step(E, s, seen):
-    """After each of his steps: a new round call -> buy; his EXECUTE SELL -> sell; tell his engine about our bet (his y / n / c)."""
+    """After each of his steps: consensus + MODEL agree -> buy (once a round, 10 to 3 min left); hold for +75%."""
     st = E["state"]
     tk = st.ticker
-    # a bet from an earlier run in this same round: his engine must know it (his y / n), and must not call again
-    mine = next((t for t in s["open"] if t["ticker"] == tk), None)
-    if mine and st.pos_side is None and tk == st.active_ticker:
-        st.pos_side, st.pos_entry, st.pos_ticker = mine["side"], mine["price"] / 100, tk
-        st.calls_this_round = max(st.calls_this_round, 1); st.round_locked_dir = st.round_locked_dir or "BUY " + mine["side"]
-        seen["calls"] = st.calls_this_round
-    if st.calls_this_round > seen["calls"] and st.round_locked_dir and tk == st.active_ticker:
-        line = next((l for l in st.logs if "MACRO CALL:" in l), "")
-        why = line.split("MACRO CALL: " + st.round_locked_dir, 1)[-1].strip() if line else ""
-        side = st.round_locked_dir.split()[-1]
-        t = buy(s, side, tk, st.close_ts, st.strike, why)
-        if t:
-            st.pos_side, st.pos_entry, st.pos_ticker = side, t["price"] / 100, tk  # his y / n key
-        save(s)
-    seen["calls"] = st.calls_this_round
-    if st.pos_side and st.cd_type and st.cd_type.startswith("SELL") and (st.signal or "").startswith("🎯 EXECUTE SELL"):
-        t = next((x for x in s["open"] if x["ticker"] == st.pos_ticker), None)
-        if t and sell(s, t, st.cd_reason or ""):
-            st.pos_side, st.pos_entry, st.cd_type = None, 0.0, None  # his c key
+    if not tk or tk != st.active_ticker:
+        return
+    now = time.time()
+    if now - seen.get("chk", 0) < 1.0:  # the order book is asked at most once a second
+        return
+    seen["chk"] = now
+    for t in [x for x in s["open"] if x["ticker"] == tk]:  # hold: sell only at 75% over the price paid
+        target = math.ceil(t["price"] * TAKE)
+        if target <= 99:
+            bid = bid_for(t["side"], tk)
+            if bid and bid >= target:
+                sell(s, t, f"+75% PROFIT: paid {t['price']}c, bid {bid}c (target {target}c)"); save(s)
+    left = st.close_ts - now
+    if not (180 <= left <= 600) or any(x["ticker"] == tk for x in s["open"] + s["done"][-5:]):
+        return
+    fresh_model = MODEL["pUp"] if now - MODEL["at"] < 300 else None
+    side = signal(st.p_apex, fresh_model)
+    if side:
+        cons = st.p_apex if side == "YES" else 1 - st.p_apex
+        why = f"consensus {'UP' if side == 'YES' else 'DOWN'} {cons * 100:.0f}% + MODEL P(Up) {fresh_model:.1f}%"
+        if buy(s, side, tk, st.close_ts, st.strike, why):
             save(s)
-        elif not t:
-            st.pos_side, st.pos_entry, st.cd_type = None, 0.0, None
 
 
 async def run(E, s):
@@ -285,6 +315,14 @@ async def run(E, s):
                 await asyncio.sleep(5)
             await asyncio.sleep(0.15)
 
+    async def model_poller():
+        while True:
+            try:
+                await asyncio.to_thread(model_now)
+            except Exception as e:
+                print(now_s(), "MODEL read failed:", str(e)[:120], flush=True)
+            await asyncio.sleep(15)
+
     async def settler():
         while True:  # Kalshi is asked off the loop; the bet list is only changed here on the loop (no clash with a buy / sell)
             await asyncio.sleep(10)
@@ -297,7 +335,7 @@ async def run(E, s):
                     apply_result(s, t, res); save(s)
 
     feeds = [E[f]() for f in ("coinbase_feed", "bitstamp_feed", "kraken_perp_feed", "kraken_derivatives_poller", "kalshi_poller")]
-    tasks = [asyncio.create_task(c) for c in feeds + [engine(), settler()]]
+    tasks = [asyncio.create_task(c) for c in feeds + [engine(), settler(), model_poller()]]
     try:
         await asyncio.sleep(max(0.0, END - time.time()))
     finally:
