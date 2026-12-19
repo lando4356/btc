@@ -112,74 +112,76 @@ if (chromium) {
         `${b.who}: stop on the right side ${(risk / b.a).toFixed(2)} ATR away, target 1.5× (entry ${b.entry.toFixed(0)}, TP ${b.tp.toFixed(0)}, SL ${b.sl.toFixed(0)})`);
     }
     ok(bx.find((b) => b.who === "SCAN").entry === 45352.5, "the scan bot's box starts at its call price");
-    // MICRO: his AggrTimeSync clock + AggrSignalEngine calls
+    // MICRO: his AggrTimeSync clock + AggrSignalEngine calls — since Dec 19 on Polymarket's 5-minute round (owner: "I need everything on Polymarket 5 min")
     const mi = await page.evaluate(() => {
       const d = Date.now();
       for (const o of [-180, -220, -200, 5000, -190]) syncClock(d + o); // one wild sample: the median ignores it
       const off = TSYNC.off;
       Object.assign(ENG, { ticks: [], vol: [], win: null, strike: null, last: 0, markers: [], log: [], hist: [] });
-      const W0 = Math.floor(d / 900000) * 900000 - 900000, calls = [];
-      Object.assign(KASK, { ya: 68, na: 46, at: Date.now(), end: W0 + 900000, ticker: "KXBTC15M-TEST" }); // Kalshi's live asks for that window
-      const feed = (ms, p, sz, side, spot) => { const m = engTick(ms, p, sz, side, spot); if (m) calls.push({ s: (ms - W0) / 1000, dir: m.direction, act: m.action, vel: ENG.vel, buy: ENG.buyPct, dist: m.dist }); };
-      // a quiet minute: alternating small trades (strike locks to the first TWAP of the window)
-      for (let s = 0; s < 120; s++) feed(W0 + s * 1000, 45000, 0.1, s % 2 ? "buy" : "sell", true);
+      const R0 = Math.floor(d / 300000) * 300000 - 900000, calls = []; // three past 5-minute rounds: R0, R0+5m, R0+10m
+      const pm = (k, o) => Object.assign(PM, { start: (R0 + k * 300000) / 1000, end: (R0 + k * 300000) / 1000 + 300, beat: null, upAsk: 68, downAsk: 46, at: Date.now(), slug: "t" + k }, o || {}); // Polymarket's live prices for that round
+      const feed = (ms, p, sz, side, spot) => { const m = engTick(ms, p, sz, side, spot); if (m) calls.push({ s: (ms - R0) / 1000, dir: m.direction, act: m.action, vel: ENG.vel, buy: ENG.buyPct, dist: m.dist }); };
+      pm(0);
+      // a quiet two minutes: alternating small trades (strike locks to the first TWAP of the round until Polymarket's loads)
+      for (let s = 0; s < 120; s++) feed(R0 + s * 1000, 45000, 0.1, s % 2 ? "buy" : "sell", true);
       const strike = ENG.strike, twapQuiet = ENG.twap;
-      // buyers step in: a run of bigger taker buys -> LONG (BUY YES)
-      for (let s = 120; s < 135; s++) feed(W0 + s * 1000, 45000 + (s - 120) * 0.5, 0.35, "buy", true);
+      // buyers step in: a run of bigger taker buys -> LONG (BUY UP)
+      for (let s = 120; s < 135; s++) feed(R0 + s * 1000, 45000 + (s - 120) * 0.5, 0.35, "buy", true);
       const afterLong = calls.length;
-      // quiet again past the 25 s cooldown, then sellers -> SHORT (BUY NO)
-      for (let s = 135; s < 300; s++) feed(W0 + s * 1000, 45005, 0.1, s % 2 ? "buy" : "sell", true);
-      for (let s = 300; s < 315; s++) feed(W0 + s * 1000, 45005 - (s - 300) * 0.5, 0.35, "sell", true);
+      // quiet again past the 25 s cooldown, then sellers -> SHORT (BUY DOWN)
+      for (let s = 135; s < 175; s++) feed(R0 + s * 1000, 45005, 0.1, s % 2 ? "buy" : "sell", true);
+      for (let s = 175; s < 190; s++) feed(R0 + s * 1000, 45005 - (s - 175) * 0.5, 0.35, "sell", true);
       const afterShort = calls.length;
-      // the Kalshi filter: YES at 75¢ (over 70¢) -> the same buy burst makes no LONG; price unknown -> no call either
-      KASK.ya = 75; const before = calls.length;
-      for (let s = 400; s < 520; s++) feed(W0 + s * 1000, 45005, 0.1, s % 2 ? "buy" : "sell", true);
-      for (let s = 520; s < 535; s++) feed(W0 + s * 1000, 45005, 0.35, "buy", true);
+      // the price filter: Up at 75¢ (over 70¢) -> the same buy burst makes no LONG; price unknown -> no call either
+      pm(1, { upAsk: 75 }); const before = calls.length;
+      for (let s = 300; s < 420; s++) feed(R0 + s * 1000, 45005, 0.1, s % 2 ? "buy" : "sell", true);
+      for (let s = 420; s < 435; s++) feed(R0 + s * 1000, 45005, 0.35, "buy", true);
       const blocked = calls.length === before, skipped = ENG.skipped && { ...ENG.skipped };
-      KASK.ya = 68; KASK.at = Date.now() - 60000; // stale price
-      for (let s = 560; s < 680; s++) feed(W0 + s * 1000, 45005, 0.1, s % 2 ? "buy" : "sell", true);
-      for (let s = 680; s < 695; s++) feed(W0 + s * 1000, 45005, 0.35, "buy", true);
-      const staleBlocked = calls.length === before; KASK.at = Date.now();
+      pm(2, { at: Date.now() - 60000 }); // stale price
+      for (let s = 600; s < 720; s++) feed(R0 + s * 1000, 45005, 0.1, s % 2 ? "buy" : "sell", true);
+      for (let s = 720; s < 735; s++) feed(R0 + s * 1000, 45005, 0.35, "buy", true);
+      for (let s = 735; s < 760; s++) feed(R0 + s * 1000, 45005, 0.1, s % 2 ? "buy" : "sell", true); // the burst leaves the 15-s flow window
+      const staleBlocked = calls.length === before; PM.at = Date.now();
       // the final 90 s: no calls even on a burst
-      for (let s = 815; s < 840; s++) feed(W0 + s * 1000, 45000, 0.1, s % 2 ? "buy" : "sell", true);
-      for (let s = 840; s < 855; s++) feed(W0 + s * 1000, 45000, 0.35, "buy", true);
-      engTick(W0 + 300000, 45100, 0.5, "buy", false); // a Kraken futures tick (perp): flow, not the TWAP
+      for (let s = 760; s < 815; s++) feed(R0 + s * 1000, 45005, 0.1, s % 2 ? "buy" : "sell", true);
+      for (let s = 815; s < 830; s++) feed(R0 + s * 1000, 45005, 0.35, "buy", true);
+      engTick(R0 + 830000, 45100, 0.5, "buy", false); // a Kraken futures tick (perp): flow, not the TWAP
       microLoop(); fdraw();
-      return { off, strike, twapQuiet, calls, afterLong, afterShort, blocked, skipped, staleBlocked, firstAsk: ENG.log[ENG.log.length - 1] && ENG.log[ENG.log.length - 1].ask, strip: $("micro").innerText, log: $("mLog").innerText, k: k15win(Date.UTC(2026, 11, 18, 17, 14, 30)), lead: $("mLead").textContent, panelHidden: $("mPanel").hidden };
+      return { off, strike, twapQuiet, calls, afterLong, afterShort, blocked, skipped, staleBlocked, firstAsk: ENG.log[ENG.log.length - 1] && ENG.log[ENG.log.length - 1].ask, strip: $("micro").innerText, log: $("mLog").innerText, k: k5win(Date.UTC(2026, 11, 18, 17, 4, 30)), lead: $("mLead").textContent, panelHidden: $("mPanel").hidden };
     });
     ok(Math.abs(mi.off + 190) <= 5, `the clock follows the exchanges' timestamps (median offset ${mi.off} ms, the wild sample ignored)`);
-    ok(mi.strike === 45000 && mi.twapQuiet === 45000, `the strike locks to the 60s TWAP at the window's first trade ($${mi.strike})`);
-    ok(mi.afterLong >= 1 && mi.calls[0].dir === "LONG" && mi.calls[0].act === "BUY YES" && mi.calls[0].buy >= 66 && mi.calls[0].vel >= 1.6 && mi.calls[0].vel <= 4.5, `buyers stepping in -> LONG · BUY YES (${JSON.stringify(mi.calls[0])})`);
+    ok(mi.strike === 45000 && mi.twapQuiet === 45000, `the strike locks to the 60s TWAP at the round's first trade until Polymarket's loads ($${mi.strike})`);
+    ok(mi.afterLong >= 1 && mi.calls[0].dir === "LONG" && mi.calls[0].act === "BUY UP" && mi.calls[0].buy >= 66 && mi.calls[0].vel >= 1.6 && mi.calls[0].vel <= 4.5, `buyers stepping in -> LONG · BUY UP (${JSON.stringify(mi.calls[0])})`);
     ok(mi.calls.slice(0, mi.afterLong).every((c, i, a) => i === 0 || c.s - a[i - 1].s >= 25), "calls are at least 25 s apart");
-    ok(mi.afterShort > mi.afterLong && mi.calls[mi.afterShort - 1].dir === "SHORT" && mi.calls[mi.afterShort - 1].act === "BUY NO", `sellers -> SHORT · BUY NO (${JSON.stringify(mi.calls[mi.afterShort - 1])})`);
-    ok(mi.firstAsk === 68, `a call at 68¢ goes through (up to 70¢) and carries Kalshi's ask (${mi.firstAsk}¢)`);
-    ok(mi.blocked && mi.skipped && mi.skipped.dir === "LONG" && mi.skipped.ask === 75, `Kalshi filter: no LONG when YES costs 75¢ (over 70¢) (${JSON.stringify(mi.skipped)})`);
-    ok(mi.staleBlocked, "no call when Kalshi's price is stale or unknown");
-    ok(mi.calls.length === mi.afterShort && mi.calls.every((c) => c.s < 810), "no calls in the final 90 seconds");
-    ok(/\[(LONG|SHORT)\] BUY (YES|NO) @ \$[\d,.]+ \| TWAP Diff: [+-]?[\d.]+.* (YES|NO) ask \d+¢/.test(mi.log) && /(LONG|SHORT) · BUY (YES|NO)/.test(mi.strip), `his print line in the log, the call on the strip (${mi.strip.replace(/\s+/g, " ").slice(0, 90)})`);
-    const ksk = await page.evaluate(() => { // the owner (Dec 18): the strike is Kalshi's real Target Price, kept all round, new one each round
-      const d = Date.now(), W0 = Math.floor(d / 900000) * 900000 - 1800000, calls = [];
+    ok(mi.afterShort > mi.afterLong && mi.calls[mi.afterShort - 1].dir === "SHORT" && mi.calls[mi.afterShort - 1].act === "BUY DOWN", `sellers -> SHORT · BUY DOWN (${JSON.stringify(mi.calls[mi.afterShort - 1])})`);
+    ok(mi.firstAsk === 68, `a call at 68¢ goes through (up to 70¢) and carries Polymarket's Up price (${mi.firstAsk}¢)`);
+    ok(mi.blocked && mi.skipped && mi.skipped.dir === "LONG" && mi.skipped.ask === 75, `price filter: no LONG when Up costs 75¢ (over 70¢) (${JSON.stringify(mi.skipped)})`);
+    ok(mi.staleBlocked, "no call when Polymarket's price is stale or unknown");
+    ok(mi.calls.length === mi.afterShort && mi.calls.every((c) => (c.s % 300) < 210), "no calls in the final 90 seconds of a 5-minute round");
+    ok(/\[(LONG|SHORT)\] BUY (UP|DOWN) @ \$[\d,.]+ \| TWAP Diff: [+-]?[\d.]+.* (Up|Down) ask \d+¢/.test(mi.log) && /(LONG|SHORT) · BUY (UP|DOWN)/.test(mi.strip), `his print line in the log, the call on the strip (${mi.strip.replace(/\s+/g, " ").slice(0, 90)})`);
+    const ksk = await page.evaluate(() => { // the strike is Polymarket's 5-minute price to beat, kept all round, new one each round
+      const d = Date.now(), R0 = Math.floor(d / 300000) * 300000 - 1200000, calls = [];
       Object.assign(ENG, { ticks: [], vol: [], win: null, strike: null, last: 0, markers: [], log: [], hist: [] });
-      Object.assign(KASK, { ya: 4, na: 97, at: Date.now(), end: W0 + 900000, ticker: "KXBTC15M-A", strike: 45611.48 });
-      const feed = (s, p, sz, side) => { const m = engTick(W0 + s * 1000, p, sz, side, true); if (m) calls.push(m); };
-      for (let s = 0; s < 400; s++) feed(s, 45611, 0.1, s % 2 ? "buy" : "sell");
+      Object.assign(PM, { start: R0 / 1000, end: R0 / 1000 + 300, beat: 45611.48, upAsk: 4, downAsk: 97, at: Date.now(), slug: "a" });
+      const feed = (s, p, sz, side) => { const m = engTick(R0 + s * 1000, p, sz, side, true); if (m) calls.push(m); };
+      for (let s = 0; s < 100; s++) feed(s, 45611, 0.1, s % 2 ? "buy" : "sell");
       const atStart = ENG.strike;
-      ENG.win = null;                                                                    // the page restarts mid-round (reload / back from the Kalshi app)
-      for (let s = 420; s < 540; s++) feed(s, 45495, 0.1, s % 2 ? "buy" : "sell");      // BTC is $116 lower now
-      for (let s = 540; s < 555; s++) feed(s, 45495, 0.35, "buy");                       // buyers step in
+      ENG.win = null;                                                                    // the page restarts mid-round (reload)
+      for (let s = 100; s < 180; s++) feed(s, 45495, 0.1, s % 2 ? "buy" : "sell");      // BTC is $116 lower now
+      for (let s = 180; s < 195; s++) feed(s, 45495, 0.35, "buy");                       // buyers step in
       const afterReload = ENG.strike, dist = ENG.dist, longs = calls.filter((m) => m.direction === "LONG").length;
-      Object.assign(KASK, { end: W0 + 1800000, ticker: "KXBTC15M-B", strike: 45480.1 });   // next round's market
-      feed(905, 45490, 0.1, "buy");
+      Object.assign(PM, { start: R0 / 1000 + 300, end: R0 / 1000 + 600, beat: 45480.1 }); // next round's price to beat
+      feed(305, 45490, 0.1, "buy");
       const nextRound = ENG.strike;
-      Object.assign(KASK, { strike: null, end: 0 });
-      ENG.win = null; feed(1500, 45700, 0.1, "buy");                                    // Kalshi's not loaded: falls back to its own lock
+      Object.assign(PM, { beat: null, start: 0 });
+      ENG.win = null; feed(905, 45700, 0.1, "buy");                                      // Polymarket's not loaded: falls back to its own lock
       return { atStart, afterReload, dist, longs, nextRound, fallback: ENG.strike, badge: (microLoop(), $("mStrike").textContent), lockOff: $("mLock").disabled };
     });
-    ok(ksk.atStart === 45611.48 && ksk.afterReload === 45611.48, `the strike is Kalshi's Target Price and stays on it after a mid-round restart ($${ksk.afterReload})`);
-    ok(ksk.dist < -100 && ksk.longs === 0, `so a restart can't make it think BTC is at the strike: gap ${ksk.dist.toFixed(0)}, no LONG at 4¢`);
-    ok(ksk.nextRound === 45480.1, `a new round starts over on its own Kalshi strike ($${ksk.nextRound})`);
-    ok(ksk.fallback === 45700, "until Kalshi's strike loads it uses its own lock (as before)");
-    ok(mi.k.remaining === 30 && mi.k.inTwap && mi.k.start === Date.UTC(2026, 11, 18, 17, 0) / 1000, "the round and its final-60-second window come from his window math");
+    ok(ksk.atStart === 45611.48 && ksk.afterReload === 45611.48, `the strike is Polymarket's 5-minute price to beat and stays on it after a mid-round restart ($${ksk.afterReload})`);
+    ok(ksk.dist < -100 && ksk.longs === 0, `so a restart can't make it think BTC is at the strike: gap ${ksk.dist.toFixed(0)}, no LONG`);
+    ok(ksk.nextRound === 45480.1, `a new 5-minute round starts over on its own price to beat ($${ksk.nextRound})`);
+    ok(ksk.fallback === 45700, "until Polymarket's price to beat loads it uses its own lock (as before)");
+    ok(mi.k.remaining === 30 && mi.k.inTwap && mi.k.start === Date.UTC(2026, 11, 18, 17, 0) / 1000, "the 5-minute round and its final-60-second window");
     const fb = await page.evaluate(() => { // his get_candle_bucket: a trade goes into the candle of its own exchange time
       FREADY = true; const t = nowMs(), b0 = Math.floor(t / 1000) * 1000;
       flow("Coinbase", 45000, 1000, true, t); const cur = fcur.t;
@@ -280,19 +282,22 @@ if (chromium) {
     ok(p5.call && p5.call.action === "BUY UP" && p5.call.ask === 45 && p5.box.s === "BUY UP" && p5.box.p === "45¢" && /\bup\b/.test(p5.box.c), `…his LONG rule (buy % 66+, velocity 1.6+) = BUY UP at Polymarket's Up price (${p5.box.s} ${p5.box.p})`);
     ok(!p5.capped.call && p5.capped.skipped === 75, "…not when that side costs more than 70¢ (his MICRO cap)");
     ok(!p5.late && /no calls in the last 90 s/.test(p5.lateB), `…and none in the last 90 s of the 5 minutes (${p5.lateB})`);
-    const ch5 = await page.evaluate(async () => {
-      const seen = [], of = ftag, ot = tag, keep = ENG5.strike, tab = TAB, kb = fbars, kc = fcur; let err = null, f = null, m = null;
-      const p0 = lastPrice || 45340, t0 = Math.floor(nowMs() / 1000) * 1000; // a few minutes of 1-second bars so the 1s/5s chart has something to draw
+    const ch5 = await page.evaluate(async () => { // the whole page on Polymarket's 5-minute round: the yellow line, the header and its time left
+      const seen = [], of = ftag, ot = tag, tab = TAB, kb = fbars, kc = fcur, kp = { ...PM }; let err = null, f = null, m = null;
+      const p0 = lastPrice || 45340, t0 = Math.floor(nowMs() / 1000) * 1000, r0 = Math.floor(nowMs() / 300000) * 300; // a few minutes of 1-second bars so the 1s/5s chart has something to draw
       fbars = Array.from({ length: 240 }, (_, k) => { const c = p0 + Math.sin(k / 9) * 12; return { t: t0 - (240 - k) * 1000, o: c, h: c + 2, l: c - 2, c, b: 1, x: 1, ll: 0, sl: 0, cvd: k }; }); fcur = null;
       ftag = (t, ...a) => { seen.push("f:" + t); return of(t, ...a); }; tag = (t, ...a) => { seen.push("m:" + t); return ot(t, ...a); };
+      let hud5 = null, want = null;
       try {
-        ENG5.strike = Math.round(p0) + 3;
+        Object.assign(PM, { start: r0, end: r0 + 300, beat: Math.round(p0) + 3.25, at: Date.now() }); want = fmt(Math.round(p0) + 3.25, 0);
         showTab("5s"); await new Promise((r) => setTimeout(r, 300)); seen.length = 0; fdirty = true; fdraw(); f = seen.slice();
         showTab("1m"); await new Promise((r) => setTimeout(r, 300)); seen.length = 0; draw(); m = seen.slice();
+        hud(); hud5 = { vs: $("vsPtb").textContent, left: $("left").textContent, ptb: ptb() };
       } catch (e) { err = e.message; }
-      ftag = of; tag = ot; ENG5.strike = keep; fbars = kb; fcur = kc; showTab(tab); return { f, m, err };
+      ftag = of; tag = ot; fbars = kb; fcur = kc; Object.assign(PM, kp); showTab(tab); return { f, m, err, want, hud5 };
     });
-    ok(!ch5.err && ch5.f.some((t) => /^f:5M [\d,]+$/.test(t)) && ch5.m.some((t) => /^m:5M [\d,]+$/.test(t)), `5M: its price to beat is drawn on the 1s/5s and 1m charts (${(ch5.f || []).concat(ch5.m || []).filter((t) => /5M/.test(t)).join(" · ") || ch5.err})`);
+    ok(!ch5.err && ch5.f.includes("f:" + ch5.want) && ch5.m.includes("m:" + ch5.want), `the yellow price-to-beat line on the 1s/5s and 1m charts is Polymarket's 5-minute price to beat (${ch5.want}; ${ch5.err || ""})`);
+    ok(ch5.hud5 && /PM 5M/.test(ch5.hud5.vs) && /^[0-4]:\d\d left$/.test(ch5.hud5.left), `the header is vs Polymarket's 5-minute price to beat, with the 5-minute round's time left (${ch5.hud5 && ch5.hud5.vs} · ${ch5.hud5 && ch5.hud5.left})`);
     // APEX on the Polymarket 5-minute round (owner, Dec 19: "Make apex go off of it also")
     const ap5 = await page.evaluate(async () => {
       await pollPM5(); const A = D4.apex, keep = JSON.parse(JSON.stringify(A)), kp = POS, now = Date.now();
