@@ -264,7 +264,7 @@ if (chromium) {
       Object.defineProperty(window, "speechSynthesis", { value: { speak: (u) => said.push(u.text), cancel: () => {} }, configurable: true });
       const A = D4.apex, keep = JSON.parse(JSON.stringify(A)), snap = () => ({ s: $("side4").textContent, a: $("meta4a").textContent, b: $("meta4b").textContent, c: $("box4").className, mt: $("cons").querySelector(".mt").textContent });
       const step = (ms) => { off = ms; A.at = A.macro.at = Date.now(); Object.assign(KASK, { at: Date.now(), ticker: "KXBTC15M-T7" }); render4(); };
-      soundOn = true; POS = null; SCD = null; savePos(); A4V.buy = null; A4V.saidAt = null;
+      soundOn = true; POS = null; SCD = null; savePos(); A4V.buy = null; A4V.saidAt = null; Object.assign(FLOWADD, { liqs: [], perp: null, usdt: null, sweep: null, poke: { hi: null, lo: null } }); FLOWADD.tick = () => {};
       Object.assign(A, { ticker: "KXBTC15M-T7", cd: null, pApex: 0.7, votesYes: 3, votesNo: 0 });
       A.macro = { engine: "macro", v2: true, ticker: "KXBTC15M-T7", strike: 45330, idx: 45340, twap: 45338, closeTs: t0 + 500000, ema5: 0.2, ema15: 0.06, cvd5m: 2, pApex: 0.8,
         prevHrHigh: 45600, prevHrLow: 45000, macroBias: "STRONG 15M-1H UPTREND", votesYes: 2, votesNo: 0, roundCall: null, signal: "WAITING FOR CLEAN 15M-1H TREND SETUP (Y:2/4 | N:0/4)", events: [{ at: t0, text: "MACRO V2 LEARNED X -> YES" }] };
@@ -318,6 +318,56 @@ if (chromium) {
     ok(gx.cvdRev.s.startsWith("⏳ SELL YES") && /CVD REVERSAL \(5-min flow -6\.2 BTC against you\)/.test(gx.cvdRev.a), `…5 BTC of 5-minute flow against you = sell (${gx.cvdRev.a})`);
     ok(gx.bothSell.s === "⏳ SELL YES 5" && /PROFIT LOCK HIT \(\+21¢\)/.test(gx.bothSell.a), `…+21¢ = sell (${gx.bothSell.a})`);
     ok(gx.keyN === "NO" && gx.keyC === null && gx.closeTxt === "CLOSE", "his y / n / c keys work on a computer (n = I bought NO, c = CLOSE)");
+    // the owner (Dec 18 ~10:45 PM): GlobalOrderFlowAddons (OKX/Bybit liquidations, OKX perp basis, last-hour sweep, USDT premium) -> one status line + a nudge to the gate's win chance
+    const fx = await page.evaluate(() => {
+      const said = [], real = Date.now, t0 = real(); let off = 0; Date.now = () => t0 + off;
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      Object.defineProperty(window, "speechSynthesis", { value: { speak: (u) => said.push(u.text), cancel: () => {} }, configurable: true });
+      const F = new GlobalOrderFlowAddons(), out = {}, keepBars = bars, keepLP = lastPrice, keepF = FLOWADD.score.bind(FLOWADD);
+      F.onOkx({ arg: { channel: "liquidation-orders" }, data: [{ instId: "BTC-USDT-SWAP", details: [{ sz: "40000", bkPx: "45000", posSide: "short", side: "buy" }] }] }); 
+      F.liqs = []; F.onOkx({ arg: { channel: "liquidation-orders" }, data: [{ instId: "BTC-USDT-SWAP", details: [{ sz: "400", bkPx: "45000", posSide: "short", side: "buy" }] }, { instId: "ETH-USDT-SWAP", details: [{ sz: "9", bkPx: "3000", posSide: "long" }] }] });
+      F.onBybit({ topic: "allLiquidation.BTCUSDT", data: [{ T: t0, s: "BTCUSDT", S: "Sell", v: "2.5", p: "45000" }, { T: t0, s: "BTCUSDT", S: "Buy", v: "1", p: "45000" }] });
+      out.liq = F.liq30(Date.now());
+      lastPrice = 45300; F.onOkx({ arg: { channel: "tickers" }, data: [{ instId: "BTC-USDT-SWAP", last: "45342" }] });
+      F.usdt = 1.0011; F.usdtAt = Date.now();
+      const s0 = Math.floor(nowMs() / 1000); VSEC.push({ s: s0, b: 900000, x: 100000 });
+      F.tick(Date.now()); out.line = F.line(Date.now()); out.score = F.score(Date.now());
+      F.spot = [{ t: Date.now() - 20000, p: 45320 }]; F.perp = 45360; out.fake = F.score(Date.now());
+      off = 40000; out.expired = F.liq30(Date.now()); off = 0;
+      // the gate: the nudge moves the win chance the EV gate uses
+      const A = D4.apex, keep = JSON.parse(JSON.stringify(A));
+      Object.assign(A, { pApex: 0.5, at: Date.now() }); A.macro = { engine: "macro", pApex: 0.5, at: Date.now() };
+      Object.assign(KASK, { ya: 50, na: 51, yb: 49, nb: 50, at: Date.now() });
+      F.perp = 45342; F.spot = []; FLOWADD.score = F.score.bind(F); out.ev = evGate(A, "YES", 600);
+      // a sweep above last hour's high: $15-40 poke, back under it within 90 s, selling
+      const H = 45500, b = []; for (let i = 0; i < 125; i++) { const t = Math.floor((t0 - (125 - i) * 60000) / 60000) * 60000; b.push({ t, o: 45400, h: t < t0 - 3600000 && t >= t0 - 7200000 && i === 30 ? H : 45450, l: 45350, c: 45400, v: 1 }); }
+      bars = b; F.liqs = []; F.usdt = null; F.perp = null;
+      lastPrice = 45520; F.tick(Date.now()); off = 20000; lastPrice = 45532; F.tick(Date.now());
+      VSEC.push({ s: Math.floor(nowMs() / 1000), b: 100000, x: 2000000 });
+      off = 40000; lastPrice = 45480; F.tick(Date.now()); out.hl = F.hl; out.sweep = F.sweep && { ...F.sweep }; out.sweepLine = F.line(Date.now());
+      // the APEX box: the sweep overrides, if the EV gate still passes
+      FLOWADD.sweep = F.sweep; FLOWADD.tick = () => {}; FLOWADD.score = F.score.bind(F); soundOn = true; POS = null; savePos();
+      Object.assign(A, { ticker: "KXBTC15M-T8", cd: null, pApex: 0.35, at: Date.now(), closeTs: Date.now() + 500000 });
+      A.macro = { engine: "macro", ticker: "KXBTC15M-T8", strike: 45330, idx: 45480, twap: 45480, ema5: 0, pApex: 0.4, at: Date.now(), closeTs: Date.now() + 500000 };
+      Object.assign(KASK, { ya: 60, na: 41, yb: 59, nb: 40, at: Date.now(), ticker: "KXBTC15M-T8" }); render4();
+      out.box = { s: $("side4").textContent, a: $("meta4a").textContent, b: $("meta4b").textContent, c: $("meta4c").textContent }; out.said = said.splice(0);
+      off = 110000; A.at = A.macro.at = KASK.at = Date.now(); F.tick(Date.now()); FLOWADD.sweep = F.sweep; render4(); out.after = $("side4").textContent;
+      Date.now = real; delete window.speechSynthesis; bars = keepBars; lastPrice = keepLP; FLOWADD.score = keepF; FLOWADD.sweep = null;
+      for (const k of Object.keys(A)) delete A[k]; Object.assign(A, keep); A.at = Date.now(); render4();
+      return out;
+    });
+    ok(Math.round(fx.liq.short) === 292500 && Math.round(fx.liq.long) === 45000, `ADD-ONS: OKX + Bybit liquidations, BTC only, 30 s (shorts $${Math.round(fx.liq.short)}, longs $${Math.round(fx.liq.long)})`);
+    ok(fx.expired.short === 0 && fx.expired.long === 0, "…older than 30 s drop out");
+    ok(fx.line === "Liq 30s: +$248k | Basis: +$42 | USDT: $1.0011 | Sweep: NONE", `…one status line (${fx.line})`);
+    ok(Math.abs(fx.score.adj - 0.06) < 1e-9 && /short liqs \+3%/.test(fx.score.parts.join()) && /basis breakout \+2%/.test(fx.score.parts.join()) && /USDT premium \+1%/.test(fx.score.parts.join()),
+      `…shorts > $250k + basis > $35 with buying + USDT > 1.0008 = +6% to YES (${fx.score.parts.join(", ")})`);
+    ok(fx.fake.fake && /basis fakeout −3%/.test(fx.fake.parts.join()), `…basis +$60 while Coinbase drops = fakeout warning (${fx.fake.parts.join(", ")})`);
+    ok(/blend 53% \(\+3% flow\) vs 50¢/.test(fx.ev.why), `…and it goes into the EV gate right before a call (${fx.ev.why})`);
+    ok(fx.hl && fx.hl.hi === 45500 && fx.hl.src === "Coinbase 1m" && fx.sweep && fx.sweep.side === "NO" && /LIQUIDITY SWEEP SHORT \(BUY NO\)/.test(fx.sweep.type) && /Sweep: ACTIVE/.test(fx.sweepLine),
+      `SWEEP: +$32 over last hour's high ($${fx.hl && fx.hl.hi}), back under in 40 s, selling = ${fx.sweep && fx.sweep.type}`);
+    ok(fx.box.s === "🎯 BUY NO" && /LIQUIDITY SWEEP SHORT \(BUY NO\) at \$45,500/.test(fx.box.a) && /net EV \+/.test(fx.box.b) && /Sweep: ACTIVE/.test(fx.box.c) && fx.said.some((t) => /Liquidity sweep\. Buy down now, 41 cents\./.test(t)),
+      `…overrides in the APEX box when the EV gate passes, out loud (${fx.box.s} · ${fx.box.a})`);
+    ok(fx.after !== "🎯 BUY NO", `…and ends after 60 s (${fx.after})`);
     ok(gx.macroSilent.s.startsWith("⏳ SELL YES") || gx.macroSilent.s.startsWith("🚀 SELL YES"), "…if V2 goes silent, the micro sell check alone can still get you out");
     ok(gx.silentBlocks.s === "⛔ BUY YES" && /macro layer silent/.test(gx.silentBlocks.a), "…but no buys without the macro layer");
     ok(/Apex: micro \+ macro/.test(gx.h4) && /MACRO \(V2\) allows YES/.test(gx.panel) && /Macro trend 5m slope/.test(gx.panel) && /MACRO: MACRO V2 LEARNED/.test(gx.log), "tapping the box shows both layers' numbers and both event feeds");
