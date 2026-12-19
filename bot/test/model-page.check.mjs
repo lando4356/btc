@@ -70,6 +70,7 @@ if (chromium) {
     }
     if (u.pathname === "/k") return J({ floor_strike: 45330, close_time: new Date(Math.floor(Date.now() / 900000) * 900000 + 900000).toISOString() });
     if (u.pathname === "/pm/beat") return J({});
+    if (u.pathname === "/pm5") { const st = Math.floor(Date.now() / 300000) * 300; return J({ slug: "btc-updown-5m-" + st, start: st, end: st + 300, title: "test", upAsk: 45, upBid: 44, downAsk: 56, downBid: 55, beat: 45320, at: Date.now() }); }
     res.writeHead(404); res.end("{}");
   });
   await new Promise((r) => srv.listen(0, r));
@@ -257,6 +258,28 @@ if (chromium) {
       A.cd = null; render4(); Date.now = real; delete window.speechSynthesis; return { buy, took, sell, hold, sold, quiet, cancel, round, off1, bell, beeps: beeps + osc };
     });
     const said = (a) => a.filter((t) => t !== "|").join(" / ");
+    // the owner (Dec 19): the 5M box = his MICRO engine (AggrSignalEngine) on Polymarket's 5-minute rounds
+    const p5 = await page.evaluate(async () => {
+      const realNow = nowMs, W5 = 300000, st = Math.floor(realNow() / W5) * W5, out = {};
+      await pollPM5(); out.pm = { beat: PM.beat, up: PM.upAsk, down: PM.downAsk, start: PM.start * 1000 === st };
+      let T = st + 30000; nowMs = () => T;
+      Object.assign(ENG5, { ticks: [], vol: [], win: null, strike: null, last: 0, log: [], twap: null, dist: null });
+      for (let i = 0; i < 60; i++) { T = st + 20000 + i * 500; engTick5(T, 45330, 0.05, i % 2 ? "buy" : "sell", true); engTick5(T, 45335, 0.05, i % 2 ? "sell" : "buy", false); }
+      render5(); out.scan = { s: $("side5").textContent, a: $("meta5a").textContent, b: $("meta5b").textContent };
+      out.strike = ENG5.strike;
+      let call = null; for (let i = 0; i < 12 && !call; i++) { T += 100; call = engTick5(T, 45340, 1.5, "buy", true); }
+      out.call = call; render5(); out.box = { s: $("side5").textContent, p: $("prob5").textContent, c: $("box5").className, b: $("meta5b").textContent };
+      // the 70¢ cap and the last 90 s
+      PM.downAsk = 75; ENG5.last = 0; let c2 = null; for (let i = 0; i < 12 && !c2; i++) { T += 100; c2 = engTick5(T, 45322, 1.5, "sell", true); } out.capped = { call: c2, skipped: ENG5.skipped && ENG5.skipped.ask };
+      PM.downAsk = 56; ENG5.last = 0; ENG5.log = []; T = st + W5 - 60000; nowMs = () => T; let c3 = null; for (let i = 0; i < 12 && !c3; i++) { T += 100; c3 = engTick5(T, 45345, 2, "buy", true); } out.late = c3;
+      render5(); out.lateB = $("meta5b").textContent;
+      nowMs = realNow; ENG5.log = []; render5(); return out;
+    });
+    ok(p5.pm.beat === 45320 && p5.pm.up === 45 && p5.pm.down === 56 && p5.pm.start, "5M: Polymarket's 5-minute round, its price to beat and live Up/Down prices come from /pm5");
+    ok(p5.strike === 45320 && p5.scan.s === "SCANNING" && /beat \$45,320 · \+\$1[05]/.test(p5.scan.a) && /left · Up 45¢ · Down 56¢/.test(p5.scan.b), `…the strike is Polymarket's price to beat (${p5.scan.a} · ${p5.scan.b})`);
+    ok(p5.call && p5.call.action === "BUY UP" && p5.call.ask === 45 && p5.box.s === "BUY UP" && p5.box.p === "45¢" && /\bup\b/.test(p5.box.c), `…his LONG rule (buy % 66+, velocity 1.6+) = BUY UP at Polymarket's Up price (${p5.box.s} ${p5.box.p})`);
+    ok(!p5.capped.call && p5.capped.skipped === 75, "…not when that side costs more than 70¢ (his MICRO cap)");
+    ok(!p5.late && /no calls in the last 90 s/.test(p5.lateB), `…and none in the last 90 s of the 5 minutes (${p5.lateB})`);
     // his MACRO-TREND Apex (owner Dec 18: "Put it on the webpage with the chart"): one call per round that stays up, his +20¢ / thesis-broken exit
     const mx = await page.evaluate(() => {
       const said = [], real = Date.now, t0 = real(); let off = 0; Date.now = () => t0 + off;

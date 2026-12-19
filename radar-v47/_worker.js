@@ -8,6 +8,7 @@
 //   /model/*    -> the owner's Python model, run on GitHub (model/runner.py): latest call, Run now (page: /model)
 //   /books      -> buy/sell books on every BTC Up/Down prediction market (Polymarket 5m-4h, Kalshi 15m + hourly), cached 5 s
 //   /pm/beat    -> Polymarket's price to beat for the current BTC 15-min window (from its crypto-price API)
+//   /pm5        -> Polymarket's BTC 5-minute Up/Down round now: its price to beat + the live Up/Down book (for the 5M box)
 //   /pm/whales  -> big Polymarket bets on the current 15-min window + WHALE CALLs (page: /calls), and the last window's calls with its result
 //   /bucko/hook?k= -> TradingView sends each Bucko alert here (webhook); we log it with the Polymarket price at that moment
 //   /bucko/log  -> the logged Bucko calls, scored on Polymarket's result once their 15-minute window is over (page: /bucko)
@@ -145,6 +146,42 @@ async function pmBeat() {
   return J({ start, beat: null, source: null });
 }
 
+// the owner (Dec 19): the chart page's 5M box runs his MICRO engine on Polymarket's 5-minute BTC Up/Down rounds.
+// One call: the round (gamma event btc-updown-5m-<start>), the live CLOB book for its Up token (Down = Up flipped:
+// Down ask = 1 - Up bid) and Polymarket's own price to beat (its crypto-price API, variant=fiveminute, 60-s TWAP, the
+// same number its page shows; kept per round once known). Public data, no key. Cached 1.5 s.
+let PM5 = null; const BEAT5 = new Map();
+async function pm5() {
+  if (PM5 && Date.now() - PM5.at < 1500) return J(PM5.data);
+  const start = Math.floor(Date.now() / 1000 / 300) * 300, slug = "btc-updown-5m-" + start;
+  const hdr = { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (btc-radar-relay)" }, signal: AbortSignal.timeout(3500) };
+  const pj = (x) => (typeof x === "string" ? JSON.parse(x) : x);
+  const out = { slug, start, end: start + 300, title: null, upAsk: null, upBid: null, downAsk: null, downBid: null, beat: BEAT5.get(start) || null, at: Date.now() };
+  try {
+    const ev = (await (await fetch("https://gamma-api.polymarket.com/events?slug=" + slug, hdr)).json())[0], m = ev && ev.markets && ev.markets[0];
+    if (m) {
+      out.title = String(ev.title || "").replace(/^Bitcoin Up or Down - /, "");
+      const outs = pj(m.outcomes) || [], toks = pj(m.clobTokenIds) || [], iu = outs.findIndex((o) => String(o).toLowerCase() === "up");
+      if (iu >= 0 && toks[iu]) {
+        const b = await (await fetch("https://clob.polymarket.com/book?token_id=" + toks[iu], hdr)).json();
+        const bids = (b.bids || []).map((x) => +x.price).filter((v) => v > 0 && v < 1), asks = (b.asks || []).map((x) => +x.price).filter((v) => v > 0 && v < 1);
+        const bb = bids.length ? Math.max(...bids) : null, ba = asks.length ? Math.min(...asks) : null, c = (v) => (v == null ? null : Math.round(v * 100));
+        Object.assign(out, { upAsk: c(ba), upBid: c(bb), downAsk: bb == null ? null : c(1 - bb), downBid: ba == null ? null : c(1 - ba) });
+      }
+    }
+  } catch (e) { out.error = String(e && e.message || e); }
+  if (!out.beat) {
+    try {
+      const iso = (t) => new Date(t * 1000).toISOString().replace(".000Z", "Z");
+      const r = await fetch(`https://polymarket.com/api/crypto/crypto-price?symbol=BTC&eventStartTime=${iso(start)}&variant=fiveminute&endDate=${iso(start + 300)}&twapEnabled=true&twapLookbackSeconds=60`, hdr);
+      const v = r.ok ? Number((await r.json()).openPrice) : 0;
+      if (v > 0) { out.beat = v; BEAT5.set(start, v); if (BEAT5.size > 8) BEAT5.delete(BEAT5.keys().next().value); }
+    } catch (e) {}
+  }
+  PM5 = { at: Date.now(), data: out };
+  return J(out);
+}
+
 async function books() {
   if (BOOKS && Date.now() - BOOKS.at < 5000) return J(BOOKS.data);
   const fetchJson = async (u) => { const r = await fetch(u, { headers: { Accept: "application/json", "User-Agent": "btc-radar-relay" }, signal: AbortSignal.timeout(3500) }); if (!r.ok) throw new Error(`answered ${r.status}`); return r.json(); };
@@ -206,6 +243,7 @@ export default {
       if (url.pathname === "/pm/whales") return await whales(url);
       if (url.pathname === "/books") return await books();
       if (url.pathname === "/pm/beat") return await pmBeat();
+      if (url.pathname === "/pm5") return await pm5();
       if (url.pathname.startsWith("/model/")) { const r = await modelRoute(request, env, url, J); if (r) return r; }
       if (url.pathname === "/bucko/now") { // Polymarket's own numbers for the current 15-min window (exact price to beat)
         const start = windowStart(Date.now());
