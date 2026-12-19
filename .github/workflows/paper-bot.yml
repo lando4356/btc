@@ -1,6 +1,7 @@
 # Runs the PAPER bot on GitHub's computers (fake money, no Kalshi login).
-# Rules: ONLY the owner's 15-minute ensemble model (model/paper_ensemble.py runs it; his code is kept off this public
-# repo and downloaded with GitHub's signed token). The old rule bot (bot/bot.mjs: dip buys, bounce rule, takeoffs) is retired.
+# Rules (since Dec 18, the owner): ONLY his Macro-Trend Apex V2 (model/paper_v2.py runs it; his code is kept off this public
+# repo and downloaded with GitHub's signed token), betting only with 10 to 3 minutes left in a round, $50 a bet on $500.
+# Before: his 15-minute ensemble model (model/paper_ensemble.py, results kept in bot/ensemble/).
 # Each run lasts ~5h40m, saves its bets and a results page back to the repo, then starts the next run. Results: bot/RESULTS.md
 name: Paper bot
 
@@ -32,21 +33,34 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install
-        run: pip install -q ccxt pandas numpy lightgbm scikit-learn scipy requests
-      - name: Run the paper bot for ~5h40m (the ensemble model, one check per round)
+        run: pip install -q numpy numba river scikit-learn joblib websockets aiohttp rich requests
+      # what V2 learns after every round (~/kalshi_quant/macro_apex_v2_memory.pkl): kept from run to run
+      - name: Restore V2's memory
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/kalshi_quant
+          key: paper-v2-memory-${{ github.run_id }}
+          restore-keys: paper-v2-memory-
+      - name: Run the paper bot for ~5h40m (Macro-Trend Apex V2, bets only with 10 to 3 min left)
         env:
           RUN_SECS: "20400"
           PYTHONWARNINGS: ignore
         run: |
-          mkdir -p bot/ensemble
+          mkdir -p bot/v2
           set -o pipefail
-          python model/paper_ensemble.py 2>&1 | tee bot/ensemble/run-log.txt || true
+          python -u model/paper_v2.py 2>&1 | tee bot/v2/run-log.txt || true
+      - name: Save V2's memory
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/kalshi_quant
+          key: paper-v2-memory-${{ github.run_id }}
       - name: Save results to the repo
         if: always()
         run: |
           git config user.name "paper-bot"
           git config user.email "paper-bot@users.noreply.github.com"
-          git add bot/ensemble/state.json bot/ensemble/trades.jsonl bot/ensemble/run-log.txt bot/RESULTS.md 2>/dev/null || git add bot/RESULTS.md
+          git add bot/v2/state.json bot/v2/trades.jsonl bot/v2/run-log.txt bot/RESULTS.md 2>/dev/null || git add bot/RESULTS.md
           git commit -m "Paper bot results $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
           # --autostash: anything else the run changed must not block the save (it did: "cannot pull with rebase: You have unstaged changes")
           # -X theirs: if the files still clash, this run's own results win (it started from the newest ones)
