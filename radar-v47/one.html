@@ -54,6 +54,7 @@ canvas{display:block;width:100%;height:300px;margin-top:6px}
   <div id="pos">no position · tap UP or DOWN after you buy on Polymarket</div>
   <div class="tl" id="t1">Consensus: — | Win: — | +EV: — | Size: —</div>
   <div class="tl" id="t2">Liq 30s — | Basis — | Spread — | Regime —</div>
+  <div class="tl" id="t3">Aggr Vol 15s: —</div>
 </div>
 <div id="chartWrap">
   <div class="tabs"><span class="st"><b style="color:#7cffb2">━ Fast Lead</b> <b style="color:#00e5ff">┅ 60s TWAP</b> <b style="color:#e3b341">┅ Beat</b></span><span class="sp"></span><span class="st" id="feeds">feeds…</span></div>
@@ -65,7 +66,7 @@ canvas{display:block;width:100%;height:300px;margin-top:6px}
 <b>Price to beat</b> (yellow): Polymarket's own number for the round when it has it; until then the engine's own lock, the 60-second average (TWAP) of Coinbase BTC at the round's start (or the first trade if the page opened late). Polymarket settles on the 60-second average at the end vs the start, so the cyan 60s TWAP vs the yellow line is what matters at the bell.<br><br>
 <b>Fast Futures Lead</b> (bright line) = 0.40 × OKX perpetual + 0.35 × Bybit perpetual + 0.25 × Coinbase spot, recomputed on every trade straight from each exchange's own websocket (no proxy), so it moves before Polymarket's Chainlink price; the dashed cyan 60s TWAP (Coinbase) is the settlement line, and the gap between them is drawn at "now". <b>Feeds</b> (the aggr.trade stack, AGGR: X/33 LIVE): every BTC market aggr.trade reads, straight from each exchange's public websocket: spot Coinbase, Bitstamp, Kraken, Bitfinex, Gemini, Binance, Binance.US, Gate.io, MEXC, Bitget, Bybit, OKX, HTX, Crypto.com, Poloniex; perpetuals Bybit, OKX, Kraken futures, Bitget, Gate, MEXC, Deribit, Binance (USDT + COIN-M), Bybit + OKX inverse, BitMEX, Bitfinex, HTX, Crypto.com, Hyperliquid, dYdX, Phemex; liquidations from Bybit, OKX, Binance, Deribit. Every USDT price and amount is converted with Coinbase's live USDT-USD rate. The <b>global price</b> (the 60s TWAP, the candles, MICRO's TWAP) = the mean of every market that traded in the last 10 s (0.3%+ off the median left out); the 30-second CVD and the liquidations are all markets; MICRO's flow = every market's takers. Coinbase alone is still the spot check for exits and its top-of-book size the spoof check (a 5+ BTC wall pulled before price gets there); basis = OKX/Bybit perps minus the global price. 300 Coinbase 1-minute candles load at start; the 5m / 15m / 1h trends and the 1-hour VWAP update on every trade = the 4 consensus votes.<br><br>
 <b>MICRO is the brain</b>: your MICRO engine (AggrSignalEngine, exactly as on Sweaty Hands: 60s spot TWAP vs the price to beat, 15-second taker buy % ≥ 66 / ≤ 34, velocity ≥ 1.6x and ≤ 4.5x, TWAP within $15 of the strike the right way, reachable in the time left) sets the direction; it stays UP or DOWN until MICRO fires the other way or the round ends. Every call needs MICRO on that side; the 1-hour candles never block it. the <b>UP X% | Y% DOWN</b> bar is that win chance for each side, live 10 times a second; <b>Micro Fair</b> = MICRO's win chance in cents (Fast Lead distance to the price to beat, seconds left, MICRO's flow); <b>Gap</b> = fair − Polymarket's ask. <b>STALE QUOTE STRIKE</b>: Gap ≥ +8¢ (Polymarket hasn't repriced) → at once. <b>MICRO DIP BUY</b> (UP) / <b>MICRO POP SHORT</b> (DOWN): MICRO holds while the Fast Lead pulls back $15–45 from its 30-second high (low) and that side's ask drops 6¢+ under its 30-second peak → at once, at the discount. <b>SMART MONEY SWEEP</b>: the ask size on that side drops 40%+ in 3 s (or the level is taken) while MICRO holds → 2x. Also: <b>The call</b>: <b class="g">BUY UP @ Xc</b> or <b class="r">BUY DOWN @ Xc</b> when the win chance is 58%+ and, after Polymarket's crypto fee (fee = 0.07 × price × (1 − price) per share), the edge is +1.5¢ or more; or on a beaten-down 25–38¢ bounce / rejection with the 30-second CVD and the last 15 seconds behind it. Never when that side's bid-ask spread is over 4¢, or against a fresh spoof wall (the 1-hour chop count is shown, it no longer blocks). Stale and dip calls fire at once; edge and bounce calls get a 3-second voice countdown, then it says "Buy UP at X cents now". 25 seconds between calls, at most 3 a round; no flipping back and forth. <b>Size</b>: quarter Kelly, 2x when it's 6% of the bankroll or more, else 1x. In the last 45 seconds no new calls: the subtitle shows <b>NEXT 5M BIAS</b>.<br><br>
-<b>Position</b>: tap UP or DOWN right after you buy (it notes the price), CLOSE when you sell. It alerts at <b>+12¢</b> (lock the profit). <b>CASH OUT [side] NOW</b> only when MICRO's win chance for your side stays under 49% for 3 full seconds (back over 50% inside 3 s = <b>HOLDING — SHAKEOUT ABSORBED</b>), or falls straight under 42% on massive volume (velocity 2.5x+); never when only the futures (OKX / Bybit) wick against you while Coinbase spot holds with its buyers on your side (<b>HOLD — FUTURES WICK ONLY</b>), and never in the last 90 s while the 60s TWAP and Coinbase are both $25+ on your side of the price to beat (<b>HOLD — TWAP CUSHION</b>).<br><br>
+<b>Volume</b> (like aggr.trade): every market's taker buys and sells in dollars, rolled over 15 s and 60 s (<b>Aggr Vol 15s</b> line; green / red bars under the chart). The 15 s buy % and the 60 s net CVD move MICRO's UP / DOWN %, so heavy buying holds UP through a thin dip. BUY UP needs 56%+ buy volume, BUY DOWN 56%+ sell volume. <b>Whale prints</b>: a single order of $100k+ (its fills on one exchange added up), <b>sweeps</b>: $250k+ of one side across all markets in 3 s; dots on the volume band, the latest in the box.<br><br><b>Position</b>: tap UP or DOWN right after you buy (it notes the price), CLOSE when you sell. It alerts at <b>+12¢</b> (lock the profit). <b>CASH OUT [side] NOW</b> only when MICRO's win chance for your side stays under 49% for 3 full seconds (back over 50% inside 3 s = <b>HOLDING — SHAKEOUT ABSORBED</b>), or falls straight under 42% on massive volume (velocity 2.5x+), and only once your side's share of the last 15 s of volume is under 45% (else <b>HOLD — VOLUME STILL X%</b>); never when only the futures (OKX / Bybit) wick against you while Coinbase spot holds with its buyers on your side (<b>HOLD — FUTURES WICK ONLY</b>), and never in the last 90 s while the 60s TWAP and Coinbase are both $25+ on your side of the price to beat (<b>HOLD — TWAP CUSHION</b>).<br><br>
 Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a>
 </div>
 <script>
@@ -118,7 +119,7 @@ function globalPx(){ // one global price: the mean of every venue that traded in
 }
 function trade(src,p,usd,buy,tms){
   const t=tms&&Math.abs(tms-now())<60000?tms:now(); if(!(p>0)||!(usd>0))return;
-  S.trades.push({t,usd,buy,src}); const k=Math.floor(t/5000)*5000,b=S.buckets.get(k)||{b:0,s:0};b[buy?'b':'s']+=usd;S.buckets.set(k,b);
+  S.trades.push({t,usd,buy,src});whaleTick(src,usd,buy,t); const k=Math.floor(t/5000)*5000,b=S.buckets.get(k)||{b:0,s:0};b[buy?'b':'s']+=usd;S.buckets.set(k,b);
   LAST[src]={p,at:Date.now()};S.feeds[src]=Date.now();
   if(src==='Coinbase'){S.cb=p;const H=S.cbH,L=H[H.length-1];if(L&&t-L.t<100)L.v=p;else H.push({t,v:p});while(H.length&&H[0].t<t-60000)H.shift()}
   else if(src==='OKX futures'){S.okx=p;S.okxT=t} else if(src==='Bybit futures'){S.by=p;S.byT=t}
@@ -212,6 +213,20 @@ function futTick(t){const f=[S.okx,S.by].filter(v=>v!=null);if(!f.length)return;
 const futAgo=ms=>{const H=S.fut||[],t=now()-ms;for(let i=H.length-1;i>=0;i--)if(H[i].t<=t)return H[i].v;return H.length?H[0].v:null};
 const futNow=()=>{const H=S.fut||[];return H.length?H[H.length-1].v:null};
 function spotFlow(sec){const t0=now()-sec*1000;let b=0,s=0;for(const x of S.trades)if(x.t>=t0&&x.src==='Coinbase')x.buy?b+=x.usd:s+=x.usd;return b-s}
+// aggr.trade-style volume: rolling buy / sell $ of every market (15 s and 60 s), buy ratio, net CVD
+function aggrVol(sec){const t0=now()-sec*1000;let b=0,s=0;for(const x of S.trades)if(x.t>=t0)x.buy?b+=x.usd:s+=x.usd;return{buy:b,sell:s,ratio:b+s>0?b/(b+s):0.5,cvd:b-s,vol:b+s}}
+// whale prints: one market order of $100k+ (its fills on one exchange within 150 ms added up, like aggr.trade) and
+// cluster sweeps: $250k+ of one side across all markets within 3 s
+const PEND={},WH=[];
+function whaleTick(src,usd,buy,t){
+  const k=src+(buy?'+':'-'),q=PEND[k];
+  if(q&&t-q.t0<150){q.usd+=usd;return}
+  if(q)whaleOut(q);PEND[k]={t0:t,usd,buy,src};
+}
+function whaleOut(q){if(q.usd>=100000){WH.push({t:q.t0,usd:q.usd,buy:q.buy,src:q.src,kind:'whale'});if(WH.length>200)WH.shift()}}
+setInterval(()=>{const t=now();for(const k in PEND)if(t-PEND[k].t0>=150){whaleOut(PEND[k]);delete PEND[k]}},100);
+function sweepCluster(){const v=aggrVol(3),t=now(),last=WH.filter(w=>w.kind==='cluster').pop();
+  for(const [buy,usd] of [[true,v.buy],[false,v.sell]])if(usd>=250000&&!(last&&last.buy===buy&&t-last.t<3000)){WH.push({t,usd,buy,kind:'cluster'});if(WH.length>200)WH.shift()}}
 function flow(sec){const t0=now()-sec*1000;let b=0,s=0;for(const x of S.trades)if(x.t>=t0)x.buy?b+=x.usd:s+=x.usd;return{cvd:b-s,vol:b+s,n:(b-s)/((b+s)||1)}}
 function liq30(){const t0=now()-30000;let L=0,Sh=0;for(const x of S.liqs)if(x.t>=t0)x.side==='long'?L+=x.usd:Sh+=x.usd;return{L,S:Sh,n:(Sh-L)/((Sh+L)||1)}}
 
@@ -369,7 +384,9 @@ function evaluate(){
   const lead=S.lead??S.px,m=left>=60?lead:(tw*(60-left)+lead*left)/60,v=left>=60?Math.max(3,left-30):Math.max(1,left*left/180);
   const lock=microLock(),z0=(m-K)/(sd*Math.sqrt(v)),bz=basisTilt();out.lead=lead;out.basis=basisNow();out.lock=lock;
   const mt=(lock==='UP'?0.5:lock==='DOWN'?-0.5:0)+Math.max(-1,Math.min(1,(M.buyPct-50)/16))*Math.min(M.vel/1.6,1)*0.3;
-  const sp=spoofTilt(t),z=z0+0.35*mt/0.8+0.15*f30.n+0.15*lq.n+0.10*bz+sp;out.pUp=Math.min(.97,Math.max(.03,Phi(z)));out.pDn=1-out.pUp;
+  // heavy buying holds UP through low-volume dips: the 15 s buy % and the 60 s net CVD of every market
+  const v15=aggrVol(15),v60=aggrVol(60);out.v15=v15;out.v60=v60;
+  const sp=spoofTilt(t),z=z0+0.35*mt/0.8+0.30*(2*v15.ratio-1)+0.15*(v60.vol?v60.cvd/v60.vol:0)+0.15*lq.n+0.10*bz+sp; ;out.pUp=Math.min(.97,Math.max(.03,Phi(z)));out.pDn=1-out.pUp;
   const net=T?(T.up-T.dn)/4:0,mom15=S.px-(pxAgo(15)??S.px),chop=T&&T.cross>=4,spoofOn=S.spoof&&t-S.spoof.t<15000;
   out.chop=chop;out.mom15=mom15;
   out.bias=lock&&left>FINAL?lock:(0.5*net+0.8*f30.n+(m-K)/(sd*Math.sqrt(Math.max(3,left)))+mt)>=0?'UP':'DOWN';
@@ -383,7 +400,8 @@ function evaluate(){
     const stale=match&&gap>=8,dip=match&&pull>=15&&pull<=45&&disc>=6,edge=match&&p>=0.58&&ev>=0.015,bounce=match&&a>=0.25&&a<=0.38&&cvdOk&&ev>-fee(a);
     const kel=Math.max(0,(p-a)/(1-a))/4,sw=match&&sweep(k);
     const c={side,ask:a,bid:b,spread,p,ev,votes,fair,gap,disc,pull,sweep:sw,kind:stale?'stale':dip?'dip':edge?'edge':bounce?'bounce':null,size:sw||kel>=0.06?'2x':'1x',kel};
-    c.block=spread>4?'spread '+spread+'¢':!match?(lock?'MICRO is '+lock:'no MICRO consensus'):spoofOn&&((side==='UP'&&S.spoof.side==='bid')||(side==='DOWN'&&S.spoof.side==='ask'))?'spoof '+S.spoof.side:null;
+    const vr=side==='UP'?v15.ratio:1-v15.ratio;c.volRatio=vr;
+    c.block=spread>4?'spread '+spread+'¢':!match?(lock?'MICRO is '+lock:'no MICRO consensus'):vr<0.56?`${side==='UP'?'buy':'sell'} volume ${Math.round(vr*100)}% < 56%`:spoofOn&&((side==='UP'&&S.spoof.side==='bid')||(side==='DOWN'&&S.spoof.side==='ask'))?'spoof '+S.spoof.side:null;
     out.cands.push(c);
   }
   const rank={dip:4,stale:3,edge:2,bounce:1}; // a dip under MICRO is also usually a stale quote: shown as the dip (with its discount)
@@ -445,7 +463,8 @@ function posCheck(E){
       const sgn=U?1:-1,fm=futNow()!=null&&futAgo(5000)!=null?(futNow()-futAgo(5000))*sgn:0,sm=S.cb!=null&&cbAgo(5000)!=null?(S.cb-cbAgo(5000))*sgn:0; // Coinbase spot
       const wickOnly=fm<=-8&&(sm>-5||sm>fm/3)&&spotFlow(10)*sgn>0;
       const cushion=E.left<EXIT.late&&E.tw!=null&&S.px!=null&&E.K!=null&&(E.tw-E.K)*sgn>=EXIT.cushion&&((S.cb??S.px)-E.K)*sgn>=EXIT.cushion;
-      if(wickOnly)note='HOLD — FUTURES WICK ONLY';else if(cushion)note='HOLD — TWAP CUSHION';else a=`CASH OUT ${POS.side} NOW`;
+      const v=aggrVol(15),vr=U?v.ratio:1-v.ratio; // the volume has to turn too: your side's share of the last 15 s under 45%
+      if(wickOnly)note='HOLD — FUTURES WICK ONLY';else if(cushion)note='HOLD — TWAP CUSHION';else if(vr>=0.45)note=`HOLD — VOLUME STILL ${Math.round(vr*100)}% ${U?'BUY':'SELL'}`;else a=`CASH OUT ${POS.side} NOW`;
     }else if(X.below)note=`watching: under 49% for ${((t-X.below)/1000).toFixed(1)}s`;
     else if(X.absorbed&&t-X.absorbed<6000)note='HOLDING — SHAKEOUT ABSORBED';
   }
@@ -481,6 +500,8 @@ function render(){
    $('micro').innerHTML=`MICRO <b class="${E.lock==='UP'?'g':E.lock==='DOWN'?'r':''}">${E.lock||'—'}</b> · buy ${M.buyPct.toFixed(0)}% · vel ${M.vel.toFixed(1)}x · its TWAP ${M.dist==null?'—':sg(M.dist,0)} vs beat`}
   if(E.pUp!=null){const u=Math.round(E.pUp*100);$('tugU').textContent=`UP ${u}%`;$('tugD').textContent=`${100-u}% DOWN`;$('tugB').style.width=(E.pUp*100).toFixed(1)+'%'} // MICRO's tug-of-war, 10x a second
   $('t1').innerHTML=`Consensus: <b>${votes==null?'—':votes+'/4'}</b>${side?' '+side:''} | Win: <b>${L&&L.p!=null?Math.round(L.p*100)+'%':'—'}</b> | +EV: <b>${L&&L.ev!=null?(L.ev>=0?'+':'')+(L.ev*100).toFixed(1)+'¢':'—'}</b> | Size: <b>${L?L.size:'—'}</b>`;
+  {const v=E.v15||aggrVol(15),bp=Math.round(v.ratio*100),w=WH.filter(x=>x.t>E.t-60000),wl=w[w.length-1];
+   $('t3').innerHTML=`Aggr Vol 15s: <b class="g">Buy ${bp}% ($${usdK(v.buy)})</b> vs <b class="r">Sell ${100-bp}% ($${usdK(v.sell)})</b>${wl?` | 🐋 <b class="${wl.buy?'g':'r'}">${wl.kind==='cluster'?'SWEEP ':''}${wl.buy?'BUY':'SELL'} $${usdK(wl.usd)}</b> ${Math.round((E.t-wl.t)/1000)}s`:''}`}
   const lq=E.lq||{L:0,S:0},basis=basisNow(),sp=L&&L.ask!=null&&L.bid!=null?Math.round((L.ask-L.bid)*100):null;
   const reg=!T?'—':E.chop?'CHOP':(T.up===4||T.dn===4)?'TREND '+(T.up===4?'UP':'DN'):Math.abs(E.f30?E.f30.n:0)>.4?'FLOW':'MIXED';
   $('t2').innerHTML=`Liq 30s <b class="r">L $${usdK(lq.L)}</b>/<b class="g">S $${usdK(lq.S)}</b> | Basis <b>${basis==null?'—':sg(basis,0)}</b> | Spread <b>${sp==null?'—':sp+'¢'}</b> | Regime <b>${reg}${S.spoof&&E.t-S.spoof.t<15000?' · spoof '+S.spoof.side:''}</b>`;
@@ -526,6 +547,8 @@ function draw(){ // every animation frame (60fps): the Fast Futures Lead moves f
   for(const c of S.calls){const s=c.at/1000;if(s<x0)continue;const xx=X(s),yy=Y(c.px),U=c.side==='UP';
     cx.fillStyle=U?'#26a69a':'#ef5350';cx.beginPath();if(U){cx.moveTo(xx,yy+6);cx.lineTo(xx-7,yy+18);cx.lineTo(xx+7,yy+18)}else{cx.moveTo(xx,yy-6);cx.lineTo(xx-7,yy-18);cx.lineTo(xx+7,yy-18)}cx.fill();
     cx.font='bold 9px -apple-system';cx.textAlign='center';cx.fillText(`BUY ${c.side} ${Math.round(c.ask*100)}¢`,xx,U?yy+28:yy-22);cx.textAlign='start';cx.font='10px -apple-system,sans-serif'}
+  for(const w of WH){const s=w.t/1000;if(s<x0)continue;const xx=X(s),yy=w.buy?hTop+4:H-4,rr=Math.min(7,2+Math.sqrt(w.usd/100000)*1.6); // whale prints / sweeps on the volume band
+    cx.fillStyle=w.buy?'rgba(124,255,178,.85)':'rgba(255,138,128,.85)';cx.beginPath();cx.arc(xx,yy,rr,0,7);cx.fill();if(w.kind==='cluster'){cx.strokeStyle='#fff';cx.stroke()}}
   if(S.cd){cx.fillStyle='#e3b341';cx.font='bold 12px -apple-system';cx.fillText(`BUY ${S.cd.side} in ${Math.max(1,S.cd.n)}…`,8,16);cx.font='10px -apple-system,sans-serif'}
   // bottom: buy / sell volume per 5 s (all venues) + the round's CVD
   cx.strokeStyle='rgba(255,255,255,.08)';cx.beginPath();cx.moveTo(0,hTop-3);cx.lineTo(pw,hTop-3);cx.stroke();
@@ -539,7 +562,7 @@ function draw(){ // every animation frame (60fps): the Fast Futures Lead moves f
 function tag(txt,y,bg,fg,x){cx.font='bold 10px -apple-system,sans-serif';const w=cx.measureText(txt).width+8;cx.fillStyle=bg;cx.fillRect(x+1,y-7,Math.min(w,57),14);cx.fillStyle=fg;cx.fillText(txt,x+4,y+3.5);cx.font='10px -apple-system,sans-serif'}
 
 // ---------------- loop ----------------
-function tick(){sample();rollover();S.last=evaluate();decide(S.last);render()}
+function tick(){sweepCluster();sample();rollover();S.last=evaluate();decide(S.last);render()}
 function bind(){
   $('bUp').onclick=()=>take('UP');$('bDn').onclick=()=>take('DOWN');$('bCl').onclick=()=>{POS=null;savePos();render()};
   $('snd').onclick=()=>{S.voice=!S.voice;$('snd').textContent=S.voice?'🔊':'🔇';if(S.voice)say('Voice on')};
