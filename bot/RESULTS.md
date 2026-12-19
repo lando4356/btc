@@ -1,22 +1,23 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Sat, 19 Dec 2026 15:24:44 GMT_
+_Updated Sat, 19 Dec 2026 15:41:05 GMT_
 
-**Rules (since Dec 18): ONLY the Macro-Trend Apex V2** (kalshi_macro_apex_v2.py: 4 models on the 5m/15m trend, 1H VWAP, Kraken funding, +6% edge after fees, ONE call per round), running nonstop. **Owner's paper rule: bets only with 10 to 3 minutes left in the round.** Its call = paper bet at Kalshi's real ask ($50 a bet, plus the fee); then its own sell rules (+20¢, or the 15-minute trend broken) sell at Kalshi's real bid, otherwise held to the end.
+**Rules (since Dec 18): ONLY the Macro-Trend Apex V2** (kalshi_macro_apex_v2.py: 4 models on the 5m/15m trend, 1H VWAP, Kraken funding, +6% edge after fees, ONE call per round), running nonstop. **Owner's paper rule: bets only with 10 to 3 minutes left in the round.** Since Dec 19 9:25 AM CT: it bets ($50 at Kalshi's real ask, plus the fee) only when V2's consensus is 60%+ for a side AND the MODEL bot agrees (P(Up) 55%+ for YES, 45% or less for NO), 10 to 3 min left, once a round; it sells at Kalshi's real bid only at 75% over what it paid, otherwise holds to the end. Before that: V2's own round call and its sell rules (+20¢, or the 15-minute trend broken).
 
-**Paper balance:** $392.18 (started $500) · **Settled bets:** 28 · **Won:** 19 (68%) · **P&L:** $-107.82 · break-even ≈ 62% (avg price paid)
+**Paper balance:** $425.90 (started $500) · **Settled bets:** 29 · **Won:** 20 (69%) · **P&L:** $-74.10 · break-even ≈ 61% (avg price paid)
 
-Calls bet: 28 · sold early by its sell rule: 17 · skipped: 0 · errors: 0 · open bets: 0
+Calls bet: 29 · sold early by its sell rule: 18 · skipped: 0 · errors: 0 · open bets: 0
 
 **Before: ensemble model, $500 account** (until 19 Dec 04:24 UTC, $50 a bet): 22 settled bets · 12 won (55%) · P&L $-132.00 · balance $368.00
 
 **Before that: ensemble model, $30 account** (10% a bet): 30 bets · 23 won (77%) · P&L $+30.96
 
 - BUY YES: 14 bets, 9 won, $-93.52
-- BUY NO: 14 bets, 10 won, $-14.30
+- BUY NO: 15 bets, 11 won, $+19.42
 
 | When (UTC) | Round | Side | Price | Time left | Contracts | Result | P&L |
 |---|---|---|---|---|---|---|---|
+| 12-19 15:38 | 26DEC191045 | NO | 35¢ | 6:17 | 142 | sold @ 62¢ | $+33.72 |
 | 12-19 15:21 | 26DEC191030 | YES | 52¢ | 8:20 | 96 | sold @ 78¢ | $+22.12 |
 | 12-19 14:50 | 26DEC191000 | YES | 55¢ | 9:52 | 90 | lost | $-51.06 |
 | 12-19 14:35 | 26DEC190945 | NO | 66¢ | 9:49 | 75 | lost | $-50.68 |
@@ -36,4 +37,3 @@ Calls bet: 28 · sold early by its sell rule: 17 · skipped: 0 · errors: 0 · o
 | 12-19 08:36 | 26DEC190345 | NO | 80¢ | 8:28 | 62 | won | $+11.70 |
 | 12-19 08:20 | 26DEC190330 | YES | 61¢ | 9:54 | 81 | lost | $-50.76 |
 | 12-19 08:05 | 26DEC190315 | YES | 65¢ | 9:02 | 76 | sold @ 92¢ | $+18.90 |
-| 12-19 07:35 | 26DEC190245 | YES | 72¢ | 9:54 | 69 | sold @ 96¢ | $+15.39 |

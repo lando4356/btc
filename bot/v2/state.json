@@ -1,6 +1,6 @@
 {
  "engine": "macro-apex-v2",
- "balance": 392.18,
+ "balance": 425.9,
  "bet_dollars": 50.0,
  "open": [],
  "done": [
@@ -485,9 +485,27 @@
    "sell_why": "MACRO TARGET HIT (+21\u00a2) \u2014 LOCK PROFIT @ 73\u00a2",
    "pnl": 22.12,
    "won": true
+  },
+  {
+   "at": 1797694722,
+   "ticker": "KXBTC15M-26DEC191045-45",
+   "close": 1797695100.0,
+   "strike": 47353.51,
+   "side": "NO",
+   "price": 35,
+   "count": 142,
+   "cost": 49.7,
+   "fee": 2.27,
+   "secs_left": 377,
+   "why": "consensus DOWN 60% + MODEL P(Up) 43.2%",
+   "sold": 62,
+   "sell_fee": 2.35,
+   "sell_why": "+75% PROFIT: paid 35c, bid 62c (target 62c)",
+   "pnl": 33.72,
+   "won": true
   }
  ],
- "calls": 28,
+ "calls": 29,
  "skipped": 0,
  "errors": 0,
  "since": 1797654299,
