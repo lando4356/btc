@@ -2,25 +2,57 @@
 
 The owner's ApexTakeoffEngine as in the TAKEOFF desktop app / page. Every call = a FAKE $50 bet at that moment's Polymarket ask (LONG = Up, SHORT = Down), held to the end (the engine has no sell rule), scored on Polymarket's result.
 
-**Calls scored:** 76 · **won:** 42 (55%) · **P&L before fees:** $-11.95 · **after a 0.07·p·(1−p) taker fee:** $-118.76 · open: 9
+**Calls scored:** 88 · **won:** 47 (53%) · **P&L before fees:** $+11.40 · **after a 0.07·p·(1−p) taker fee:** $-113.74 · open: 29
 
 | kind | calls | won | P&L before fees |
 |---|---|---|---|
-| sweep | 69 | 39 | $+102.09 |
+| sweep | 79 | 44 | $+225.44 |
 | takeoff | 1 | 1 | $+24.63 |
-| whale | 6 | 2 | $-138.67 |
+| whale | 8 | 2 | $-238.67 |
 
 | time (UTC) | round | call | paid | result | P&L |
 |---|---|---|---|---|---|
-| 12-19 17:33:29 | 1797701400 | 3S SELL SWEEP $681k (70%) → BUY DOWN | 78¢ | open |  |
-| 12-19 17:33:00 | 1797701400 | 3S BUY SWEEP $660k (72%) → BUY UP | 35¢ | open |  |
-| 12-19 17:32:25 | 1797701400 | 3S SELL SWEEP $2007k (90%) → BUY DOWN | 74¢ | open |  |
-| 12-19 17:31:59 | 1797701400 | 3S SELL SWEEP $823k (71%) → BUY DOWN | 64¢ | open |  |
-| 12-19 17:31:34 | 1797701400 | WHALE SELL $324k → BUY DOWN | 57¢ | open |  |
-| 12-19 17:31:13 | 1797701400 | 3S BUY SWEEP $999k (74%) → BUY UP | 43¢ | open |  |
-| 12-19 17:30:53 | 1797701400 | 3S BUY SWEEP $1285k (75%) → BUY UP | 35¢ | open |  |
-| 12-19 17:30:25 | 1797701400 | 3S SELL SWEEP $1388k (79%) → BUY DOWN | 66¢ | open |  |
-| 12-19 17:30:02 | 1797701400 | 3S SELL SWEEP $3357k (96%) → BUY DOWN | 58¢ | open |  |
+| 12-19 18:02:49 | 1797703200 | 3S SELL SWEEP $482k (74%) → BUY DOWN | 78¢ | open |  |
+| 12-19 18:02:29 | 1797703200 | 3S SELL SWEEP $714k (86%) → BUY DOWN | 73¢ | open |  |
+| 12-19 18:01:50 | 1797703200 | 3S SELL SWEEP $578k (79%) → BUY DOWN | 75¢ | open |  |
+| 12-19 18:01:30 | 1797703200 | 3S SELL SWEEP $1404k (91%) → BUY DOWN | 69¢ | open |  |
+| 12-19 18:01:10 | 1797703200 | 3S SELL SWEEP $480k (84%) → BUY DOWN | 64¢ | open |  |
+| 12-19 18:00:50 | 1797703200 | 3S SELL SWEEP $425k (78%) → BUY DOWN | 51¢ | open |  |
+| 12-19 18:00:22 | 1797703200 | 3S SELL SWEEP $1464k (86%) → BUY DOWN | 52¢ | open |  |
+| 12-19 18:00:02 | 1797703200 | 3S BUY SWEEP $732k (74%) → BUY UP | 55¢ | open |  |
+| 12-19 17:55:55 | 1797702300 | 3S BUY SWEEP $317k (89%) → BUY UP | 32¢ | open |  |
+| 12-19 17:55:13 | 1797702300 | 3S BUY SWEEP $500k (80%) → BUY UP | 33¢ | open |  |
+| 12-19 17:52:42 | 1797702300 | WHALE SELL $177k → BUY DOWN | 76¢ | open |  |
+| 12-19 17:52:16 | 1797702300 | 3S SELL SWEEP $318k (71%) → BUY DOWN | 77¢ | open |  |
+| 12-19 17:51:56 | 1797702300 | 3S SELL SWEEP $345k (87%) → BUY DOWN | 70¢ | open |  |
+| 12-19 17:51:36 | 1797702300 | 3S BUY SWEEP $303k (82%) → BUY UP | 36¢ | open |  |
+| 12-19 17:51:08 | 1797702300 | 3S BUY SWEEP $802k (93%) → BUY UP | 38¢ | open |  |
+| 12-19 17:50:45 | 1797702300 | 3S SELL SWEEP $754k (88%) → BUY DOWN | 61¢ | open |  |
+| 12-19 17:50:23 | 1797702300 | 3S BUY SWEEP $1034k (82%) → BUY UP | 56¢ | open |  |
+| 12-19 17:50:02 | 1797702300 | TAKEOFF UP 63% vol $1.94/s → BUY UP | 37¢ | open |  |
+| 12-19 17:49:29 | 1797702300 | 3S BUY SWEEP $955k (71%) → BUY UP | 38¢ | open |  |
+| 12-19 17:49:00 | 1797702300 | 3S SELL SWEEP $1699k (86%) → BUY DOWN | 72¢ | open |  |
+| 12-19 17:48:40 | 1797702300 | TAKEOFF UP 75% vol $3.22/s → BUY UP | 33¢ | open |  |
+| 12-19 17:48:20 | 1797702300 | 3S BUY SWEEP $1296k (73%) → BUY UP | 32¢ | open |  |
+| 12-19 17:48:00 | 1797702300 | 3S BUY SWEEP $3505k (91%) → BUY UP | 33¢ | open |  |
+| 12-19 17:47:32 | 1797702300 | WHALE BUY $281k → BUY UP | 34¢ | open |  |
+| 12-19 17:46:41 | 1797702300 | TAKEOFF DOWN 70% vol $1.51/s → BUY DOWN | 76¢ | open |  |
+| 12-19 17:46:19 | 1797702300 | 3S SELL SWEEP $2160k (75%) → BUY DOWN | 64¢ | open |  |
+| 12-19 17:45:59 | 1797702300 | 3S SELL SWEEP $1632k (71%) → BUY DOWN | 59¢ | open |  |
+| 12-19 17:45:21 | 1797702300 | 3S BUY SWEEP $927k (70%) → BUY UP | 57¢ | open |  |
+| 12-19 17:45:01 | 1797702300 | 3S BUY SWEEP $1071k (72%) → BUY UP | 60¢ | open |  |
+| 12-19 17:42:57 | 1797701400 | 3S BUY SWEEP $1222k (74%) → BUY UP | 58¢ | won | $+36.21 |
+| 12-19 17:36:45 | 1797701400 | 3S BUY SWEEP $1154k (77%) → BUY UP | 37¢ | won | $+85.14 |
+| 12-19 17:33:51 | 1797701400 | WHALE SELL $249k → BUY DOWN | 72¢ | lost | $-50.00 |
+| 12-19 17:33:29 | 1797701400 | 3S SELL SWEEP $681k (70%) → BUY DOWN | 78¢ | lost | $-50.00 |
+| 12-19 17:33:00 | 1797701400 | 3S BUY SWEEP $660k (72%) → BUY UP | 35¢ | won | $+92.86 |
+| 12-19 17:32:25 | 1797701400 | 3S SELL SWEEP $2007k (90%) → BUY DOWN | 74¢ | lost | $-50.00 |
+| 12-19 17:31:59 | 1797701400 | 3S SELL SWEEP $823k (71%) → BUY DOWN | 64¢ | lost | $-50.00 |
+| 12-19 17:31:34 | 1797701400 | WHALE SELL $324k → BUY DOWN | 57¢ | lost | $-50.00 |
+| 12-19 17:31:13 | 1797701400 | 3S BUY SWEEP $999k (74%) → BUY UP | 43¢ | won | $+66.28 |
+| 12-19 17:30:53 | 1797701400 | 3S BUY SWEEP $1285k (75%) → BUY UP | 35¢ | won | $+92.86 |
+| 12-19 17:30:25 | 1797701400 | 3S SELL SWEEP $1388k (79%) → BUY DOWN | 66¢ | lost | $-50.00 |
+| 12-19 17:30:02 | 1797701400 | 3S SELL SWEEP $3357k (96%) → BUY DOWN | 58¢ | lost | $-50.00 |
 | 12-19 17:25:13 | 1797700500 | 3S SELL SWEEP $721k (76%) → BUY DOWN | 70¢ | won | $+21.43 |
 | 12-19 17:24:51 | 1797700500 | 3S SELL SWEEP $702k (72%) → BUY DOWN | 69¢ | won | $+22.46 |
 | 12-19 17:24:31 | 1797700500 | 3S SELL SWEEP $393k (71%) → BUY DOWN | 57¢ | won | $+37.72 |
