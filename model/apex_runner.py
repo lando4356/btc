@@ -1,4 +1,8 @@
-"""Runs the owner's "Apex Engine" (kalshi_apex_countdown.py, the APEX box on the phone page) on GitHub, nonstop.
+"""Runs the owner's Apex engine (the APEX box on the phone page) on GitHub, nonstop.
+
+Since Dec 18 (owner: "Put it on the webpage with the chart") the file behind /model/code?name=apex is his MACRO-TREND
+Apex (kalshi_macro_apex.py: 5m/15m trend, +6.5% edge, ONE call per round, +20c / thesis-broken exit). The first Apex
+(kalshi_apex_countdown.py) still loads the same way if it is uploaded again: this runner works with either file.
 
 His code is not in this public repo: it's downloaded from the site's /model/code?name=apex with GitHub's signed token,
 saved as model/_apex.py (never committed) and loaded as is. It's his file with only the fixes it needed to run (broken
@@ -45,6 +49,10 @@ def load_engine():
     return g
 
 
+def is_macro(E):
+    return "step_macro_apex" in E
+
+
 def r4(x):
     try:
         return round(float(x), 4)
@@ -59,9 +67,15 @@ def snapshot(E, events):
     sig = s.signal or ""
     cd = None
     if s.cd_type:
-        cd = {"type": s.cd_type, "start": int(s.cd_start_ts * 1000), "reason": s.cd_reason, "exec": sig.startswith("🚀")}
+        cd = {"type": s.cd_type, "start": int(s.cd_start_ts * 1000), "reason": s.cd_reason, "exec": sig.startswith(("🚀", "🎯"))}
     idx = s.spot_index
-    return {
+    g = lambda *names: next((getattr(s, n) for n in names if hasattr(s, n)), None)
+    macro = is_macro(E)
+    extra = {}
+    if macro:  # his macro engine's own numbers (its dashboard's "15M Structure" row) and the round's one call
+        extra = {"engine": "macro", "macroBias": (s.macro_bias or "")[:40], "ema5": r4(s.ema_5m_slope), "ema15": r4(s.ema_15m_slope),
+                 "cvd5m": r4(s.cvd_5m), "callsThisRound": s.calls_this_round, "roundCall": E.get("_round_call")}
+    return {**extra,
         "status": s.kalshi_status, "ticker": s.ticker if s.ticker != "SCANNING..." else None, "strike": r4(s.strike),
         "closeTs": int(s.close_ts * 1000) if s.close_ts else None,
         "signal": STAMP.sub("", sig)[:140], "cd": cd,
@@ -69,9 +83,9 @@ def snapshot(E, events):
         "weights": [r4(w) for w in s.weights], "votesYes": s.votes_yes, "votesNo": s.votes_no,
         "evYes": r4(s.ev_yes), "evNo": r4(s.ev_no),
         "yesAsk": r4(s.yes_ask), "noAsk": r4(s.no_ask), "yesBid": r4(s.yes_bid), "noBid": r4(s.no_bid),
-        "idx": r4(idx), "kPrice": r4(s.k_price), "kVel": r4(s.k_vel), "twap": r4(s.twap_60s),
-        "lead": r4((s.kr_perp - idx) if s.kr_perp > 0 else 0.0), "obi": r4(s.clean_l2_obi), "spoof": r4(s.spoof_discount),
-        "sigma": r4(s.sigma_garch), "vr": r4(s.vr), "hold": s.hold_sec,
+        "idx": r4(idx), "kPrice": r4(g("k_price", "m_price")), "kVel": r4(g("k_vel", "m_vel")), "twap": r4(s.twap_60s),
+        "lead": r4((s.kr_perp - idx) if s.kr_perp > 0 else 0.0), "obi": r4(g("clean_l2_obi")), "spoof": r4(g("spoof_discount")),
+        "sigma": r4(g("sigma_garch", "sigma_macro")), "vr": r4(g("vr", "vr_macro")), "hold": s.hold_sec,
         "samples": s.ai.samples_learned, "brier": {k: r4(v) for k, v in s.ai.brier.items()},
         "events": events[:8], "at": int(now * 1000),
     }
@@ -91,10 +105,25 @@ async def run(E):
     events = []          # his event feed, newest first: [{at, text}]
     seen_logs = []
 
+    macro = is_macro(E)
+    step = E["step_macro_apex"] if macro else E["step_apex"]
+    calls = [getattr(s, "calls_this_round", 0)]
+
     async def engine():
         while True:      # his loop_ui(), without drawing the dashboard
-            E["step_apex"]()
-            await asyncio.sleep(0.1)
+            step()
+            if macro:
+                # his macro engine shows "🎯 EXECUTE" for one step only (the next step says "ROUND CALL COMPLETED"),
+                # so the call is kept here from his own log line ("🎯 MACRO CALL: BUY YES @ 74¢ (...)") for the page
+                n = s.calls_this_round
+                if n > calls[0] and s.round_locked_dir:
+                    line = next((l for l in s.logs if "MACRO CALL:" in l), "")
+                    reason = line.split("MACRO CALL: " + s.round_locked_dir, 1)[-1].strip() if line else ""
+                    E["_round_call"] = {"type": s.round_locked_dir, "reason": reason[:120], "at": int(time.time() * 1000), "ticker": s.ticker}
+                elif n == 0 and E.get("_round_call") and E["_round_call"]["ticker"] != s.ticker:
+                    E["_round_call"] = None  # a new round: his engine reset its one call
+                calls[0] = n
+            await asyncio.sleep(0.15 if macro else 0.1)  # his loops: 0.15 s (macro), 0.1 s (first Apex)
 
     async def poster():
         last_post, last_key = 0.0, None
@@ -108,7 +137,9 @@ async def run(E):
             del events[12:]
             seen_logs[:] = logs
             sig = s.signal or ""
-            key = (s.cd_type, int(s.cd_start_ts), sig.startswith("🚀"), s.ticker, s.ai.samples_learned, s.votes_yes, s.votes_no)  # votes: the page's x/4 consensus strip
+            rc = E.get("_round_call")
+            key = (s.cd_type, int(s.cd_start_ts), sig.startswith(("🚀", "🎯")), s.ticker, s.ai.samples_learned, s.votes_yes, s.votes_no,  # votes: the page's x/4 consensus strip
+                   rc and rc["at"])
             now = time.time()
             if now - last_post < MIN_GAP:
                 continue
@@ -136,7 +167,7 @@ def main():
     else:
         time.sleep(1800); sys.exit("no apex engine code")
     E = load_engine()
-    print("apex engine loaded; memory:", E["state"].ai.samples_learned, "samples learned so far", flush=True)
+    print("apex engine loaded (%s); memory:" % ("MACRO" if is_macro(E) else "first Apex"), E["state"].ai.samples_learned, "samples learned so far", flush=True)
     while time.time() < END:
         try:
             asyncio.run(run(E))

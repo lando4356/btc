@@ -117,6 +117,13 @@ function apexStats(a) {
     idx: n(a.idx), kPrice: n(a.kPrice), kVel: n(a.kVel), twap: n(a.twap), lead: n(a.lead), obi: n(a.obi), spoof: n(a.spoof), sigma: n(a.sigma), vr: n(a.vr), hold: n(a.hold),
     samples: n(a.samples), brier: { phys: n(br.phys), sgd: n(br.sgd), arf: n(br.arf), amf: n(br.amf) },
     events: (Array.isArray(a.events) ? a.events : []).slice(0, 8).map((e) => ({ at: n(e && e.at), text: t(e && e.text, 140) })), at: n(a.at),
+    // his MACRO-TREND Apex (since Dec 18): its 15M structure numbers and the round's one call
+    ...(a.engine === "macro" ? {
+      engine: "macro", macroBias: t(a.macroBias, 40), ema5: n(a.ema5), ema15: n(a.ema15), cvd5m: n(a.cvd5m), callsThisRound: n(a.callsThisRound),
+      roundCall: a.roundCall && typeof a.roundCall === "object" && /^BUY (YES|NO)$/.test(String(a.roundCall.type))
+        ? { type: String(a.roundCall.type), reason: t(a.roundCall.reason, 120), at: n(a.roundCall.at),
+            ticker: /^KXBTC15M-[A-Z0-9-]{1,30}$/.test(String(a.roundCall.ticker || "")) ? String(a.roundCall.ticker) : null } : null,
+    } : {}),
   };
 }
 
