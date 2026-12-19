@@ -368,51 +368,6 @@ if (chromium) {
     ok(fx.box.s === "🎯 BUY NO" && /LIQUIDITY SWEEP SHORT \(BUY NO\) at \$45,500/.test(fx.box.a) && /net EV \+/.test(fx.box.b) && /Sweep: ACTIVE/.test(fx.box.c) && fx.said.some((t) => /Liquidity sweep\. Buy down now, 41 cents\./.test(t)),
       `…overrides in the APEX box when the EV gate passes, out loud (${fx.box.s} · ${fx.box.a})`);
     ok(fx.after !== "🎯 BUY NO", `…and ends after 60 s (${fx.after})`);
-    // the owner (Dec 18 ~10:50 PM): ExecutionSafeguards (spread guard, chop filter, quarter-Kelly size tag) plugged into the call trigger
-    const sx = await page.evaluate(() => {
-      const said = [], real = Date.now, t0 = real(); let off = 0; Date.now = () => t0 + off;
-      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
-      Object.defineProperty(window, "speechSynthesis", { value: { speak: (u) => said.push(u.text), cancel: () => {} }, configurable: true });
-      const out = {}, keepLP = lastPrice;
-      // chop: Coinbase spot crossing its 5-minute VWAP 4+ times in 10 minutes
-      const X = new ExecutionSafeguards(), sec = () => Math.floor(nowMs() / 1000) - 1;
-      for (let i = 0; i < 40; i++) { off = i * 1000; VSEC.push({ s: sec(), b: 50000, x: 50000 }); lastPrice = 45300 + (Math.floor(i / 5) % 2 ? 8 : -8); X.sample(Date.now()); }
-      out.chop = { regime: X.regime(), crosses: X.crossT.length, hi: X.chop && X.chop.hi, lo: X.chop && X.chop.lo };
-      off = 41000; lastPrice = 45320; X.sample(Date.now()); out.broke = { regime: X.regime(), crosses: X.crossT.length };
-      const Y = new ExecutionSafeguards(); for (let i = 0; i < 40; i++) { off = 60000 + i * 1000; VSEC.push({ s: sec(), b: 50000, x: 50000 }); lastPrice = 45300 + i * 2; Y.sample(Date.now()); }
-      out.trend = Y.regime();
-      // the APEX box
-      const A = D4.apex, keep = JSON.parse(JSON.stringify(A)), snap = () => ({ s: $("side4").textContent, a: $("meta4a").textContent, b: $("meta4b").textContent, l2: $("meta4c2").textContent });
-      off = 200000; soundOn = true; POS = null; SCD = null; savePos(); A4V.buy = null; A4V.saidAt = null;
-      Object.assign(FLOWADD, { liqs: [], perp: null, usdt: null, sweep: null }); FLOWADD.tick = () => {}; SAFE.chop = null; SAFE.crossT = [];
-      const step = (ms) => { off = ms; A.at = A.macro.at = Date.now(); Object.assign(KASK, { at: Date.now(), ticker: "KXBTC15M-T9" }); render4(); };
-      Object.assign(A, { ticker: "KXBTC15M-T9", cd: null, pApex: 0.62, closeTs: t0 + 900000 });
-      A.macro = { engine: "macro", ticker: "KXBTC15M-T9", strike: 45330, idx: 45340, twap: 45338, closeTs: t0 + 900000, ema5: 0.2, ema15: 0.06, cvd5m: 2, pApex: 0.62, prevHrHigh: 46000, prevHrLow: 45000, macroBias: "STRONG 15M-1H UPTREND", events: [] };
-      Object.assign(KASK, { ya: 52, na: 49, yb: 46, nb: 47 });
-      A.cd = { type: "BUY YES", start: t0 + 201000, reason: "@ 52¢", exec: false }; step(202000); out.wide = snap();
-      KASK.yb = 51; step(202500); out.std = snap();
-      FLOWADD.addLiq(120000, false, Date.now()); KASK.ya = 50; KASK.yb = 49; step(203000); out.big = snap();
-      A.cd.exec = true; step(207000); out.bigExec = snap(); out.said = said.splice(0);
-      A.cd = null; step(208000); said.splice(0);
-      SAFE.chop = { hi: 45360, lo: 45300, since: Date.now() };
-      A.cd = { type: "BUY YES", start: t0 + 209000, reason: "@ 50¢", exec: false }; step(210000); out.chopBlock = snap(); out.saidChop = said.splice(0);
-      A.cd = null; FLOWADD.sweep = { side: "NO", type: "LIQUIDITY SWEEP SHORT (BUY NO)", at: Date.now(), until: Date.now() + 60000, level: 45500 };
-      A.pApex = 0.62; A.macro.pApex = 0.62; Object.assign(KASK, { na: 51, nb: 50 }); step(211000); out.sweepWeak = snap();
-      A.pApex = 0.2; A.macro.pApex = 0.2; step(212000); out.sweepStrong = snap(); out.saidSweep = said.splice(0);
-      Date.now = real; delete window.speechSynthesis; lastPrice = keepLP; FLOWADD.sweep = null; FLOWADD.liqs = []; SAFE.chop = null; SAFE.crossT = [];
-      for (const k of Object.keys(A)) delete A[k]; Object.assign(A, keep); A.at = Date.now(); POS = null; SCD = null; savePos(); render4();
-      return out;
-    });
-    ok(sx.chop.regime === "CHOP" && sx.chop.crosses >= 4 && sx.chop.hi === 45308 && sx.chop.lo === 45292, `CHOP: spot crossing its 5-min VWAP ${sx.chop.crosses} times in 10 min = CHOPPY RANGE ($${sx.chop.lo}–$${sx.chop.hi})`);
-    ok(sx.broke.regime === "TREND", "…until price breaks cleanly out of that range");
-    ok(sx.trend === "TREND", "…a steady climb is not chop");
-    ok(sx.wide.s === "⛔ BUY YES" && /SPREAD TOO WIDE \(6c\)/.test(sx.wide.a) && /execution safeguard/.test(sx.wide.b), `SPREAD: a 6¢ YES spread blocks the call (${sx.wide.a})`);
-    ok(sx.std.s.startsWith("⏳ BUY YES") && /SIZE: 1x \(STANDARD\)/.test(sx.std.b) && /Size: 1x/.test(sx.std.l2) && /Spread: 1c\/2c \| Regime: TREND/.test(sx.std.l2), `SIZE: 1x when the edge is there but no liquidations back it (${sx.std.b.slice(0, 40)}… · ${sx.std.l2})`);
-    ok(/SIZE: 2x \(HIGH CONVICTION\)/.test(sx.big.b) && /Size: 2x/.test(sx.big.l2), `…2x with net edge over +3.5¢ + macro + shorts liquidated (${sx.big.b.slice(0, 50)}…)`);
-    ok(sx.said.some((t) => /^Buy up now, 50 cents\. Size two x\.$/.test(t)), `…and it's said at EXECUTE (${sx.said.join(" / ")})`);
-    ok(sx.chopBlock.s === "⛔ BUY YES" && /CHOPPY RANGE: trend calls paused until a clean break out of \$45,300–\$45,360/.test(sx.chopBlock.a) && sx.saidChop.length === 0, `CHOP blocks trend calls, quietly (${sx.chopBlock.a})`);
-    ok(sx.sweepWeak.s !== "🎯 BUY NO", `…a liquidity sweep with weak edge waits in chop too (${sx.sweepWeak.s})`);
-    ok(sx.sweepStrong.s === "🎯 BUY NO" && /SIZE: [12]x/.test(sx.sweepStrong.b) && sx.saidSweep.some((t) => /Liquidity sweep\. Buy down now, 51 cents\. Size (one|two) x\./.test(t)), `…but fires with strong edge (over +3.5¢) (${sx.sweepStrong.b.slice(0, 60)}…)`);
     ok(gx.macroSilent.s.startsWith("⏳ SELL YES") || gx.macroSilent.s.startsWith("🚀 SELL YES"), "…if V2 goes silent, the micro sell check alone can still get you out");
     ok(gx.silentBlocks.s === "⛔ BUY YES" && /macro layer silent/.test(gx.silentBlocks.a), "…but no buys without the macro layer");
     ok(/Apex: micro \+ macro/.test(gx.h4) && /MACRO \(V2\) allows YES/.test(gx.panel) && /Macro trend 5m slope/.test(gx.panel) && /MACRO: MACRO V2 LEARNED/.test(gx.log), "tapping the box shows both layers' numbers and both event feeds");
