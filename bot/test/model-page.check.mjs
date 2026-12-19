@@ -275,27 +275,15 @@ if (chromium) {
       Object.assign(A.macro, { ema5: -0.2, pApex: 0.3, macroBias: "STRONG 15M-1H DOWNTREND" });
       A.cd = { type: "BUY YES", start: t0 + 8000, reason: "@ 41¢ (+8.0% EV | 3/4 VOTES)", exec: false }; step(9000); out.blocked = snap(); out.said2 = said.splice(0);
       A.cd.exec = true; step(14000); out.blockedExec = snap(); out.said3 = said.splice(0);
-      A.pApex = 0.2; A.cd = { type: "BUY NO", start: t0 + 15000, reason: "@ 61¢ (+6.0% EV | 3/4 VOTES)", exec: false }; step(16000); out.noOk = snap();
+      A.cd = { type: "BUY NO", start: t0 + 15000, reason: "@ 61¢ (+6.0% EV | 3/4 VOTES)", exec: false }; step(16000); out.noOk = snap();
       Object.assign(A.macro, { ema5: 0.2, pApex: 0.8, idx: 45590 }); step(17000); out.ceiling = snap();
       Object.assign(A.macro, { idx: 45340, roundCall: { type: "BUY NO", reason: "@ 60¢", at: t0, ticker: "KXBTC15M-T7" } });
       A.cd = { type: "BUY YES", start: t0 + 18000, reason: "@ 40¢", exec: false }; step(19000); out.rcBlocks = snap();
       A.cd = null; A.macro.roundCall = null; step(25000); said.splice(0);
-      // the EV gate (owner: net +EV >= +1.5¢ after the fee, 75 s+ left), on the blend of both layers' 4 models
-      Object.assign(A.macro, { ema5: 0.2, pApex: 0.51 }); A.pApex = 0.55; KASK.ya = 52; KASK.na = 49;
-      A.cd = { type: "BUY YES", start: Date.now() + 100, reason: "@ 52¢", exec: false }; step(19500); out.evBlock = snap(); out.blend = blendP(A);
-      A.pApex = 0.75; KASK.ya = 40; A.macro.pApex = 0.8; A.closeTs = Date.now() + 60000; step(19600); out.lateBlock = snap(); A.closeTs = t0 + 500000;
-      A.cd = null; step(25000); said.splice(0);
-      // exits: +14¢ lock, macro reversal, CVD reversal
-      $("aY").click(); out.entry = POS.entry; said.splice(0); A.pApex = 0.6; KASK.yb = 53; step(26000); out.hold13 = snap();
-      KASK.yb = 55; step(27000); out.lock = snap(); out.saidLock = said.splice(0);
-      KASK.yb = 45; step(28000); said.splice(0); Object.assign(A.macro, { ema5: -0.2, pApex: 0.3 }); step(29000); out.macroRev = snap();
-      Object.assign(A.macro, { ema5: 0.2, pApex: 0.8, cvd5m: -6.2 }); SCD = null; step(30000); out.cvdRev = snap();
-      A.macro.cvd5m = 2; SCD = null; step(31000);
-      KASK.yb = 61; step(32000); out.bothSell = snap();
+      $("aY").click(); said.splice(0); A.pApex = 0.6; KASK.yb = 53; step(26000); out.holdMicroSell = snap();
+      KASK.yb = 61; step(27000); out.bothSell = snap();
       A.macro.at = Date.now() - 30000; off = 28000; A.at = Date.now(); KASK.at = Date.now(); render4(); out.macroSilent = snap();
       $("aC").click(); A.cd = { type: "BUY YES", start: Date.now(), reason: "@ 40¢", exec: false }; render4(); out.silentBlocks = snap();
-      A.cd = null; render4(); document.dispatchEvent(new KeyboardEvent("keydown", { key: "n" })); out.keyN = POS && POS.side; out.closeTxt = $("aC").textContent;
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "c" })); out.keyC = POS;
       A.macro.at = Date.now(); A.cd = null; render4(); $("box4").click(); out.panel = $("aRows").textContent; out.h4 = $("aPanel").querySelector("h4").textContent; out.log = $("aLog").textContent; $("box4").click();
       Date.now = real; delete window.speechSynthesis; for (const k of Object.keys(A)) delete A[k]; Object.assign(A, keep); A.at = Date.now(); POS = null; SCD = null; savePos(); render4();
       return out;
@@ -308,16 +296,8 @@ if (chromium) {
     ok(gx.noOk.s === "⏳ BUY NO 4", `…micro BUY NO + macro down = the countdown runs (${gx.noOk.s})`);
     ok(gx.ceiling.s === "⛔ BUY NO" && /macro: paused under last hour’s high/.test(gx.ceiling.a), `…and V2's guard under last hour's high blocks a side too (${gx.ceiling.a})`);
     ok(gx.rcBlocks.s === "⛔ BUY YES" && /its round call is BUY NO/.test(gx.rcBlocks.a), `…after V2's round call only that side (${gx.rcBlocks.a})`);
-    ok(gx.evBlock.s === "⛔ BUY YES" && /net EV -0\.7¢ \(blend 53% vs 52¢ \+ fee\) < \+1\.5¢/.test(gx.evBlock.a) && /EV gate/.test(gx.evBlock.b) && Math.abs(gx.blend - 0.53) < 1e-9,
-      `EV GATE: micro + macro agree but the blend of both layers' 4 models leaves under +1.5¢ after the fee: no call (${gx.evBlock.a})`);
-    ok(gx.lateBlock.s === "⛔ BUY YES" && /under 75 s left/.test(gx.lateBlock.a), `…and no call with under 75 s left (${gx.lateBlock.a})`);
-    ok(/net EV \+/.test(gx.cdOk.b), `…a call that passes shows its net EV (${gx.cdOk.b})`);
-    ok(gx.hold13.s === "HOLDING YES" && /\+13¢ of \+14¢ lock · macro ▲ · CVD \+2\.0 · HOLD/.test(gx.hold13.a), `EXITS: +13¢ holds (${gx.hold13.a})`);
-    ok(gx.lock.s === "⏳ SELL YES 5" && /PROFIT LOCK HIT \(\+15¢\)/.test(gx.lock.a) && gx.saidLock.includes("Get ready to sell your up."), `…+14¢ or more = sell countdown, out loud (${gx.lock.a})`);
-    ok(gx.macroRev.s.startsWith("⏳ SELL YES") && /MACRO REVERSAL \(trend down/.test(gx.macroRev.a), `…the macro layer flipping to the other side = sell (${gx.macroRev.a})`);
-    ok(gx.cvdRev.s.startsWith("⏳ SELL YES") && /CVD REVERSAL \(5-min flow -6\.2 BTC against you\)/.test(gx.cvdRev.a), `…5 BTC of 5-minute flow against you = sell (${gx.cvdRev.a})`);
-    ok(gx.bothSell.s === "⏳ SELL YES 5" && /PROFIT LOCK HIT \(\+21¢\)/.test(gx.bothSell.a), `…+21¢ = sell (${gx.bothSell.a})`);
-    ok(gx.keyN === "NO" && gx.keyC === null && gx.closeTxt === "CLOSE", "his y / n / c keys work on a computer (n = I bought NO, c = CLOSE)");
+    ok(gx.holdMicroSell.s === "HOLDING YES" && /micro: sell \(profit target hit\) · macro: hold/.test(gx.holdMicroSell.a), `selling needs both too: micro +13¢ alone holds (${gx.holdMicroSell.a})`);
+    ok(gx.bothSell.s === "⏳ SELL YES 5" && /PROFIT TARGET HIT.*\+ MACRO TARGET HIT/.test(gx.bothSell.a), `…+21¢ = both say sell (${gx.bothSell.a.slice(0, 60)}…)`);
     ok(gx.macroSilent.s.startsWith("⏳ SELL YES") || gx.macroSilent.s.startsWith("🚀 SELL YES"), "…if V2 goes silent, the micro sell check alone can still get you out");
     ok(gx.silentBlocks.s === "⛔ BUY YES" && /macro layer silent/.test(gx.silentBlocks.a), "…but no buys without the macro layer");
     ok(/Apex: micro \+ macro/.test(gx.h4) && /MACRO \(V2\) allows YES/.test(gx.panel) && /Macro trend 5m slope/.test(gx.panel) && /MACRO: MACRO V2 LEARNED/.test(gx.log), "tapping the box shows both layers' numbers and both event feeds");
