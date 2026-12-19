@@ -280,6 +280,19 @@ if (chromium) {
     ok(p5.call && p5.call.action === "BUY UP" && p5.call.ask === 45 && p5.box.s === "BUY UP" && p5.box.p === "45¢" && /\bup\b/.test(p5.box.c), `…his LONG rule (buy % 66+, velocity 1.6+) = BUY UP at Polymarket's Up price (${p5.box.s} ${p5.box.p})`);
     ok(!p5.capped.call && p5.capped.skipped === 75, "…not when that side costs more than 70¢ (his MICRO cap)");
     ok(!p5.late && /no calls in the last 90 s/.test(p5.lateB), `…and none in the last 90 s of the 5 minutes (${p5.lateB})`);
+    const ch5 = await page.evaluate(async () => {
+      const seen = [], of = ftag, ot = tag, keep = ENG5.strike, tab = TAB, kb = fbars, kc = fcur; let err = null, f = null, m = null;
+      const p0 = lastPrice || 45340, t0 = Math.floor(nowMs() / 1000) * 1000; // a few minutes of 1-second bars so the 1s/5s chart has something to draw
+      fbars = Array.from({ length: 240 }, (_, k) => { const c = p0 + Math.sin(k / 9) * 12; return { t: t0 - (240 - k) * 1000, o: c, h: c + 2, l: c - 2, c, b: 1, x: 1, ll: 0, sl: 0, cvd: k }; }); fcur = null;
+      ftag = (t, ...a) => { seen.push("f:" + t); return of(t, ...a); }; tag = (t, ...a) => { seen.push("m:" + t); return ot(t, ...a); };
+      try {
+        ENG5.strike = Math.round(p0) + 3;
+        showTab("5s"); await new Promise((r) => setTimeout(r, 300)); seen.length = 0; fdirty = true; fdraw(); f = seen.slice();
+        showTab("1m"); await new Promise((r) => setTimeout(r, 300)); seen.length = 0; draw(); m = seen.slice();
+      } catch (e) { err = e.message; }
+      ftag = of; tag = ot; ENG5.strike = keep; fbars = kb; fcur = kc; showTab(tab); return { f, m, err };
+    });
+    ok(!ch5.err && ch5.f.some((t) => /^f:5M [\d,]+$/.test(t)) && ch5.m.some((t) => /^m:5M [\d,]+$/.test(t)), `5M: its price to beat is drawn on the 1s/5s and 1m charts (${(ch5.f || []).concat(ch5.m || []).filter((t) => /5M/.test(t)).join(" · ") || ch5.err})`);
     // his MACRO-TREND Apex (owner Dec 18: "Put it on the webpage with the chart"): one call per round that stays up, his +20¢ / thesis-broken exit
     const mx = await page.evaluate(() => {
       const said = [], real = Date.now, t0 = real(); let off = 0; Date.now = () => t0 + off;
