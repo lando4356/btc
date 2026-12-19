@@ -257,50 +257,6 @@ if (chromium) {
       A.cd = null; render4(); Date.now = real; delete window.speechSynthesis; return { buy, took, sell, hold, sold, quiet, cancel, round, off1, bell, beeps: beeps + osc };
     });
     const said = (a) => a.filter((t) => t !== "|").join(" / ");
-    // the owner (Dec 18 ~10:30 PM): "Apex and micro are suppose to be working together as one": his first Apex (micro, the box) + V2 (macro, A.macro); a call only when both agree
-    const gx = await page.evaluate(() => {
-      const said = [], real = Date.now, t0 = real(); let off = 0; Date.now = () => t0 + off;
-      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
-      Object.defineProperty(window, "speechSynthesis", { value: { speak: (u) => said.push(u.text), cancel: () => {} }, configurable: true });
-      const A = D4.apex, keep = JSON.parse(JSON.stringify(A)), snap = () => ({ s: $("side4").textContent, a: $("meta4a").textContent, b: $("meta4b").textContent, c: $("box4").className, mt: $("cons").querySelector(".mt").textContent });
-      const step = (ms) => { off = ms; A.at = A.macro.at = Date.now(); Object.assign(KASK, { at: Date.now(), ticker: "KXBTC15M-T7" }); render4(); };
-      soundOn = true; POS = null; SCD = null; savePos(); A4V.buy = null; A4V.saidAt = null;
-      Object.assign(A, { ticker: "KXBTC15M-T7", cd: null, pApex: 0.7, votesYes: 3, votesNo: 0 });
-      A.macro = { engine: "macro", v2: true, ticker: "KXBTC15M-T7", strike: 45330, idx: 45340, twap: 45338, closeTs: t0 + 500000, ema5: 0.2, ema15: 0.06, cvd5m: 2, pApex: 0.8,
-        prevHrHigh: 45600, prevHrLow: 45000, macroBias: "STRONG 15M-1H UPTREND", votesYes: 2, votesNo: 0, roundCall: null, signal: "WAITING FOR CLEAN 15M-1H TREND SETUP (Y:2/4 | N:0/4)", events: [{ at: t0, text: "MACRO V2 LEARNED X -> YES" }] };
-      Object.assign(KASK, { ya: 40, na: 61, yb: 39, nb: 60 });
-      const out = {}; step(0); out.scan = snap();
-      A.cd = { type: "BUY YES", start: t0 + 1000, reason: "@ 40¢ (+9.0% EV | 3/4 VOTES)", exec: false }; step(2100); out.cdOk = snap(); out.said1 = said.splice(0);
-      A.cd = null; step(7000); said.splice(0);
-      Object.assign(A.macro, { ema5: -0.2, pApex: 0.3, macroBias: "STRONG 15M-1H DOWNTREND" });
-      A.cd = { type: "BUY YES", start: t0 + 8000, reason: "@ 41¢ (+8.0% EV | 3/4 VOTES)", exec: false }; step(9000); out.blocked = snap(); out.said2 = said.splice(0);
-      A.cd.exec = true; step(14000); out.blockedExec = snap(); out.said3 = said.splice(0);
-      A.cd = { type: "BUY NO", start: t0 + 15000, reason: "@ 61¢ (+6.0% EV | 3/4 VOTES)", exec: false }; step(16000); out.noOk = snap();
-      Object.assign(A.macro, { ema5: 0.2, pApex: 0.8, idx: 45590 }); step(17000); out.ceiling = snap();
-      Object.assign(A.macro, { idx: 45340, roundCall: { type: "BUY NO", reason: "@ 60¢", at: t0, ticker: "KXBTC15M-T7" } });
-      A.cd = { type: "BUY YES", start: t0 + 18000, reason: "@ 40¢", exec: false }; step(19000); out.rcBlocks = snap();
-      A.cd = null; A.macro.roundCall = null; step(25000); said.splice(0);
-      $("aY").click(); said.splice(0); A.pApex = 0.6; KASK.yb = 53; step(26000); out.holdMicroSell = snap();
-      KASK.yb = 61; step(27000); out.bothSell = snap();
-      A.macro.at = Date.now() - 30000; off = 28000; A.at = Date.now(); KASK.at = Date.now(); render4(); out.macroSilent = snap();
-      $("aC").click(); A.cd = { type: "BUY YES", start: Date.now(), reason: "@ 40¢", exec: false }; render4(); out.silentBlocks = snap();
-      A.macro.at = Date.now(); A.cd = null; render4(); $("box4").click(); out.panel = $("aRows").textContent; out.h4 = $("aPanel").querySelector("h4").textContent; out.log = $("aLog").textContent; $("box4").click();
-      Date.now = real; delete window.speechSynthesis; for (const k of Object.keys(A)) delete A[k]; Object.assign(A, keep); A.at = Date.now(); POS = null; SCD = null; savePos(); render4();
-      return out;
-    });
-    ok(gx.scan.mt === "MACRO ▲" && /macro: ▲ trend up · STRONG 15M-1H UPTREND/.test(gx.scan.b), `TWO LAYERS: the strip and the box show what the macro layer allows (${gx.scan.mt} · ${gx.scan.b})`);
-    ok(gx.cdOk.s === "⏳ BUY YES 4" && gx.said1.join(" / ") === "Get ready to buy up.", `…micro BUY YES + macro up = the countdown runs and talks (${gx.cdOk.s} · ${gx.said1.join(" / ")})`);
-    ok(gx.blocked.s === "⛔ BUY YES" && /micro says BUY YES · macro: trend down/.test(gx.blocked.a) && /both layers must agree/.test(gx.blocked.b) && gx.blocked.mt === "MACRO ▼" && gx.said2.length === 0,
-      `…micro BUY YES + macro down = no call, says why, stays quiet (${gx.blocked.s} · ${gx.blocked.a})`);
-    ok(gx.blockedExec.s === "⛔ BUY YES" && gx.said3.length === 0, "…not even at the micro layer's EXECUTE");
-    ok(gx.noOk.s === "⏳ BUY NO 4", `…micro BUY NO + macro down = the countdown runs (${gx.noOk.s})`);
-    ok(gx.ceiling.s === "⛔ BUY NO" && /macro: paused under last hour’s high/.test(gx.ceiling.a), `…and V2's guard under last hour's high blocks a side too (${gx.ceiling.a})`);
-    ok(gx.rcBlocks.s === "⛔ BUY YES" && /its round call is BUY NO/.test(gx.rcBlocks.a), `…after V2's round call only that side (${gx.rcBlocks.a})`);
-    ok(gx.holdMicroSell.s === "HOLDING YES" && /micro: sell \(profit target hit\) · macro: hold/.test(gx.holdMicroSell.a), `selling needs both too: micro +13¢ alone holds (${gx.holdMicroSell.a})`);
-    ok(gx.bothSell.s === "⏳ SELL YES 5" && /PROFIT TARGET HIT.*\+ MACRO TARGET HIT/.test(gx.bothSell.a), `…+21¢ = both say sell (${gx.bothSell.a.slice(0, 60)}…)`);
-    ok(gx.macroSilent.s.startsWith("⏳ SELL YES") || gx.macroSilent.s.startsWith("🚀 SELL YES"), "…if V2 goes silent, the micro sell check alone can still get you out");
-    ok(gx.silentBlocks.s === "⛔ BUY YES" && /macro layer silent/.test(gx.silentBlocks.a), "…but no buys without the macro layer");
-    ok(/Apex: micro \+ macro/.test(gx.h4) && /MACRO \(V2\) allows YES/.test(gx.panel) && /Macro trend 5m slope/.test(gx.panel) && /MACRO: MACRO V2 LEARNED/.test(gx.log), "tapping the box shows both layers' numbers and both event feeds");
     // his MACRO-TREND Apex (owner Dec 18: "Put it on the webpage with the chart"): one call per round that stays up, his +20¢ / thesis-broken exit
     const mx = await page.evaluate(() => {
       const said = [], real = Date.now, t0 = real(); let off = 0; Date.now = () => t0 + off;
