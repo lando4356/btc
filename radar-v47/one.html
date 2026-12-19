@@ -65,7 +65,7 @@ canvas{display:block;width:100%;height:300px;margin-top:6px}
 <b>Price to beat</b> (yellow): Polymarket's own number for the round when it has it; until then the engine's own lock, the 60-second average (TWAP) of Coinbase BTC at the round's start (or the first trade if the page opened late). Polymarket settles on the 60-second average at the end vs the start, so the cyan 60s TWAP vs the yellow line is what matters at the bell.<br><br>
 <b>Fast Futures Lead</b> (bright line) = 0.40 × OKX perpetual + 0.35 × Bybit perpetual + 0.25 × Coinbase spot, recomputed on every trade straight from each exchange's own websocket (no proxy), so it moves before Polymarket's Chainlink price; the dashed cyan 60s TWAP (Coinbase) is the settlement line, and the gap between them is drawn at "now". <b>Feeds</b>: OKX BTC-USDT-SWAP trades + ticker + liquidations, Bybit BTCUSDT trades + liquidations, Coinbase BTC-USD trades + ticker (its top-of-book size: a 5+ BTC wall pulled before price gets there = spoof), Bitstamp trades; 30-second CVD = taker buys minus sells on all four; basis = the perpetuals minus Coinbase. 300 Coinbase 1-minute candles load at start; the 5m / 15m / 1h trends and the 1-hour VWAP update on every trade = the 4 consensus votes.<br><br>
 <b>MICRO is the brain</b>: your MICRO engine (AggrSignalEngine, exactly as on Sweaty Hands: 60s spot TWAP vs the price to beat, 15-second taker buy % ≥ 66 / ≤ 34, velocity ≥ 1.6x and ≤ 4.5x, TWAP within $15 of the strike the right way, reachable in the time left) sets the direction; it stays UP or DOWN until MICRO fires the other way or the round ends. Every call needs MICRO on that side; the 1-hour candles never block it. the <b>UP X% | Y% DOWN</b> bar is that win chance for each side, live 10 times a second; <b>Micro Fair</b> = MICRO's win chance in cents (Fast Lead distance to the price to beat, seconds left, MICRO's flow); <b>Gap</b> = fair − Polymarket's ask. <b>STALE QUOTE STRIKE</b>: Gap ≥ +8¢ (Polymarket hasn't repriced) → at once. <b>MICRO DIP BUY</b> (UP) / <b>MICRO POP SHORT</b> (DOWN): MICRO holds while the Fast Lead pulls back $15–45 from its 30-second high (low) and that side's ask drops 6¢+ under its 30-second peak → at once, at the discount. <b>SMART MONEY SWEEP</b>: the ask size on that side drops 40%+ in 3 s (or the level is taken) while MICRO holds → 2x. Also: <b>The call</b>: <b class="g">BUY UP @ Xc</b> or <b class="r">BUY DOWN @ Xc</b> when the win chance is 58%+ and, after Polymarket's crypto fee (fee = 0.07 × price × (1 − price) per share), the edge is +1.5¢ or more; or on a beaten-down 25–38¢ bounce / rejection with the 30-second CVD and the last 15 seconds behind it. Never when that side's bid-ask spread is over 4¢, or against a fresh spoof wall (the 1-hour chop count is shown, it no longer blocks). Stale and dip calls fire at once; edge and bounce calls get a 3-second voice countdown, then it says "Buy UP at X cents now". 25 seconds between calls, at most 3 a round; no flipping back and forth. <b>Size</b>: quarter Kelly, 2x when it's 6% of the bankroll or more, else 1x. In the last 45 seconds no new calls: the subtitle shows <b>NEXT 5M BIAS</b>.<br><br>
-<b>Position</b>: tap UP or DOWN right after you buy (it notes the price), CLOSE when you sell. It alerts at <b>+12¢</b> (lock the profit) or when the round turns against you (reversal exit).<br><br>
+<b>Position</b>: tap UP or DOWN right after you buy (it notes the price), CLOSE when you sell. It alerts at <b>+12¢</b> (lock the profit). <b>CASH OUT [side] NOW</b> only when MICRO's win chance for your side stays under 49% for 3 full seconds (back over 50% inside 3 s = <b>HOLDING — SHAKEOUT ABSORBED</b>), or falls straight under 42% on massive volume (velocity 2.5x+); never when only the futures (OKX / Bybit) wick against you while Coinbase spot holds with its buyers on your side (<b>HOLD — FUTURES WICK ONLY</b>), and never in the last 90 s while the 60s TWAP and Coinbase are both $25+ on your side of the price to beat (<b>HOLD — TWAP CUSHION</b>).<br><br>
 Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a>
 </div>
 <script>
@@ -101,7 +101,7 @@ const savePos=()=>{try{localStorage.setItem('one-pos',JSON.stringify(POS))}catch
 // ---------------- trades / candles ----------------
 function trade(src,p,usd,buy,tms){
   const t=tms||now(); if(!(p>0)||!(usd>0))return;
-  S.trades.push({t,usd,buy}); const k=Math.floor(t/5000)*5000,b=S.buckets.get(k)||{b:0,s:0};b[buy?'b':'s']+=usd;S.buckets.set(k,b);
+  S.trades.push({t,usd,buy,src});if(src==='okx'||src==='by')futTick(t); const k=Math.floor(t/5000)*5000,b=S.buckets.get(k)||{b:0,s:0};b[buy?'b':'s']+=usd;S.buckets.set(k,b);
   if(src==='cb'){S.px=p;S.pxT=t;candle(p,usd/p,t)}
   else if(src==='bs')S.bs=p; else if(src==='okx'){S.okx=p;S.okxT=t} else if(src==='by'){S.by=p;S.byT=t}
   S.feeds[src]=Date.now(); leadTick(); microTick(p,usd/p,buy,src==='cb',t); // MICRO: Coinbase spot = its TWAP; every venue's takers = its flow
@@ -184,6 +184,12 @@ function sigma(){ // $ per √second from the last 60 one-minute candles
   const c=S.c1.slice(-61);if(c.length<20)return (S.px||1e5)*0.0004;let s=0,n=0;
   for(let i=1;i<c.length;i++){const r=Math.log(c[i].c/c[i-1].c);s+=r*r;n++} return Math.max(Math.sqrt(s/n)/Math.sqrt(60)*(S.px||c[c.length-1].c),0.5);
 }
+// futures (OKX + Bybit average) and Coinbase spot price histories, for the stop-hunt check
+function futTick(t){const f=[S.okx,S.by].filter(v=>v!=null);if(!f.length)return;const v=f.reduce((a,b)=>a+b,0)/f.length,H=S.fut||(S.fut=[]),L=H[H.length-1];
+  if(L&&t-L.t<100)L.v=v;else H.push({t,v});while(H.length&&H[0].t<t-60000)H.shift()}
+const futAgo=ms=>{const H=S.fut||[],t=now()-ms;for(let i=H.length-1;i>=0;i--)if(H[i].t<=t)return H[i].v;return H.length?H[0].v:null};
+const futNow=()=>{const H=S.fut||[];return H.length?H[H.length-1].v:null};
+function spotFlow(sec){const t0=now()-sec*1000;let b=0,s=0;for(const x of S.trades)if(x.t>=t0&&x.src==='cb')x.buy?b+=x.usd:s+=x.usd;return b-s}
 function flow(sec){const t0=now()-sec*1000;let b=0,s=0;for(const x of S.trades)if(x.t>=t0)x.buy?b+=x.usd:s+=x.usd;return{cvd:b-s,vol:b+s,n:(b-s)/((b+s)||1)}}
 function liq30(){const t0=now()-30000;let L=0,Sh=0;for(const x of S.liqs)if(x.t>=t0)x.side==='long'?L+=x.usd:Sh+=x.usd;return{L,S:Sh,n:(Sh-L)/((Sh+L)||1)}}
 
@@ -364,15 +370,35 @@ function fire(b,t){
 }
 // ---------------- position ----------------
 function take(side){const E=S.last;const a=book(side==='UP'?'up':'down').ask;POS={side,entry:a??(S.active&&S.active.side===side?S.active.ask:null),slug:S.mk.slug,at:now(),alerted:null};savePos();render()}
+// Exits (owner, Dec 19 7:26 AM): +12¢ profit lock as before; the flip exit (CASH OUT) only when
+//  1. MICRO's win chance for your side stays under 49% for 3 full seconds (back over 50% inside 3 s = HOLDING — SHAKEOUT ABSORBED),
+//     or drops straight under 42% with massive volume (MICRO velocity 2.5x+);
+//  2. Coinbase spot confirms it: futures (OKX / Bybit) wicking against you while Coinbase holds (moved under a third as far, or less
+//     than $5) and Coinbase takers are buying your way (10 s) = HOLD — FUTURES WICK ONLY;
+//  3. not inside the TWAP cushion: under 90 s left with both the 60s TWAP and Coinbase spot $25+ on your side of the price to beat = HOLD — TWAP CUSHION.
+const EXIT={below:0.49,back:0.50,hold:3000,crash:0.42,crashVel:2.5,cushion:25,late:90};
 function posCheck(E){
   if(!POS)return null;
   if(POS.slug!==S.mk.slug&&S.mk.slug){return{txt:`${POS.side} round over · tap CLOSE`,alert:false}}
-  const bk=book(POS.side==='UP'?'up':'down'),bid=bk.bid,p=POS.side==='UP'?E.pUp:E.pDn,gain=bid!=null&&POS.entry!=null?bid-POS.entry:null;
-  let a=null;
+  const t=now(),U=POS.side==='UP',bk=book(U?'up':'down'),bid=bk.bid,p=U?E.pUp:E.pDn,gain=bid!=null&&POS.entry!=null?bid-POS.entry:null;
+  const X=POS.ex||(POS.ex={below:0,absorbed:0,note:null});let a=null,note=null;
   if(gain!=null&&gain>=LOCK_C)a='SELL · +'+Math.round(gain*100)+'¢ PROFIT LOCK';
-  else if(p!=null&&p<0.4&&(POS.side==='UP'?E.f30.n<=-0.2:E.f30.n>=0.2))a='EXIT · REVERSAL';
+  else if(p!=null){
+    if(p<EXIT.below){if(!X.below)X.below=t}
+    else if(p>EXIT.back&&X.below){if(t-X.below<EXIT.hold)X.absorbed=t;X.below=0} // recovered inside 3 s: the wick was absorbed
+    const crash=p<EXIT.crash&&M.vel>=EXIT.crashVel,sustained=X.below&&t-X.below>=EXIT.hold;
+    if(crash||sustained){
+      const sgn=U?1:-1,fm=futNow()!=null&&futAgo(5000)!=null?(futNow()-futAgo(5000))*sgn:0,sm=S.px!=null&&pxAgo(5)!=null?(S.px-pxAgo(5))*sgn:0;
+      const wickOnly=fm<=-8&&(sm>-5||sm>fm/3)&&spotFlow(10)*sgn>0;
+      const cushion=E.left<EXIT.late&&E.tw!=null&&S.px!=null&&E.K!=null&&(E.tw-E.K)*sgn>=EXIT.cushion&&(S.px-E.K)*sgn>=EXIT.cushion;
+      if(wickOnly)note='HOLD — FUTURES WICK ONLY';else if(cushion)note='HOLD — TWAP CUSHION';else a=`CASH OUT ${POS.side} NOW`;
+    }else if(X.below)note=`watching: under 49% for ${((t-X.below)/1000).toFixed(1)}s`;
+    else if(X.absorbed&&t-X.absorbed<6000)note='HOLDING — SHAKEOUT ABSORBED';
+  }
   if(a&&POS.alerted!==a){POS.alerted=a;savePos();say(a.replace('·','').replace('+',''))}
-  return{txt:a?a+` (bid ${Math.round(bid*100)}¢)`:`holding ${POS.side} @ ${POS.entry!=null?Math.round(POS.entry*100)+'¢':'—'} · bid ${bid!=null?Math.round(bid*100)+'¢':'—'} · ${gain!=null?(gain>=0?'+':'')+Math.round(gain*100)+'¢':''} · win ${p!=null?Math.round(p*100)+'%':'—'}`,alert:!!a};
+  if(!a&&POS.alerted&&POS.alerted.startsWith('CASH OUT'))POS.alerted=null; // so a later real exit is spoken again
+  const base=`${POS.side} @ ${POS.entry!=null?Math.round(POS.entry*100)+'¢':'—'} · bid ${bid!=null?Math.round(bid*100)+'¢':'—'} · ${gain!=null?(gain>=0?'+':'')+Math.round(gain*100)+'¢':''} · win ${p!=null?Math.round(p*100)+'%':'—'}`;
+  return{txt:a?a+` (bid ${bid!=null?Math.round(bid*100):'—'}¢)`:note?note+' · '+base:'holding '+base,alert:!!a,note};
 }
 
 // ---------------- voice ----------------
