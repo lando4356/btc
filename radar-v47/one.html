@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f17"><title>ONE · BTC 5m</title>
+<style>
+:root{--bg:#0b0f17;--card:#121826;--line:#222b3d;--mut:#8a96ab;--up:#26a69a;--dn:#ef5350;--ylw:#e3b341;--cy:#00e5ff;--tx:#e8edf5}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;-webkit-text-size-adjust:100%}
+body{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));max-width:720px;margin:0 auto;overflow-x:hidden}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 12px;transition:border-color .2s}
+.card.up{border-color:var(--up);box-shadow:0 0 18px rgba(38,166,154,.25)}.card.dn{border-color:var(--dn);box-shadow:0 0 18px rgba(239,83,80,.25)}.card.cd{border-color:var(--ylw)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut)}
+#call{font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#call.up{color:var(--up)}#call.dn{color:var(--dn)}#call.cd{color:var(--ylw)}#call.wait{color:#c9d1de}
+#timer{font:800 26px ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+#timer.end{color:var(--ylw)}
+#sub{font-size:13px;color:var(--mut);min-height:17px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sub b{color:var(--tx)}
+.px{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 6px}
+.px div{background:#0e1420;border-radius:10px;padding:5px 7px;min-width:0}.px .k{font-size:10px;color:var(--mut);font-weight:700;letter-spacing:.06em}
+.px .v{font:700 15px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.px .d{font-size:11px;font-variant-numeric:tabular-nums}.g{color:var(--up)}.r{color:var(--dn)}.y{color:var(--ylw)}.c{color:var(--cy)}
+.btns{display:flex;gap:6px;margin:6px 0}.btns button{flex:1;border:0;border-radius:10px;padding:9px 0;font:800 15px -apple-system,sans-serif;color:#fff}
+#bUp{background:#1f7a71}#bDn{background:#b23b39}#bCl{background:#3a4458}.btns button:active{opacity:.7}
+#pos{font-size:12.5px;color:var(--mut);min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pos.alert{color:#fff;font-weight:800;animation:fl .6s infinite alternate}
+@keyframes fl{from{opacity:1}to{opacity:.45}}
+.tl{font:10.5px ui-monospace,Menlo,monospace;color:#b9c3d3;line-height:1.35;margin-top:3px;letter-spacing:-.02em}.tl b{color:var(--tx)}
+#chartWrap{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px}
+.tabs{display:flex;gap:6px;align-items:center}.tabs button{background:#0e1420;color:var(--mut);border:1px solid var(--line);border-radius:9px;padding:4px 12px;font:700 13px -apple-system,sans-serif}
+.tabs button.on{color:#fff;border-color:#3b82f6;background:#13213a}.tabs .sp{flex:1}.tabs .st{font-size:11px;color:var(--mut)}
+canvas{display:block;width:100%;height:300px;margin-top:6px}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;color:var(--mut)}
+.foot button{background:none;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:5px 10px;font-size:15px}
+#info{display:none;font-size:12.5px;line-height:1.5;color:#b9c3d3;background:var(--card);border-radius:12px;padding:10px 12px;margin-top:8px}
+#info b{color:var(--tx)}
+</style></head>
+<body>
+<div class="card" id="card">
+  <div class="row"><span class="lbl">MASTER CALL · BTC 5M · POLYMARKET</span><span class="lbl" id="slug">—</span></div>
+  <div class="row"><div id="call" class="wait">WAIT</div><div id="timer">05:00</div></div>
+  <div id="sub">loading…</div>
+  <div class="px">
+    <div><div class="k">PRICE TO BEAT</div><div class="v y" id="ptb">—</div><div class="d" id="ptbS">—</div></div>
+    <div><div class="k">BTC</div><div class="v" id="btc">—</div><div class="d" id="btcD">—</div></div>
+    <div><div class="k">60s TWAP</div><div class="v c" id="twap">—</div><div class="d" id="twapD">—</div></div>
+  </div>
+  <div class="btns"><button id="bUp">UP</button><button id="bDn">DOWN</button><button id="bCl">CLOSE</button></div>
+  <div id="pos">no position · tap UP or DOWN after you buy on Polymarket</div>
+  <div class="tl" id="t1">Consensus: — | Win: — | +EV: — | Size: —</div>
+  <div class="tl" id="t2">Liq 30s — | Basis — | Spread — | Regime —</div>
+</div>
+<div id="chartWrap">
+  <div class="tabs"><button data-tf="1" class="on">1s</button><button data-tf="5">5s</button><span class="sp"></span><span class="st" id="feeds">feeds…</span></div>
+  <canvas id="cv"></canvas>
+</div>
+<div class="foot"><span id="book">Up —/— · Down —/—</span><span><button id="snd" title="voice">🔇</button> <button id="inf">ⓘ</button></span></div>
+<div id="info">
+<b>ONE</b> is a single engine for Polymarket's <b>5-minute BTC Up or Down</b> rounds (:00, :05, :10 …). It finds each round by itself (btc-updown-5m-&lt;start&gt;), reads both the Up and Down order books (Polymarket's public book + live stream, no keys) and moves to the next round the second it starts.<br><br>
+<b>Price to beat</b> (yellow): Polymarket's own number for the round when it has it; until then the engine's own lock, the 60-second average (TWAP) of Coinbase BTC at the round's start (or the first trade if the page opened late). Polymarket settles on the 60-second average at the end vs the start, so the cyan 60s TWAP vs the yellow line is what matters at the bell.<br><br>
+<b>Feeds</b>: Coinbase BTC-USD, Bitstamp btcusd and OKX BTC-USDT-SWAP trades (30-second CVD = buys minus sells), OKX + Bybit liquidations, OKX swap vs Coinbase (basis), OKX top-5 book (a big wall that vanishes before price reaches it = spoof). 300 Coinbase 1-minute candles load at start; the 5m / 15m / 1h trends and the 1-hour VWAP update on every trade = the 4 consensus votes.<br><br>
+<b>The call</b>: <b class="g">BUY UP @ Xc</b> or <b class="r">BUY DOWN @ Xc</b> when the win chance is 58%+ and, after Polymarket's crypto fee (fee = 0.07 × price × (1 − price) per share), the edge is +1.5¢ or more; or on a beaten-down 25–38¢ bounce / rejection with the 30-second CVD and the last 15 seconds behind it. Never when that side's bid-ask spread is over 4¢, when the price has crossed the 1-hour VWAP 4+ times in 15 minutes (chop), or against a fresh spoof wall. 3-second voice countdown, then it says "Buy UP at X cents now". 25 seconds between calls, at most 3 a round; no flipping back and forth. <b>Size</b>: quarter Kelly, 2x when it's 6% of the bankroll or more, else 1x. In the last 45 seconds no new calls: the subtitle shows <b>NEXT 5M BIAS</b>.<br><br>
+<b>Position</b>: tap UP or DOWN right after you buy (it notes the price), CLOSE when you sell. It alerts at <b>+12¢</b> (lock the profit) or when the round turns against you (reversal exit).<br><br>
+Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a>
+</div>
+<script>
+"use strict";
+// ================= ONE · Polymarket BTC 5-minute Up/Down · one engine, one call, one chart =================
+const P=300, FINAL=45, COOL=25, MAXC=3, LOCK_C=0.12, FEE=0.07;
+let OFF=0; const now=()=>Date.now()+OFF;            // (tests move the clock)
+const $=id=>document.getElementById(id);
+const f0=v=>v==null||!isFinite(v)?'—':v.toLocaleString('en-US',{maximumFractionDigits:0});
+const f2=v=>v==null||!isFinite(v)?'—':v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const sg=(v,d=0)=>v==null||!isFinite(v)?'—':(v>=0?'+':'−')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usdK=v=>{v=Math.abs(v);return v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v.toFixed(0)};
+const roundOf=ms=>Math.floor(ms/1000/P)*P;
+const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+const fee=a=>FEE*a*(1-a);
+
+// ---------------- state ----------------
+const S={
+  px:null, pxT:0, bs:null, okx:null, okxT:0,
+  secs:[],            // {t (s), p (Coinbase last), tw (60s TWAP)}  ~20 min
+  trades:[],          // {t ms, usd, buy}  last 120 s, all three venues
+  liqs:[],            // {t ms, usd, side:'long'|'short'}
+  buckets:new Map(),  // 5-s bucket -> {b, s}
+  c1:[],              // 1m candles {t,o,h,l,c,v,pv}
+  mk:{}, next:null,   // round market (/one/market + live CLOB stream)
+  ptb:{start:0,v:null,src:null},
+  walls:{}, spoof:null, calls:[], cd:null, active:null, lastCall:0, roundCalls:0, round:0,
+  feeds:{cb:0,bs:0,okx:0,by:0,pm:0}, voice:false, tf:1, last:{},
+};
+let POS=null;try{POS=JSON.parse(localStorage.getItem('one-pos')||'null')}catch(e){}
+const savePos=()=>{try{localStorage.setItem('one-pos',JSON.stringify(POS))}catch(e){}};
+
+// ---------------- trades / candles ----------------
+function trade(src,p,usd,buy,tms){
+  const t=tms||now(); if(!(p>0)||!(usd>0))return;
+  S.trades.push({t,usd,buy}); const k=Math.floor(t/5000)*5000,b=S.buckets.get(k)||{b:0,s:0};b[buy?'b':'s']+=usd;S.buckets.set(k,b);
+  if(src==='cb'){S.px=p;S.pxT=t;candle(p,usd/p,t)}
+  else if(src==='bs')S.bs=p; else if(src==='okx'){S.okx=p;S.okxT=t}
+  S.feeds[src]=Date.now();
+}
+function candle(p,q,t){
+  const m=Math.floor(t/60000)*60000,c=S.c1[S.c1.length-1];
+  if(!c||m>c.t){S.c1.push({t:m,o:p,h:p,l:p,c:p,v:q,pv:p*q});if(S.c1.length>400)S.c1.shift()}
+  else if(m===c.t){c.h=Math.max(c.h,p);c.l=Math.min(c.l,p);c.c=p;c.v+=q;c.pv+=p*q}
+}
+async function warmup(){ // 300 Coinbase 1-minute candles
+  try{const j=await (await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60')).json();
+    if(Array.isArray(j)){const live=S.c1.filter(c=>c.t>=j[0][0]*1000);S.c1=j.slice().reverse().map(r=>({t:r[0]*1000,l:r[1],h:r[2],o:r[3],c:r[4],v:r[5],pv:r[5]*(r[1]+r[2]+r[4])/3})).filter(c=>!live.length||c.t<live[0].t).concat(live);
+      if(S.px==null&&S.c1.length)S.px=S.c1[S.c1.length-1].c}}catch(e){}
+}
+// per-second samples: price + rolling 60s TWAP
+function sample(){
+  const t=Math.floor(now()/1000); if(S.px==null)return;
+  const L=S.secs[S.secs.length-1];
+  if(L&&L.t===t){L.p=S.px}else{ if(L)for(let k=L.t+1;k<t;k++)S.secs.push({t:k,p:L.p,tw:L.tw}); S.secs.push({t,p:S.px,tw:null}); }
+  const cur=S.secs[S.secs.length-1]; let n=0,sum=0;for(let i=S.secs.length-1;i>=0&&S.secs[i].t>t-60;i--){sum+=S.secs[i].p;n++} cur.tw=sum/n;
+  if(S.secs.length>1500)S.secs.splice(0,S.secs.length-1500);
+  const cut=now()-120000;while(S.trades.length&&S.trades[0].t<cut)S.trades.shift();while(S.liqs.length&&S.liqs[0].t<now()-60000)S.liqs.shift();
+  for(const k of S.buckets.keys())if(k<now()-1500000)S.buckets.delete(k);
+}
+const twap=()=>{const L=S.secs[S.secs.length-1];return L?L.tw:null};
+const pxAgo=s=>{const t=Math.floor(now()/1000)-s;for(let i=S.secs.length-1;i>=0;i--)if(S.secs[i].t<=t)return S.secs[i].p;return null};
+const live60=()=>S.secs.length&&S.secs[0].t<=Math.floor(now()/1000)-60; // the page has a full minute of its own
+
+// ---------------- price to beat ----------------
+function ptbTick(){
+  const r=roundOf(now());
+  if(S.ptb.start!==r){ // a new round: lock its opening now (the 60s TWAP at the bell when we have a full minute, else the first trade)
+    const tw=twap(); S.ptb={start:r,v:tw!=null&&live60()?tw:S.px,src:tw!=null&&live60()?'TWAP lock':'open trade'};
+    if(Math.floor(now()/1000)-r>3&&S.ptb.src) S.ptb.src=(S.ptb.src==='TWAP lock'?'late lock':'late open'); // opened mid-round: an estimate until Polymarket's arrives
+  }
+  if(S.mk.start===r&&S.mk.beat>0&&S.ptb.src!=='polymarket')S.ptb={start:r,v:S.mk.beat,src:'polymarket'};
+  return S.ptb.v;
+}
+
+// ---------------- the four votes, chop, regime ----------------
+function trends(){
+  const p=S.px,c=S.c1; if(p==null||c.length<61)return null;
+  const at=m=>{const t=Math.floor(now()/60000)*60000-m*60000;for(let i=c.length-1;i>=0;i--)if(c[i].t<=t)return c[i].c;return c[0].c};
+  const h=c.slice(-60);let pv=0,v=0;for(const x of h){pv+=x.pv;v+=x.v} const vwap=v>0?pv/v:p;
+  const d5=p-at(5),d15=p-at(15),d60=p-at(60),dv=p-vwap;
+  const votes=[d5,d15,d60,dv].map(x=>x>0?1:x<0?-1:0);
+  let cross=0,prev=null;for(const x of c.slice(-15)){const s=Math.sign(x.c-vwap);if(prev!=null&&s&&s!==prev)cross++;if(s)prev=s} {const s=Math.sign(p-vwap);if(prev!=null&&s&&s!==prev)cross++}
+  return{votes,up:votes.filter(x=>x>0).length,dn:votes.filter(x=>x<0).length,vwap,cross,d5,d15,d60};
+}
+function sigma(){ // $ per √second from the last 60 one-minute candles
+  const c=S.c1.slice(-61);if(c.length<20)return (S.px||1e5)*0.0004;let s=0,n=0;
+  for(let i=1;i<c.length;i++){const r=Math.log(c[i].c/c[i-1].c);s+=r*r;n++} return Math.max(Math.sqrt(s/n)/Math.sqrt(60)*(S.px||c[c.length-1].c),0.5);
+}
+function flow(sec){const t0=now()-sec*1000;let b=0,s=0;for(const x of S.trades)if(x.t>=t0)x.buy?b+=x.usd:s+=x.usd;return{cvd:b-s,vol:b+s,n:(b-s)/((b+s)||1)}}
+function liq30(){const t0=now()-30000;let L=0,Sh=0;for(const x of S.liqs)if(x.t>=t0)x.side==='long'?L+=x.usd:Sh+=x.usd;return{L,S:Sh,n:(Sh-L)/((Sh+L)||1)}}
+
+// ---------------- the market: /one/market + Polymarket's live CLOB stream ----------------
+async function market(start){
+  try{const j=await (await fetch('/one/market?start='+start,{cache:'no-store'})).json(); if(!j||!j.slug)return null; S.feeds.pm=Date.now(); return j}catch(e){return null}
+}
+let pmWS=null,pmTok='';
+function pmStream(){
+  const m=S.mk; if(!m.upToken||pmTok===m.upToken)return; pmTok=m.upToken;
+  try{if(pmWS)pmWS.close()}catch(e){}
+  try{pmWS=new WebSocket('wss://ws-subscriptions-clob.polymarket.com/ws/market')}catch(e){return}
+  const ws=pmWS,mine=m.slug;
+  ws.onopen=()=>{ws.send(JSON.stringify({assets_ids:[m.upToken,m.downToken],type:'market'}));ws._p=setInterval(()=>{try{ws.send('PING')}catch(e){}},10000)};
+  ws.onclose=()=>{clearInterval(ws._p);if(pmWS===ws){pmTok='';setTimeout(pmStream,1500)}};
+  ws.onmessage=e=>{if(S.mk.slug!==mine)return;let d;try{d=JSON.parse(e.data)}catch(x){return}
+    for(const ev of (Array.isArray(d)?d:[d])){
+      const side=id=>id===S.mk.upToken?'up':id===S.mk.downToken?'down':null;
+      if(ev.event_type==='book'){const k=side(ev.asset_id);if(!k)continue;const bs=(ev.bids||ev.buys||[]).map(x=>+x.price),as=(ev.asks||ev.sells||[]).map(x=>+x.price);
+        S.mk[k]={bid:bs.length?Math.max(...bs):null,ask:as.length?Math.min(...as):null};S.mk.at=Date.now();S.feeds.pm=Date.now()}
+      else if(ev.event_type==='price_change'||ev.event_type==='best_bid_ask'){for(const c of (ev.price_changes||[ev])){const k=side(c.asset_id);if(!k)continue;
+        if(c.best_bid!=null||c.best_ask!=null){S.mk[k]={bid:c.best_bid!=null?+c.best_bid:S.mk[k].bid,ask:c.best_ask!=null?+c.best_ask:S.mk[k].ask};S.mk.at=Date.now();S.feeds.pm=Date.now()}}}
+    }};
+}
+async function pollMarket(){
+  const r=roundOf(now()),left=r+P-now()/1000;
+  const m=await market(r);
+  if(m&&m.start===roundOf(now())){const keep=S.mk.slug===m.slug&&S.mk.at>m.at-1500;S.mk=keep?{...m,up:S.mk.up,down:S.mk.down,at:S.mk.at}:m;pmStream()}
+  if(left<20&&(!S.next||S.next.start!==r+P)){const n=await market(r+P);if(n&&n.upToken)S.next=n} // the next round, ready before the bell
+}
+function rollover(){ // at :00/:05/… switch to the next round's tokens at once (no waiting for a poll)
+  const r=roundOf(now()); if(S.mk.start===r)return;
+  if(S.next&&S.next.start===r){S.mk={...S.next,at:0,up:{bid:null,ask:null},down:{bid:null,ask:null}};pmStream()}
+  else S.mk={start:r,slug:'btc-updown-5m-'+r,up:{bid:null,ask:null},down:{bid:null,ask:null},at:0};
+  pollMarket();
+}
+const book=k=>{const b=S.mk[k];return Date.now()-(S.mk.at||0)<8000&&b?b:{bid:null,ask:null}};
+
+// ---------------- exchange feeds ----------------
+function sock(name,url,onopen,onmsg,ping){
+  let ws;const go=()=>{try{ws=new WebSocket(url)}catch(e){return setTimeout(go,5000)}
+    ws.onopen=()=>{onopen(ws);if(ping)ws._p=setInterval(()=>{try{ping(ws)}catch(e){}},20000)};
+    ws.onmessage=e=>{try{onmsg(e.data)}catch(x){}};ws.onclose=()=>{clearInterval(ws._p);setTimeout(go,3000)};ws.onerror=()=>{try{ws.close()}catch(e){}}};
+  go();
+}
+function feeds(){
+  sock('cb','wss://ws-feed.exchange.coinbase.com',w=>w.send(JSON.stringify({type:'subscribe',product_ids:['BTC-USD'],channels:['matches']})),
+    d=>{const m=JSON.parse(d);if(m.type==='match'||m.type==='last_match'){const p=+m.price,q=+m.size;trade('cb',p,p*q,m.side==='sell',Date.parse(m.time)||now())}}); // maker sell = taker buy
+  sock('bs','wss://ws.bitstamp.net',w=>w.send(JSON.stringify({event:'bts:subscribe',data:{channel:'live_trades_btcusd'}})),
+    d=>{const m=JSON.parse(d);if(m.event==='trade'){const x=m.data;trade('bs',+x.price,+x.price*+x.amount,x.type===0,x.microtimestamp?+x.microtimestamp/1000:now())}});
+  sock('okx','wss://ws.okx.com:8443/ws/v5/public',w=>w.send(JSON.stringify({op:'subscribe',args:[{channel:'trades',instId:'BTC-USDT-SWAP'},{channel:'books5',instId:'BTC-USDT-SWAP'},{channel:'liquidation-orders',instType:'SWAP'}]})),
+    d=>{if(d==='pong')return;const m=JSON.parse(d),ch=m.arg&&m.arg.channel;if(!m.data)return;
+      if(ch==='trades')for(const x of m.data){const p=+x.px;trade('okx',p,p*(+x.sz)*0.01,x.side==='buy',+x.ts)}
+      else if(ch==='books5')walls(m.data[0]);
+      else if(ch==='liquidation-orders')for(const it of m.data){if(it.instId!=='BTC-USDT-SWAP')continue;for(const x of it.details||[]){S.liqs.push({t:+x.ts||now(),usd:(+x.bkPx)*(+x.sz)*0.01,side:x.side==='sell'?'long':'short'});S.feeds.okx=Date.now()}}},
+    w=>w.send('ping'));
+  sock('by','wss://stream.bybit.com/v5/public/linear',w=>w.send(JSON.stringify({op:'subscribe',args:['allLiquidation.BTCUSDT']})),
+    d=>{const m=JSON.parse(d);if(m.topic==='allLiquidation.BTCUSDT')for(const x of m.data||[]){S.liqs.push({t:+x.T||now(),usd:(+x.p)*(+x.v),side:x.S==='Buy'?'long':'short'});S.feeds.by=Date.now()}else if(m.success!=null||m.op==='pong')S.feeds.by=S.feeds.by||Date.now()},
+    w=>w.send(JSON.stringify({op:'ping'})));
+}
+// L2 wall spoof check on OKX's top 5: a wall (4x the other levels, $1M+) that vanishes within 30 s before price gets to it
+function walls(b){
+  if(!b)return;const t=now(),mid=S.okx||S.px;
+  for(const side of ['bids','asks']){const lv=(b[side]||[]).map(x=>({p:+x[0],usd:+x[0]*(+x[1])*0.01}));if(lv.length<3)continue;
+    const med=lv.map(x=>x.usd).sort((a,c)=>a-c)[Math.floor(lv.length/2)],seen=S.walls[side]||(S.walls[side]=new Map());
+    const big=lv.filter(x=>x.usd>=4*med&&x.usd>=1e6);for(const x of big)if(!seen.has(x.p))seen.set(x.p,{t,usd:x.usd});
+    for(const [p,w] of seen){if(big.some(x=>x.p===p))continue;seen.delete(p);
+      const reached=mid!=null&&(side==='bids'?mid<=p+1:mid>=p-1);
+      if(!reached&&t-w.t<30000&&t-w.t>=1500)S.spoof={side:side==='bids'?'bid':'ask',t,usd:w.usd,p}}}
+}
+
+// ---------------- the ONE engine ----------------
+function evaluate(){
+  const t=now(),r=roundOf(t),left=r+P-t/1000,K=ptbTick(),tw=twap(),T=trends(),f30=flow(30),lq=liq30(),sd=sigma();
+  if(S.round!==r){S.round=r;S.roundCalls=0;S.cd=null;S.active=null;S.calls=S.calls.filter(c=>c.at>t-1800000)}
+  const up=book('up'),dn=book('down'),out={t,left,K,tw,T,f30,lq,sd,up,dn,cands:[],why:''};
+  if(K==null||tw==null||S.px==null){out.why='waiting for prices';return out}
+  // win chance: where the 60s TWAP will finish vs the price to beat, tilted by the votes, the 30s CVD and liquidations
+  const v=Math.max(3,left-20),z0=(tw-K)/(sd*Math.sqrt(v)),net=T?(T.up-T.dn)/4:0;
+  const z=z0+0.25*net+0.35*f30.n+0.15*lq.n;out.pUp=Math.min(.97,Math.max(.03,Phi(z)));out.pDn=1-out.pUp;
+  const mom15=S.px-(pxAgo(15)??S.px),chop=T&&T.cross>=4,spoofOn=S.spoof&&t-S.spoof.t<15000;
+  out.chop=chop;out.mom15=mom15;
+  out.bias=(net+0.8*f30.n+(T?Math.sign(T.d5)*0.25:0))>=0?'UP':'DOWN';
+  for(const [side,bk,p] of [['UP',up,out.pUp],['DOWN',dn,out.pDn]]){
+    const a=bk.ask,b=bk.bid;if(a==null||b==null)continue;
+    const spread=Math.round((a-b)*100),ev=p-a-fee(a),votes=T?(side==='UP'?T.up:T.dn):0;
+    const cvdOk=side==='UP'?f30.n>=0.25&&mom15>0:f30.n<=-0.25&&mom15<0;
+    const main=p>=0.58&&ev>=0.015,bounce=a>=0.25&&a<=0.38&&cvdOk&&ev>-fee(a);
+    const kel=Math.max(0,(p-a)/(1-a))/4;
+    const c={side,ask:a,bid:b,spread,p,ev,votes,kind:main?'edge':bounce?'bounce':null,size:kel>=0.06?'2x':'1x',kel};
+    c.block=spread>4?'spread '+spread+'¢':chop?'chop':spoofOn&&((side==='UP'&&S.spoof.side==='bid')||(side==='DOWN'&&S.spoof.side==='ask'))?'spoof '+S.spoof.side:null;
+    out.cands.push(c);
+  }
+  out.best=out.cands.filter(c=>c.kind&&!c.block).sort((a,b)=>b.ev-a.ev)[0]||null;
+  out.lead=out.cands.slice().sort((a,b)=>b.ev-a.ev)[0]||null;
+  return out;
+}
+function decide(E){
+  const t=E.t,locked=E.left<FINAL;
+  if(S.active&&(E.left<=0||roundOf(t)*1000>S.active.at))S.active=null;
+  if(locked){S.cd=null;S.active=null;return} // the last 45 s: no entries (open positions are still watched)
+  const b=E.best;
+  if(S.active){ // the call stays while it still holds; it ends after 4 s without it
+    const still=b&&b.side===S.active.side;S.active.gone=still?0:(S.active.gone||t);if(!still&&t-S.active.gone>4000)S.active=null;
+    if(S.active)return}
+  if(S.cd){ // 3-second countdown: the setup has to hold all the way
+    if(!b||b.side!==S.cd.side){S.cd=null;return}
+    const n=3-Math.floor((t-S.cd.at)/1000);
+    if(n!==S.cd.n){S.cd.n=n;if(n>0)say(String(n))}
+    if(t-S.cd.at>=3000){
+      const c={side:b.side,ask:b.ask,p:b.p,ev:b.ev,size:b.size,kind:b.kind,at:t,px:S.px,round:roundOf(t)};
+      S.active=c;S.calls.push(c);S.cd=null;S.lastCall=t;S.roundCalls++;
+      say(`Buy ${b.side} at ${Math.round(b.ask*100)} cents now`);}
+    return}
+  if(!b)return;
+  if(S.roundCalls>=MAXC||t-S.lastCall<COOL*1000)return;
+  const prev=S.calls[S.calls.length-1];if(prev&&prev.round===roundOf(t)&&prev.side!==b.side&&t-prev.at<60000)return; // no scalping: no flip within a minute
+  S.cd={side:b.side,at:t,n:3};say(`${b.side}. 3`);
+}
+
+// ---------------- position ----------------
+function take(side){const E=S.last;const a=book(side==='UP'?'up':'down').ask;POS={side,entry:a??(S.active&&S.active.side===side?S.active.ask:null),slug:S.mk.slug,at:now(),alerted:null};savePos();render()}
+function posCheck(E){
+  if(!POS)return null;
+  if(POS.slug!==S.mk.slug&&S.mk.slug){return{txt:`${POS.side} round over · tap CLOSE`,alert:false}}
+  const bk=book(POS.side==='UP'?'up':'down'),bid=bk.bid,p=POS.side==='UP'?E.pUp:E.pDn,gain=bid!=null&&POS.entry!=null?bid-POS.entry:null;
+  let a=null;
+  if(gain!=null&&gain>=LOCK_C)a='SELL · +'+Math.round(gain*100)+'¢ PROFIT LOCK';
+  else if(p!=null&&p<0.4&&(POS.side==='UP'?E.f30.n<=-0.2:E.f30.n>=0.2))a='EXIT · REVERSAL';
+  if(a&&POS.alerted!==a){POS.alerted=a;savePos();say(a.replace('·','').replace('+',''))}
+  return{txt:a?a+` (bid ${Math.round(bid*100)}¢)`:`holding ${POS.side} @ ${POS.entry!=null?Math.round(POS.entry*100)+'¢':'—'} · bid ${bid!=null?Math.round(bid*100)+'¢':'—'} · ${gain!=null?(gain>=0?'+':'')+Math.round(gain*100)+'¢':''} · win ${p!=null?Math.round(p*100)+'%':'—'}`,alert:!!a};
+}
+
+// ---------------- voice ----------------
+function say(txt){if(!S.voice||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.rate=1.15;speechSynthesis.speak(u)}catch(e){}}
+
+// ---------------- render ----------------
+function render(){
+  const E=S.last;if(!E.t)return;
+  const card=$('card'),call=$('call'),cents=a=>Math.round(a*100)+'¢';
+  const lft=Math.max(0,Math.ceil(E.left));$('timer').textContent=String(Math.floor(lft/60)).padStart(2,'0')+':'+String(lft%60).padStart(2,'0');$('timer').className=E.left<FINAL?'end':'';
+  $('slug').textContent=S.mk.title?S.mk.title.replace(/^.*?,\s*/,'').replace(/ ET$/,' ET'):(S.mk.slug||'—').replace('btc-updown-','');
+  let cls='wait',txt='WAIT',sub='';
+  if(S.active){cls=S.active.side==='UP'?'up':'dn';txt=`BUY ${S.active.side} @ ${cents(S.active.ask)}`;sub=`<b>${S.active.kind==='bounce'?'bounce setup':'edge'}</b> · win ${Math.round(S.active.p*100)}% · ${S.active.ev>=0?'+':''}${(S.active.ev*100).toFixed(1)}¢ · ${S.active.size} · call ${S.roundCalls}/${MAXC}`}
+  else if(S.cd){cls='cd';txt=`BUY ${S.cd.side} in ${Math.max(1,S.cd.n)}…`;sub='3-second countdown: the setup has to hold'}
+  else if(E.left<FINAL){sub=`<b>NEXT 5M BIAS: <span class="${E.bias==='UP'?'g':'r'}">${E.bias}</span></b> · no new calls in the last ${FINAL}s`}
+  else{const L=E.lead;sub=E.why||(L?`best: ${L.side} ${cents(L.ask)} · win ${Math.round(L.p*100)}% · ${L.ev>=0?'+':''}${(L.ev*100).toFixed(1)}¢${L.block?' · blocked: '+L.block:''}`:'waiting for Polymarket prices')+(S.roundCalls>=MAXC?' · 3/3 calls used':'')}
+  call.className=cls;call.textContent=txt;card.className='card'+(cls==='wait'?'':' '+cls);$('sub').innerHTML=sub;
+  $('ptb').textContent=f2(E.K);$('ptbS').innerHTML=S.ptb.src==='polymarket'?'Polymarket':S.ptb.src?`<span class="y">${S.ptb.src} (est.)</span>`:'—';
+  $('btc').textContent=f2(S.px);const dB=S.px!=null&&E.K!=null?S.px-E.K:null;$('btcD').innerHTML=dB==null?'—':`<span class="${dB>=0?'g':'r'}">${dB>=0?'▲':'▼'} ${sg(dB,2)}</span>`;
+  $('twap').textContent=f2(E.tw);const dT=E.tw!=null&&E.K!=null?E.tw-E.K:null;$('twapD').innerHTML=dT==null?'—':`<span class="${dT>=0?'g':'r'}">${dT>=0?'▲':'▼'} ${sg(dT,2)}</span>`;
+  const T=E.T,L=S.active||E.best||E.lead,side=L&&L.side;
+  const votes=T&&side?(side==='UP'?T.up:T.dn):T?Math.max(T.up,T.dn):null;
+  $('t1').innerHTML=`Consensus: <b>${votes==null?'—':votes+'/4'}</b>${side?' '+side:''} | Win: <b>${L&&L.p!=null?Math.round(L.p*100)+'%':'—'}</b> | +EV: <b>${L&&L.ev!=null?(L.ev>=0?'+':'')+(L.ev*100).toFixed(1)+'¢':'—'}</b> | Size: <b>${L?L.size:'—'}</b>`;
+  const lq=E.lq||{L:0,S:0},basis=S.okx!=null&&S.px!=null&&Date.now()-S.feeds.okx<15000?S.okx-S.px:null,sp=L&&L.ask!=null&&L.bid!=null?Math.round((L.ask-L.bid)*100):null;
+  const reg=!T?'—':E.chop?'CHOP':(T.up===4||T.dn===4)?'TREND '+(T.up===4?'UP':'DN'):Math.abs(E.f30?E.f30.n:0)>.4?'FLOW':'MIXED';
+  $('t2').innerHTML=`Liq 30s <b class="r">L $${usdK(lq.L)}</b>/<b class="g">S $${usdK(lq.S)}</b> | Basis <b>${basis==null?'—':sg(basis,0)}</b> | Spread <b>${sp==null?'—':sp+'¢'}</b> | Regime <b>${reg}${S.spoof&&E.t-S.spoof.t<15000?' · spoof '+S.spoof.side:''}</b>`;
+  const ps=posCheck(E);$('pos').textContent=ps?ps.txt:'no position · tap UP or DOWN after you buy on Polymarket';$('pos').className=ps&&ps.alert?'alert':'';
+  const u=book('up'),d=book('down'),c=v=>v==null?'—':Math.round(v*100);
+  $('book').textContent=`Up ${c(u.bid)}/${c(u.ask)}¢ · Down ${c(d.bid)}/${c(d.ask)}¢`;
+  const fresh=k=>Date.now()-S.feeds[k]<15000;$('feeds').textContent=['CB:cb','BS:bs','OKX:okx','BY:by','PM:pm'].map(x=>{const [n,k]=x.split(':');return (fresh(k)?'● ':'○ ')+n}).join(' ');
+}
+
+// ---------------- chart ----------------
+const cv=$('cv'),cx=cv.getContext('2d');
+function draw(){
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  const E=S.last,t=now()/1000,r=roundOf(now()),x0=r-120,x1=r+P,tf=S.tf; // the round + the 2 minutes before it
+  const axW=58,pw=W-axW,ph=H*0.70,hTop=ph+6,hH=H-hTop-2;
+  const X=s=>(s-x0)/(x1-x0)*pw;
+  const pts=[];for(const s of S.secs){if(s.t<x0)continue;if(tf===5&&s.t%5!==4&&s.t!==S.secs[S.secs.length-1].t)continue;pts.push(s)}
+  const vals=pts.map(s=>s.p).concat(pts.map(s=>s.tw).filter(v=>v!=null));if(E.K!=null)vals.push(E.K);
+  if(!vals.length){cx.fillStyle='#8a96ab';cx.font='13px -apple-system';cx.fillText('Loading…',10,20);return}
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*0.12,8);lo-=pad;hi+=pad;
+  const Y=p=>ph-(p-lo)/(hi-lo)*ph;
+  cx.font='10px -apple-system,sans-serif';
+  // grid: minute lines, the round's start
+  for(let s=Math.ceil(x0/60)*60;s<=x1;s+=60){const xx=Math.round(X(s))+.5;cx.strokeStyle=s===r?'rgba(227,179,65,.45)':'rgba(255,255,255,.05)';cx.beginPath();cx.moveTo(xx,0);cx.lineTo(xx,H);cx.stroke()}
+  const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4)));const st=[1,2,5,10].map(k=>k*step).find(k=>(hi-lo)/k<=5)||step*10;
+  cx.fillStyle='#8a96ab';for(let p=Math.ceil(lo/st)*st;p<hi;p+=st){const yy=Math.round(Y(p))+.5;cx.strokeStyle='rgba(255,255,255,.05)';cx.beginPath();cx.moveTo(0,yy);cx.lineTo(pw,yy);cx.stroke();cx.fillText(f0(p),pw+4,yy+3)}
+  // price to beat (yellow)
+  if(E.K!=null){const yy=Y(E.K);cx.strokeStyle='#e3b341';cx.setLineDash([6,4]);cx.lineWidth=1.5;cx.beginPath();cx.moveTo(X(r),yy);cx.lineTo(pw,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1;tag(f0(E.K),yy,'#e3b341','#1a1400',pw)}
+  // 60s TWAP (cyan)
+  cx.strokeStyle='rgba(0,229,255,.9)';cx.lineWidth=1.5;cx.beginPath();let on=false;for(const s of pts){if(s.tw==null)continue;const xx=X(s.t),yy=Y(s.tw);on?cx.lineTo(xx,yy):cx.moveTo(xx,yy);on=true}cx.stroke();
+  // BTC (smooth)
+  cx.strokeStyle='#e8edf5';cx.lineWidth=1.8;cx.lineJoin='round';cx.beginPath();
+  for(let i=0;i<pts.length;i++){const xx=X(pts[i].t),yy=Y(pts[i].p);if(!i){cx.moveTo(xx,yy);continue}const pxp=X(pts[i-1].t),pyp=Y(pts[i-1].p),mx=(pxp+xx)/2,my=(pyp+yy)/2;cx.quadraticCurveTo(pxp,pyp,mx,my);if(i===pts.length-1)cx.lineTo(xx,yy)}
+  cx.stroke();cx.lineWidth=1;
+  if(S.px!=null){const yy=Y(S.px),up=E.K==null||S.px>=E.K;let ty=yy;if(E.K!=null&&Math.abs(yy-Y(E.K))<15)ty=Y(E.K)+(yy>=Y(E.K)?15:-15);tag(f2(S.px),ty,up?'#26a69a':'#ef5350','#fff',pw)}
+  // the engine's calls (this window)
+  for(const c of S.calls){const s=c.at/1000;if(s<x0)continue;const xx=X(s),yy=Y(c.px),U=c.side==='UP';
+    cx.fillStyle=U?'#26a69a':'#ef5350';cx.beginPath();if(U){cx.moveTo(xx,yy+6);cx.lineTo(xx-7,yy+18);cx.lineTo(xx+7,yy+18)}else{cx.moveTo(xx,yy-6);cx.lineTo(xx-7,yy-18);cx.lineTo(xx+7,yy-18)}cx.fill();
+    cx.font='bold 9px -apple-system';cx.textAlign='center';cx.fillText(`${c.side} ${Math.round(c.ask*100)}¢`,xx,U?yy+28:yy-22);cx.textAlign='start';cx.font='10px -apple-system,sans-serif'}
+  if(S.cd){cx.fillStyle='#e3b341';cx.font='bold 11px -apple-system';cx.fillText(`${S.cd.side} in ${Math.max(1,S.cd.n)}…`,X(t)-50,14);cx.font='10px -apple-system,sans-serif'}
+  // bottom: buy / sell volume per 5 s (all venues) + CVD of the round
+  cx.strokeStyle='rgba(255,255,255,.08)';cx.beginPath();cx.moveTo(0,hTop-3);cx.lineTo(pw,hTop-3);cx.stroke();
+  const bk=[];for(const [k,b] of S.buckets){const s=k/1000;if(s>=x0&&s<=t)bk.push([s,b])}bk.sort((a,b)=>a[0]-b[0]);
+  const mv=Math.max(1,...bk.map(([,b])=>Math.max(b.b,b.s))),mid=hTop+hH/2,bw=Math.max(1,X(5)-X(0)-1);
+  for(const [s,b] of bk){const xx=X(s);cx.fillStyle='rgba(38,166,154,.75)';const hb=b.b/mv*(hH/2-1);cx.fillRect(xx,mid-hb,bw,hb);cx.fillStyle='rgba(239,83,80,.75)';cx.fillRect(xx,mid,bw,b.s/mv*(hH/2-1))}
+  let cum=0;const cp=[];for(const [s,b] of bk){if(s<r)continue;cum+=b.b-b.s;cp.push([s+5,cum])}
+  if(cp.length>1){const m=Math.max(1,...cp.map(x=>Math.abs(x[1])));cx.strokeStyle='#ffd54f';cx.lineWidth=1.4;cx.beginPath();cp.forEach(([s,v],i)=>{const xx=X(s),yy=mid-v/m*(hH/2-1);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});cx.stroke();cx.lineWidth=1;
+    cx.fillStyle='#ffd54f';cx.fillText('CVD '+(cum>=0?'+':'−')+'$'+usdK(cum),pw+4,mid+3)}
+  cx.fillStyle='#8a96ab';cx.fillText('vol',2,hTop+9);
+}
+function tag(txt,y,bg,fg,x){cx.font='bold 10px -apple-system,sans-serif';const w=cx.measureText(txt).width+8;cx.fillStyle=bg;cx.fillRect(x+1,y-7,Math.min(w,57),14);cx.fillStyle=fg;cx.fillText(txt,x+4,y+3.5);cx.font='10px -apple-system,sans-serif'}
+
+// ---------------- loop ----------------
+function tick(){sample();rollover();S.last=evaluate();decide(S.last);render()}
+function bind(){
+  $('bUp').onclick=()=>take('UP');$('bDn').onclick=()=>take('DOWN');$('bCl').onclick=()=>{POS=null;savePos();render()};
+  $('snd').onclick=()=>{S.voice=!S.voice;$('snd').textContent=S.voice?'🔊':'🔇';if(S.voice)say('Voice on')};
+  $('inf').onclick=()=>{const i=$('info');i.style.display=i.style.display==='block'?'none':'block'};
+  for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>{S.tf=+b.dataset.tf;for(const x of document.querySelectorAll('.tabs button'))x.classList.toggle('on',x===b)};
+}
+function start(){
+  warmup();setInterval(warmup,600000);feeds();pollMarket();setInterval(pollMarket,1500);
+  setInterval(tick,250);(function raf(){draw();setTimeout(()=>requestAnimationFrame(raf),200)})();
+}
+bind();if(!window.ONE_TEST)start();
+</script>
+</body></html>

@@ -7,7 +7,7 @@ import { WHOP } from "./whop-config.js";
 
 const WHOP_API = "https://api.whop.com";
 const SESSION_HOURS = 12;
-export const PROTECTED = (p) => p === "/model" || p === "/model.html" || p === "/model/" || p === "/model/latest" || p === "/model/ask";
+export const PROTECTED = (p) => p === "/model" || p === "/model.html" || p === "/model/" || p === "/model/latest" || p === "/model/ask" || p === "/one" || p === "/one.html"; // /one: ONE, the single-bot Polymarket 15m page (Dec 19)
 export const gateOn = (cfg = WHOP) => !!(cfg.clientId && cfg.productId);
 
 const enc = new TextEncoder();
@@ -79,7 +79,7 @@ export async function whopGate(request, env, url, { fetchFn = fetch, cfg = WHOP 
   if (PROTECTED(p)) {
     if (await sessionOf(request, env)) return null;
     if (p.startsWith("/model/")) return new Response(JSON.stringify({ error: "sign in first", login: "/auth/login?next=/model" }), { status: 401, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-    return page("Sign in", `<h2>Sweaty Hands</h2><p>Members only. Sign in with the Whop account you bought it with.</p><a class="b" href="/auth/login?next=/model">Sign in with Whop</a>` + (cfg.buyUrl ? `<p><a href="${cfg.buyUrl}" style="color:#8a96ab">Don't have it yet? Get it on Whop</a></p>` : ""), 401);
+    return page("Sign in", `<h2>Sweaty Hands</h2><p>Members only. Sign in with the Whop account you bought it with.</p><a class="b" href="/auth/login?next=${p.startsWith("/one") ? "/one" : "/model"}">Sign in with Whop</a>` + (cfg.buyUrl ? `<p><a href="${cfg.buyUrl}" style="color:#8a96ab">Don't have it yet? Get it on Whop</a></p>` : ""), 401);
   }
   return null;
 }
