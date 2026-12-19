@@ -419,7 +419,7 @@ const TK={
     const T=this.price_ticks;if(T.length>=2){const dt=Math.max(0.5,T[T.length-1][0]-T[0][0]);this.momentum_usd_s=(T[T.length-1][1]-T[0][1])/dt}else this.momentum_usd_s=0;
   },
   evaluate_call(price,seconds_left,ask_long,ask_short,spread){ // every 100 ms
-    const now=Date.now()/1000;
+    const now=Date.now()/1000+OFF/1000; // the page's clock (the same one the trades are stamped with)
     if(this.instant_trigger&&now-this.instant_trigger.ts>2.5)this.instant_trigger=null;
     if(seconds_left<this.min_seconds_left){this.active_signal='WAIT';this.signal_reason=`Round closing guard (${Math.floor(seconds_left)}s left)`;return}
     if(spread>4){this.active_signal='WAIT';this.signal_reason=`Spread too wide (${spread}c)`;return}
@@ -478,7 +478,7 @@ function render(){
   $('micro').innerHTML=`Momentum <b class="${TK.momentum_usd_s>=0?'g':'r'}">${TK.momentum_usd_s>=0?'+':'−'}$${Math.abs(TK.momentum_usd_s).toFixed(2)}/s</b> | CVD 15s <b class="${TK.net_cvd_15s>=0?'g':'r'}">${TK.net_cvd_15s>=0?'+':'−'}$${usdK(TK.net_cvd_15s)}</b>`;
   $('t1').innerHTML=`Consensus: <b>UP ${up}% | DOWN ${100-up}%</b> | Vol 15s: <b class="g">Buy ${TK.buy_vol_pct.toFixed(0)}%</b> / <b class="r">Sell ${TK.sell_vol_pct.toFixed(0)}%</b>`;
   const lq=liq30(),basis=basisNow();
-  $('t2').innerHTML=`Liq 30s <b class="r">L $${usdK(lq.L)}</b>/<b class="g">S $${usdK(lq.S)}</b> | Basis <b>${basis==null?'—':sg(basis,0)}</b> | Spread <b>${E.sp>=99?'—':E.sp+'¢'}</b> | Cooldown <b>${Math.max(0,Math.ceil(TK.cooldown_sec-(Date.now()/1000-TK.last_call_ts)))}s</b>`;
+  $('t2').innerHTML=`Liq 30s <b class="r">L $${usdK(lq.L)}</b>/<b class="g">S $${usdK(lq.S)}</b> | Basis <b>${basis==null?'—':sg(basis,0)}</b> | Spread <b>${E.sp>=99?'—':E.sp+'¢'}</b> | Cooldown <b>${Math.max(0,Math.ceil(TK.cooldown_sec-(now()/1000-TK.last_call_ts)))}s</b>`;
   {const w=WH.filter(x=>x.t>E.t-60000),wl=w[w.length-1];$('t3').innerHTML=wl?`Last big print: 🐋 <b class="${wl.buy?'g':'r'}">${wl.kind==='cluster'?'SWEEP ':''}${wl.buy?'BUY':'SELL'} $${usdK(wl.usd)}</b> ${Math.round((E.t-wl.t)/1000)}s ago`:'Last big print: —'}
   const pl=posLine();$('pos').textContent=pl||'no position · tap UP or DOWN after you buy on Polymarket';$('pos').className='';
   const u=E.up,d=E.dn,c=v=>v==null?'—':Math.round(v*100);$('book').textContent=`Up ${c(u.bid)}/${c(u.ask)}¢ · Down ${c(d.bid)}/${c(d.ask)}¢`;
