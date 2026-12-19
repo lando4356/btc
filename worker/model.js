@@ -108,8 +108,11 @@ function apexStats(a) {
   const n = (x) => (x == null || x === "" || !Number.isFinite(+x) ? null : +x), t = (x, k) => String(x == null ? "" : x).replace(/[<>]/g, "").slice(0, k);
   const cd = a.cd && typeof a.cd === "object" && /^(BUY|SELL) (YES|NO)$/.test(String(a.cd.type)) ? { type: String(a.cd.type), start: n(a.cd.start), reason: t(a.cd.reason, 120), exec: !!a.cd.exec } : null;
   const br = a.brier && typeof a.brier === "object" ? a.brier : {};
+  // its round: a Kalshi 15M ticker, or (since Dec 19, owner: "Make apex go off of it also") the 5M box's Polymarket 5-minute round
+  const tk = (x) => (/^KXBTC15M-[A-Z0-9-]{1,30}$/.test(String(x || "")) || /^btc-updown-5m-\d{9,11}$/.test(String(x || "")) ? String(x) : null);
   return {
-    status: t(a.status, 40), ticker: /^KXBTC15M-[A-Z0-9-]{1,30}$/.test(String(a.ticker || "")) ? String(a.ticker) : null, strike: n(a.strike), closeTs: n(a.closeTs),
+    market: a.market === "pm5" ? "pm5" : "kalshi",
+    status: t(a.status, 40), ticker: tk(a.ticker), strike: n(a.strike), closeTs: n(a.closeTs),
     signal: t(a.signal, 140), cd,
     pApex: n(a.pApex), pPhys: n(a.pPhys), pSgd: n(a.pSgd), pArf: n(a.pArf), pAmf: n(a.pAmf),
     weights: (Array.isArray(a.weights) ? a.weights : []).slice(0, 4).map(n), votesYes: n(a.votesYes), votesNo: n(a.votesNo), evYes: n(a.evYes), evNo: n(a.evNo),
@@ -123,7 +126,7 @@ function apexStats(a) {
       ...(a.v2 ? { v2: true, vwap1h: n(a.vwap1h), prevHrHigh: n(a.prevHrHigh), prevHrLow: n(a.prevHrLow), fundingBias: n(a.fundingBias), warmup: t(a.warmup, 40) } : {}),
       roundCall: a.roundCall && typeof a.roundCall === "object" && /^BUY (YES|NO)$/.test(String(a.roundCall.type))
         ? { type: String(a.roundCall.type), reason: t(a.roundCall.reason, 120), at: n(a.roundCall.at),
-            ticker: /^KXBTC15M-[A-Z0-9-]{1,30}$/.test(String(a.roundCall.ticker || "")) ? String(a.roundCall.ticker) : null } : null,
+            ticker: tk(a.roundCall.ticker) } : null,
     } : {}),
   };
 }
