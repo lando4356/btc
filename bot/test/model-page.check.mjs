@@ -265,7 +265,7 @@ if (chromium) {
       const A = D4.apex, keep = JSON.parse(JSON.stringify(A)), snap = () => ({ s: $("side4").textContent, p: $("prob4").textContent, a: $("meta4a").textContent, b: $("meta4b").textContent, c: $("box4").className });
       const step = (ms) => { off = ms; A.at = Date.now(); Object.assign(KASK, { at: Date.now(), ticker: "KXBTC15M-T5" }); render4(); };
       soundOn = true; POS = null; SCD = null; savePos(); A4V.saidAt = null;
-      Object.assign(A, { engine: "macro", ticker: "KXBTC15M-T5", strike: 45330, idx: 45360, pApex: 0.9, ema5: 0.2, ema15: 0.07, cvd5m: 1.4, kVel: 0.1, macroBias: "STRONG UPTREND (BULLISH)", callsThisRound: 0, roundCall: null,
+      Object.assign(A, { engine: "macro", ticker: "KXBTC15M-T5", strike: 45330, idx: 45360, pApex: 0.9, ema5: 0.2, ema15: 0.07, cvd5m: 1.4, kVel: 0.1, macroBias: "STRONG UPTREND (BULLISH)", callsThisRound: 0, roundCall: null, v2: true, vwap1h: 45300, prevHrHigh: 45500, prevHrLow: 45100, fundingBias: 0.36, warmup: "WARM (1H VWAP: $45,300)",
         signal: "WAITING FOR CLEAN 15M TREND SETUP (Y:2/4 | N:0/4)" });
       Object.assign(KASK, { ya: 74, na: 27, yb: 73, nb: 26 });
       const out = {}; step(0); out.wait = snap();
@@ -289,7 +289,7 @@ if (chromium) {
     ok(mx.lock.s === "⏳ SELL YES 5" && /MACRO TARGET HIT \(\+21¢\) — LOCK PROFIT @ 95¢/.test(mx.lock.a), `MACRO: +20¢ starts the sell countdown (${mx.lock.a})`);
     ok(/MACRO THESIS BROKEN/.test(mx.broken.a), `MACRO: the whole 15M trend breaking across the strike starts the sell countdown (${mx.broken.a})`);
     ok(mx.newRound.s === "SCANNING", `MACRO: the old round's call clears in a new round (${mx.newRound.s})`);
-    ok(/Macro-Trend Apex/.test(mx.h4) && /15M structure STRONG UPTREND/.test(mx.panel) && /calls this round 1\/1/.test(mx.panel), "MACRO: the panel shows his 15M structure numbers");
+    ok(/Macro-Trend Apex V2/.test(mx.h4) && /1H magnets 1H VWAP \$45,300\.00 \(\+0\.00\).*funding bias \+0\.36/.test(mx.panel) && /15M structure STRONG UPTREND/.test(mx.panel) && /calls this round 1\/1/.test(mx.panel), "MACRO: the panel shows his 15M structure numbers");
     ok(said(vx.bell) === "Voice on." && vx.beeps === 0, `🔔 says "Voice on" and nothing on the page beeps anymore (owner: "Turn beep off"; ${vx.beeps} beeps)`);
     ok(said(vx.buy) === "Get ready to buy up. / 3 / 2 / 1 / Buy up now, 38 cents.", `APEX says the buy out loud (${said(vx.buy)})`);
     ok(said(vx.took) === "Got it. Holding up, 38 cents.", `…and the YES tap (${said(vx.took)})`);

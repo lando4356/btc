@@ -1,8 +1,9 @@
 """Runs the owner's Apex engine (the APEX box on the phone page) on GitHub, nonstop.
 
-Since Dec 18 (owner: "Put it on the webpage with the chart") the file behind /model/code?name=apex is his MACRO-TREND
-Apex (kalshi_macro_apex.py: 5m/15m trend, +6.5% edge, ONE call per round, +20c / thesis-broken exit). The first Apex
-(kalshi_apex_countdown.py) still loads the same way if it is uploaded again: this runner works with either file.
+Since Dec 18 (owner: "Take the other apex out and put this one in") the file behind /model/code?name=apex is his
+MACRO-TREND APEX V2, all-in-one (kalshi_macro_apex_v2.py: 5m/15m trend + 1H VWAP / prior-hour high-low + Kraken funding,
++6% edge, ONE call per round, +20c / thesis-broken exit). It starts with his warmup_historical_candles() like his main().
+The earlier files (kalshi_apex_countdown.py, kalshi_macro_apex.py) still load if uploaded again: this runner runs any of them.
 
 His code is not in this public repo: it's downloaded from the site's /model/code?name=apex with GitHub's signed token,
 saved as model/_apex.py (never committed) and loaded as is. It's his file with only the fixes it needed to run (broken
@@ -50,7 +51,7 @@ def load_engine():
 
 
 def is_macro(E):
-    return "step_macro_apex" in E
+    return "step_macro_apex" in E or "step_macro_apex_v2" in E
 
 
 def r4(x):
@@ -75,6 +76,9 @@ def snapshot(E, events):
     if macro:  # his macro engine's own numbers (its dashboard's "15M Structure" row) and the round's one call
         extra = {"engine": "macro", "macroBias": (s.macro_bias or "")[:40], "ema5": r4(s.ema_5m_slope), "ema15": r4(s.ema_15m_slope),
                  "cvd5m": r4(s.cvd_5m), "callsThisRound": s.calls_this_round, "roundCall": E.get("_round_call")}
+        if hasattr(s, "vwap_1h"):  # V2: his 1H magnets and Kraken funding row
+            extra.update({"v2": True, "vwap1h": r4(s.vwap_1h), "prevHrHigh": r4(s.prev_hr_high), "prevHrLow": r4(s.prev_hr_low),
+                          "fundingBias": r4(s.funding_bias), "warmup": (s.warmup_status or "")[:40]})
     return {**extra,
         "status": s.kalshi_status, "ticker": s.ticker if s.ticker != "SCANNING..." else None, "strike": r4(s.strike),
         "closeTs": int(s.close_ts * 1000) if s.close_ts else None,
@@ -106,7 +110,7 @@ async def run(E):
     seen_logs = []
 
     macro = is_macro(E)
-    step = E["step_macro_apex"] if macro else E["step_apex"]
+    step = E.get("step_macro_apex_v2") or E.get("step_macro_apex") or E["step_apex"]
     calls = [getattr(s, "calls_this_round", 0)]
 
     async def engine():
@@ -149,7 +153,12 @@ async def run(E):
                 await asyncio.to_thread(post, body)
                 last_post, last_key = time.time(), key
 
-    tasks = [asyncio.create_task(c) for c in (E["coinbase_feed"](), E["bitstamp_feed"](), E["kraken_perp_feed"](), E["kalshi_poller"](), engine(), poster())]
+    if "warmup_historical_candles" in E and not E.get("_warm"):  # his main(): candles first, then everything else
+        await E["warmup_historical_candles"]()
+        E["_warm"] = True
+        print("warmup:", s.warmup_status, flush=True)
+    feeds = [E[f]() for f in ("coinbase_feed", "bitstamp_feed", "kraken_perp_feed", "kraken_derivatives_poller", "kalshi_poller") if f in E]
+    tasks = [asyncio.create_task(c) for c in feeds + [engine(), poster()]]
     try:
         await asyncio.sleep(max(0.0, END - time.time()))
     finally:

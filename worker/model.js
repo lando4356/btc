@@ -120,6 +120,7 @@ function apexStats(a) {
     // his MACRO-TREND Apex (since Dec 18): its 15M structure numbers and the round's one call
     ...(a.engine === "macro" ? {
       engine: "macro", macroBias: t(a.macroBias, 40), ema5: n(a.ema5), ema15: n(a.ema15), cvd5m: n(a.cvd5m), callsThisRound: n(a.callsThisRound),
+      ...(a.v2 ? { v2: true, vwap1h: n(a.vwap1h), prevHrHigh: n(a.prevHrHigh), prevHrLow: n(a.prevHrLow), fundingBias: n(a.fundingBias), warmup: t(a.warmup, 40) } : {}),
       roundCall: a.roundCall && typeof a.roundCall === "object" && /^BUY (YES|NO)$/.test(String(a.roundCall.type))
         ? { type: String(a.roundCall.type), reason: t(a.roundCall.reason, 120), at: n(a.roundCall.at),
             ticker: /^KXBTC15M-[A-Z0-9-]{1,30}$/.test(String(a.roundCall.ticker || "")) ? String(a.roundCall.ticker) : null } : null,
