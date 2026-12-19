@@ -31,8 +31,6 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
 .cg{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:6px;border:1px solid transparent}.cg b{font-size:13px;color:var(--tx);margin-right:2px}.cg .cv{margin-left:2px;color:var(--tx)}
 .cg i{display:inline-block;width:9px;height:9px;border-radius:2px;border:1px solid #3a4560;background:#0e1420}.cg.up i.on{background:var(--g);border-color:var(--g)}.cg.dn i.on{background:var(--r);border-color:var(--r)}
 .cg.full.up{border-color:var(--g);background:rgba(38,166,154,.2);animation:cfl .7s infinite alternate}.cg.full.dn{border-color:var(--r);background:rgba(239,83,80,.2);animation:cfl .7s infinite alternate}@keyframes cfl{to{opacity:.55}}
-#top.spot #box{box-shadow:0 0 0 2px var(--y),0 0 20px -4px var(--y)}#scanTag{flex:0 0 auto;font:700 9px -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.4px;padding:3px 6px;border-radius:6px;border:1px solid var(--b);color:var(--mu);white-space:nowrap}#scanTag.go{color:#000;background:var(--y);border-color:var(--y)}
-#meta4c{flex:0 0 auto;font:10.5px ui-monospace,Menlo,monospace;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px;margin-top:-2px}#meta4c div{overflow:hidden;text-overflow:ellipsis;line-height:1.25}
 #mPanel{position:absolute;left:4px;top:4px;z-index:3;width:min(270px,80%);max-height:calc(100% - 8px);overflow:auto;background:rgba(19,23,34,.96);border:1px solid #2a2e39;border-radius:8px;padding:8px;font-size:11px}#mPanel h4{margin:0 0 5px;font-size:10px;color:#9598a1;text-transform:uppercase;display:flex;justify-content:space-between}#mPanel .gt{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #262b38}#mPanel .bd{padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:#2a2e39;color:#787b86}#mPanel button{font-size:11px;padding:4px 8px;margin-top:6px}
 .bx{display:flex;align-items:baseline;gap:6px;padding:3px 9px;border-radius:10px;border:2px solid var(--b);background:var(--card);white-space:nowrap}
 .bx.up{border-color:var(--g);box-shadow:0 0 18px -8px var(--g)}.bx.dn{border-color:var(--r);box-shadow:0 0 18px -8px var(--r)}.bx.skip .sd{color:var(--mu)}
@@ -72,7 +70,6 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <div id="top2">
   <div id="box2" class="bx"><span class="tag">SCAN</span><span id="side2" class="sd">…</span><span id="prob2" class="pb"></span></div>
   <div class="meta"><div id="meta2a"></div><div id="meta2b"></div></div>
-  <span id="scanTag" hidden></span>
  </div>
  <div id="top3">
   <div id="box3" class="bx"><span class="tag">SCALP</span><span id="side3" class="sd">…</span><span id="prob3" class="pb"></span></div>
@@ -81,9 +78,8 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <div id="top4">
   <div id="box4" class="bx" title="Tap for the Apex numbers"><span class="tag">APEX</span><span id="side4" class="sd">…</span><span id="prob4" class="pb"></span></div>
   <div class="meta" id="meta4"><div id="meta4a"></div><div id="meta4b"></div></div>
-  <span id="aBtns"><button id="aY" title="I bought YES (his y key)">YES</button><button id="aN" title="I bought NO (his n key)">NO</button><button id="aC" title="I sold (his c key)" hidden>CLOSE</button></span>
+  <span id="aBtns"><button id="aY" title="I bought YES (his y key)">YES</button><button id="aN" title="I bought NO (his n key)">NO</button><button id="aC" title="I sold (his c key)" hidden>SOLD</button></span>
  </div>
- <div id="meta4c" title="APEX order-flow add-ons + execution safeguards (tap the APEX box for details)"><div id="meta4c1"></div><div id="meta4c2"></div></div>
  <div class="hud"><span>BTC <b id="px">—</b></span><span id="vsPtb" class="note">—</span><span id="left" class="note">—</span></div>
  <div id="micro" class="hud" title="Tap for the 6 gates"><span class="mt">MICRO</span><span>⏱ <b id="mTimer">--:--</b></span><span id="mCall"><span class="note">SCANNING ORDER FLOW…</span></span><span>TWAP60 <b id="mTwap" class="cy">—</b></span><span id="mDist">—</span><span>Lead <b id="mLead">—</b></span></div>
  <div id="cons" class="hud" title="APEX consensus: his 4 models' votes for each side"><span class="mt">APEX</span><span id="cUp" class="cg up">UP <b>—</b><i></i><i></i><i></i><i></i><span class="cv">–/4</span></span><span id="cDn" class="cg dn">DOWN <b>—</b><i></i><i></i><i></i><i></i><span class="cv">–/4</span></span><span id="cNote" class="note"></span></div>
@@ -132,8 +128,7 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
  <pre id="out2">—</pre>
  <p class="note"><b>SCALP</b> (the third box, dotted): your Kalshi KXBTC15M Scalp Engine, as you sent it (only its web addresses fixed, Kalshi's prices read from the new dollar fields as cents, and its cut-off NO entry finished as the mirror of the YES one), running nonstop on its own computer. It watches every Coinbase spot trade, every Kraken Futures trade and Kalshi's open market. <b>SCALP A (LEAD-LAG JUMP)</b>: <b class="g">BUY YES</b> when Kraken futures are $35+ above Coinbase with $150k+ net buying in 6 seconds, or <b class="r">BUY NO</b> for the mirror, only while the ask is 45–62¢ with a spread of 3¢ or less, 4–13 minutes left; target = entry + 15¢. It then calls the exit: <b>TP</b> (bid up 14¢+), <b>STOP</b> (the flow flips hard against it) or <b>TIME</b> (60 seconds held, or 2 minutes left), with the ¢ won or lost. One scalp at a time, 25 seconds apart. On the charts its entries are hollow ◇ diamonds. These are alerts to watch, not bets.</p>
  <pre id="out3">—</pre>
- <p class="note"><b>APEX</b> (the fourth box, double line): since Dec 18 your Apex as <b>one two-layer engine</b>, both of your files running nonstop on their own computer, each with its own memory. <b>Micro layer</b> = your Apex Engine (kalshi_apex_countdown.py): Coinbase trades + order book (spoof shield), Bitstamp, Kraken futures, 2D Kalman speed and Kalshi's order book; its 4 models (physics, SGD, Adaptive Random Forest, Mondrian forest) vote, and when 3 of 4 agree with at least +4.5% left after Kalshi's fee it counts down 5 seconds to 🚀 EXECUTE BUY. <b>Macro layer</b> = your Macro-Trend Apex V2 (kalshi_macro_apex_v2.py): 5m/15m trend, 1H VWAP, last hour's high/low, Kraken funding. <b>A call only fires when both agree</b>: the macro layer allows a side when V2's own trend filter points that way (5-minute trend, price vs the strike, not pinned just under last hour's high or over its low) and its 4 models lean that way; once V2 makes its one call of the round, only that side. If the micro layer wants a side the macro layer doesn't allow, the box shows ⛔ with the reason and stays quiet. Only the fixes your files needed to run were made (web addresses from the Google paste, river's renamed part, Kalshi's order book, Coinbase's buy/sell label, the order-book size limit, Kraken's funding number); their rules are as sent. Right above the chart, <b>MACRO ▲ / ▼ / –</b> shows which side the macro layer allows, then the micro layer's % for each side and how many of its 4 models vote for it (4 squares; a side flashes at 4/4). With 🔔 on it <b>talks</b>: "Get ready to buy up… 3, 2, 1… Buy up now, 47 cents", "Cancel" if it gives up, and while you hold "Get ready to sell your up… 3, 2, 1… Sell now" or "Hold the bet" (up = YES, down = NO). Tap 🔔 once each time you open the page so the phone lets it talk. <b>Your trade</b>: your y / n / c keys are the YES / NO / CLOSE buttons. Tap YES or NO right after you buy on Kalshi (it notes the price you paid), and CLOSE after you sell. <b>Every call also needs net +EV of at least +1.5¢</b>: the two layers' 4-model win chances are averaged (the blend), minus Kalshi's live ask and the taker fee (0.07 × P × (1 − P)), and <b>at least 75 seconds left</b>; otherwise the box shows ⛔ with the EV. While you hold, it counts down to SELL (out loud with 🔔) at <b>+14¢ profit</b>, or on a <b>macro reversal</b> (the macro layer now allows the other side) or a <b>CVD reversal</b> (V2's 5-minute buy/sell flow 5 BTC or more against you); the box shows your ¢, the macro arrow and the CVD while you hold. On a computer the y / n / c keys work too (CLOSE = c). Both layers keep learning after every round (saved between runs: apex_memory.pkl and macro_apex_v2_memory.pkl). Your trade is kept on this phone only and clears when the round ends. Tap the box for both layers' numbers. Its "+EV %" is its own estimate, not a proven edge.</p>
- <p class="note"><b>How the boxes work together</b> (one shared state on the page, <code>BotCoordinator</code>; none of the boxes changed inside): <b>main round</b> (15:00 to 1:15 left) APEX is the caller; SCAN's volume surge tag ([Volume Takeoff] / [Volume Breakdown]) adds +2% to that side in APEX's EV check, and SCAN only gives its own alert (🔔 ALERT on its box, said out loud) for a fresh 25-38¢ BOUNCE while APEX has no call, countdown or trade and the bounce passes APEX's EV (+1.5¢, 75 s) and spread (4¢) checks; otherwise its calls are radar only (📡). <b>Last 60 s</b>: APEX takes no new entries and keeps watching your trade; the Hit-and-Run (the MODEL box, its calls are for the next round) is highlighted and its UP / DOWN bet for the next round is saved. <b>New round</b> (15:00 to 13:45 left): APEX uses that bet as its opening seed: calls against it wait, calls with it get +2%. The status line shows the phase (OPEN / MAIN / CLOSE), the seed or next-round bet, and SCAN's surge (▲ / ▼).</p>
+ <p class="note"><b>APEX</b> (the fourth box, double line): since Dec 18 your <b>Macro-Trend Apex V2</b> (kalshi_macro_apex_v2.py, Google's all-in-one that replaces the earlier Apex files), running nonstop on its own computer with its own memory (what it learns after every round is kept between runs). Only the fixes it needed to run were made (the web addresses from the Google paste, a renamed part of the river library, Kalshi's order book, Coinbase's buy/sell label, and Kraken's funding number, which comes in dollars and is turned into the rate the script expects); its rules are as sent. It starts warm with Coinbase's last hours of 1-minute candles, then reads Coinbase, Bitstamp, Kraken futures (trades + funding and open interest) and Kalshi's order book. Four models (physics with GARCH volatility, SGD, Adaptive Random Forest, Mondrian forest) each give a chance of YES using the 5-minute and 15-minute trend, the 1-hour VWAP, funding and the time of day. It calls the 15-minute direction instead of every wiggle: only when 3 of 4 agree, the price leaves at least +6% after Kalshi's fee, the 5-minute trend points that way, the price isn't pinned just under last hour's high (or just over its low), the price is 35–88¢ and there are 30 s to 14 min left. It counts down 5 seconds (⏳ GET READY) and then makes <b>its ONE call for the round</b> (🎯 BUY YES / BUY NO), which stays up until the next round. Right above the chart, <b>APEX UP / DOWN</b> shows its % for each side and how many of its 4 models vote for it (4 squares); a side flashes at 4/4. With 🔔 on it <b>talks</b>: "Get ready to buy up… 3, 2, 1… Buy up now, 47 cents", "Cancel" if it gives up, and while you hold "Get ready to sell your up… 3, 2, 1… Sell now" or "Hold the bet" (up = YES, down = NO). Tap 🔔 once each time you open the page so the phone lets it talk. <b>Your trade</b>: his y / n / c keys are the YES / NO / SOLD buttons. Tap YES or NO right after you buy on Kalshi (it notes the price you paid), and SOLD after you sell. While you hold it rides the trend and only counts down 5 seconds to 🚀 EXECUTE SELL at +20¢ profit, or if the whole 15-minute trend breaks across the strike. Your trade is kept on this phone only and clears when the round ends. Tap the box for all its numbers. Its "+EV %" is its own estimate, not a proven edge.</p>
  <p class="note"><b>MICRO</b> (the cyan strip under the price): your "Kalshi 15m Microstructure Indicator" with your <b>AggrSignalEngine</b> making the calls and your <b>AggrTimeSync</b> clock, exactly as sent, fed by the indicator's two streams: every Coinbase spot trade and every Kraken futures trade (PF_XBTUSD, Kraken's BTC perpetual; the PI_XBTUSD in your code no longer exists at Kraken), each at its exchange time. It shows the round timer, its latest call, the <b>60-second settlement TWAP</b> (average Coinbase trade price over the last 60 s, like Kalshi's closing average; the cyan line on 1s / 5s), the TWAP vs its strike (since Dec 18 the strike is <b>Kalshi's own Target Price</b> for the round, kept all round and swapped for the new one when the next round starts, so reloading or coming back from the Kalshi app can't move it; only until Kalshi's loads, the first few seconds, it uses the TWAP at the first trade it sees, and Lock Strike Now works only then) and the futures lead. <b class="g">LONG · BUY YES</b> when 66%+ of the last 15 s of taker volume is buying, volume is running 1.6x+ its recent average and the TWAP isn't more than $15 under the strike; <b class="r">SHORT · BUY NO</b> the mirror (34% or less buying, TWAP not more than $15 over). No calls within 25 s of the last one, in the final 90 s, above 4.5x volume (a climax) or when the TWAP is too far from the strike to get back in the time left. <b>Kalshi price filter</b>: a LONG only fires when Kalshi's YES ask is 70¢ or less, a SHORT only when the NO ask is 70¢ or less (live from Kalshi's order book every 2 s, no login; no call when the price isn't known), so every call is still cheap enough to pay after fees; each call shows the price it was at. Calls are green / red dots with Y / N on the 1s / 5s chart (this window's), in the log (tap the strip). It runs on this page, so it calls only while the page is open. <b>Clock</b> (your AggrTimeSync): the 1s / 5s candles, the window timer and MICRO run on the exchanges' own trade timestamps (the median gap between them and this device's clock over the last 50 trades), like aggr.trade, not on the phone's clock; Coinbase, Kraken futures, Binance and Bybit trades go into the candle of their own exchange time.</p>
  <p class="note"><b>DEMAND / SUPPLY boxes</b> (1m chart, and on 1s / 5s when the price is in them), the Bucko chart's rule: the last red candle before a big green candle that breaks the last swing high is DEMAND (the mirror is SUPPLY); a box goes away once a candle closes through it. <b>TP / SL boxes</b> on each call (the model's locked bet and the scan bot's calls), the Bucko chart's rule too: stop just past the last swing (0.2 ATR beyond it, kept 0.3–3 ATR away; ATR 14 on 1-minute candles), target 1.5× the stop distance; green = target side, red = stop side. Only each bot's newest call has a box (the scan bot can repeat a call every minute or two); older calls show ✅ or ❌ by their marker. Each box lasts the call's 15 minutes and fades once it hits TP ✅ or SL ❌ (a candle that touches both counts as SL). Entry = the price when the call came in. These are lines to watch, not bets.</p>
  <p class="note">The model runs on its own computer with Binance US prices and posts a call just after :14, :29, :44 and :59 (one minute before each window, the best time), at :07, :22, :37 and :52, and whenever someone taps Run now. The top line says BET UP, BET DOWN or NO BET using your bet-at numbers (55% / 45% unless you change them); in between is a coin flip. The model calls one 15-minute round at a time (the next one). With no bet it keeps looking (🔎): it runs every minute and shows a bet as soon as one turns up. The first bet found stays up (🔒) until you tap Run now again (Run now starts over: it clears the bet and runs the model fresh, any time in the round), even if later runs say otherwise (the small line shows what the latest run says) or the page reloads; it turns gray once its round is over. After Run now it looks for the next bet.</p>
@@ -261,173 +256,7 @@ function say(t,first){SAID.push(t);if(SAID.length>60)SAID.shift();if(!soundOn||!
 const upDn=s=>s==='YES'?'up':'down',cents=v=>v==null?'':`, ${Math.round(v*100)} cents`;
 const c0=v=>v==null?'—':(v*100).toFixed(0)+'¢',p1=v=>v==null?'—':(v*100).toFixed(1)+'%';
 // the owner (Dec 18): his engine's consensus right above the chart: the % for each side and its x/4 model votes, so he sees 4/4
-// the owner (Dec 18 ~10:30 PM): "Apex and micro are suppose to be working together as one". Google: "A buy/sell alert only
-// fires when both layers agree". MICRO layer = his first Apex (the box's own numbers, its countdown times the entry);
-// MACRO layer = his V2 (A.macro): the side it allows, by V2's own trend filter (his bull_aligned / bear_aligned: 5m trend,
-// price vs the strike, not pinned under last hour's high / over its low) and its 4 models leaning that way; after V2's one
-// round call, only that side.
-function two(A){return !!(A&&A.engine!=='macro'&&A.macro)}
-function macroGate(M,tk,now){
- const no={yes:false,no:false,why:'macro layer silent'};
- if(!M||now-(M.at||0)>20000)return no;
- const rc=M.roundCall&&/^BUY /.test(M.roundCall.type)&&M.roundCall.ticker===tk?M.roundCall:null;
- if(rc){const y=rc.type==='BUY YES';return{yes:y,no:!y,why:`its round call is ${rc.type}`}}
- const idx=M.idx,st=M.strike,e5=M.ema5||0,tw=M.twap,cvd=M.cvd5m||0,tR=M.closeTs?(M.closeTs-now)/1000:450;
- if(idx==null||!(st>0))return{yes:false,no:false,why:'macro layer warming up'};
- const nearHi=M.prevHrHigh>0&&M.prevHrHigh-idx>0&&M.prevHrHigh-idx<25&&cvd<5,nearLo=M.prevHrLow>0&&idx-M.prevHrLow>0&&idx-M.prevHrLow<25&&cvd>-5;
- const bull=!nearHi&&((e5>0.04&&idx>=st-25)||(tR<75&&tw!=null&&tw>st+15)),bear=!nearLo&&((e5<-0.04&&idx<=st+25)||(tR<75&&tw!=null&&tw<st-15));
- const yes=bull&&M.pApex>0.5,nO=bear&&M.pApex<0.5,b=M.macroBias||'';
- const why=yes?`trend up · ${b}`:nO?`trend down · ${b}`:nearHi?'paused under last hour’s high':nearLo?'paused over last hour’s low':bull||bear?`its 4 models lean the other way (YES ${Math.round((M.pApex||0)*100)}%)`:`no clear trend · ${b}`;
- return{yes,no:nO,why}}
-// the owner (Dec 18 ~10:40 PM): "block any APEX box call unless net +EV is positive (at least +1.5c) with at least 75 seconds
-// left", taker fee 0.07 * P * (1 - P), and the 4-model ensembles' win probability "blended into the APEX box trigger":
-// blend = the average of both layers' 4-model probability (micro + macro). Ask = Kalshi's live order book (/k, 2 s).
-const EV_MIN=0.015,T_MIN=75,efee=p=>0.07*p*(1-p);
-function blendP(A){const a=A&&A.pApex,b=A&&A.macro&&A.macro.pApex;return a==null?(b==null?null:b):b==null?a:(a+b)/2}
-function evGate(A,side,tRem){const p0=blendP(A),ask=apexAsk(side,A);if(p0==null||ask==null)return{ok:false,why:'no Kalshi price yet'};
- const F=typeof FLOWADD!=='undefined'?FLOWADD.score(Date.now()):{adj:0},C=typeof COORD!=='undefined'?COORD.adj(side):0,p=Math.min(0.99,Math.max(0.01,p0+F.adj+(side==='YES'?C:-C))),fa=Math.round((side==='YES'?F.adj:-F.adj)*100),ca=Math.round(C*100); // + GlobalOrderFlowAddons + BotCoordinator
- const ps=side==='YES'?p:1-p,ev=ps-ask-efee(ask),t=`net EV ${ev>=0?'+':''}${(ev*100).toFixed(1)}¢ (blend ${Math.round(ps*100)}%${fa?` (${fa>0?'+':''}${fa}% flow)`:''}${ca?` (${ca>0?'+':''}${ca}% bots)`:''} vs ${c0(ask)} + fee)`;
- if(tRem<T_MIN)return{ok:false,ev,why:`under ${T_MIN} s left`};
- return{ok:ev>=EV_MIN,ev,why:ev>=EV_MIN?t:t+' < +1.5¢'}}
-// the owner's exit (same message): "a +14c profit lock or a macro/CVD reversal" -> sell countdown + voice. Macro reversal = the
-// macro layer now allows the other side; CVD reversal = V2's 5-minute CVD 5 BTC or more against you (his own ±5 BTC line).
-const LOCK14=0.14;
-function exitWhy(A,M,tRem){const live=apexBid(POS.side,A);if(live==null)return null;const gain=live-POS.entry;
- if(gain>=LOCK14)return `PROFIT LOCK HIT (+${(gain*100).toFixed(0)}¢) — SELL @ ${(live*100).toFixed(0)}¢`;
- if(!M)return apexSell(A,tRem); // V2 silent: his micro sell check alone
- const G=macroGate(M,POS.ticker,Date.now());
- if(POS.side==='YES'?G.no:G.yes)return `MACRO REVERSAL (${G.why})`;
- const cvd=M.cvd5m;if(cvd!=null&&(POS.side==='YES'?cvd<=-5:cvd>=5))return `CVD REVERSAL (5-min flow ${cvd>=0?'+':''}${cvd.toFixed(1)} BTC against you)`;
- return null}
-// the owner (Dec 18 ~10:45 PM): "add ONE self-contained helper class called GlobalOrderFlowAddons (with zero API keys) and plug
-// its score into the existing APEX gate right before a call fires" (nothing else in the APEX box changes):
-//  1. OKX + Bybit public liquidations, rolling 30 s: shorts force-bought > $250k = YES boost, longs force-sold > $250k = NO boost
-//  2. basis = OKX BTC-USDT-SWAP ticker - Coinbase BTC-USD spot: > +$35 with positive CVD = upward breakout confirmed;
-//     +$50 or more while Coinbase spot lags/drops (30 s change <= 0) = fakeout warning
-//  3. prior-hour liquidity sweep: price pokes $15-40 above last hour's high, back below it within 90 s, 30 s CVD negative
-//     = LIQUIDITY SWEEP SHORT (BUY NO) override for 60 s (inverse at last hour's low = SWEEP LONG (BUY YES)), only if the
-//     EV gate still passes. Last hour's high/low: rolling, from Coinbase 1-minute candles (V2's own number is only set
-//     when it starts), V2's number until 2 hours of candles are loaded
-//  4. Coinbase USDT-USD every 15 s: > 1.0008 = slight YES bias, < 0.9992 = slight NO bias
-// Score -> the gate: it moves the blend (the win chance the EV gate uses): liquidations ±3%, breakout +2%, fakeout -3%, USDT ±1%.
-// 30 s CVD = taker buys minus sells over the last 30 s from every market on this page (VSEC).
-class GlobalOrderFlowAddons{
- constructor(){this.liqs=[];this.perp=null;this.perpAt=0;this.usdt=null;this.usdtAt=0;this.spot=[];this.hi=null;this.lo=null;this.poke={hi:null,lo:null};this.sweep=null;this.started=false}
- start(){if(this.started)return;this.started=true;
-  vfeed('Add-ons OKX','wss://ws.okx.com/ws/v5/public',[{op:'subscribe',args:[{channel:'liquidation-orders',instType:'SWAP'},{channel:'tickers',instId:'BTC-USDT-SWAP'}]}],m=>this.onOkx(m),['ping',25000]);
-  vfeed('Add-ons Bybit','wss://stream.bybit.com/v5/public/linear',[{op:'subscribe',args:['allLiquidation.BTCUSDT']}],m=>this.onBybit(m),[{op:'ping'},20000]);
-  const poll=async()=>{try{const j=await fetch('https://api.exchange.coinbase.com/products/USDT-USD/ticker',{cache:'no-store'}).then(r=>r.json()),p=+j.price;if(p>0){this.usdt=p;this.usdtAt=Date.now()}}catch(e){}};
-  poll();setInterval(poll,15000);setInterval(()=>this.tick(Date.now()),500)} // OKX on port 443: its own notice (Dec 18) says port 8443 "will be retired soon"
- onOkx(m){if(!m||!m.arg||!m.data)return;
-  if(m.arg.channel==='liquidation-orders')m.data.forEach(o=>{if(o.instId==='BTC-USDT-SWAP')(o.details||[]).forEach(d=>this.addLiq(d.sz*0.01*d.bkPx,d.posSide==='long'||(d.posSide==='net'&&d.side==='sell')))}); // 1 contract = 0.01 BTC
-  else if(m.arg.channel==='tickers'&&m.data[0]&&+m.data[0].last>0){this.perp=+m.data[0].last;this.perpAt=Date.now()}}
- onBybit(m){if(m&&m.topic==='allLiquidation.BTCUSDT'&&m.data)[].concat(m.data).forEach(d=>this.addLiq(d.v*d.p,d.S==='Buy'))} // Buy = a long was liquidated
- addLiq(usd,longLiq,t){if(usd>0&&isFinite(usd))this.liqs.push({t:t||Date.now(),usd,long:!!longLiq})}
- liq30(now){this.liqs=this.liqs.filter(x=>now-x.t<=30000);let s=0,l=0;for(const x of this.liqs){if(x.long)l+=x.usd;else s+=x.usd}return{short:s,long:l}}
- cvd30(){const fs=Math.floor(nowMs()/1000)-30;let c=0;for(let i=VSEC.length-1;i>=0&&VSEC[i].s>=fs;i--)c+=VSEC[i].b-VSEC[i].x;return c}
- basis(now){return this.perp!=null&&now-this.perpAt<10000&&lastPrice!=null?this.perp-lastPrice:null}
- spot30(now){const o=this.spot.find(x=>now-x.t<=30000);return o&&lastPrice!=null?lastPrice-o.p:null}
- hourHL(now,M){const from=now-7200000,to=now-3600000,b=bars.filter(x=>x.t>=from&&x.t<to);
-  if(b.length>=50&&bars.length&&bars[0].t<=from+120000)return{hi:Math.max(...b.map(x=>x.h)),lo:Math.min(...b.map(x=>x.l)),src:'Coinbase 1m'};
-  return M&&M.prevHrHigh>0?{hi:M.prevHrHigh,lo:M.prevHrLow,src:'V2'}:null}
- tick(now){const p=lastPrice;if(p!=null){this.spot.push({t:now,p});this.spot=this.spot.filter(x=>now-x.t<=120000)}
-  const A=apexA(),M=A&&(A.engine==='macro'?A:A.macro),HL=this.hourHL(now,M);this.hl=HL;
-  if(this.sweep&&(now>this.sweep.until||(p!=null&&(this.sweep.side==='NO'?p>this.sweep.level:p<this.sweep.level))))this.sweep=null; // over after 60 s, or price took the level back
-  if(!HL||p==null)return;const cvd=this.cvd30();
-  // above last hour's high: a $15-40 poke that falls back under it within 90 s with selling = a sweep of the stops up there
-  const H=HL.hi,ph=this.poke.hi;
-  if(p>H+15){if(!ph)this.poke.hi={t0:now,max:p,H};else{ph.max=Math.max(ph.max,p);if(ph.max>H+40||now-ph.t0>90000)this.poke.hi={t0:now,max:p,H,dead:true}}}
-  else if(p<H&&ph){if(!ph.dead&&ph.max>=H+15&&now-ph.t0<=90000&&cvd<0)this.sweep={side:'NO',type:'LIQUIDITY SWEEP SHORT (BUY NO)',at:now,until:now+60000,level:H};this.poke.hi=null}
-  const L=HL.lo,pl=this.poke.lo;
-  if(p<L-15){if(!pl)this.poke.lo={t0:now,min:p,L};else{pl.min=Math.min(pl.min,p);if(pl.min<L-40||now-pl.t0>90000)this.poke.lo={t0:now,min:p,L,dead:true}}}
-  else if(p>L&&pl){if(!pl.dead&&pl.min<=L-15&&now-pl.t0<=90000&&cvd>0)this.sweep={side:'YES',type:'LIQUIDITY SWEEP LONG (BUY YES)',at:now,until:now+60000,level:L};this.poke.lo=null}}
- score(now){const q=this.liq30(now),b=this.basis(now),cvd=this.cvd30(),s30=this.spot30(now),u=this.usdt!=null&&now-this.usdtAt<60000?this.usdt:null,parts=[];let adj=0;
-  if(q.short>250000){adj+=0.03;parts.push('short liqs +3%')}
-  if(q.long>250000){adj-=0.03;parts.push('long liqs −3%')}
-  if(b!=null&&b>35&&cvd>0){adj+=0.02;parts.push('basis breakout +2%')}
-  const fake=b!=null&&b>=50&&s30!=null&&s30<=0;if(fake){adj-=0.03;parts.push('basis fakeout −3%')}
-  if(u!=null&&u>1.0008){adj+=0.01;parts.push('USDT premium +1%')}else if(u!=null&&u<0.9992){adj-=0.01;parts.push('USDT discount −1%')}
-  return{adj,parts,liq:q,basis:b,usdt:u,fake,cvd,sweep:this.sweep}}
- line(now){const S=this.score(now),net=S.liq.short-S.liq.long,k=v=>Math.abs(v)>=1e6?'$'+(Math.abs(v)/1e6).toFixed(1)+'M':Math.abs(v)>=1e3?'$'+Math.round(Math.abs(v)/1e3)+'k':'$'+Math.round(Math.abs(v));
-  return `Liq 30s: ${net>=0?'+':'−'}${k(net)} | Basis: ${S.basis==null?'—':(S.basis>=0?'+$':'−$')+Math.abs(S.basis).toFixed(0)}${S.fake?' ⚠':''} | USDT: ${S.usdt==null?'—':'$'+S.usdt.toFixed(4)} | Sweep: ${S.sweep?'ACTIVE':'NONE'}`}
-}
-const FLOWADD=new GlobalOrderFlowAddons();
-// the owner (Dec 18 ~10:50 PM): "Add ONE small self-contained helper class called ExecutionSafeguards (with NO daily loss lockout
-// and NO 2-hour pause) and plug it into the APEX box call trigger":
-//  1. spread guard: Kalshi ask - bid for the call's side (live order book, /k); wider than 4¢ = no call, "SPREAD TOO WIDE (Xc)"
-//  2. chop filter: Coinbase spot vs its 5-minute rolling VWAP (each second weighted by every market's volume on this page);
-//     4+ crosses in 10 minutes = CHOPPY RANGE: trend calls (micro + macro) paused until price breaks out of that range; a
-//     liquidity sweep still fires if its net EV is strong (over +3.5¢). A cross = from $3 under the VWAP to $3 over (or back),
-//     so ticks sitting on the line don't count as many crosses
-//  3. quarter-Kelly size tag: 0.25 * net_ev / (1 - ask); "2x (HIGH CONVICTION)" when net edge > +3.5¢ with the macro layer
-//     allowing that side and the last 30 s of liquidations leaning that side; else "1x (STANDARD)"; shown in the call and said
-class ExecutionSafeguards{
- constructor(){this.pts=[];this.crossT=[];this.side=null;this.chop=null;this.size=null;this.started=false}
- start(){if(this.started)return;this.started=true;setInterval(()=>this.sample(Date.now()),1000)}
- sample(now){const p=lastPrice;if(p==null)return;const sec=Math.floor(nowMs()/1000)-1;let v=0;
-  for(let i=VSEC.length-1;i>=0&&VSEC[i].s>=sec;i--)if(VSEC[i].s===sec){v=VSEC[i].b+VSEC[i].x;break}
-  this.pts.push({t:now,p,v:Math.max(v,1)});this.pts=this.pts.filter(x=>now-x.t<=900000);
-  const w=this.vwap(now);if(w==null)return;const d=p-w,sd=d>3?1:d<-3?-1:0,crossed=!!(sd&&this.side&&sd!==this.side);
-  if(crossed)this.crossT.push(now);if(sd)this.side=sd;this.crossT=this.crossT.filter(t=>now-t<=600000);
-  if(this.chop&&(p>this.chop.hi+3||p<this.chop.lo-3)){this.chop=null;this.crossT=[];return} // a clean break out of the range
-  if(this.crossT.length>=4){const l=this.pts.filter(x=>now-x.t<=600000),hi=Math.max(...l.map(x=>x.p)),lo=Math.min(...l.map(x=>x.p));
-   if(!this.chop)this.chop={hi,lo,since:now};else if(crossed){this.chop.hi=Math.max(this.chop.hi,hi);this.chop.lo=Math.min(this.chop.lo,lo)}}}
- vwap(now){let pv=0,v=0;for(const x of this.pts)if(now-x.t<=300000){pv+=x.p*x.v;v+=x.v}return v?pv/v:null}
- regime(){return this.chop?'CHOP':'TREND'}
- spread(side,A){if(kFresh()){const a=side==='YES'?KASK.ya:KASK.na,b=side==='YES'?KASK.yb:KASK.nb;if(a!=null&&b!=null)return a-b}
-  const a=side==='YES'?A&&A.yesAsk:A&&A.noAsk,b=side==='YES'?A&&A.yesBid:A&&A.noBid;return a!=null&&b!=null?Math.round((a-b)*100):null}
- check(A,side,E,sweep){const sp=this.spread(side,A);
-  if(sp!=null&&sp>4)return{ok:false,why:`SPREAD TOO WIDE (${sp}c)`};
-  if(this.chop&&!(sweep&&E&&E.ev>0.035))return{ok:false,why:sweep?'CHOPPY RANGE (a sweep needs net EV over +3.5¢)':`CHOPPY RANGE: trend calls paused until a clean break out of $${fmt(this.chop.lo,0)}–$${fmt(this.chop.hi,0)}`};
-  return{ok:true,why:''}}
- sizeTag(A,side,E,G){const ask=apexAsk(side,A),ev=E&&E.ev!=null?E.ev:0,kelly=ask!=null&&ask<1?0.25*(ev/(1-ask)):null;
-  const q=FLOWADD.liq30(Date.now()),liqOk=side==='YES'?q.short>q.long:q.long>q.short,macroOk=!!(G&&(side==='YES'?G.yes:G.no)),big=ev>0.035&&macroOk&&liqOk;
-  this.size=big?2:1;return{x:this.size,label:big?'SIZE: 2x (HIGH CONVICTION)':'SIZE: 1x (STANDARD)',kelly,voice:big?' Size two x.':' Size one x.'}}
- line(A){const y=this.spread('YES',A),n=this.spread('NO',A);return `Spread: ${y==null?'—':y+'c'}/${n==null?'—':n+'c'} | Regime: ${this.regime()} | Size: ${this.size?this.size+'x':'—'}`}
-}
-const SAFE=new ExecutionSafeguards();
-// the owner (Dec 18 ~11 PM): one shared state, window.BotCoordinator, links the boxes (none of their insides change):
-//  MAIN round (15:00 -> 1:15 left): APEX is the caller. SCAN's surge flag (its own [Volume Takeoff] / [Volume Breakdown] tag
-//    on its latest reading, last 60 s) feeds APEX as an extra confirmation: +2% to that side's win chance in the EV gate.
-//    SCAN's own alert (voice + ALERT tag on its box) only for a fresh 25-38¢ BOUNCE call while APEX is neutral (no call,
-//    no countdown, no trade) that passes APEX's EV (net > +1.5¢, 75 s+) and spread (<= 4¢) checks; else its calls are
-//    radar only (📡 on its box). Its box keeps showing its calls as before.
-//  CLOSE (final 60 s): APEX takes no new entries (its 75 s guard) and keeps watching your trade. The Hit-and-Run (the MODEL
-//    box: its calls are always for the NEXT round, and Run now flashes then) is spotlighted, and its UP / DOWN bet for the
-//    next round is saved here as nextBias.
-//  OPEN (15:00 -> 13:45 left): APEX reads that bias as its opening seed: calls against it wait, calls with it get +2%.
-class BotCoordinator{
- constructor(){this.phase='MAIN';this.nextBias=null;this.seed=null;this.scanSurge=null;this.apexBusy=false;this.scanAlert=null;this.saidScan=0}
- left(now){return W-(now%W)} // ms left in this 15-minute round
- tick(now){const left=this.left(now),ws=now-(W-left);
-  this.phase=left<=60000?'CLOSE':left>825000?'OPEN':'MAIN';
-  $('top').classList.toggle('spot',this.phase==='CLOSE');
-  // the Hit-and-Run's bet for the next round (what its box shows: a locked UP / DOWN; its calls are for the round after the one it ran in)
-  if(LOCK&&(LOCK.v==='up'||LOCK.v==='dn')&&Math.floor(LOCK.at/W)*W+W===ws+W)this.nextBias={side:LOCK.v==='up'?'YES':'NO',forWindow:ws+W,pUp:LOCK.pUp,at:LOCK.at};
-  if(this.nextBias&&this.nextBias.forWindow===ws)this.seed=this.nextBias;else if(this.seed&&this.seed.forWindow!==ws)this.seed=null;
-  // SCAN's surge flag
-  const S=D2,tg=S&&((S.lines||[])[2]||'').match(/\[(Volume Takeoff|Volume Breakdown)\]/);
-  this.scanSurge=tg&&now-(S.at||0)<=60000?{side:tg[1]==='Volume Takeoff'?'YES':'NO',tag:tg[1],at:S.at}:null;
-  this.scanCheck(now)}
- adj(side){let a=0;const sg=v=>side===v?0.02:-0.02; // signed for this side
-  if(this.scanSurge)a+=sg(this.scanSurge.side);
-  if(this.phase==='OPEN'&&this.seed)a+=sg(this.seed.side);
-  return a}
- check(side){if(this.phase==='OPEN'&&this.seed&&this.seed.side!==side)return{ok:false,why:`against the opening seed (Hit-and-Run said ${this.seed.side==='YES'?'UP':'DOWN'} for this round)`};return{ok:true}}
- scanCheck(now){const S=D2,tag=$('scanTag'),A=apexA();this.scanAlert=null;
-  const fresh=S&&S.signal&&S.signalAt&&now-S.signalAt<W;if(!fresh){tag.hidden=true;return}
-  const side=S.signal==='UP'?'YES':'NO',bounce=S.signalKind==='bounce',ask=apexAsk(side,A),ask100=ask==null?null:Math.round(ask*100);
-  const tRem=A&&A.closeTs?Math.max(1,(A.closeTs-now)/1000):this.left(now)/1000,E=A&&bounce?evGate(A,side,tRem):null,sp=SAFE.spread(side,A);
-  const ok=this.phase==='MAIN'&&!this.apexBusy&&bounce&&now-S.signalAt<=120000&&ask100!=null&&ask100>=25&&ask100<=38&&E&&E.ok&&sp!=null&&sp<=4;
-  tag.hidden=false;tag.className=ok?'go':'';tag.textContent=ok?`🔔 ALERT ${ask100}¢`:'📡 radar';
-  tag.title=ok?`${E.why} · spread ${sp}c`:bounce?'radar only: an alert needs APEX neutral, 25-38¢, net EV > +1.5¢ and spread ≤ 4¢':'radar only: feeds APEX (its surge tag)';
-  if(ok){this.scanAlert={side,at:S.signalAt,ask:ask100};if(this.saidScan!==S.signalAt){this.saidScan=S.signalAt;say(`Scan bounce. Buy ${upDn(side)} now${cents(ask)}.`,true)}}}
- line(){const s=this.phase==='CLOSE'?(this.nextBias?'Next: '+(this.nextBias.side==='YES'?'UP':'DOWN'):'Next: —'):this.seed&&this.phase==='OPEN'?'Seed: '+(this.seed.side==='YES'?'UP':'DOWN'):'';
-  return ` | ${this.phase}${s?' · '+s:''}${this.scanSurge?' | Scan '+(this.scanSurge.side==='YES'?'▲':'▼'):''}`}
-}
-const COORD=new BotCoordinator();window.BotCoordinator=COORD;
 function renderCons(A,stale){const ok=!!(A&&!stale&&A.pApex!=null);
- const mt=$('cons').querySelector('.mt');if(two(A)){const G=macroGate(A.macro,(kFresh()&&KASK.ticker)||A.ticker,Date.now());mt.textContent=G.yes?'MACRO ▲':G.no?'MACRO ▼':'MACRO –';mt.style.color=G.yes?'var(--g)':G.no?'var(--r)':''}else{mt.textContent='APEX';mt.style.color=''}
  for(const[id,p,v]of[['cUp',ok?A.pApex:null,ok?A.votesYes:null],['cDn',ok?1-A.pApex:null,ok?A.votesNo:null]]){const g=$(id),n=v==null?0:v;
   g.querySelector('b').textContent=p==null?'—':Math.round(p*100)+'%';g.querySelectorAll('i').forEach((e,k)=>e.classList.toggle('on',k<n));
   g.querySelector('.cv').textContent=(v==null?'–':v)+'/4';g.classList.toggle('full',n>=4)}
@@ -436,63 +265,48 @@ function render4(){
  const A=apexA(),box=$('box4'),now=Date.now();
  $('aY').hidden=!!POS;$('aN').hidden=!!POS;$('aC').hidden=!POS;
  if(!A){box.className='bx';$('side4').textContent='…';$('prob4').textContent='';$('meta4a').textContent=err?'':'Waiting for the Apex engine’s first post…';$('meta4b').textContent='';renderA4(null);renderCons(null);return}
- const stale=now-(A.at||0)>20000,tRem=A.closeTs?Math.max(1,(A.closeTs-now)/1000):450;renderCons(A,stale);$('meta4c1').textContent=FLOWADD.line(now);SAFE.size=null;
+ const stale=now-(A.at||0)>20000,tRem=A.closeTs?Math.max(1,(A.closeTs-now)/1000):450;renderCons(A,stale);
  // the round changed: his engine drops your trade (it was in the round that ended)
  const tk=kFresh()&&KASK.ticker?KASK.ticker:A.ticker;
  if(POS&&tk&&POS.ticker!==tk){lev(`ROUND OVER: your ${POS.side} @ ${c0(POS.entry)} cleared`);say('Round over. Trade cleared.',true);POS=null;SCD=null;savePos()}
  if(POS){ // his sell side: SELL PRIORITY IF HOLDING POSITION
-  COORD.apexBusy=true;
-  const M=two(A)&&now-(A.macro.at||0)<=20000?A.macro:null;
-  const why=two(A)?exitWhy(A,M,tRem):apexSell(A,tRem); // two layers: +14¢ lock or a macro / CVD reversal
-  const bid=apexBid(POS.side,A),pnl=bid==null?null:(bid-POS.entry)*100;
+  const why=apexSell(A,tRem),bid=apexBid(POS.side,A),pnl=bid==null?null:(bid-POS.entry)*100;
   if(!why){if(SCD){lev(`ABORTED SELL ${POS.side} (Edge/Price shifted during countdown)`);say('Hold the bet.',true)}SCD=null;
    box.className='bx '+(pnl>0?'up':pnl<0?'dn':'');$('side4').textContent='HOLDING '+POS.side;$('prob4').textContent=pnl==null?'':`${c0(bid)} (${pnl>=0?'+':''}${pnl.toFixed(1)}¢)`;
-   $('meta4a').textContent=two(A)?`${pnl==null?'—':(pnl>=0?'+':'')+pnl.toFixed(0)+'¢'} of +14¢ lock · macro ${M?(()=>{const G=macroGate(M,POS.ticker,now);return G.yes?'▲':G.no?'▼':'–'})():'silent'} · CVD ${M&&M.cvd5m!=null?(M.cvd5m>=0?'+':'')+M.cvd5m.toFixed(1):'—'} · HOLD`:`entry ${c0(POS.entry)} → bid ${c0(bid)} · ${A.engine==='macro'?'riding the 15M trend — HOLD':'trend intact'}`;$('meta4b').textContent=stale?`⚠ engine silent · last news ${ago(now-A.at)}`:'tap SOLD when you sell';}
+   $('meta4a').textContent=`entry ${c0(POS.entry)} → bid ${c0(bid)} · ${A.engine==='macro'?'riding the 15M trend — HOLD':'trend intact'}`;$('meta4b').textContent=stale?`⚠ engine silent · last news ${ago(now-A.at)}`:'tap SOLD when you sell';}
   else{if(!SCD||SCD.why.split(' (')[0]!==why.split(' (')[0]){SCD={start:now,why,last:null};say(`Get ready to sell your ${upDn(POS.side)}.`,true)}else SCD.why=why;
    const rem=COUNTDOWN-(now-SCD.start)/1000;box.className='bx dn';
    if(rem>0){const n=Math.ceil(rem);if(SCD.last!==n){if(SCD.last!=null&&n<=3)say(String(n));SCD.last=n}$('side4').textContent=`⏳ SELL ${POS.side} ${n}`;}
    else{if(SCD.last!==0){SCD.last=0;say(`Sell now${cents(bid)}.`,true);lev(`🚀 EXECUTE SELL ${POS.side} ${why}`)}$('side4').textContent=`🚀 SELL ${POS.side}`;}
    $('prob4').textContent=bid==null?'':`bid ${c0(bid)}`;$('meta4a').textContent=why;$('meta4b').textContent=rem>0?'get ready to sell':'SELL NOW, then tap SOLD';}
  }else{ // his buy side, from his engine on GitHub
-  SCD=null;const cd0=A.cd&&/^BUY /.test(A.cd.type)&&!stale?A.cd:null;
-  const G=two(A)?macroGate(A.macro,tk,now):null,mOk=!G||!cd0||(cd0.type==='BUY YES'?G.yes:G.no);
-  const E=G&&cd0?evGate(A,cd0.type.slice(4),tRem):null,gOk=mOk&&(!E||E.ok);
-  const XS0=G&&cd0&&gOk?SAFE.check(A,cd0.type.slice(4),E,false):null,XC=G&&cd0&&gOk&&(!XS0||XS0.ok)?COORD.check(cd0.type.slice(4)):null,XS=XC&&!XC.ok?XC:XS0,sOk=!XS||XS.ok; // + ExecutionSafeguards: spread, chop; + BotCoordinator: the opening seed
-  const cd=gOk&&sOk?cd0:null,blocked=cd0&&!(gOk&&sOk)?cd0:null; // his micro countdown counts only when the macro layer allows that side AND net EV >= +1.5¢ with 75 s+ left
-  const SW=G&&FLOWADD.sweep&&!stale?FLOWADD.sweep:null,SE=SW?evGate(A,SW.side,tRem):null; // add-ons: a liquidity sweep overrides, if the EV gate still passes
-  const SX=SW&&SE.ok?SAFE.check(A,SW.side,SE,true):null,ZW=G&&SW&&SE.ok&&SX.ok?SAFE.sizeTag(A,SW.side,SE,G):null,ZC=G&&cd?SAFE.sizeTag(A,cd.type.slice(4),E,G):null;
+  SCD=null;const cd=A.cd&&/^BUY /.test(A.cd.type)&&!stale?A.cd:null;
   const rc=A.roundCall&&/^BUY /.test(A.roundCall.type)&&A.roundCall.ticker===tk?A.roundCall:null; // his macro engine's ONE call this round (his screen: ROUND CALL COMPLETED)
   if(!cd&&A4V.buy!=null){if(A4V.bx!==A4V.buy&&!rc)say('Cancel.',true);A4V.buy=null} // a countdown it gave up on (not the one that became his round call)
-  COORD.apexBusy=!!((SW&&SE.ok&&SX.ok)||cd||rc);
-  if(SW&&SE.ok&&SX.ok){const k='s'+SW.at;if(a4Exec!==k){a4Exec=k;A4V.saidAt=now;say(`Liquidity sweep. Buy ${upDn(SW.side)} now${cents(apexAsk(SW.side,A))}.${ZW.voice}`,true)}
-   box.className='bx '+(SW.side==='YES'?'up':'dn');$('side4').textContent='🎯 BUY '+SW.side;$('prob4').textContent=c0(apexAsk(SW.side,A));
-   $('meta4a').textContent=`${SW.type} at $${fmt(SW.level,0)}`;$('meta4b').textContent=`${ZW.label} · ${SE.why} · tap ${SW.side} after you buy`;}
-  else if(cd&&cd.exec){const k='x'+cd.start;if(a4Exec!==k){a4Exec=k;A4V.buy=A4V.bx=cd.start;A4V.saidAt=now;say(`Buy ${upDn(cd.type.slice(4))} now${cents(apexAsk(cd.type.slice(4),A))}.${ZC?ZC.voice:''}`,true)}
+  if(cd&&cd.exec){const k='x'+cd.start;if(a4Exec!==k){a4Exec=k;A4V.buy=A4V.bx=cd.start;A4V.saidAt=now;say(`Buy ${upDn(cd.type.slice(4))} now${cents(apexAsk(cd.type.slice(4),A))}.`,true)}
    box.className='bx '+(cd.type==='BUY YES'?'up':'dn');$('side4').textContent='🚀 '+cd.type;$('prob4').textContent=c0(apexAsk(cd.type.slice(4),A));
-   $('meta4a').textContent=cd.reason;$('meta4b').textContent=(ZC?ZC.label+' · ':'')+(E?E.why+' · ':'')+'EXECUTE NOW · tap '+cd.type.slice(4)+' after you buy';}
+   $('meta4a').textContent=cd.reason;$('meta4b').textContent='EXECUTE NOW · tap '+cd.type.slice(4)+' after you buy';}
   else if(cd){const n=Math.max(1,Math.ceil(COUNTDOWN-(now-cd.start)/1000)),k=cd.start+':'+n;
    if(A4V.buy!==cd.start){A4V.buy=cd.start;a4Beep=k;say(`Get ready to buy ${upDn(cd.type.slice(4))}.`,true)}
    else if(a4Beep!==k){a4Beep=k;if(n<=3)say(String(n))}
    box.className='bx cd';$('side4').textContent=`⏳ ${cd.type} ${n}`;$('prob4').textContent=c0(apexAsk(cd.type.slice(4),A));
-   $('meta4a').textContent=cd.reason;$('meta4b').textContent=(ZC?ZC.label+' · ':'')+(E?'get ready · '+E.why:'get ready');}
+   $('meta4a').textContent=cd.reason;$('meta4b').textContent='get ready';}
   else if(rc){const side=rc.type.slice(4),k='r'+rc.at;
    if(a4Exec!==k){a4Exec=k;if(now-rc.at<20000&&!(A4V.saidAt&&now-A4V.saidAt<20000)){A4V.saidAt=now;say(`Buy ${upDn(side)} now${cents(apexAsk(side,A))}.`,true)}}
    box.className='bx '+(side==='YES'?'up':'dn');$('side4').textContent='🎯 '+rc.type;$('prob4').textContent=c0(apexAsk(side,A));
    $('meta4a').textContent='round call '+rc.reason;$('meta4b').textContent=`his 1 call this round (${tm(rc.at)}) · tap ${side} after you buy`;}
-  else if(blocked){box.className='bx skip';$('side4').textContent='⛔ '+blocked.type;$('prob4').textContent=c0(apexAsk(blocked.type.slice(4),A));
-   $('meta4a').textContent=`micro says ${blocked.type} · `+(!mOk?`macro: ${G.why}`:E&&!E.ok?E.why:XS.why);$('meta4b').textContent=!mOk?'no call: both layers must agree':E&&!E.ok?'no call: EV gate (+1.5¢, 75 s)':'no call: execution safeguard';}
   else{box.className='bx skip';$('side4').textContent='SCANNING';$('prob4').textContent=A.pApex==null?'':`YES ${p1(A.pApex)}`;
    $('meta4a').textContent=stale?`⚠ engine silent · last news ${ago(now-A.at)}`:(A.signal||'').replace(/\\\[/g,'[').replace(/^SCANNING — /,'');
-   $('meta4b').textContent=G?`macro: ${G.yes?'▲ ':G.no?'▼ ':''}${G.why} · ${ago(now-A.at)}`:`${A.engine==='macro'&&A.macroBias?A.macroBias+' · ':''}${(A.samples||0).toLocaleString()} pts learned · ${ago(now-A.at)}`;}
+   $('meta4b').textContent=`${A.engine==='macro'&&A.macroBias?A.macroBias+' · ':''}${(A.samples||0).toLocaleString()} pts learned · ${ago(now-A.at)}`;}
  }
- renderA4(A,tRem);$('meta4c2').textContent=SAFE.line(A)+COORD.line();
+ renderA4(A,tRem);
 }
 function renderA4(A,tRem){
  if($('aPanel').hidden)return;
  if(!A){$('aRows').textContent='Waiting for the Apex engine…';return}
  const w=A.weights||[],b=A.brier||{},f=v=>v==null?'—':v.toFixed(3),m=Math.floor(tRem/60),s=Math.floor(tRem%60),lock=tRem<60?Math.round((60-tRem)/60*100):0;
  const dist=A.idx!=null&&A.strike?A.idx-A.strike:null,bid=POS?apexBid(POS.side,A):null;
- $('aPanel').querySelector('h4').firstChild.textContent=two(A)?'Apex: micro + macro ':A.engine==='macro'?(A.v2?'Macro-Trend Apex V2 ':'Macro-Trend Apex '):'Apex Engine ';
+ $('aPanel').querySelector('h4').firstChild.textContent=A.engine==='macro'?(A.v2?'Macro-Trend Apex V2 ':'Macro-Trend Apex '):'Apex Engine ';
  $('aRows').innerHTML=[
   `<div><span class="k">Contract</span> ${A.ticker||'—'} (${A.status||''})</div>`,
   `<div><span class="k">Clock</span> ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} left · TWAP locked ${lock}% · strike $${fmt(A.strike,2)}</div>`,
@@ -504,23 +318,14 @@ function renderA4(A,tRem){
   `<div><span class="k">Consensus</span> <b class="g">YES ${p1(A.pApex)}</b> · <b class="r">NO ${A.pApex==null?'—':p1(1-A.pApex)}</b> (${(A.samples||0).toLocaleString()} pts · Brier P/S/R/M ${f(b.phys)}/${f(b.sgd)}/${f(b.arf)}/${f(b.amf)})</div>`,
   `<div><span class="k">Kalshi</span> YES ask/bid ${c0(A.yesAsk)} / ${c0(A.yesBid)} (buy EV ${A.evYes==null?'—':(A.evYes>=0?'+':'')+(A.evYes*100).toFixed(1)+'%'}) · NO ask/bid ${c0(A.noAsk)} / ${c0(A.noBid)} (buy EV ${A.evNo==null?'—':(A.evNo>=0?'+':'')+(A.evNo*100).toFixed(1)+'%'}) · votes Y ${A.votesYes}/4 · N ${A.votesNo}/4</div>`,
   `<div><span class="k">Your trade</span> ${POS?`${POS.side} @ ${c0(POS.entry)} · live bid ${c0(bid)}`+(bid!=null?` (${((bid-POS.entry)*100>=0?'+':'')+((bid-POS.entry)*100).toFixed(1)}¢)`:''):'none (tap YES or NO after you buy)'}</div>`,
-  `<div><span class="k">His screen</span> ${(A.signal||'—').replace(/\\\[/g,'[').replace(/[<>]/g,'')}</div>`,
-  ...(two(A)?(()=>{const M=A.macro,G=macroGate(M,(kFresh()&&KASK.ticker)||A.ticker,Date.now()),rc=M.roundCall;return[
-   `<div><span class="k">Blend</span> both layers' 4 models: <b>YES ${p1(blendP(A))}</b> · NO ${blendP(A)==null?'—':p1(1-blendP(A))} · calls need net EV ≥ +1.5¢ after the fee, 75 s+ left</div>`,
-   `<div><span class="k">Safeguards</span> spread YES ${SAFE.spread('YES',A)??'—'}c / NO ${SAFE.spread('NO',A)??'—'}c (over 4c = no call) · regime ${SAFE.regime()}${SAFE.chop?` (range $${fmt(SAFE.chop.lo,0)}–$${fmt(SAFE.chop.hi,0)})`:''} · 5m VWAP $${fmt(SAFE.vwap(Date.now()),0)} · VWAP crosses in 10 min: ${SAFE.crossT.length} (4+ = chop)</div>`,
-   (()=>{const F=FLOWADD.score(Date.now()),HL=FLOWADD.hl;return `<div><span class="k">Order-flow add-ons</span> liquidations 30 s: shorts $${fmt(F.liq.short,0)} · longs $${fmt(F.liq.long,0)} · basis ${F.basis==null?'—':(F.basis>=0?'+':'')+F.basis.toFixed(0)}${F.fake?' (fakeout warning)':''} · 30 s CVD ${F.cvd>=0?'+':'−'}$${fmt(Math.abs(F.cvd),0)} · USDT ${F.usdt==null?'—':F.usdt.toFixed(4)} · last hour hi/lo ${HL?'$'+fmt(HL.hi,0)+' / $'+fmt(HL.lo,0)+' ('+HL.src+')':'—'} · sweep ${F.sweep?F.sweep.type:'none'} · win-chance nudge ${F.adj>=0?'+':''}${Math.round(F.adj*100)}% (${F.parts.join(', ')||'none'})</div>`})(),
-   `<div><span class="k">MACRO (V2)</span> <b class="${G.yes?'g':G.no?'r':''}">${G.yes?'allows YES':G.no?'allows NO':'allows neither'}</b> (${G.why.replace(/[<>]/g,'')}) · YES ${p1(M.pApex)} · votes Y ${M.votesYes}/4 · N ${M.votesNo}/4${rc?` · round call ${rc.type}`:''}</div>`,
-   `<div><span class="k">Macro trend</span> 5m slope ${M.ema5==null?'—':(M.ema5>=0?'+':'')+M.ema5.toFixed(2)}/s · 15m ${M.ema15==null?'—':(M.ema15>=0?'+':'')+M.ema15.toFixed(2)}/s · 1H VWAP $${fmt(M.vwap1h,0)} · last hr hi/lo $${fmt(M.prevHrHigh,0)} / $${fmt(M.prevHrLow,0)} · funding ${M.fundingBias==null?'—':(M.fundingBias>=0?'+':'')+M.fundingBias.toFixed(2)}</div>`,
-   `<div><span class="k">V2 screen</span> ${(M.signal||'—').replace(/\\\[/g,'[').replace(/[<>]/g,'')}</div>`]})():[])].join('');
- const ev=[...(A.events||[]).map(e=>({at:e.at,text:e.text})),...(two(A)?(A.macro.events||[]).map(e=>({at:e.at,text:'MACRO: '+e.text})):[]),...LEV].sort((x,y)=>y.at-x.at).slice(0,10);
+  `<div><span class="k">His screen</span> ${(A.signal||'—').replace(/\\\[/g,'[').replace(/[<>]/g,'')}</div>`].join('');
+ const ev=[...(A.events||[]).map(e=>({at:e.at,text:e.text})),...LEV].sort((x,y)=>y.at-x.at).slice(0,10);
  $('aLog').innerHTML=ev.length?ev.map(e=>`<div>${tms(e.at)} ${String(e.text).replace(/[<>&]/g,'')}</div>`).join(''):'—';
 }
 function apexTake(side){const A=apexA(),ask=apexAsk(side,A),tk=(kFresh()&&KASK.ticker)||(A&&A.ticker);if(!ask||!tk)return; // his y / n: you bought at the ask
  POS={side,entry:ask,ticker:tk,at:Date.now()};SCD=null;savePos();lev(`POSITION LOGGED: LONG ${side} @ ${c0(ask)}`);say(`Got it. Holding ${upDn(side)}${cents(ask)}.`,true);render4()}
 $('aY').onclick=e=>{e.stopPropagation();apexTake('YES')};$('aN').onclick=e=>{e.stopPropagation();apexTake('NO')};
 $('aC').onclick=e=>{e.stopPropagation();if(!POS)return;const bid=apexBid(POS.side,apexA());lev(`CLOSED ${POS.side} @ ${c0(bid)} (${bid==null?'?':((bid-POS.entry)*100>=0?'+':'')+((bid-POS.entry)*100).toFixed(1)}¢)`);if(bid!=null){const d=Math.round((bid-POS.entry)*100);say(d===0?'Sold, even.':`Sold, ${d>0?'up':'down'} ${Math.abs(d)} cents.`,true)}POS=null;SCD=null;savePos();render4()}; // his c
-document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||''))return;const k=(e.key||'').toLowerCase(); // his y / n / c keys, on a computer
- if(k==='y'&&!$('aY').hidden)$('aY').click();else if(k==='n'&&!$('aN').hidden)$('aN').click();else if(k==='c'&&!$('aC').hidden)$('aC').click()});
 const a4Toggle=()=>{$('aPanel').hidden=!$('aPanel').hidden;if(!$('aPanel').hidden)$('mPanel').hidden=true;render4()};$('box4').onclick=a4Toggle;$('meta4').onclick=a4Toggle;
 function renderAll(){render();render2();render3();render4()}
 $('run').onclick=async()=>{LOCK=null;resetAt=Date.now();resetAsk=Infinity;saveLock();render();$('run').disabled=true;try{const r=await fetch('/model/ask',{method:'POST'});const j=await r.json();if(j.error){$('runNote').textContent=j.error;$('run').disabled=false;return}asked=j.t||Date.now();resetAsk=asked}catch(e){$('runNote').textContent='Couldn’t reach the site: '+(e.message||e);$('run').disabled=false;return}render()};
@@ -986,7 +791,7 @@ $('infoBtn').onclick=()=>{$('info').hidden=false};$('infoClose').onclick=()=>{$(
 window.addEventListener('resize',()=>{fsize();size()});
 try{new ResizeObserver(()=>{fsize();size()}).observe(document.querySelector('.cbox'))}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadBars();poll()}});
-pmBeat();setInterval(pmBeat,10000);showTab(TAB);thButtons();loadBars().then(connect);seedFlow();startFlow();FLOWADD.start();SAFE.start();setInterval(()=>COORD.tick(Date.now()),500);
+pmBeat();setInterval(pmBeat,10000);showTab(TAB);thButtons();loadBars().then(connect);seedFlow();startFlow();
 setInterval(loadBars,60000); // fix up closed candles (live trades can miss a few)
 setInterval(()=>{hud();if(dirty)draw()},250);
 setInterval(()=>{if(fdirty)fdraw()},120); // the flow chart redraws ~8 times a second
