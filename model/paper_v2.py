@@ -23,8 +23,9 @@ It then holds: sells only once the bid is 75% over what it paid (e.g. bought 40c
 end (so a bet bought at 57c or more is always held to Kalshi's result).
 Since Dec 19 9:48 AM CT (owner: "Only buy 55 percent and below. Actually make it buy any time that consensus hits 80
 percent and hold till 30 percent profit"): it buys any time in the round (30 s+ left) when V2's consensus is 80%+ for a
-side and that side's ask is 55c or less, once a round; no MODEL check, no 10-3 min window. It sells at the bid once it is
-30% over what it paid (e.g. bought 50c -> sells at 65c), otherwise holds to Kalshi's result.
+side and that side's ask is 55c or less, once a round (since 1:43 PM the MODEL must agree too). Since 1:51 PM (owner: "30
+percent of what it can win from the bet") it sells at the bid once it has made 30% of the bet's max win (100 - paid):
+bought 40c -> sells at 58c, 50c -> 65c; otherwise holds to Kalshi's result.
 State: bot/v2/state.json, every bet: bot/v2/trades.jsonl, summary: bot/RESULTS.md. The ensemble model's accounts
 stay as their own lines on the results page ("before").
 """
@@ -41,7 +42,7 @@ STATE, TRADES, RESULTS = os.path.join(OUT, "state.json"), os.path.join(OUT, "tra
 ENS_STATE = os.path.join(ROOT, "bot", "ensemble", "state.json")
 CODE_PATH = os.path.join(HERE, "_paper_v2.py")
 START_BALANCE, BET_DOLLARS = 500.0, 50.0
-CONS_MIN, MAX_ASK, TAKE, MIN_LEFT = 0.80, 55, 1.30, 30  # owner, Dec 19 9:48 AM: consensus 80%+, pay 55c or less, sell at +30%
+CONS_MIN, MAX_ASK, TAKE, MIN_LEFT = 0.80, 55, 0.30, 30  # consensus 80%+, pay 55c or less; sell after 30% of the max win (owner, 1:51 PM)
 MODEL_UP, MODEL_DOWN = 55.0, 45.0  # owner, Dec 19 1:43 PM: "only apex consensus and 44 or 55 from the other bot" -> MODEL must agree again
 MODEL = {"pUp": None, "at": 0.0}
 HIS_WINDOW = "elif 30.0 <= t_rem <= 840.0 and state.calls_this_round < MAX_CALLS_PER_ROUND:"
@@ -223,9 +224,9 @@ def write_results(s):
         "# 📄 Paper bot results (fake money)", "",
         f"_Updated {time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime())}_", "",
         "**Rules (since Dec 18): ONLY the Macro-Trend Apex V2** (kalshi_macro_apex_v2.py: 4 models on the 5m/15m trend, 1H VWAP, "
-        "Kraken funding, +6% edge after fees, ONE call per round), running nonstop. **Owner's paper rule: bets any time its consensus hits 80% AND the MODEL bot agrees (55%+ Up / 45% or less), at 55¢ or less, sells at +30%.** "
+        "Kraken funding, +6% edge after fees, ONE call per round), running nonstop. **Owner's paper rule: bets any time its consensus hits 80% AND the MODEL bot agrees (55%+ Up / 45% or less), at 55¢ or less, sells once it has made 30% of what the bet can win (e.g. 40¢ → 58¢).** "
         "Since Dec 19 9:48 AM CT: it bets ($50 at Kalshi's real ask, plus the fee) any time V2's consensus is 80%+ for a side, the MODEL bot agrees (since 1:43 PM) and that side costs "
-        "55¢ or less, once a round; it sells at Kalshi's real bid at 30% over what it paid, otherwise holds to the end. "
+        "55¢ or less, once a round; it sells at Kalshi's real bid once it has made 30% of what the bet can win (bought 40¢ → sells at 58¢), otherwise holds to the end. "
         "(9:25-9:48 AM: consensus 60% + the MODEL agreeing, sell at +75%. Before that: V2's own round call and its sell rules.)", "",
         f"**Paper balance:** ${s['balance']:.2f} (started ${START_BALANCE:.0f}) · **Settled bets:** {len(done)} · **Won:** {won}"
         + (f" ({won / len(done):.0%})" if done else "") + f" · **P&L:** ${pnl:+.2f}" + (f" · break-even ≈ {be:.0f}% (avg price paid)" if done else ""), "",
@@ -273,6 +274,11 @@ def signal(p_apex, p_up_model=None):
     return None
 
 
+def take_target(paid):
+    """sell price: what was paid + 30% of what the bet can still win (100 - paid), rounded up"""
+    return math.ceil(round(paid + TAKE * (100 - paid), 6))
+
+
 def watch_step(E, s, seen):
     """After each of his steps: consensus + MODEL agree -> buy (once a round, 10 to 3 min left); hold for +75%."""
     st = E["state"]
@@ -283,12 +289,12 @@ def watch_step(E, s, seen):
     if now - seen.get("chk", 0) < 1.0:  # the order book is asked at most once a second
         return
     seen["chk"] = now
-    for t in [x for x in s["open"] if x["ticker"] == tk]:  # hold: sell only at 30% over the price paid
-        target = math.ceil(t["price"] * TAKE)
+    for t in [x for x in s["open"] if x["ticker"] == tk]:  # hold: sell once 30% of the max win (100 - paid) is made
+        target = take_target(t["price"])
         if target <= 99:
             bid = bid_for(t["side"], tk)
             if bid and bid >= target:
-                sell(s, t, f"+30% PROFIT: paid {t['price']}c, bid {bid}c (target {target}c)"); save(s)
+                sell(s, t, f"30% OF MAX WIN: paid {t['price']}c, bid {bid}c (target {target}c)"); save(s)
     left = st.close_ts - now
     if left < MIN_LEFT or any(x["ticker"] == tk for x in s["open"] + s["done"][-5:]):
         return
