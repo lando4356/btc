@@ -42,7 +42,7 @@ ENS_STATE = os.path.join(ROOT, "bot", "ensemble", "state.json")
 CODE_PATH = os.path.join(HERE, "_paper_v2.py")
 START_BALANCE, BET_DOLLARS = 500.0, 50.0
 CONS_MIN, MAX_ASK, TAKE, MIN_LEFT = 0.80, 55, 1.30, 30  # owner, Dec 19 9:48 AM: consensus 80%+, pay 55c or less, sell at +30%
-MODEL_UP, MODEL_DOWN = 55.0, 45.0  # the 9:25 AM MODEL check (no longer used)
+MODEL_UP, MODEL_DOWN = 55.0, 45.0  # owner, Dec 19 1:43 PM: "only apex consensus and 44 or 55 from the other bot" -> MODEL must agree again
 MODEL = {"pUp": None, "at": 0.0}
 HIS_WINDOW = "elif 30.0 <= t_rem <= 840.0 and state.calls_this_round < MAX_CALLS_PER_ROUND:"
 PAPER_WINDOW = "elif 180.0 <= t_rem <= 600.0 and state.calls_this_round < MAX_CALLS_PER_ROUND:  # PAPER BOT (owner): bets only with 10 to 3 min left"
@@ -223,8 +223,8 @@ def write_results(s):
         "# 📄 Paper bot results (fake money)", "",
         f"_Updated {time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime())}_", "",
         "**Rules (since Dec 18): ONLY the Macro-Trend Apex V2** (kalshi_macro_apex_v2.py: 4 models on the 5m/15m trend, 1H VWAP, "
-        "Kraken funding, +6% edge after fees, ONE call per round), running nonstop. **Owner's paper rule: bets any time its consensus hits 80% at 55¢ or less, sells at +30%.** "
-        "Since Dec 19 9:48 AM CT: it bets ($50 at Kalshi's real ask, plus the fee) any time V2's consensus is 80%+ for a side and that side costs "
+        "Kraken funding, +6% edge after fees, ONE call per round), running nonstop. **Owner's paper rule: bets any time its consensus hits 80% AND the MODEL bot agrees (55%+ Up / 45% or less), at 55¢ or less, sells at +30%.** "
+        "Since Dec 19 9:48 AM CT: it bets ($50 at Kalshi's real ask, plus the fee) any time V2's consensus is 80%+ for a side, the MODEL bot agrees (since 1:43 PM) and that side costs "
         "55¢ or less, once a round; it sells at Kalshi's real bid at 30% over what it paid, otherwise holds to the end. "
         "(9:25-9:48 AM: consensus 60% + the MODEL agreeing, sell at +75%. Before that: V2's own round call and its sell rules.)", "",
         f"**Paper balance:** ${s['balance']:.2f} (started ${START_BALANCE:.0f}) · **Settled bets:** {len(done)} · **Won:** {won}"
@@ -263,10 +263,12 @@ def model_now():
 
 
 def signal(p_apex, p_up_model=None):
-    """consensus 80%+ on a side -> that side, else None (the MODEL no longer counts)"""
-    if p_apex >= CONS_MIN:
+    """consensus 80%+ on a side AND the MODEL bot agrees (P(Up) 55%+ for YES, 45% or less for NO) -> that side, else None"""
+    if p_up_model is None:
+        return None
+    if p_apex >= CONS_MIN and p_up_model >= MODEL_UP:
         return "YES"
-    if 1 - p_apex >= CONS_MIN:
+    if 1 - p_apex >= CONS_MIN and p_up_model <= MODEL_DOWN:
         return "NO"
     return None
 
@@ -290,13 +292,14 @@ def watch_step(E, s, seen):
     left = st.close_ts - now
     if left < MIN_LEFT or any(x["ticker"] == tk for x in s["open"] + s["done"][-5:]):
         return
-    side = signal(st.p_apex)
+    m = MODEL["pUp"] if MODEL.get("pUp") is not None and now - MODEL.get("at", 0) < 300 else None  # MODEL's call, < 5 min old
+    side = signal(st.p_apex, m)
     if side:
         ask = ask_for(side, tk)
         if not ask or ask > MAX_ASK:
             return  # only at 55c or less: keep watching
         cons = st.p_apex if side == "YES" else 1 - st.p_apex
-        why = f"consensus {'UP' if side == 'YES' else 'DOWN'} {cons * 100:.0f}% · ask {ask}c"
+        why = f"consensus {'UP' if side == 'YES' else 'DOWN'} {cons * 100:.0f}% + MODEL P(Up) {m:.1f}% · ask {ask}c"
         if buy(s, side, tk, st.close_ts, st.strike, why):
             save(s)
 

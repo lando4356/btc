@@ -46,8 +46,10 @@ check(s["balance"] == 500 and s["bet_dollars"] == 50 and s["before_ensemble"]["b
       "V2 starts a fresh $500 / $50 account; the ensemble's $500 and $30 records are kept as 'before'")
 
 # 3. the owner's rule (Dec 19 9:48 AM): consensus 80%+ on a side, that side at 55c or less -> buy at the order-book ask
-check(P.signal(0.81) == "YES" and P.signal(0.19) == "NO" and P.signal(0.79) is None and P.signal(0.25) is None and P.signal(0.5) is None,
-      "buy only when consensus is 80%+ for a side (the MODEL no longer counts)")
+check(P.signal(0.81, 56) == "YES" and P.signal(0.19, 44) == "NO" and P.signal(0.81, 50) is None and P.signal(0.19, 50) is None
+      and P.signal(0.81) is None and P.signal(0.79, 60) is None and P.signal(0.81, 40) is None,
+      "buy only when consensus is 80%+ for a side AND the MODEL agrees (55+ for YES, 45 or less for NO)")
+P.MODEL.update(pUp=60.0, at=time.time())
 class St: pass
 st = St()
 now = time.time()
