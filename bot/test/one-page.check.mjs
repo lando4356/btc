@@ -59,6 +59,24 @@ const R = await page.evaluate(() => {
   // MICRO flips DOWN: UP calls are blocked
   run(R0 + 112, R0 + 140, (s) => { px -= 4; all(s, px, 12000, false); });
   out.flip = { lock: microLock(), upBlock: (S.last.cands.find((c) => c.side === "UP") || {}).block };
+  // exits (owner, 7:26 AM): hold UP from 50¢; drive the win chance, futures and Coinbase by hand
+  { const X = {}, T0 = R0 + 150, K = 45000; S.mk.up = { bid: 0.45, ask: 0.46 }; S.mk.at = Date.now();
+    const at = (sec, o) => { setT(sec); const st = Math.floor(sec);
+      S.secs = []; for (let k = st - 10; k <= st; k++) S.secs.push({ t: k, p: k < st - 5 ? o.spot0 : o.spot1, tw: o.tw ?? K + 5 }); S.px = o.spot1;
+      S.fut = [{ t: (sec - 6) * 1000, v: o.fut0 }, { t: sec * 1000 - 50, v: o.fut1 }];
+      S.trades = [{ t: sec * 1000 - 2000, usd: 50000, buy: o.spotBuy, src: "cb" }]; M.vel = o.vel ?? 1;
+      S.mk.at = Date.now(); return posCheck({ pUp: o.p, pDn: 1 - o.p, tw: o.tw ?? K + 5, K, left: o.left ?? 150, f30: { n: 0 } }); };
+    const fall = { spot0: 45020, spot1: 45000, fut0: 45030, fut1: 45000, spotBuy: false };
+    POS = { side: "UP", entry: 0.5, slug: S.mk.slug, at: now() };
+    X.dip1 = at(T0, { ...fall, p: 0.45 }); X.dip2 = at(T0 + 1.5, { ...fall, p: 0.45 }); X.back = at(T0 + 2, { ...fall, p: 0.52 }); X.back2 = at(T0 + 4, { ...fall, p: 0.53 });
+    POS.ex = null; at(T0 + 10, { ...fall, p: 0.46 }); X.s29 = at(T0 + 12.9, { ...fall, p: 0.46 }); X.s31 = at(T0 + 13.1, { ...fall, p: 0.46 });
+    POS.ex = null; POS.alerted = null; const wick = { spot0: 45001, spot1: 45000, fut0: 45040, fut1: 45015, spotBuy: true };
+    at(T0 + 20, { ...wick, p: 0.46 }); X.wick = at(T0 + 23.2, { ...wick, p: 0.46 });
+    POS.ex = null; POS.alerted = null; const cush = { ...fall, spot0: 45060, spot1: 45040, tw: 45045, left: 60 };
+    at(T0 + 30, { ...cush, p: 0.45 }); X.cush = at(T0 + 33.2, { ...cush, p: 0.45 }); X.cushEarly = (POS.ex = null, at(T0 + 40, { ...cush, p: 0.45, left: 150 }), at(T0 + 43.2, { ...cush, p: 0.45, left: 150 }));
+    POS.ex = null; POS.alerted = null; X.crash = at(T0 + 50, { ...fall, p: 0.40, vel: 3 }); POS.ex = null; POS.alerted = null; X.crashQuiet = at(T0 + 60, { ...fall, p: 0.40, vel: 1 });
+    X.box = (render(), $("pos").textContent);
+    POS = null; savePos(); out.exit = X; }
   // last 45 s: no new calls, NEXT 5M BIAS
   setT(R0 + 262); tick(); out.final = { txt: $("call").textContent, sub: $("sub").textContent, timer: $("timer").textContent };
   // position: UP at 52¢, then the Up bid at 65¢ = +13¢ -> profit lock
@@ -91,6 +109,12 @@ ok(/MICRO DIP BUY @ \d+¢ · Discount: −\d+¢ off peak/.test(R.dipBox), `box: 
 ok(R.sweep.sweep && R.sweep.size === "2x", "ask size −60% in 2 s while MICRO holds = SMART MONEY SWEEP, 2x");
 ok(R.allCalls.length <= 3 && R.allCalls.every((s, i, a) => i === 0 || s - a[i - 1] >= 25), `25 s between calls, 3 a round at most (${R.allCalls.join(", ")} s)`);
 ok(R.flip.lock === "DOWN" && /MICRO is DOWN/.test(R.flip.upBlock || ""), `MICRO flips DOWN: no UP calls (${R.flip.upBlock})`);
+const X = R.exit, tx = (o) => o && o.txt;
+ok(/^watching: under 49%/.test(tx(X.dip1)) && !X.dip2.alert && /^HOLDING — SHAKEOUT ABSORBED/.test(tx(X.back)) && /^HOLDING — SHAKEOUT ABSORBED/.test(tx(X.back2)), `a 2-second dip under 49% that comes back over 50%: no cash out (${tx(X.back)})`);
+ok(!X.s29.alert && X.s31.alert && /^CASH OUT UP NOW/.test(tx(X.s31)), `under 49% for 3 full seconds with Coinbase falling too: ${tx(X.s31)} (not at 2.9 s)`);
+ok(!X.wick.alert && /^HOLD — FUTURES WICK ONLY/.test(tx(X.wick)), `futures −$25 while Coinbase holds with buyers: ${tx(X.wick).slice(0, 40)}`);
+ok(!X.cush.alert && /^HOLD — TWAP CUSHION/.test(tx(X.cush)) && X.cushEarly.alert, `under 90 s left with the TWAP and Coinbase $40 over the beat: ${tx(X.cush).slice(0, 30)} (with 150 s left it cashes out)`);
+ok(X.crash.alert && /^CASH OUT UP NOW/.test(tx(X.crash)) && !X.crashQuiet.alert, "straight under 42% on massive volume (velocity 3x): cash out at once; on quiet volume it waits the 3 s");
 ok(R.final.txt === "WAIT" && /NEXT 5M BIAS: (UP|DOWN)/.test(R.final.sub) && R.final.timer === "00:38", `last 45 s: WAIT + ${R.final.sub.slice(0, 40)} (${R.final.timer})`);
 ok(R.pos.entry === 0.52 && /SELL · \+13¢ PROFIT LOCK/.test(R.pos.txt) && R.pos.cls === "alert", `position UP @ 52¢ alerts at +12¢ or more (${R.pos.txt})`);
 ok(R.closed, "CLOSE clears the position");
