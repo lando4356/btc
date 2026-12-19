@@ -31,6 +31,7 @@ SHOW = 480         # seconds on screen (8 minutes, 1-second rows)
 FPS = 20           # window refresh
 
 lock = threading.Lock()
+HOOKS = []  # other engines that want every trade: f(global_price, usd, buy, t_ms) (the Takeoff app uses this)
 EVQ = queue.Queue()  # calls, alerts, liquidations -> the window
 S = {"liqs": deque(maxlen=500), "cbH": deque(maxlen=600), "futH": deque(maxlen=600), "walls": [], "asks": {"up": deque(maxlen=400), "down": deque(maxlen=400)},
      "leadH": deque(maxlen=2400), "cvd": 0.0, "usdt": 1.0, "last": {}, "px": None, "cb": None, "okx": None, "by": None, "lead": None,
@@ -95,6 +96,9 @@ def trade(src, p, usd, buy, tms=None):
             f = [v for v in (S["okx"], S["by"]) if v is not None]
             S["futH"].append((t, sum(f) / len(f)))
         micro_tick(p, usd / p, buy, VENUES[src][0] == "spot", t)
+        if S["px"] is not None:
+            for h in HOOKS:
+                h(S["px"], usd, buy, t)
 
 
 # ---------------- MICRO: the owner's AggrSignalEngine, his rules exactly (as on Sweaty Hands / ONE) ----------------
@@ -370,7 +374,7 @@ def market_loop():
     while True:
         try:
             r = int(time.time() // P) * P
-            m = requests.get(SITE + "/one/market", params={"start": r}, timeout=4).json()
+            m = requests.get(SITE + "/one/market", params={"start": r, **({"tf": 15} if P == 900 else {})}, timeout=4).json()
             if m.get("slug"):
                 m["at"] = time.time(); S["mk"] = m; S["feeds"]["Polymarket"] = time.time()
         except Exception:
