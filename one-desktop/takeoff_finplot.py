@@ -373,6 +373,8 @@ def main():
             sp = (c(u.get("ask")) - c(u.get("bid"))) if u.get("ask") is not None and u.get("bid") is not None else 99
             with ELOCK:
                 ENG._update_metrics(B.S["px"])
+                if ENG.active_signal == "WAIT":
+                    ENG.signal_reason = "Watching for large buys/sells & takeoff flow..."  # a guard's message only while it holds
                 state["pk"] = ENG.evaluate_call(B.S["px"], left, c(u.get("ask")) or 0, c(d.get("ask")) or 0, sp)
         df = frame()
         for k in ("lead", "twap", "beat", "entUp", "entDn", "liq", "cvd"):
