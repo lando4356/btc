@@ -49,7 +49,7 @@ const R = await page.evaluate(() => {
   // MICRO holds UP; the Fast Lead pulls back $25 from its 30-second high and Up drops from 66¢ to 55¢ -> MICRO DIP BUY at 55¢
   run(R0 + 40, R0 + 70, (s) => { all(s, px, 2000, s % 2 === 0); S.mk.up = { bid: 0.69, ask: 0.7 }; LV.up = new Map([[0.7, 500]]); askSeen("up"); });
   out.dipPre = { lock: microLock(), calls: S.calls.length };
-  run(R0 + 70, R0 + 76, (s) => { px -= 5; all(s, px, 1500, s % 2 === 0); const a = Math.round((0.7 - (s - R0 - 69) * 0.02) * 100) / 100; S.mk.up = { bid: a - 0.01, ask: a }; LV.up = new Map([[a, 400]]); askSeen("up"); }); // the ask slides 2¢ a second with the pullback
+  run(R0 + 70, R0 + 76, (s) => { px -= 5; all(s, px, 1500, true); const a = Math.round((0.7 - (s - R0 - 69) * 0.02) * 100) / 100; S.mk.up = { bid: a - 0.01, ask: a }; LV.up = new Map([[a, 400]]); askSeen("up"); }); // the ask slides 2¢ a second with the pullback
   const c1 = RC().find((c) => c.kind === "dip"); out.dip = c1 && { kind: c1.kind, tag: c1.tag, ask: c1.ask, disc: c1.disc, at: c1.at / 1000 - R0 };
   out.dipBox = $("sub").textContent;
   // SMART MONEY SWEEP: the Up ask size goes 500 -> 200 in 2 s while MICRO holds -> 2x
@@ -75,8 +75,15 @@ const R = await page.evaluate(() => {
     at(T0 + 20, { ...wick, p: 0.46 }); X.wick = at(T0 + 23.2, { ...wick, p: 0.46 });
     POS.ex = null; POS.alerted = null; const cush = { ...fall, spot0: 45060, spot1: 45040, tw: 45045, left: 60 };
     at(T0 + 30, { ...cush, p: 0.45 }); X.cush = at(T0 + 33.2, { ...cush, p: 0.45 }); X.cushEarly = (POS.ex = null, at(T0 + 40, { ...cush, p: 0.45, left: 150 }), at(T0 + 43.2, { ...cush, p: 0.45, left: 150 }));
+    POS.ex = null; POS.alerted = null; const volHold = { ...fall, spotBuy: true, sm: 1 }; at(T0 + 45, { ...fall, p: 0.46 }); S.trades = []; setT(T0 + 48.2);
+    S.trades = [{ t: now() - 2000, usd: 90000, buy: true, src: "Binance" }, { t: now() - 1000, usd: 20000, buy: false, src: "Coinbase" }];
+    X.volHold = posCheck({ pUp: 0.46, pDn: 0.54, tw: K + 5, K, left: 150, f30: { n: 0 } });
     POS.ex = null; POS.alerted = null; X.crash = at(T0 + 50, { ...fall, p: 0.40, vel: 3 }); POS.ex = null; POS.alerted = null; X.crashQuiet = at(T0 + 60, { ...fall, p: 0.40, vel: 1 });
     X.box = (render(), $("pos").textContent);
+    // whale prints: 3 Coinbase fills of $40k in 100 ms = one $120k order; then $300k of sells across markets in 3 s = a sweep
+    WH.length = 0; setT(T0 + 70); for (let i = 0; i < 3; i++) { OFF += 30; agg("Coinbase", 45000, 40000, true, now()); } OFF += 300; for (const k in PEND) { whaleOut(PEND[k]); delete PEND[k]; }
+    for (const v of ["Binance", "OKX futures", "Bybit futures"]) agg(v, 45000, 100000, false, now()); sweepCluster();
+    X.whales = WH.map((w) => `${w.kind} ${w.buy ? "BUY" : "SELL"} ${Math.round(w.usd / 1000)}k`); S.last = evaluate(); render(); X.t3 = $("t3").textContent;
     POS = null; savePos(); out.exit = X; }
   // last 45 s: no new calls, NEXT 5M BIAS
   setT(R0 + 262); tick(); out.final = { txt: $("call").textContent, sub: $("sub").textContent, timer: $("timer").textContent };
@@ -116,6 +123,9 @@ ok(/^watching: under 49%/.test(tx(X.dip1)) && !X.dip2.alert && /^HOLDING — SHA
 ok(!X.s29.alert && X.s31.alert && /^CASH OUT UP NOW/.test(tx(X.s31)), `under 49% for 3 full seconds with Coinbase falling too: ${tx(X.s31)} (not at 2.9 s)`);
 ok(!X.wick.alert && /^HOLD — FUTURES WICK ONLY/.test(tx(X.wick)), `futures −$25 while Coinbase holds with buyers: ${tx(X.wick).slice(0, 40)}`);
 ok(!X.cush.alert && /^HOLD — TWAP CUSHION/.test(tx(X.cush)) && X.cushEarly.alert, `under 90 s left with the TWAP and Coinbase $40 over the beat: ${tx(X.cush).slice(0, 30)} (with 150 s left it cashes out)`);
+ok(!X.volHold.alert && /^HOLD — VOLUME STILL \d+% BUY/.test(tx(X.volHold)), `3 s under 49% but 15 s volume still mostly buying: ${tx(X.volHold).slice(0, 30)}`);
+ok(X.whales.includes("whale BUY 120k") && X.whales.some((w) => /^cluster SELL [23]\d\dk$/.test(w)), `whale prints + cluster sweeps (${X.whales.join(", ")})`);
+ok(/^Aggr Vol 15s: Buy \d+% \(\$[\d.]+[KM]?\) vs Sell \d+% \(\$[\d.]+[KM]?\)/.test(X.t3) && /🐋/.test(X.t3), `box: ${X.t3}`);
 ok(X.crash.alert && /^CASH OUT UP NOW/.test(tx(X.crash)) && !X.crashQuiet.alert, "straight under 42% on massive volume (velocity 3x): cash out at once; on quiet volume it waits the 3 s");
 ok(R.final.txt === "WAIT" && /NEXT 5M BIAS: (UP|DOWN)/.test(R.final.sub) && R.final.timer === "00:38", `last 45 s: WAIT + ${R.final.sub.slice(0, 40)} (${R.final.timer})`);
 ok(R.pos.entry === 0.52 && /SELL · \+13¢ PROFIT LOCK/.test(R.pos.txt) && R.pos.cls === "alert", `position UP @ 52¢ alerts at +12¢ or more (${R.pos.txt})`);
