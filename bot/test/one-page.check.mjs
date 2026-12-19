@@ -38,7 +38,8 @@ const R = await page.evaluate(() => {
   setT(R0); tick();
   out.lock = { v: S.ptb.v, src: S.ptb.src };
   // 60 s in: BTC climbs to +$60 on taker buying
-  for (let s = R0 + 1; s <= R0 + 60; s++) { setT(s); px = 45000 + (s - R0); trade("cb", px, 30000, true, s * 1000); trade("okx", px + 5, 10000, s % 3 !== 0, s * 1000); trade("bs", px, 3000, true, s * 1000); S.mk.at = Date.now(); for (let q = 0; q < 4; q++) { OFF += 250; tick(); } }
+  for (let s = R0 + 1; s <= R0 + 60; s++) { setT(s); px = 45000 + (s - R0); trade("cb", px, 30000, true, s * 1000); trade("okx", px + 5, 10000, s % 3 !== 0, s * 1000); trade("by", px + 4, 8000, true, s * 1000); trade("bs", px, 3000, true, s * 1000); S.mk.at = Date.now(); for (let q = 0; q < 4; q++) { OFF += 250; tick(); } }
+  out.leadF = { lead: S.lead, want: 0.40 * S.okx + 0.35 * S.by + 0.25 * S.px, pts: S.leadPts.length };
   out.call = { txt: $("call").textContent, sub: $("sub").textContent, t1: $("t1").textContent, calls: S.calls.length, first: S.calls[0] && { side: S.calls[0].side, ask: S.calls[0].ask, p: S.calls[0].p, ev: S.calls[0].ev, at: S.calls[0].at / 1000 - R0 } };
   // the countdown took 3 s: the first sign of the setup came before the call
   out.cdSeen = S.calls[0] ? S.calls[0].at / 1000 - R0 >= 3 : false;
@@ -61,7 +62,8 @@ const R = await page.evaluate(() => {
   const v = S.last.T.vwap; for (let i = 1; i <= 15; i++) S.c1[S.c1.length - i].c = v + (i % 2 ? 30 : -30);
   S.mk.up = { bid: 0.5, ask: 0.52 }; for (let s = R0 + 330; s < R0 + 360; s++) { setT(s); trade("cb", px, 30000, true, s * 1000); S.mk.at = Date.now(); tick(); }
   out.chop = { calls: S.roundCalls, chop: S.last.chop, cross: S.last.T.cross, why: (S.last.cands.find((c) => c.side === "UP") || {}).block };
-  draw(); out.wide = document.documentElement.scrollWidth;
+  { const ot = tag, seen = []; tag = (t, ...a) => { seen.push(t); return ot(t, ...a); }; draw(); tag = ot; out.tags = seen; }
+  out.wide = document.documentElement.scrollWidth;
   return out;
 });
 await page.evaluate(() => { document.querySelector("#info").style.display = "block"; });
@@ -81,6 +83,8 @@ ok(R.roll.slug.endsWith(String(R.roll.slug.split("-").pop())) && R.roll.tok && R
 ok(R.pm.v === 45210.5 && R.pm.src === "polymarket" && R.pm.shown === "45,210.50" && R.pm.srcShown === "Polymarket", `Polymarket's own price to beat replaces the page's lock (${R.pm.shown} ${R.pm.srcShown})`);
 ok(R.spread.calls === 0 && /spread 10¢/.test(R.spread.why || ""), `the 4¢ spread guard blocks (${R.spread.why})`);
 ok(R.chop.calls === 0 && R.chop.chop && R.chop.cross >= 4 && R.chop.why === "chop", `the chop filter blocks after ${R.chop.cross} VWAP crosses`);
+ok(Math.abs(R.leadF.lead - R.leadF.want) < 1e-6 && R.leadF.pts > 50, `Fast Futures Lead = 0.40 OKX + 0.35 Bybit + 0.25 Coinbase on every trade ($${R.leadF.lead.toFixed(2)}, ${R.leadF.pts} points)`);
+ok(R.tags.length === 3, `the chart tags the Fast Lead, the 60s TWAP and the price to beat (${R.tags.join(" · ")})`);
 ok(R.wide <= 390, `fits a 390px phone (${R.wide}px)`);
 ok(errors.length === 0, `no script errors ${errors.slice(0, 3).join(" | ")}`);
 console.log(fails ? `${fails} check(s) failed` : "all checks passed");
