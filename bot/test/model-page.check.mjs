@@ -224,6 +224,33 @@ if (chromium) {
     ok(/engine silent · last news 30s ago/.test(ax.stale.a), `a silent engine is flagged (${ax.stale.a})`);
     ok(ax.panel.open && /4 models.*Phys.*SGD.*ARF.*Mondrian/.test(ax.panel.txt) && /Brier/.test(ax.panel.txt) && /APEX LEARNED/.test(ax.panel.log) && /POSITION LOGGED/.test(ax.panel.log), "tapping APEX opens all his numbers + his event feed");
     ok(ax.micro.m && !ax.micro.a, "the MICRO and APEX panels don't open on top of each other");
+    // the owner (Dec 18): APEX talks ("get ready to buy up… 3, 2, 1… buy up now", "sell 3 2 1", "hold the bet")
+    const vx = await page.evaluate(() => {
+      const said = [], real = Date.now, t0 = real(); let off = 0; Date.now = () => t0 + off;
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      Object.defineProperty(window, "speechSynthesis", { value: { speak: (u) => said.push(u.text), cancel: () => said.push("|") }, configurable: true });
+      const A = D4.apex, step = (ms) => { off = ms; A.at = Date.now(); Object.assign(KASK, { at: Date.now(), ticker: "KXBTC15M-T2" }); render4(); };
+      soundOn = true; POS = null; SCD = null; savePos(); A.ticker = "KXBTC15M-T2"; Object.assign(KASK, { ya: 38, na: 63, yb: 37, nb: 62 }); A.pApex = 0.6;
+      A.cd = { type: "BUY YES", start: t0, reason: "@ 38¢ (+12.0% EV | 3/4 VOTES)", exec: false };
+      for (const ms of [0, 1100, 2100, 3100, 4100]) step(ms);
+      A.cd.exec = true; step(5200); const buy = said.splice(0);
+      $("aY").click(); const took = said.splice(0);
+      KASK.yb = 51; for (const ms of [6000, 7100, 8100, 9100, 10100, 11100]) step(ms); const sell = said.splice(0);
+      KASK.yb = 40; step(11500); const hold = said.splice(0);
+      $("aC").click(); const sold = said.splice(0);
+      A.cd = null; step(12000); const quiet = said.splice(0);
+      A.cd = { type: "BUY NO", start: Date.now(), reason: "@ 63¢", exec: false }; step(12100); A.cd = null; step(13000); const cancel = said.splice(0);
+      A.pApex = 0.2; $("aN").click(); Object.assign(KASK, { at: Date.now(), ticker: "KXBTC15M-T3" }); render4(); const round = said.splice(0);
+      soundOn = false; A.cd = { type: "BUY YES", start: Date.now(), reason: "x", exec: false }; render4(); const off1 = said.splice(0);
+      A.cd = null; render4(); Date.now = real; delete window.speechSynthesis; return { buy, took, sell, hold, sold, quiet, cancel, round, off1 };
+    });
+    const said = (a) => a.filter((t) => t !== "|").join(" / ");
+    ok(said(vx.buy) === "Get ready to buy up. / 3 / 2 / 1 / Buy up now, 38 cents.", `APEX says the buy out loud (${said(vx.buy)})`);
+    ok(said(vx.took) === "Got it. Holding up, 38 cents.", `…and the YES tap (${said(vx.took)})`);
+    ok(said(vx.sell) === "Get ready to sell your up. / 3 / 2 / 1 / Sell now, 51 cents.", `…and the sell countdown (${said(vx.sell)})`);
+    ok(said(vx.hold) === "Hold the bet." && said(vx.sold) === "Sold, up 2 cents.", `…"hold the bet" when the sell stops, and SOLD (${said(vx.hold)} · ${said(vx.sold)})`);
+    ok(said(vx.quiet) === "" && said(vx.cancel) === "Get ready to buy down. / Cancel.", `…"cancel" only for a buy countdown it gave up on (${said(vx.cancel)})`);
+    ok(said(vx.round) === "Got it. Holding down, 63 cents. / Round over. Trade cleared." && vx.off1.length === 0, `…round over, and it stays quiet with 🔔 off (${said(vx.round)})`);
     await page.evaluate(() => { const A = D4.apex; A.cd = { type: "BUY NO", start: Date.now() - 2100, reason: "@ 63¢ (+9.7% EV | 3/4 VOTES)", exec: false }; render4(); });
     await page.screenshot({ path: "/tmp/apex-cd.png" });
     await page.evaluate(() => { D4.apex.cd = null; $("box4").click(); });
