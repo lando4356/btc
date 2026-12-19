@@ -166,7 +166,7 @@ ok(clock === NOW + 5000, "…and waits when nothing is newer");
 store.set("apex-code", "import asyncio\nprint('apex')\n");
 const ac = await getNamed("apex", await token());
 ok(ac.status === 200 && ac.text.includes("apex"), "the phone page's runner gets the Apex engine's code");
-ok((await getNamed("apex", await token({ job_workflow_ref: PAPER }))).status === 403 && (await getNamed("apex")).status === 403, "nobody else can download it");
+ok((await getNamed("apex", await token({ job_workflow_ref: PAPER }))).status === 200 && (await getNamed("apex")).status === 403, "the paper bot (V2 since Dec 18) can download it too; nobody else can");
 const apex = { status: "LIVE (0.5s POLL)", ticker: "KXBTC15M-26DEC181845-45", strike: 45692.91, closeTs: NOW + 400000, signal: "🚀 EXECUTE BUY NO NOW!  \\[@ 69¢ (+9.7% EV | 3/4 VOTES)]",
   cd: { type: "BUY NO", start: NOW - 5200, reason: "@ 69¢ (+9.7% EV | 3/4 VOTES)", exec: true, junk: 1 }, pApex: 0.18, pPhys: 0.2, pSgd: 0.01, pArf: 0.3, pAmf: 0.25, weights: [0.48, 0.14, 0.2, 0.18],
   votesYes: 0, votesNo: 3, evYes: -0.3, evNo: 0.097, yesAsk: 0.33, noAsk: 0.69, yesBid: 0.32, noBid: 0.67, idx: 45643.4, kPrice: 45643.1, kVel: -0.3, twap: 45650, lead: 1.4,
