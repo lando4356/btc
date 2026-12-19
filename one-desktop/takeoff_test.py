@@ -54,7 +54,7 @@ def save(calls):
     for c in reversed(calls[-200:]):
         res = "open" if c.get("won") is None else ("won" if c["won"] else "lost")
         lines.append(f"| {time.strftime('%m-%d %H:%M:%S', time.gmtime(c['at']))} | {c['slug'][-10:]} | {c['tag']} → BUY {c['side']} | "
-                     f"{c['cents']}¢ | {res} | {'' if c.get('pnl') is None else f'${c['pnl']:+.2f}'} |")
+                     f"{c['cents']}¢ | {res} | {'' if c.get('pnl') is None else '$%+.2f' % c['pnl']} |")
     with open(RESULTS, "w") as f:
         f.write("\n".join(lines) + "\n")
 
