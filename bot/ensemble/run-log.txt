@@ -1,37 +1,28 @@
 model code downloaded: btc_15m_ensemble.py
-18:45:59 PASS (up 56.6%, 49s)
-18:46:04 settled KXBTC15M-26DEC181345-45 YES won
-19:01:30 BUY NO x172 @ 29c (50s after the model started)
-19:15:58 BUY YES x70 @ 71c (48s after the model started)
-19:16:04 settled KXBTC15M-26DEC181415-15 NO lost
-19:30:57 BUY YES x80 @ 62c (48s after the model started)
-19:31:02 settled KXBTC15M-26DEC181430-30 YES lost
-19:46:00 PASS (up 71.2%, 47s)
-19:46:00 settled KXBTC15M-26DEC181445-45 YES lost
-20:01:29 PASS (up 71.1%, 48s)
-20:15:57 BUY NO x100 @ 50c (48s after the model started)
-20:31:00 BUY NO x96 @ 52c (48s after the model started)
-20:31:00 settled KXBTC15M-26DEC181530-30 NO lost
-20:45:59 PASS (up 45.9%, 48s)
-20:46:04 settled KXBTC15M-26DEC181545-45 NO won
-21:01:27 BUY NO x92 @ 54c (48s after the model started)
-21:16:00 PASS (up 61.0%, 47s)
-21:16:00 settled KXBTC15M-26DEC181615-15 NO won
-21:30:58 BUY YES x72 @ 69c (48s after the model started)
-21:45:56 BUY YES x75 @ 66c (47s after the model started)
-21:46:01 settled KXBTC15M-26DEC181645-45 YES won
-22:01:29 PASS (up 40.9%, 48s)
-22:01:29 settled KXBTC15M-26DEC181700-00 YES won
-22:15:57 PASS (up 34.4%, 47s)
-22:30:59 BUY NO x64 @ 77c (47s after the model started)
-22:45:56 PASS (up 46.7%, 47s)
-22:46:01 settled KXBTC15M-26DEC181745-45 NO lost
-23:01:28 PASS (up 37.9%, 47s)
-23:15:56 PASS (up 64.4%, 48s)
-23:30:58 BUY NO x69 @ 72c (46s after the model started)
-23:45:54 BUY NO x79 @ 63c (46s after the model started)
-23:46:04 settled KXBTC15M-26DEC181845-45 NO lost
-00:01:28 BUY YES x83 @ 60c (48s after the model started)
-00:01:28 settled KXBTC15M-26DEC181900-00 NO won
-00:15:55 BUY NO x86 @ 58c (47s after the model started)
-00:16:00 settled KXBTC15M-26DEC181915-15 YES won
+00:18:07 BUY NO x72 @ 69c (53s after the model started)
+00:31:00 PASS (up 52.0%, 53s)
+00:31:00 settled KXBTC15M-26DEC181930-30 NO won
+00:31:00 settled KXBTC15M-26DEC181930-30 NO won
+00:45:59 PASS (up 53.0%, 52s)
+01:01:28 PASS (up 60.1%, 54s)
+01:15:59 PASS (up 65.0%, 51s)
+01:31:01 BUY NO x86 @ 58c (52s after the model started)
+01:46:43 BUY NO x72 @ 69c (51s after the model started)
+01:46:43 settled KXBTC15M-26DEC182045-45 NO lost
+02:01:40 BUY NO x76 @ 65c (51s after the model started)
+02:01:40 settled KXBTC15M-26DEC182100-00 NO won
+02:15:56 PASS (up 45.8%, 51s)
+02:16:01 settled KXBTC15M-26DEC182115-15 NO lost
+02:30:57 BUY NO x90 @ 55c (51s after the model started)
+02:45:59 BUY YES x84 @ 59c (51s after the model started)
+02:46:04 settled KXBTC15M-26DEC182145-45 NO won
+03:01:25 PASS (up 51.5%, 51s)
+03:01:25 settled KXBTC15M-26DEC182200-00 YES lost
+03:15:57 BUY YES x72 @ 69c (51s after the model started)
+03:30:58 BUY YES x102 @ 49c (50s after the model started)
+03:31:03 settled KXBTC15M-26DEC182230-30 YES won
+03:45:59 BUY NO x63 @ 79c (50s after the model started)
+03:46:04 settled KXBTC15M-26DEC182245-45 YES won
+04:01:40 PASS (up 54.1%, 50s)
+04:01:40 settled KXBTC15M-26DEC182300-00 NO lost
+04:15:56 PASS (up 51.6%, 51s)
