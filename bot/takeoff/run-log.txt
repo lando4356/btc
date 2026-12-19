@@ -80,3 +80,4 @@ takeoff test: started; open calls from before: 0
 17:02:33 CALL 3S BUY SWEEP $324k (78%) -> BUY LONG @ 78c | Cons 100% (746s left)
 17:02:54 CALL 3S BUY SWEEP $274k (78%) -> BUY LONG @ 76c | Cons 100% (725s left)
 17:03:17 CALL 3S BUY SWEEP $504k (79%) -> BUY LONG @ 77c | Cons 100% (702s left)
+17:03:41 alive: 15/16 feeds, consensus UP 0%, 43 calls so far
