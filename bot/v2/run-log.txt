@@ -1,5 +1,29 @@
 V2 code downloaded: 42790 bytes
-V2 paper bot: balance 392.18 | memory: 12947 samples learned so far
-15:28:36 warmup: WARM (1H VWAP: $47,299)
-15:38:42 BUY NO x142 @ 35c (377s left) consensus DOWN 60% + MODEL P(Up) 43.2%
-15:41:05 SELL NO x142 @ 62c (+33.72) +75% PROFIT: paid 35c, bid 62c (target 62c)
+V2 paper bot: balance 425.9 | memory: 13274 samples learned so far
+15:50:56 warmup: WARM (1H VWAP: $47,334)
+15:50:57 BUY YES x172 @ 29c (542s left) consensus UP 91% · ask 29c
+15:53:45 SELL YES x172 @ 39c (+11.85) +30% PROFIT: paid 29c, bid 39c (target 38c)
+16:15:06 BUY NO x92 @ 54c (893s left) consensus DOWN 85% · ask 54c
+16:26:24 SELL NO x92 @ 77c (+18.41) +30% PROFIT: paid 54c, bid 77c (target 71c)
+16:30:02 BUY NO x96 @ 52c (897s left) consensus DOWN 94% · ask 52c
+16:40:14 SELL NO x96 @ 69c (+13.20) +30% PROFIT: paid 52c, bid 69c (target 68c)
+16:45:06 BUY NO x92 @ 54c (893s left) consensus DOWN 95% · ask 54c
+16:50:39 SELL NO x92 @ 71c (+12.71) +30% PROFIT: paid 54c, bid 71c (target 71c)
+17:00:47 BUY NO x131 @ 38c (852s left) consensus DOWN 90% · ask 38c
+17:06:09 SELL NO x131 @ 51c (+12.56) +30% PROFIT: paid 38c, bid 51c (target 50c)
+17:15:03 BUY NO x121 @ 41c (896s left) consensus DOWN 86% · ask 41c
+17:19:10 SELL NO x121 @ 55c (+12.79) +30% PROFIT: paid 41c, bid 54c (target 54c)
+17:30:03 BUY YES x121 @ 41c (896s left) consensus UP 89% · ask 41c
+17:42:57 SELL YES x121 @ 56c (+14.01) +30% PROFIT: paid 41c, bid 55c (target 54c)
+17:45:08 BUY YES x89 @ 56c (891s left) consensus UP 90% · ask 55c
+18:00:47 BUY YES x98 @ 51c (852s left) consensus UP 96% · ask 51c
+18:01:07 settled KXBTC15M-26DEC191300-00 YES lost
+18:16:07 settled KXBTC15M-26DEC191315-15 YES lost
+18:19:06 BUY NO x108 @ 46c (653s left) consensus DOWN 84% · ask 46c
+18:19:43 SELL NO x108 @ 63c (+14.71) +30% PROFIT: paid 46c, bid 63c (target 60c)
+18:45:02 BUY YES x92 @ 54c (897s left) consensus UP 91% · ask 54c
+18:45:16 SELL YES x92 @ 77c (+18.41) +30% PROFIT: paid 54c, bid 77c (target 71c)
+19:15:02 BUY YES x90 @ 55c (897s left) consensus UP 94% · ask 55c
+19:18:31 SELL YES x90 @ 75c (+15.25) +30% PROFIT: paid 55c, bid 75c (target 72c)
+19:30:02 BUY YES x106 @ 47c (897s left) consensus UP 82% · ask 47c
+19:30:19 SELL YES x106 @ 65c (+15.54) +30% PROFIT: paid 47c, bid 65c (target 62c)

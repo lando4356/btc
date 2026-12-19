@@ -1,22 +1,35 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Sat, 19 Dec 2026 15:41:05 GMT_
+_Updated Sat, 19 Dec 2026 19:30:19 GMT_
 
-**Rules (since Dec 18): ONLY the Macro-Trend Apex V2** (kalshi_macro_apex_v2.py: 4 models on the 5m/15m trend, 1H VWAP, Kraken funding, +6% edge after fees, ONE call per round), running nonstop. **Owner's paper rule: bets only with 10 to 3 minutes left in the round.** Since Dec 19 9:25 AM CT: it bets ($50 at Kalshi's real ask, plus the fee) only when V2's consensus is 60%+ for a side AND the MODEL bot agrees (P(Up) 55%+ for YES, 45% or less for NO), 10 to 3 min left, once a round; it sells at Kalshi's real bid only at 75% over what it paid, otherwise holds to the end. Before that: V2's own round call and its sell rules (+20¢, or the 15-minute trend broken).
+**Rules (since Dec 18): ONLY the Macro-Trend Apex V2** (kalshi_macro_apex_v2.py: 4 models on the 5m/15m trend, 1H VWAP, Kraken funding, +6% edge after fees, ONE call per round), running nonstop. **Owner's paper rule: bets any time its consensus hits 80% at 55¢ or less, sells at +30%.** Since Dec 19 9:48 AM CT: it bets ($50 at Kalshi's real ask, plus the fee) any time V2's consensus is 80%+ for a side and that side costs 55¢ or less, once a round; it sells at Kalshi's real bid at 30% over what it paid, otherwise holds to the end. (9:25-9:48 AM: consensus 60% + the MODEL agreeing, sell at +75%. Before that: V2's own round call and its sell rules.)
 
-**Paper balance:** $425.90 (started $500) · **Settled bets:** 29 · **Won:** 20 (69%) · **P&L:** $-74.10 · break-even ≈ 61% (avg price paid)
+**Paper balance:** $482.26 (started $500) · **Settled bets:** 42 · **Won:** 31 (74%) · **P&L:** $-17.74 · break-even ≈ 57% (avg price paid)
 
-Calls bet: 29 · sold early by its sell rule: 18 · skipped: 0 · errors: 0 · open bets: 0
+Calls bet: 42 · sold early by its sell rule: 29 · skipped: 0 · errors: 0 · open bets: 0
 
 **Before: ensemble model, $500 account** (until 19 Dec 04:24 UTC, $50 a bet): 22 settled bets · 12 won (55%) · P&L $-132.00 · balance $368.00
 
 **Before that: ensemble model, $30 account** (10% a bet): 30 bets · 23 won (77%) · P&L $+30.96
 
-- BUY YES: 14 bets, 9 won, $-93.52
-- BUY NO: 15 bets, 11 won, $+19.42
+- BUY YES: 21 bets, 14 won, $-121.54
+- BUY NO: 21 bets, 17 won, $+103.80
 
 | When (UTC) | Round | Side | Price | Time left | Contracts | Result | P&L |
 |---|---|---|---|---|---|---|---|
+| 12-19 19:30 | 26DEC191445 | YES | 47¢ | 14:57 | 106 | sold @ 65¢ | $+15.54 |
+| 12-19 19:15 | 26DEC191430 | YES | 55¢ | 14:57 | 90 | sold @ 75¢ | $+15.25 |
+| 12-19 18:45 | 26DEC191400 | YES | 54¢ | 14:57 | 92 | sold @ 77¢ | $+18.41 |
+| 12-19 18:19 | 26DEC191330 | NO | 46¢ | 10:53 | 108 | sold @ 63¢ | $+14.71 |
+| 12-19 18:00 | 26DEC191315 | YES | 51¢ | 14:12 | 98 | lost | $-51.70 |
+| 12-19 17:45 | 26DEC191300 | YES | 56¢ | 14:51 | 89 | lost | $-51.38 |
+| 12-19 17:30 | 26DEC191245 | YES | 41¢ | 14:56 | 121 | sold @ 56¢ | $+14.01 |
+| 12-19 17:15 | 26DEC191230 | NO | 41¢ | 14:56 | 121 | sold @ 55¢ | $+12.79 |
+| 12-19 17:00 | 26DEC191215 | NO | 38¢ | 14:12 | 131 | sold @ 51¢ | $+12.56 |
+| 12-19 16:45 | 26DEC191200 | NO | 54¢ | 14:53 | 92 | sold @ 71¢ | $+12.71 |
+| 12-19 16:30 | 26DEC191145 | NO | 52¢ | 14:57 | 96 | sold @ 69¢ | $+13.20 |
+| 12-19 16:15 | 26DEC191130 | NO | 54¢ | 14:53 | 92 | sold @ 77¢ | $+18.41 |
+| 12-19 15:50 | 26DEC191100 | YES | 29¢ | 9:02 | 172 | sold @ 39¢ | $+11.85 |
 | 12-19 15:38 | 26DEC191045 | NO | 35¢ | 6:17 | 142 | sold @ 62¢ | $+33.72 |
 | 12-19 15:21 | 26DEC191030 | YES | 52¢ | 8:20 | 96 | sold @ 78¢ | $+22.12 |
 | 12-19 14:50 | 26DEC191000 | YES | 55¢ | 9:52 | 90 | lost | $-51.06 |
@@ -24,16 +37,3 @@ Calls bet: 29 · sold early by its sell rule: 18 · skipped: 0 · errors: 0 · o
 | 12-19 14:21 | 26DEC190930 | NO | 50¢ | 8:25 | 100 | sold @ 80¢ | $+27.11 |
 | 12-19 14:11 | 26DEC190915 | YES | 41¢ | 3:12 | 121 | sold @ 62¢ | $+21.36 |
 | 12-19 13:21 | 26DEC190830 | YES | 57¢ | 8:38 | 87 | sold @ 82¢ | $+19.35 |
-| 12-19 13:05 | 26DEC190815 | YES | 83¢ | 9:54 | 60 | won | $+9.60 |
-| 12-19 12:39 | 26DEC190745 | NO | 49¢ | 5:06 | 102 | sold @ 77¢ | $+25.50 |
-| 12-19 12:20 | 26DEC190730 | NO | 43¢ | 9:08 | 116 | sold @ 68¢ | $+25.23 |
-| 12-19 11:36 | 26DEC190645 | YES | 62¢ | 8:37 | 80 | lost | $-50.92 |
-| 12-19 11:24 | 26DEC190630 | YES | 74¢ | 5:45 | 67 | sold @ 95¢ | $+12.93 |
-| 12-19 11:05 | 26DEC190615 | YES | 46¢ | 9:54 | 108 | sold @ 74¢ | $+26.90 |
-| 12-19 10:50 | 26DEC190600 | NO | 71¢ | 9:48 | 70 | lost | $-50.71 |
-| 12-19 09:24 | 26DEC190430 | NO | 62¢ | 5:07 | 80 | lost | $-50.92 |
-| 12-19 09:05 | 26DEC190415 | NO | 57¢ | 9:47 | 87 | sold @ 84¢ | $+21.17 |
-| 12-19 08:51 | 26DEC190400 | NO | 68¢ | 8:57 | 73 | sold @ 92¢ | $+16.02 |
-| 12-19 08:36 | 26DEC190345 | NO | 80¢ | 8:28 | 62 | won | $+11.70 |
-| 12-19 08:20 | 26DEC190330 | YES | 61¢ | 9:54 | 81 | lost | $-50.76 |
-| 12-19 08:05 | 26DEC190315 | YES | 65¢ | 9:02 | 76 | sold @ 92¢ | $+18.90 |
