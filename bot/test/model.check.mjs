@@ -167,6 +167,8 @@ store.set("apex-code", "import asyncio\nprint('apex')\n");
 const ac = await getNamed("apex", await token());
 ok(ac.status === 200 && ac.text.includes("apex"), "the phone page's runner gets the Apex engine's code");
 ok((await getNamed("apex", await token({ job_workflow_ref: PAPER }))).status === 200 && (await getNamed("apex")).status === 403, "the paper bot (V2 since Dec 18) can download it too; nobody else can");
+store.set("micro-code", "print('micro')\n");
+ok((await getNamed("micro", await token())).status === 200 && (await getNamed("micro", await token({ job_workflow_ref: PAPER }))).status === 403 && (await getNamed("micro")).status === 403, "the APEX box's micro layer (his first Apex) goes only to the page's runner");
 const apex = { status: "LIVE (0.5s POLL)", ticker: "KXBTC15M-26DEC181845-45", strike: 45692.91, closeTs: NOW + 400000, signal: "🚀 EXECUTE BUY NO NOW!  \\[@ 69¢ (+9.7% EV | 3/4 VOTES)]",
   cd: { type: "BUY NO", start: NOW - 5200, reason: "@ 69¢ (+9.7% EV | 3/4 VOTES)", exec: true, junk: 1 }, pApex: 0.18, pPhys: 0.2, pSgd: 0.01, pArf: 0.3, pAmf: 0.25, weights: [0.48, 0.14, 0.2, 0.18],
   votesYes: 0, votesNo: 3, evYes: -0.3, evNo: 0.097, yesAsk: 0.33, noAsk: 0.69, yesBid: 0.32, noBid: 0.67, idx: 45643.4, kPrice: 45643.1, kVel: -0.3, twap: 45650, lead: 1.4,
@@ -184,6 +186,10 @@ ok(JSON.parse(store.get("apex-latest")).apex.cd === null && JSON.parse(store.get
 await call("/model/post?name=apex", { method: "POST", auth: await token(), body: { ...result, apex: { ...apex, engine: "macro", macroBias: "STRONG UPTREND (BULLISH)<script>", ema5: 0.22, ema15: "0.07", cvd5m: 1.4, callsThisRound: 1, v2: true, vwap1h: 46787.3, prevHrHigh: 47240, prevHrLow: 46283, fundingBias: 0.44, warmup: "WARM (1H VWAP: $46,787)",
   roundCall: { type: "BUY YES", reason: "@ 74¢ (+18.3% EV | 4/4 VOTES | 15M BULL)", at: NOW, ticker: "KXBTC15M-26DEC181845-45", extra: "x" } } } });
 const am = JSON.parse(store.get("apex-latest")).apex;
+await call("/model/post?name=apex", { method: "POST", auth: await token(), body: { ...result, apex: { ...apex, macro: { ...apex, engine: "macro", macroBias: "RANGE CHOP (STAY PATIENT)", v2: true, vwap1h: 46000, macro: { engine: "macro" } } } } });
+const an = JSON.parse(store.get("apex-latest")).apex;
+ok(an.engine === undefined && an.cd && an.macro && an.macro.engine === "macro" && an.macro.macroBias === "RANGE CHOP (STAY PATIENT)" && an.macro.vwap1h === 46000 && an.macro.macro === undefined,
+  "two layers in one post: his first Apex on top, V2 inside as .macro (cleaned, one level only)");
 ok(am.engine === "macro" && am.macroBias === "STRONG UPTREND (BULLISH)script" && am.ema5 === 0.22 && am.ema15 === 0.07 && am.callsThisRound === 1 && am.roundCall.type === "BUY YES" && /15M BULL/.test(am.roundCall.reason) && am.roundCall.ticker === "KXBTC15M-26DEC181845-45" && am.roundCall.extra === undefined && am.v2 === true && am.vwap1h === 46787.3 && am.fundingBias === 0.44 && am.warmup === "WARM (1H VWAP: $46,787)", "the MACRO engine's 15M numbers and its one round call are kept (cleaned)");
 await call("/model/post?name=apex", { method: "POST", auth: await token(), body: { ...result, apex: { ...apex, engine: "macro", roundCall: { type: "SELL ALL", at: 1 } } } });
 ok(JSON.parse(store.get("apex-latest")).apex.roundCall === null, "…only a BUY YES / BUY NO round call");

@@ -12,9 +12,9 @@ export const AUDIENCE = "btc-model";
 export const WORKFLOW = "lando4356/btc/.github/workflows/model-runner.yml@refs/heads/main";
 // the paper bot (fake money) may also download code: its own model ("ensemble"), never the phone page's posts
 export const PAPER_WORKFLOW = "lando4356/btc/.github/workflows/paper-bot.yml@refs/heads/main";
-const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code", scan: "scan-code", pre: "pre-code", apex: "apex-code" };
+const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code", scan: "scan-code", pre: "pre-code", apex: "apex-code", micro: "micro-code" }; // micro = his first Apex Engine, the APEX box's entry layer under V2 (Dec 18)
 // who may download each model's code: the phone page's runner gets its three (the model, the scan bot, the Pre-Kalshi engine), the paper bot its own
-const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], scan: [WORKFLOW], pre: [WORKFLOW], apex: [WORKFLOW, PAPER_WORKFLOW] }; // apex: the page's runner + the paper bot (V2, owner Dec 18)
+const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], scan: [WORKFLOW], pre: [WORKFLOW], apex: [WORKFLOW, PAPER_WORKFLOW], micro: [WORKFLOW] }; // apex: the page's runner + the paper bot (V2, owner Dec 18)
 // the phone page shows three bots, each with its own latest call: "" = the original model, scan = the terminal scan bot,
 // pre = box 3, the Kalshi KXBTC15M Scalp Engine (since Dec 17; was the Pre-Kalshi engine, the slot kept its name)
 // apex = box 4, the owner's Apex Engine (kalshi_apex_countdown.py, since Dec 18): its 4-model numbers and its buy countdown
@@ -104,7 +104,7 @@ function scalpStats(p) {
 }
 
 // box 4's Apex Engine: only its own numbers, its buy countdown and its event feed (plain text), checked and trimmed
-function apexStats(a) {
+function apexStats(a, inner = false) {
   const n = (x) => (x == null || x === "" || !Number.isFinite(+x) ? null : +x), t = (x, k) => String(x == null ? "" : x).replace(/[<>]/g, "").slice(0, k);
   const cd = a.cd && typeof a.cd === "object" && /^(BUY|SELL) (YES|NO)$/.test(String(a.cd.type)) ? { type: String(a.cd.type), start: n(a.cd.start), reason: t(a.cd.reason, 120), exec: !!a.cd.exec } : null;
   const br = a.brier && typeof a.brier === "object" ? a.brier : {};
@@ -117,7 +117,9 @@ function apexStats(a) {
     idx: n(a.idx), kPrice: n(a.kPrice), kVel: n(a.kVel), twap: n(a.twap), lead: n(a.lead), obi: n(a.obi), spoof: n(a.spoof), sigma: n(a.sigma), vr: n(a.vr), hold: n(a.hold),
     samples: n(a.samples), brier: { phys: n(br.phys), sgd: n(br.sgd), arf: n(br.arf), amf: n(br.amf) },
     events: (Array.isArray(a.events) ? a.events : []).slice(0, 8).map((e) => ({ at: n(e && e.at), text: t(e && e.text, 140) })), at: n(a.at),
-    // his MACRO-TREND Apex (since Dec 18): its 15M structure numbers and the round's one call
+    // the APEX box since Dec 18 ~10:30 PM CT: his first Apex (micro layer) on top, his V2 (macro layer) inside as .macro
+    ...(!inner ? { macro: a.macro && typeof a.macro === "object" ? apexStats(a.macro, true) : null } : {}),
+    // his MACRO-TREND Apex: its 15M structure numbers and the round's one call
     ...(a.engine === "macro" ? {
       engine: "macro", macroBias: t(a.macroBias, 40), ema5: n(a.ema5), ema15: n(a.ema15), cvd5m: n(a.cvd5m), callsThisRound: n(a.callsThisRound),
       ...(a.v2 ? { v2: true, vwap1h: n(a.vwap1h), prevHrHigh: n(a.prevHrHigh), prevHrLow: n(a.prevHrLow), fundingBias: n(a.fundingBias), warmup: t(a.warmup, 40) } : {}),
