@@ -31,7 +31,7 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
 .cg{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:6px;border:1px solid transparent}.cg b{font-size:13px;color:var(--tx);margin-right:2px}.cg .cv{margin-left:2px;color:var(--tx)}
 .cg i{display:inline-block;width:9px;height:9px;border-radius:2px;border:1px solid #3a4560;background:#0e1420}.cg.up i.on{background:var(--g);border-color:var(--g)}.cg.dn i.on{background:var(--r);border-color:var(--r)}
 .cg.full.up{border-color:var(--g);background:rgba(38,166,154,.2);animation:cfl .7s infinite alternate}.cg.full.dn{border-color:var(--r);background:rgba(239,83,80,.2);animation:cfl .7s infinite alternate}@keyframes cfl{to{opacity:.55}}
-#meta4c{flex:0 0 auto;font:10.5px ui-monospace,Menlo,monospace;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px;margin-top:-2px}
+#meta4c{flex:0 0 auto;font:10.5px ui-monospace,Menlo,monospace;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px;margin-top:-2px}#meta4c div{overflow:hidden;text-overflow:ellipsis;line-height:1.25}
 #mPanel{position:absolute;left:4px;top:4px;z-index:3;width:min(270px,80%);max-height:calc(100% - 8px);overflow:auto;background:rgba(19,23,34,.96);border:1px solid #2a2e39;border-radius:8px;padding:8px;font-size:11px}#mPanel h4{margin:0 0 5px;font-size:10px;color:#9598a1;text-transform:uppercase;display:flex;justify-content:space-between}#mPanel .gt{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #262b38}#mPanel .bd{padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:#2a2e39;color:#787b86}#mPanel button{font-size:11px;padding:4px 8px;margin-top:6px}
 .bx{display:flex;align-items:baseline;gap:6px;padding:3px 9px;border-radius:10px;border:2px solid var(--b);background:var(--card);white-space:nowrap}
 .bx.up{border-color:var(--g);box-shadow:0 0 18px -8px var(--g)}.bx.dn{border-color:var(--r);box-shadow:0 0 18px -8px var(--r)}.bx.skip .sd{color:var(--mu)}
@@ -81,7 +81,7 @@ button{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;border:0;border
   <div class="meta" id="meta4"><div id="meta4a"></div><div id="meta4b"></div></div>
   <span id="aBtns"><button id="aY" title="I bought YES (his y key)">YES</button><button id="aN" title="I bought NO (his n key)">NO</button><button id="aC" title="I sold (his c key)" hidden>CLOSE</button></span>
  </div>
- <div id="meta4c" title="APEX order-flow add-ons (tap the APEX box for details)"></div>
+ <div id="meta4c" title="APEX order-flow add-ons + execution safeguards (tap the APEX box for details)"><div id="meta4c1"></div><div id="meta4c2"></div></div>
  <div class="hud"><span>BTC <b id="px">—</b></span><span id="vsPtb" class="note">—</span><span id="left" class="note">—</span></div>
  <div id="micro" class="hud" title="Tap for the 6 gates"><span class="mt">MICRO</span><span>⏱ <b id="mTimer">--:--</b></span><span id="mCall"><span class="note">SCANNING ORDER FLOW…</span></span><span>TWAP60 <b id="mTwap" class="cy">—</b></span><span id="mDist">—</span><span>Lead <b id="mLead">—</b></span></div>
  <div id="cons" class="hud" title="APEX consensus: his 4 models' votes for each side"><span class="mt">APEX</span><span id="cUp" class="cg up">UP <b>—</b><i></i><i></i><i></i><i></i><span class="cv">–/4</span></span><span id="cDn" class="cg dn">DOWN <b>—</b><i></i><i></i><i></i><i></i><span class="cv">–/4</span></span><span id="cNote" class="note"></span></div>
@@ -349,6 +349,40 @@ class GlobalOrderFlowAddons{
   return `Liq 30s: ${net>=0?'+':'−'}${k(net)} | Basis: ${S.basis==null?'—':(S.basis>=0?'+$':'−$')+Math.abs(S.basis).toFixed(0)}${S.fake?' ⚠':''} | USDT: ${S.usdt==null?'—':'$'+S.usdt.toFixed(4)} | Sweep: ${S.sweep?'ACTIVE':'NONE'}`}
 }
 const FLOWADD=new GlobalOrderFlowAddons();
+// the owner (Dec 18 ~10:50 PM): "Add ONE small self-contained helper class called ExecutionSafeguards (with NO daily loss lockout
+// and NO 2-hour pause) and plug it into the APEX box call trigger":
+//  1. spread guard: Kalshi ask - bid for the call's side (live order book, /k); wider than 4¢ = no call, "SPREAD TOO WIDE (Xc)"
+//  2. chop filter: Coinbase spot vs its 5-minute rolling VWAP (each second weighted by every market's volume on this page);
+//     4+ crosses in 10 minutes = CHOPPY RANGE: trend calls (micro + macro) paused until price breaks out of that range; a
+//     liquidity sweep still fires if its net EV is strong (over +3.5¢). A cross = from $3 under the VWAP to $3 over (or back),
+//     so ticks sitting on the line don't count as many crosses
+//  3. quarter-Kelly size tag: 0.25 * net_ev / (1 - ask); "2x (HIGH CONVICTION)" when net edge > +3.5¢ with the macro layer
+//     allowing that side and the last 30 s of liquidations leaning that side; else "1x (STANDARD)"; shown in the call and said
+class ExecutionSafeguards{
+ constructor(){this.pts=[];this.crossT=[];this.side=null;this.chop=null;this.size=null;this.started=false}
+ start(){if(this.started)return;this.started=true;setInterval(()=>this.sample(Date.now()),1000)}
+ sample(now){const p=lastPrice;if(p==null)return;const sec=Math.floor(nowMs()/1000)-1;let v=0;
+  for(let i=VSEC.length-1;i>=0&&VSEC[i].s>=sec;i--)if(VSEC[i].s===sec){v=VSEC[i].b+VSEC[i].x;break}
+  this.pts.push({t:now,p,v:Math.max(v,1)});this.pts=this.pts.filter(x=>now-x.t<=900000);
+  const w=this.vwap(now);if(w==null)return;const d=p-w,sd=d>3?1:d<-3?-1:0,crossed=!!(sd&&this.side&&sd!==this.side);
+  if(crossed)this.crossT.push(now);if(sd)this.side=sd;this.crossT=this.crossT.filter(t=>now-t<=600000);
+  if(this.chop&&(p>this.chop.hi+3||p<this.chop.lo-3)){this.chop=null;this.crossT=[];return} // a clean break out of the range
+  if(this.crossT.length>=4){const l=this.pts.filter(x=>now-x.t<=600000),hi=Math.max(...l.map(x=>x.p)),lo=Math.min(...l.map(x=>x.p));
+   if(!this.chop)this.chop={hi,lo,since:now};else if(crossed){this.chop.hi=Math.max(this.chop.hi,hi);this.chop.lo=Math.min(this.chop.lo,lo)}}}
+ vwap(now){let pv=0,v=0;for(const x of this.pts)if(now-x.t<=300000){pv+=x.p*x.v;v+=x.v}return v?pv/v:null}
+ regime(){return this.chop?'CHOP':'TREND'}
+ spread(side,A){if(kFresh()){const a=side==='YES'?KASK.ya:KASK.na,b=side==='YES'?KASK.yb:KASK.nb;if(a!=null&&b!=null)return a-b}
+  const a=side==='YES'?A&&A.yesAsk:A&&A.noAsk,b=side==='YES'?A&&A.yesBid:A&&A.noBid;return a!=null&&b!=null?Math.round((a-b)*100):null}
+ check(A,side,E,sweep){const sp=this.spread(side,A);
+  if(sp!=null&&sp>4)return{ok:false,why:`SPREAD TOO WIDE (${sp}c)`};
+  if(this.chop&&!(sweep&&E&&E.ev>0.035))return{ok:false,why:sweep?'CHOPPY RANGE (a sweep needs net EV over +3.5¢)':`CHOPPY RANGE: trend calls paused until a clean break out of $${fmt(this.chop.lo,0)}–$${fmt(this.chop.hi,0)}`};
+  return{ok:true,why:''}}
+ sizeTag(A,side,E,G){const ask=apexAsk(side,A),ev=E&&E.ev!=null?E.ev:0,kelly=ask!=null&&ask<1?0.25*(ev/(1-ask)):null;
+  const q=FLOWADD.liq30(Date.now()),liqOk=side==='YES'?q.short>q.long:q.long>q.short,macroOk=!!(G&&(side==='YES'?G.yes:G.no)),big=ev>0.035&&macroOk&&liqOk;
+  this.size=big?2:1;return{x:this.size,label:big?'SIZE: 2x (HIGH CONVICTION)':'SIZE: 1x (STANDARD)',kelly,voice:big?' Size two x.':' Size one x.'}}
+ line(A){const y=this.spread('YES',A),n=this.spread('NO',A);return `Spread: ${y==null?'—':y+'c'}/${n==null?'—':n+'c'} | Regime: ${this.regime()} | Size: ${this.size?this.size+'x':'—'}`}
+}
+const SAFE=new ExecutionSafeguards();
 function renderCons(A,stale){const ok=!!(A&&!stale&&A.pApex!=null);
  const mt=$('cons').querySelector('.mt');if(two(A)){const G=macroGate(A.macro,(kFresh()&&KASK.ticker)||A.ticker,Date.now());mt.textContent=G.yes?'MACRO ▲':G.no?'MACRO ▼':'MACRO –';mt.style.color=G.yes?'var(--g)':G.no?'var(--r)':''}else{mt.textContent='APEX';mt.style.color=''}
  for(const[id,p,v]of[['cUp',ok?A.pApex:null,ok?A.votesYes:null],['cDn',ok?1-A.pApex:null,ok?A.votesNo:null]]){const g=$(id),n=v==null?0:v;
@@ -359,7 +393,7 @@ function render4(){
  const A=apexA(),box=$('box4'),now=Date.now();
  $('aY').hidden=!!POS;$('aN').hidden=!!POS;$('aC').hidden=!POS;
  if(!A){box.className='bx';$('side4').textContent='…';$('prob4').textContent='';$('meta4a').textContent=err?'':'Waiting for the Apex engine’s first post…';$('meta4b').textContent='';renderA4(null);renderCons(null);return}
- const stale=now-(A.at||0)>20000,tRem=A.closeTs?Math.max(1,(A.closeTs-now)/1000):450;renderCons(A,stale);$('meta4c').textContent=FLOWADD.line(now);
+ const stale=now-(A.at||0)>20000,tRem=A.closeTs?Math.max(1,(A.closeTs-now)/1000):450;renderCons(A,stale);$('meta4c1').textContent=FLOWADD.line(now);SAFE.size=null;
  // the round changed: his engine drops your trade (it was in the round that ended)
  const tk=kFresh()&&KASK.ticker?KASK.ticker:A.ticker;
  if(POS&&tk&&POS.ticker!==tk){lev(`ROUND OVER: your ${POS.side} @ ${c0(POS.entry)} cleared`);say('Round over. Trade cleared.',true);POS=null;SCD=null;savePos()}
@@ -379,32 +413,34 @@ function render4(){
   SCD=null;const cd0=A.cd&&/^BUY /.test(A.cd.type)&&!stale?A.cd:null;
   const G=two(A)?macroGate(A.macro,tk,now):null,mOk=!G||!cd0||(cd0.type==='BUY YES'?G.yes:G.no);
   const E=G&&cd0?evGate(A,cd0.type.slice(4),tRem):null,gOk=mOk&&(!E||E.ok);
-  const cd=gOk?cd0:null,blocked=cd0&&!gOk?cd0:null; // his micro countdown counts only when the macro layer allows that side AND net EV >= +1.5¢ with 75 s+ left
+  const XS=G&&cd0&&gOk?SAFE.check(A,cd0.type.slice(4),E,false):null,sOk=!XS||XS.ok; // + ExecutionSafeguards: spread, chop
+  const cd=gOk&&sOk?cd0:null,blocked=cd0&&!(gOk&&sOk)?cd0:null; // his micro countdown counts only when the macro layer allows that side AND net EV >= +1.5¢ with 75 s+ left
   const SW=G&&FLOWADD.sweep&&!stale?FLOWADD.sweep:null,SE=SW?evGate(A,SW.side,tRem):null; // add-ons: a liquidity sweep overrides, if the EV gate still passes
+  const SX=SW&&SE.ok?SAFE.check(A,SW.side,SE,true):null,ZW=G&&SW&&SE.ok&&SX.ok?SAFE.sizeTag(A,SW.side,SE,G):null,ZC=G&&cd?SAFE.sizeTag(A,cd.type.slice(4),E,G):null;
   const rc=A.roundCall&&/^BUY /.test(A.roundCall.type)&&A.roundCall.ticker===tk?A.roundCall:null; // his macro engine's ONE call this round (his screen: ROUND CALL COMPLETED)
   if(!cd&&A4V.buy!=null){if(A4V.bx!==A4V.buy&&!rc)say('Cancel.',true);A4V.buy=null} // a countdown it gave up on (not the one that became his round call)
-  if(SW&&SE.ok){const k='s'+SW.at;if(a4Exec!==k){a4Exec=k;A4V.saidAt=now;say(`Liquidity sweep. Buy ${upDn(SW.side)} now${cents(apexAsk(SW.side,A))}.`,true)}
+  if(SW&&SE.ok&&SX.ok){const k='s'+SW.at;if(a4Exec!==k){a4Exec=k;A4V.saidAt=now;say(`Liquidity sweep. Buy ${upDn(SW.side)} now${cents(apexAsk(SW.side,A))}.${ZW.voice}`,true)}
    box.className='bx '+(SW.side==='YES'?'up':'dn');$('side4').textContent='🎯 BUY '+SW.side;$('prob4').textContent=c0(apexAsk(SW.side,A));
-   $('meta4a').textContent=`${SW.type} at $${fmt(SW.level,0)}`;$('meta4b').textContent=`${SE.why} · tap ${SW.side} after you buy`;}
-  else if(cd&&cd.exec){const k='x'+cd.start;if(a4Exec!==k){a4Exec=k;A4V.buy=A4V.bx=cd.start;A4V.saidAt=now;say(`Buy ${upDn(cd.type.slice(4))} now${cents(apexAsk(cd.type.slice(4),A))}.`,true)}
+   $('meta4a').textContent=`${SW.type} at $${fmt(SW.level,0)}`;$('meta4b').textContent=`${ZW.label} · ${SE.why} · tap ${SW.side} after you buy`;}
+  else if(cd&&cd.exec){const k='x'+cd.start;if(a4Exec!==k){a4Exec=k;A4V.buy=A4V.bx=cd.start;A4V.saidAt=now;say(`Buy ${upDn(cd.type.slice(4))} now${cents(apexAsk(cd.type.slice(4),A))}.${ZC?ZC.voice:''}`,true)}
    box.className='bx '+(cd.type==='BUY YES'?'up':'dn');$('side4').textContent='🚀 '+cd.type;$('prob4').textContent=c0(apexAsk(cd.type.slice(4),A));
-   $('meta4a').textContent=cd.reason;$('meta4b').textContent=(E?E.why+' · ':'')+'EXECUTE NOW · tap '+cd.type.slice(4)+' after you buy';}
+   $('meta4a').textContent=cd.reason;$('meta4b').textContent=(ZC?ZC.label+' · ':'')+(E?E.why+' · ':'')+'EXECUTE NOW · tap '+cd.type.slice(4)+' after you buy';}
   else if(cd){const n=Math.max(1,Math.ceil(COUNTDOWN-(now-cd.start)/1000)),k=cd.start+':'+n;
    if(A4V.buy!==cd.start){A4V.buy=cd.start;a4Beep=k;say(`Get ready to buy ${upDn(cd.type.slice(4))}.`,true)}
    else if(a4Beep!==k){a4Beep=k;if(n<=3)say(String(n))}
    box.className='bx cd';$('side4').textContent=`⏳ ${cd.type} ${n}`;$('prob4').textContent=c0(apexAsk(cd.type.slice(4),A));
-   $('meta4a').textContent=cd.reason;$('meta4b').textContent=E?'get ready · '+E.why:'get ready';}
+   $('meta4a').textContent=cd.reason;$('meta4b').textContent=(ZC?ZC.label+' · ':'')+(E?'get ready · '+E.why:'get ready');}
   else if(rc){const side=rc.type.slice(4),k='r'+rc.at;
    if(a4Exec!==k){a4Exec=k;if(now-rc.at<20000&&!(A4V.saidAt&&now-A4V.saidAt<20000)){A4V.saidAt=now;say(`Buy ${upDn(side)} now${cents(apexAsk(side,A))}.`,true)}}
    box.className='bx '+(side==='YES'?'up':'dn');$('side4').textContent='🎯 '+rc.type;$('prob4').textContent=c0(apexAsk(side,A));
    $('meta4a').textContent='round call '+rc.reason;$('meta4b').textContent=`his 1 call this round (${tm(rc.at)}) · tap ${side} after you buy`;}
   else if(blocked){box.className='bx skip';$('side4').textContent='⛔ '+blocked.type;$('prob4').textContent=c0(apexAsk(blocked.type.slice(4),A));
-   $('meta4a').textContent=`micro says ${blocked.type} · `+(mOk?E.why:`macro: ${G.why}`);$('meta4b').textContent=mOk?'no call: EV gate (+1.5¢, 75 s)':'no call: both layers must agree';}
+   $('meta4a').textContent=`micro says ${blocked.type} · `+(!mOk?`macro: ${G.why}`:E&&!E.ok?E.why:XS.why);$('meta4b').textContent=!mOk?'no call: both layers must agree':E&&!E.ok?'no call: EV gate (+1.5¢, 75 s)':'no call: execution safeguard';}
   else{box.className='bx skip';$('side4').textContent='SCANNING';$('prob4').textContent=A.pApex==null?'':`YES ${p1(A.pApex)}`;
    $('meta4a').textContent=stale?`⚠ engine silent · last news ${ago(now-A.at)}`:(A.signal||'').replace(/\\\[/g,'[').replace(/^SCANNING — /,'');
    $('meta4b').textContent=G?`macro: ${G.yes?'▲ ':G.no?'▼ ':''}${G.why} · ${ago(now-A.at)}`:`${A.engine==='macro'&&A.macroBias?A.macroBias+' · ':''}${(A.samples||0).toLocaleString()} pts learned · ${ago(now-A.at)}`;}
  }
- renderA4(A,tRem);
+ renderA4(A,tRem);$('meta4c2').textContent=SAFE.line(A);
 }
 function renderA4(A,tRem){
  if($('aPanel').hidden)return;
@@ -426,6 +462,7 @@ function renderA4(A,tRem){
   `<div><span class="k">His screen</span> ${(A.signal||'—').replace(/\\\[/g,'[').replace(/[<>]/g,'')}</div>`,
   ...(two(A)?(()=>{const M=A.macro,G=macroGate(M,(kFresh()&&KASK.ticker)||A.ticker,Date.now()),rc=M.roundCall;return[
    `<div><span class="k">Blend</span> both layers' 4 models: <b>YES ${p1(blendP(A))}</b> · NO ${blendP(A)==null?'—':p1(1-blendP(A))} · calls need net EV ≥ +1.5¢ after the fee, 75 s+ left</div>`,
+   `<div><span class="k">Safeguards</span> spread YES ${SAFE.spread('YES',A)??'—'}c / NO ${SAFE.spread('NO',A)??'—'}c (over 4c = no call) · regime ${SAFE.regime()}${SAFE.chop?` (range $${fmt(SAFE.chop.lo,0)}–$${fmt(SAFE.chop.hi,0)})`:''} · 5m VWAP $${fmt(SAFE.vwap(Date.now()),0)} · VWAP crosses in 10 min: ${SAFE.crossT.length} (4+ = chop)</div>`,
    (()=>{const F=FLOWADD.score(Date.now()),HL=FLOWADD.hl;return `<div><span class="k">Order-flow add-ons</span> liquidations 30 s: shorts $${fmt(F.liq.short,0)} · longs $${fmt(F.liq.long,0)} · basis ${F.basis==null?'—':(F.basis>=0?'+':'')+F.basis.toFixed(0)}${F.fake?' (fakeout warning)':''} · 30 s CVD ${F.cvd>=0?'+':'−'}$${fmt(Math.abs(F.cvd),0)} · USDT ${F.usdt==null?'—':F.usdt.toFixed(4)} · last hour hi/lo ${HL?'$'+fmt(HL.hi,0)+' / $'+fmt(HL.lo,0)+' ('+HL.src+')':'—'} · sweep ${F.sweep?F.sweep.type:'none'} · win-chance nudge ${F.adj>=0?'+':''}${Math.round(F.adj*100)}% (${F.parts.join(', ')||'none'})</div>`})(),
    `<div><span class="k">MACRO (V2)</span> <b class="${G.yes?'g':G.no?'r':''}">${G.yes?'allows YES':G.no?'allows NO':'allows neither'}</b> (${G.why.replace(/[<>]/g,'')}) · YES ${p1(M.pApex)} · votes Y ${M.votesYes}/4 · N ${M.votesNo}/4${rc?` · round call ${rc.type}`:''}</div>`,
    `<div><span class="k">Macro trend</span> 5m slope ${M.ema5==null?'—':(M.ema5>=0?'+':'')+M.ema5.toFixed(2)}/s · 15m ${M.ema15==null?'—':(M.ema15>=0?'+':'')+M.ema15.toFixed(2)}/s · 1H VWAP $${fmt(M.vwap1h,0)} · last hr hi/lo $${fmt(M.prevHrHigh,0)} / $${fmt(M.prevHrLow,0)} · funding ${M.fundingBias==null?'—':(M.fundingBias>=0?'+':'')+M.fundingBias.toFixed(2)}</div>`,
@@ -904,7 +941,7 @@ $('infoBtn').onclick=()=>{$('info').hidden=false};$('infoClose').onclick=()=>{$(
 window.addEventListener('resize',()=>{fsize();size()});
 try{new ResizeObserver(()=>{fsize();size()}).observe(document.querySelector('.cbox'))}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadBars();poll()}});
-pmBeat();setInterval(pmBeat,10000);showTab(TAB);thButtons();loadBars().then(connect);seedFlow();startFlow();FLOWADD.start();
+pmBeat();setInterval(pmBeat,10000);showTab(TAB);thButtons();loadBars().then(connect);seedFlow();startFlow();FLOWADD.start();SAFE.start();
 setInterval(loadBars,60000); // fix up closed candles (live trades can miss a few)
 setInterval(()=>{hud();if(dirty)draw()},250);
 setInterval(()=>{if(fdirty)fdraw()},120); // the flow chart redraws ~8 times a second
