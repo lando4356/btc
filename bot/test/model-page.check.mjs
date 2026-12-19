@@ -195,6 +195,16 @@ if (chromium) {
     const a0 = await page.evaluate(() => ({ tag: $("box4").querySelector(".tag").textContent, s: $("side4").textContent, p: $("prob4").textContent, a: $("meta4a").textContent, c: $("box4").className }));
     ok(a0.tag === "APEX" && a0.s === "SCANNING" && a0.p === "YES 35.2%" && /NO 3\/4 CONSENSUS/.test(a0.a) && /skip/.test(a0.c), `the APEX box shows his engine scanning (${a0.s} ${a0.p} · ${a0.a})`);
     ok(after4s.length > 0 && after4s.every((v) => v === 0 || v === apex.postedAt), `the page waits on the APEX box too (after4=${after4s.slice(-1)})`);
+    // the owner (Dec 18): the APEX consensus strip right above the chart: % for each side + x/4 votes, flashing at 4/4
+    const cs = await page.evaluate(() => {
+      const g = (id) => ({ t: $(id).textContent, on: $(id).querySelectorAll("i.on").length, full: $(id).classList.contains("full") });
+      const r = { y: g("cUp"), n: g("cDn"), above: $("cons").nextElementSibling === $("main") };
+      const A = D4.apex, keep = { ...A }; A.at = Date.now(); A.pApex = 0.18; A.votesYes = 0; A.votesNo = 4; render4(); r.y4 = g("cUp"); r.n4 = g("cDn");
+      A.at = Date.now() - 30000; render4(); r.stale = { y: g("cUp"), note: $("cNote").textContent }; Object.assign(A, keep); render4(); return r;
+    });
+    ok(cs.above && cs.y.t === "UP 35%1/4" && cs.y.on === 1 && cs.n.t === "DOWN 65%2/4" && cs.n.on === 2 && !cs.y.full && !cs.n.full, `right above the chart: APEX's % and votes for each side (${cs.y.t} · ${cs.n.t})`);
+    ok(cs.n4.t === "DOWN 82%4/4" && cs.n4.on === 4 && cs.n4.full && cs.y4.on === 0 && !cs.y4.full, `…and a side flashes at 4/4 (${cs.n4.t})`);
+    ok(cs.stale.y.t === "UP —–/4" && cs.stale.y.on === 0 && cs.stale.note === "engine silent", "…and goes blank if the engine goes silent");
     const ax = await page.evaluate(async () => {
       const out = {}, A = D4.apex, now = Date.now(), snap = () => ({ s: $("side4").textContent, p: $("prob4").textContent, a: $("meta4a").textContent, b: $("meta4b").textContent, c: $("box4").className, y: !$("aY").hidden, sold: !$("aC").hidden });
       Object.assign(KASK, { ya: 38, na: 63, yb: 37, nb: 62, at: now, ticker: "KXBTC15M-T1" });
