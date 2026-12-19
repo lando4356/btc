@@ -1,8 +1,8 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Sat, 19 Dec 2026 19:30:19 GMT_
+_Updated Sat, 19 Dec 2026 19:45:26 GMT_
 
-**Rules (since Dec 18): ONLY the Macro-Trend Apex V2** (kalshi_macro_apex_v2.py: 4 models on the 5m/15m trend, 1H VWAP, Kraken funding, +6% edge after fees, ONE call per round), running nonstop. **Owner's paper rule: bets any time its consensus hits 80% at 55¢ or less, sells at +30%.** Since Dec 19 9:48 AM CT: it bets ($50 at Kalshi's real ask, plus the fee) any time V2's consensus is 80%+ for a side and that side costs 55¢ or less, once a round; it sells at Kalshi's real bid at 30% over what it paid, otherwise holds to the end. (9:25-9:48 AM: consensus 60% + the MODEL agreeing, sell at +75%. Before that: V2's own round call and its sell rules.)
+**Rules (since Dec 18): ONLY the Macro-Trend Apex V2** (kalshi_macro_apex_v2.py: 4 models on the 5m/15m trend, 1H VWAP, Kraken funding, +6% edge after fees, ONE call per round), running nonstop. **Owner's paper rule: bets any time its consensus hits 80% AND the MODEL bot agrees (55%+ Up / 45% or less), at 55¢ or less, sells at +30%.** Since Dec 19 9:48 AM CT: it bets ($50 at Kalshi's real ask, plus the fee) any time V2's consensus is 80%+ for a side, the MODEL bot agrees (since 1:43 PM) and that side costs 55¢ or less, once a round; it sells at Kalshi's real bid at 30% over what it paid, otherwise holds to the end. (9:25-9:48 AM: consensus 60% + the MODEL agreeing, sell at +75%. Before that: V2's own round call and its sell rules.)
 
 **Paper balance:** $482.26 (started $500) · **Settled bets:** 42 · **Won:** 31 (74%) · **P&L:** $-17.74 · break-even ≈ 57% (avg price paid)
 
