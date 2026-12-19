@@ -413,6 +413,47 @@ if (chromium) {
     ok(sx.chopBlock.s === "⛔ BUY YES" && /CHOPPY RANGE: trend calls paused until a clean break out of \$45,300–\$45,360/.test(sx.chopBlock.a) && sx.saidChop.length === 0, `CHOP blocks trend calls, quietly (${sx.chopBlock.a})`);
     ok(sx.sweepWeak.s !== "🎯 BUY NO", `…a liquidity sweep with weak edge waits in chop too (${sx.sweepWeak.s})`);
     ok(sx.sweepStrong.s === "🎯 BUY NO" && /SIZE: [12]x/.test(sx.sweepStrong.b) && sx.saidSweep.some((t) => /Liquidity sweep\. Buy down now, 51 cents\. Size (one|two) x\./.test(t)), `…but fires with strong edge (over +3.5¢) (${sx.sweepStrong.b.slice(0, 60)}…)`);
+    // the owner (Dec 18 ~11 PM): window.BotCoordinator links APEX, the Hit-and-Run (MODEL box) and SCAN by the round's clock
+    const cx = await page.evaluate(() => {
+      const said = [], real = Date.now; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      Object.defineProperty(window, "speechSynthesis", { value: { speak: (u) => said.push(u.text), cancel: () => {} }, configurable: true });
+      const C = window.BotCoordinator, ws = Math.floor(real() / W) * W, out = {}, keepLock = LOCK, keepD2 = D2, A = D4.apex, keep = JSON.parse(JSON.stringify(A));
+      let now = ws + 300000; Date.now = () => now;
+      soundOn = true; POS = null; SCD = null; savePos(); A4V.buy = null; Object.assign(FLOWADD, { liqs: [], perp: null, usdt: null, sweep: null }); FLOWADD.tick = () => {}; SAFE.chop = null;
+      C.tick(ws + 10000); out.open = C.phase; C.tick(ws + 300000); out.main = C.phase; C.tick(ws + W - 30000); out.close = C.phase; out.spot = $("top").classList.contains("spot"); C.tick(ws + 300000); out.spotOff = !$("top").classList.contains("spot");
+      // the Hit-and-Run's next-round bet -> the opening seed
+      LOCK = { at: ws + 200000, side: "UP", pUp: 61.2, why: "", v: "up" }; C.nextBias = null; C.seed = null;
+      C.tick(ws + W - 30000); out.next = C.nextBias && { ...C.nextBias }; out.closeLine = C.line();
+      LOCK = null; now = ws + W + 20000; C.tick(now); out.seed = C.seed && C.seed.side; out.openLine = C.line();
+      Object.assign(A, { ticker: "KXBTC15M-TC", cd: null, pApex: 0.3, closeTs: ws + 2 * W, at: now });
+      A.macro = { engine: "macro", ticker: "KXBTC15M-TC", strike: 45330, idx: 45300, twap: 45300, closeTs: ws + 2 * W, ema5: -0.2, ema15: -0.06, cvd5m: -2, pApex: 0.3, prevHrHigh: 46000, prevHrLow: 44000, macroBias: "STRONG 15M-1H DOWNTREND", events: [], at: now };
+      Object.assign(KASK, { ya: 40, na: 61, yb: 39, nb: 60, at: now, ticker: "KXBTC15M-TC" });
+      A.cd = { type: "BUY NO", start: now - 1000, reason: "@ 61¢", exec: false }; render4(); out.seedBlock = { s: $("side4").textContent, a: $("meta4a").textContent };
+      C.seed = { side: "NO", forWindow: ws + W }; render4(); out.seedWith = $("meta4b").textContent;
+      now = ws + W + 300000; A.at = A.macro.at = KASK.at = now; C.tick(now); render4(); out.afterOpen = $("side4").textContent;
+      // SCAN: its surge tag feeds APEX; its own alert only for a 25-38¢ bounce while APEX is neutral and the checks pass
+      D2 = { at: now, lines: ["", "", "10:00 UP 61% [Volume Breakdown]"], pUp: 40 }; C.tick(now); out.surge = C.scanSurge && C.scanSurge.side; render4(); out.surgeEv = $("meta4b").textContent; out.l2 = $("meta4c2").textContent;
+      A.cd = null; A.pApex = 0.5; A.macro.pApex = 0.5; Object.assign(KASK, { ya: 30, yb: 29, na: 71, nb: 70, at: now });
+      D2 = { at: now, signal: "UP", signalKind: "bounce", signalAt: now - 10000, signalConf: 31, signalPrice: 45300, lines: [] };
+      render4(); C.tick(now); out.alert = { hidden: $("scanTag").hidden, txt: $("scanTag").textContent, go: $("scanTag").classList.contains("go") }; out.saidAlert = said.splice(0);
+      C.tick(now + 1000); out.saidAgain = said.splice(0);
+      C.apexBusy = true; C.scanCheck(now); out.busy = $("scanTag").textContent;
+      C.apexBusy = false; KASK.ya = 45; KASK.yb = 44; C.scanCheck(now); out.pricey = $("scanTag").textContent;
+      D2 = { ...D2, signalKind: "call" }; KASK.ya = 30; KASK.yb = 29; C.scanCheck(now); out.call = $("scanTag").textContent;
+      Date.now = real; delete window.speechSynthesis; LOCK = keepLock; D2 = keepD2; C.seed = null; C.nextBias = null; C.apexBusy = false;
+      for (const k of Object.keys(A)) delete A[k]; Object.assign(A, keep); A.at = Date.now(); POS = null; savePos(); render4(); render2(); C.tick(Date.now());
+      return out;
+    });
+    ok(cx.open === "OPEN" && cx.main === "MAIN" && cx.close === "CLOSE" && cx.spot && cx.spotOff, "COORDINATOR: the round's phases (OPEN 15:00-13:45 · MAIN · CLOSE last 60 s, Hit-and-Run box spotlighted)");
+    ok(cx.next && cx.next.side === "YES" && / CLOSE · Next: UP/.test(cx.closeLine), `…in the last 60 s the Hit-and-Run's UP/DOWN for the next round is saved (${cx.closeLine})`);
+    ok(cx.seed === "YES" && / OPEN · Seed: UP/.test(cx.openLine), `…and the new round opens with it as APEX's seed (${cx.openLine})`);
+    ok(cx.seedBlock.s === "⛔ BUY NO" && /against the opening seed \(Hit-and-Run said UP for this round\)/.test(cx.seedBlock.a), `…APEX calls against the seed wait (${cx.seedBlock.a})`);
+    ok(/\(\+2% bots\)/.test(cx.seedWith), `…calls with the seed get +2% (${cx.seedWith.slice(0, 70)}…)`);
+    ok(cx.afterOpen.startsWith("⏳ BUY NO") || cx.afterOpen.startsWith("🚀 BUY NO") || cx.afterOpen === "SCANNING" || cx.afterOpen.startsWith("⛔"), `…the seed only applies to the opening (${cx.afterOpen})`);
+    ok(cx.surge === "NO" && /\| Scan ▼/.test(cx.l2), `SCAN's surge tag feeds APEX (${cx.l2})`);
+    ok(cx.alert.go && !cx.alert.hidden && cx.alert.txt === "🔔 ALERT 30¢" && cx.saidAlert.includes("Scan bounce. Buy up now, 30 cents.") && cx.saidAgain.length === 0,
+      `…SCAN's own alert: a 30¢ bounce while APEX is neutral and the checks pass, said once (${cx.alert.txt})`);
+    ok(cx.busy === "📡 radar" && cx.pricey === "📡 radar" && cx.call === "📡 radar", "…otherwise its calls are radar only (APEX busy, outside 25-38¢, or not a bounce)");
     ok(gx.macroSilent.s.startsWith("⏳ SELL YES") || gx.macroSilent.s.startsWith("🚀 SELL YES"), "…if V2 goes silent, the micro sell check alone can still get you out");
     ok(gx.silentBlocks.s === "⛔ BUY YES" && /macro layer silent/.test(gx.silentBlocks.a), "…but no buys without the macro layer");
     ok(/Apex: micro \+ macro/.test(gx.h4) && /MACRO \(V2\) allows YES/.test(gx.panel) && /Macro trend 5m slope/.test(gx.panel) && /MACRO: MACRO V2 LEARNED/.test(gx.log), "tapping the box shows both layers' numbers and both event feeds");
