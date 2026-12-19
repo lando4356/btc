@@ -1,0 +1,82 @@
+takeoff test: started; open calls from before: 0
+16:33:40 alive: 1/16 feeds, consensus UP 0%, 0 calls so far
+16:33:44 CALL 3S SELL SWEEP $401k (94%) -> BUY SHORT @ 47c | Cons 75% (675s left)
+16:36:00 CALL 3S SELL SWEEP $565k (90%) -> BUY SHORT @ 47c | Cons 50% (539s left)
+16:36:24 CALL 3S SELL SWEEP $292k (70%) -> BUY SHORT @ 56c | Cons 100% (515s left)
+16:36:44 CALL 3S SELL SWEEP $1724k (88%) -> BUY SHORT @ 62c | Cons 100% (495s left)
+16:37:04 CALL 3S SELL SWEEP $641k (91%) -> BUY SHORT @ 61c | Cons 100% (475s left)
+16:38:11 CALL 3S SELL SWEEP $307k (81%) -> BUY SHORT @ 59c | Cons 100% (408s left)
+16:38:33 CALL 3S SELL SWEEP $411k (77%) -> BUY SHORT @ 63c | Cons 100% (386s left)
+16:39:45 CALL 3S SELL SWEEP $315k (86%) -> BUY SHORT @ 65c | Cons 100% (314s left)
+16:40:10 CALL 3S SELL SWEEP $430k (83%) -> BUY SHORT @ 69c | Cons 100% (289s left)
+16:42:17 CALL 3S BUY SWEEP $685k (92%) -> BUY LONG @ 74c | Cons 75% (162s left)
+16:42:43 CALL 3S BUY SWEEP $994k (87%) -> BUY LONG @ 78c | Cons 100% (136s left)
+16:43:40 alive: 13/16 feeds, consensus UP 100%, 11 calls so far
+16:45:01 CALL 3S SELL SWEEP $744k (90%) -> BUY SHORT @ 51c | Cons 100% (898s left)
+16:45:21 CALL TAKEOFF DOWN 67% vol $1.89/s -> BUY SHORT @ 67c | Cons 100% (878s left)
+16:45:57 CALL 3S SELL SWEEP $407k (89%) -> BUY SHORT @ 61c | Cons 100% (842s left)
+16:46:37 CALL 3S SELL SWEEP $384k (95%) -> BUY SHORT @ 58c | Cons 75% (802s left)
+16:47:05 CALL 3S SELL SWEEP $324k (82%) -> BUY SHORT @ 62c | Cons 75% (774s left)
+16:47:47 CALL 3S BUY SWEEP $361k (93%) -> BUY LONG @ 50c | Cons 75% (732s left)
+16:48:20 CALL 3S SELL SWEEP $551k (97%) -> BUY SHORT @ 60c | Cons 75% (699s left)
+16:49:03 CALL 3S SELL SWEEP $1165k (88%) -> BUY SHORT @ 56c | Cons 75% (656s left)
+16:49:23 CALL 3S BUY SWEEP $368k (93%) -> BUY LONG @ 51c | Cons 75% (636s left)
+16:49:48 CALL WHALE SELL $189k -> BUY SHORT @ 55c | Cons 75% (611s left)
+16:50:08 CALL 3S SELL SWEEP $994k (91%) -> BUY SHORT @ 71c | Cons 100% (591s left)
+16:50:32 CALL 3S SELL SWEEP $330k (75%) -> BUY SHORT @ 71c | Cons 100% (567s left)
+16:50:42 settled btc-updown-15m-1797697800 DOWN lost -50.00
+16:50:42 settled btc-updown-15m-1797697800 DOWN lost -50.00
+16:50:42 settled btc-updown-15m-1797697800 DOWN lost -50.00
+16:50:42 settled btc-updown-15m-1797697800 DOWN lost -50.00
+16:50:42 settled btc-updown-15m-1797697800 DOWN lost -50.00
+16:50:42 settled btc-updown-15m-1797697800 DOWN lost -50.00
+16:50:42 settled btc-updown-15m-1797697800 DOWN lost -50.00
+16:50:42 settled btc-updown-15m-1797697800 DOWN lost -50.00
+16:50:42 settled btc-updown-15m-1797697800 DOWN lost -50.00
+16:50:42 settled btc-updown-15m-1797697800 UP won +17.57
+16:50:42 settled btc-updown-15m-1797697800 UP won +14.10
+16:51:05 CALL 3S SELL SWEEP $275k (76%) -> BUY SHORT @ 68c | Cons 100% (534s left)
+16:51:30 CALL 3S SELL SWEEP $735k (97%) -> BUY SHORT @ 72c | Cons 100% (509s left)
+16:52:07 CALL 3S BUY SWEEP $427k (99%) -> BUY LONG @ 42c | Cons 75% (472s left)
+16:52:27 CALL 3S SELL SWEEP $505k (97%) -> BUY SHORT @ 62c | Cons 50% (452s left)
+16:53:06 CALL 3S BUY SWEEP $421k (82%) -> BUY LONG @ 48c | Cons 100% (413s left)
+16:53:29 CALL WHALE BUY $232k -> BUY LONG @ 55c | Cons 100% (390s left)
+16:53:40 alive: 15/16 feeds, consensus UP 50%, 29 calls so far
+16:53:57 CALL 3S SELL SWEEP $324k (93%) -> BUY SHORT @ 61c | Cons 75% (362s left)
+16:54:30 CALL 3S BUY SWEEP $775k (73%) -> BUY LONG @ 61c | Cons 100% (329s left)
+16:54:51 CALL 3S BUY SWEEP $631k (70%) -> BUY LONG @ 62c | Cons 100% (308s left)
+16:55:17 CALL WHALE BUY $161k -> BUY LONG @ 51c | Cons 100% (282s left)
+16:55:38 CALL 3S SELL SWEEP $410k (81%) -> BUY SHORT @ 70c | Cons 100% (261s left)
+16:55:58 CALL 3S SELL SWEEP $364k (86%) -> BUY SHORT @ 75c | Cons 100% (241s left)
+17:00:11 CALL 3S BUY SWEEP $1249k (89%) -> BUY LONG @ 62c | Cons 75% (888s left)
+17:00:31 CALL 3S BUY SWEEP $404k (74%) -> BUY LONG @ 64c | Cons 75% (868s left)
+17:00:51 CALL 3S BUY SWEEP $825k (96%) -> BUY LONG @ 68c | Cons 100% (848s left)
+17:01:11 CALL 3S BUY SWEEP $698k (86%) -> BUY LONG @ 73c | Cons 75% (828s left)
+17:02:13 CALL 3S BUY SWEEP $855k (96%) -> BUY LONG @ 74c | Cons 75% (766s left)
+17:02:13 settled btc-updown-15m-1797698700 DOWN won +48.04
+17:02:13 settled btc-updown-15m-1797698700 DOWN won +24.63
+17:02:13 settled btc-updown-15m-1797698700 DOWN won +31.97
+17:02:13 settled btc-updown-15m-1797698700 DOWN won +36.21
+17:02:13 settled btc-updown-15m-1797698700 DOWN won +30.65
+17:02:13 settled btc-updown-15m-1797698700 UP lost -50.00
+17:02:13 settled btc-updown-15m-1797698700 DOWN won +33.33
+17:02:14 settled btc-updown-15m-1797698700 DOWN won +39.29
+17:02:14 settled btc-updown-15m-1797698700 UP lost -50.00
+17:02:14 settled btc-updown-15m-1797698700 DOWN won +40.91
+17:02:14 settled btc-updown-15m-1797698700 DOWN won +20.42
+17:02:14 settled btc-updown-15m-1797698700 DOWN won +20.42
+17:02:14 settled btc-updown-15m-1797698700 DOWN won +23.53
+17:02:14 settled btc-updown-15m-1797698700 DOWN won +19.44
+17:02:14 settled btc-updown-15m-1797698700 UP lost -50.00
+17:02:14 settled btc-updown-15m-1797698700 DOWN won +30.65
+17:02:14 settled btc-updown-15m-1797698700 UP lost -50.00
+17:02:14 settled btc-updown-15m-1797698700 UP lost -50.00
+17:02:14 settled btc-updown-15m-1797698700 DOWN won +31.97
+17:02:14 settled btc-updown-15m-1797698700 UP lost -50.00
+17:02:14 settled btc-updown-15m-1797698700 UP lost -50.00
+17:02:14 settled btc-updown-15m-1797698700 UP lost -50.00
+17:02:15 settled btc-updown-15m-1797698700 DOWN won +21.43
+17:02:15 settled btc-updown-15m-1797698700 DOWN won +16.67
+17:02:33 CALL 3S BUY SWEEP $324k (78%) -> BUY LONG @ 78c | Cons 100% (746s left)
+17:02:54 CALL 3S BUY SWEEP $274k (78%) -> BUY LONG @ 76c | Cons 100% (725s left)
+17:03:17 CALL 3S BUY SWEEP $504k (79%) -> BUY LONG @ 77c | Cons 100% (702s left)
