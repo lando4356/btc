@@ -70,3 +70,4 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
 ## Never
 - Put keys or `config.json` in the repo.
 - Go live because paper "looks great": run the checks first.
+- 2026-12-19 1 AM CT: ROLLED BACK at the owner's ask ("Roll back everything working by itself"): the APEX box layers added Dec 18 ~10:30 PM-11 PM from Google prompts (PRs #90 two-layer micro+macro gate, #91 EV gate + exits, #92 GlobalOrderFlowAddons, #93 ExecutionSafeguards, #94 BotCoordinator). Why: the box rarely called and confused him; the 4 models inside his Apex files disagree wildly at the same second (Dec 19 00:47: physics YES 1% vs SGD 96% / ARF 100%), so a blend + stacked gates meant nothing; none of it was checked against real results. Kalshi inputs were verified correct (strike exact, order-book prices within 1-2c). APEX = his V2 alone again (PR #88 state). Don't re-add those layers without a scorecard showing they win.
