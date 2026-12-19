@@ -7,8 +7,15 @@ The real finplot (highfestiva/finplot, PyQtGraph / OpenGL) in its own window on 
 60-second TWAP, Polymarket's 5-minute price to beat (from the site's /one/market), buy / sell volume + CVD, and the
 owner's MICRO engine (AggrSignalEngine rules, unchanged) with its UP % / DOWN % and Micro Fair vs Polymarket's ask.
 Display only: it places no bets, needs no keys and stores nothing.
+
+Layout (owner, Dec 19 9:02 AM): a HUD with ONE call (WAIT / BUY UP @ Xc / BUY DOWN @ Xc), the UP % | DOWN % tug of war,
+8 s flow, Micro Fair vs Poly Ask and 1x / 2x; pane 1 price (Fast Lead, cyan 60s TWAP, yellow price to beat, 5-s
+candles, L2 liquidity walls within $40 from Coinbase + OKX depth, entry triangles and cash-out marks); pane 2 taker
+buy / sell $ per 5 s + purple liquidation marks; pane 3 the running net CVD. Keys: y = bought UP, n = bought DOWN,
+c = closed; macOS `say` speaks the countdown and the alerts. Every feed runs in its own thread and writes under one
+lock; events go through a queue; the window reads it all in finplot.timer_callback 20 times a second.
 """
-import json, math, threading, time, gzip
+import json, math, threading, time, gzip, queue, subprocess, sys
 from collections import deque
 
 import numpy as np
@@ -20,11 +27,13 @@ import pyqtgraph as pg
 
 SITE = "https://btc.landomando-2020.workers.dev"
 P = 300            # a Polymarket round: 5 minutes
-CS = 5             # candle seconds
-SHOW = 150         # candles kept on screen (12.5 minutes)
+SHOW = 480         # seconds on screen (8 minutes, 1-second rows)
+FPS = 20           # window refresh
 
 lock = threading.Lock()
-S = {"usdt": 1.0, "last": {}, "px": None, "cb": None, "okx": None, "by": None, "lead": None,
+EVQ = queue.Queue()  # calls, alerts, liquidations -> the window
+S = {"liqs": deque(maxlen=500), "cbH": deque(maxlen=600), "futH": deque(maxlen=600), "walls": [], "asks": {"up": deque(maxlen=400), "down": deque(maxlen=400)},
+     "leadH": deque(maxlen=2400), "cvd": 0.0, "usdt": 1.0, "last": {}, "px": None, "cb": None, "okx": None, "by": None, "lead": None,
      "trades": deque(), "secs": deque(maxlen=1800), "ob": {}, "bk": {}, "mk": {}, "feeds": {}, "c1": [], "ptb": (0, None, None)}
 
 # ---------------- venues (aggr.trade's list, the ones that answer a US connection) ----------------
@@ -61,13 +70,14 @@ def trade(src, p, usd, buy, tms=None):
     t = tms if tms and abs(tms - now_ms()) < 60000 else now_ms()
     with lock:
         S["trades"].append((t, usd, buy, src))
-        k = int(t // (CS * 1000)) * CS * 1000
+        k = int(t // 5000) * 5000   # 5-second buy / sell buckets
         b = S["bk"].setdefault(k, [0.0, 0.0])
         b[0 if buy else 1] += usd
         S["last"][src] = {"p": p, "at": time.time()}
         S["feeds"][src] = time.time()
+        S["cvd"] += usd if buy else -usd
         if src == "Coinbase":
-            S["cb"] = p
+            S["cb"] = p; S["cbH"].append((t, p))
         elif src == "OKX futures":
             S["okx"] = p
         elif src == "Bybit futures":
@@ -75,15 +85,15 @@ def trade(src, p, usd, buy, tms=None):
         g = global_px()
         if g is not None:
             S["px"] = g
-            c = S["ob"].get(k)
-            if c is None:
-                S["ob"][k] = [g, g, g, g]
-            else:
-                c[1] = max(c[1], g); c[2] = min(c[2], g); c[3] = g
         parts = [(S["okx"], 0.40, "OKX futures"), (S["by"], 0.35, "Bybit futures"), (S["cb"], 0.25, "Coinbase")]
         parts = [(v, w) for v, w, f in parts if v is not None and time.time() - S["feeds"].get(f, 0) < 15]
         if parts:
             S["lead"] = sum(v * w for v, w in parts) / sum(w for _, w in parts)
+            if not S["leadH"] or t - S["leadH"][-1][0] >= 50:
+                S["leadH"].append((t, S["lead"]))
+        if src in ("OKX futures", "Bybit futures"):
+            f = [v for v in (S["okx"], S["by"]) if v is not None]
+            S["futH"].append((t, sum(f) / len(f)))
         micro_tick(p, usd / p, buy, VENUES[src][0] == "spot", t)
 
 
@@ -187,6 +197,7 @@ def start_feeds():
                 for d in m.get("data") or []: A(name, float(d["price"]), float(d["size"]) * float(d["price"]), d["side"] == "buy")
         feed(name, "wss://ws.bitget.com/v2/ws/public", [{"op": "subscribe", "args": [{"instType": inst, "channel": "trade", "instId": "BTCUSDT"}]}], f, "ping", 25)
     bg("SPOT", "Bitget"); bg("USDT-FUTURES", "Bitget futures")
+    # Bitget has no public liquidation stream; its forced orders show up only in its trades
     def bys(m, ws):
         if m.get("topic") == "publicTrade.BTCUSDT":
             for d in m["data"]: A("Bybit spot", float(d["p"]), float(d["v"]) * float(d["p"]), d["S"] == "Buy", d["T"])
@@ -194,14 +205,21 @@ def start_feeds():
     def byf(m, ws):
         if m.get("topic") == "publicTrade.BTCUSDT":
             for d in m["data"]: A("Bybit futures", float(d["p"]), float(d["v"]) * float(d["p"]), d["S"] == "Buy", d["T"])
-    feed("Bybit futures", "wss://stream.bybit.com/v5/public/linear", [{"op": "subscribe", "args": ["publicTrade.BTCUSDT"]}], byf, {"op": "ping"})
+        elif m.get("topic") == "allLiquidation.BTCUSDT":
+            for d in (m["data"] if isinstance(m["data"], list) else [m["data"]]): liq("Bybit", float(d["p"]) * float(d["v"]) * S["usdt"], d["S"] == "Buy", d.get("T"))
+    feed("Bybit futures", "wss://stream.bybit.com/v5/public/linear", [{"op": "subscribe", "args": ["publicTrade.BTCUSDT", "allLiquidation.BTCUSDT"]}], byf, {"op": "ping"})
     def okx(m, ws):
         a = m.get("arg") or {}
         if a.get("channel") == "trades":
             fut = a.get("instId") == "BTC-USDT-SWAP"
             for d in m.get("data") or []:
                 px = float(d["px"]); A("OKX futures" if fut else "OKX spot", px, float(d["sz"]) * (0.01 if fut else 1) * px, d["side"] == "buy", int(d["ts"]))
-    feed("OKX", "wss://ws.okx.com:8443/ws/v5/public", [{"op": "subscribe", "args": [{"channel": "trades", "instId": "BTC-USDT-SWAP"}, {"channel": "trades", "instId": "BTC-USDT"}]}], okx, "ping", 25)
+        elif a.get("channel") == "liquidation-orders":
+            for o in m.get("data") or []:
+                if o.get("instId") == "BTC-USDT-SWAP" or o.get("instFamily") == "BTC-USDT":
+                    for d in o.get("details") or []:
+                        liq("OKX", float(d["bkPx"]) * float(d["sz"]) * 0.01 * S["usdt"], d.get("posSide") == "long" or (d.get("posSide") == "net" and d.get("side") == "sell"), int(d["ts"]))
+    feed("OKX", "wss://ws.okx.com:8443/ws/v5/public", [{"op": "subscribe", "args": [{"channel": "trades", "instId": "BTC-USDT-SWAP"}, {"channel": "trades", "instId": "BTC-USDT"}, {"channel": "liquidation-orders", "instType": "SWAP"}]}], okx, "ping", 25)
     def kf(m, ws):
         if m.get("feed") == "trade" and float(m.get("price") or 0) > 0:
             A("Kraken futures", float(m["price"]), float(m["qty"]) * float(m["price"]), m["side"] == "buy", m.get("time"))
@@ -223,6 +241,111 @@ def start_feeds():
         for d in ((m.get("params") or {}).get("data") or []):
             A("Deribit", float(d["price"]), float(d["amount"]), d["direction"] == "buy", d["timestamp"], usd_amt=True)
     feed("Deribit", "wss://www.deribit.com/ws/api/v2", [{"jsonrpc": "2.0", "id": 1, "method": "public/subscribe", "params": {"channels": ["trades.BTC-PERPETUAL.100ms"]}}], dr)
+
+
+def liq(src, usd, long_liq, tms=None):
+    t = float(tms) if tms and abs(float(tms) - now_ms()) < 60000 else now_ms()
+    with lock:
+        S["liqs"].append((t, usd, long_liq, src))
+    EVQ.put(("liq", t, usd, long_liq, src))
+
+
+# ---------------- Polymarket: the round's CLOB websocket (best ask + its size, for the sweep check) ----------------
+def clob_loop():
+    while True:
+        mk = S["mk"]
+        up, dn = mk.get("upToken"), mk.get("downToken")
+        if not up:
+            time.sleep(1); continue
+        slug = mk.get("slug")
+        try:
+            ws = websocket.create_connection("wss://ws-subscriptions-clob.polymarket.com/ws/market", timeout=10)
+            ws.send(json.dumps({"assets_ids": [up, dn], "type": "market"}))
+            levels = {up: {}, dn: {}}; last = time.time()
+            while S["mk"].get("slug") == slug:
+                if time.time() - last > 10:
+                    ws.send("PING"); last = time.time()
+                try:
+                    raw = ws.recv()
+                except websocket.WebSocketTimeoutException:
+                    continue
+                if raw == "PONG":
+                    continue
+                for ev in (lambda d: d if isinstance(d, list) else [d])(json.loads(raw)):
+                    if ev.get("event_type") == "book" and ev.get("asset_id") in levels:
+                        levels[ev["asset_id"]] = {float(x["price"]): float(x["size"]) for x in (ev.get("asks") or ev.get("sells") or [])}
+                    elif ev.get("event_type") == "price_change":
+                        for c in ev.get("price_changes") or [ev]:
+                            if c.get("asset_id") in levels and str(c.get("side", "")).upper() == "SELL":
+                                lv = levels[c["asset_id"]]; px, sz = float(c["price"]), float(c["size"])
+                                if sz > 0: lv[px] = sz
+                                else: lv.pop(px, None)
+                    for tok, k in ((up, "up"), (dn, "down")):
+                        lv = levels[tok]
+                        if lv:
+                            a = min(lv); bid = None
+                            with lock:
+                                S["asks"][k].append((time.time(), a, lv[a]))
+                                cur = S["mk"].get(k) or {}
+                                S["mk"][k] = {"bid": cur.get("bid"), "ask": a}
+                S["feeds"]["Polymarket"] = time.time()
+            ws.close()
+        except Exception:
+            time.sleep(2)
+
+
+def sweep(k):
+    """SMART MONEY SWEEP: the best-ask size drops 40%+ within 3 s (or the level is taken and the ask moves up)"""
+    H = list(S["asks"][k]); t = time.time()
+    if not H: return False
+    L = H[-1]
+    for i, h in enumerate(H[:-1]):
+        nxt = H[i + 1]
+        if h[0] < t - 3 and nxt[0] < t - 3: continue
+        if h[1] == L[1] and h[2] > 0 and L[2] <= h[2] * 0.6: return True
+        if L[1] > h[1] and h[2] > 0: return True
+    return False
+
+
+def ask_peak(k, sec):
+    t = time.time(); H = list(S["asks"][k]); m = None
+    for i, h in enumerate(H):
+        live = h[0] >= t - sec or (i + 1 < len(H) and H[i + 1][0] > t - sec)
+        if live and (m is None or h[1] > m): m = h[1]
+    return m
+
+
+# ---------------- L2 liquidity walls within $40 of spot (Coinbase + OKX depth, every 2 s) ----------------
+def walls_loop():
+    while True:
+        try:
+            spot = S["px"]
+            if spot:
+                lv = {}
+                try:
+                    b = requests.get("https://api.exchange.coinbase.com/products/BTC-USD/book?level=2", timeout=5).json()
+                    for side in ("bids", "asks"):
+                        for x in b.get(side, [])[:2000]:
+                            px, sz = float(x[0]), float(x[1])
+                            if abs(px - spot) <= 40: lv[(side, int(px // 5) * 5)] = lv.get((side, int(px // 5) * 5), 0) + px * sz
+                except Exception:
+                    pass
+                try:
+                    o = requests.get("https://www.okx.com/api/v5/market/books", params={"instId": "BTC-USDT-SWAP", "sz": 400}, timeout=5).json()["data"][0]
+                    for side in ("bids", "asks"):
+                        for x in o[side]:
+                            px, sz = float(x[0]) * S["usdt"], float(x[1]) * 0.01
+                            if abs(px - spot) <= 40: lv[(side, int(px // 5) * 5)] = lv.get((side, int(px // 5) * 5), 0) + px * sz
+                except Exception:
+                    pass
+                if lv:
+                    med = sorted(lv.values())[len(lv) // 2]
+                    ws = [(side, lo, usd) for (side, lo), usd in lv.items() if usd >= 3 * med and usd >= 250000]
+                    with lock:
+                        S["walls"] = ws; S["wallMed"] = med
+        except Exception:
+            pass
+        time.sleep(2)
 
 
 # ---------------- REST: USDT rate, candles (for the volatility), Polymarket's round ----------------
@@ -267,10 +390,10 @@ def sample_loop():
                     q[-1][1] = px
                 else:
                     if q:
-                        for k in range(q[-1][0] + 1, t): q.append([k, q[-1][1], q[-1][2]])
-                    q.append([t, px, None])
+                        for k in range(q[-1][0] + 1, t): q.append([k, q[-1][1], q[-1][2], q[-1][3], q[-1][4]])
+                    q.append([t, px, None, S["cvd"], S["lead"]])
                 xs = [x[1] for x in q if x[0] > t - 60]
-                q[-1][2] = sum(xs) / len(xs)
+                q[-1][2] = sum(xs) / len(xs); q[-1][3] = S["cvd"]; q[-1][4] = S["lead"]
                 r = t // P * P
                 mk = S["mk"]
                 if mk.get("start") == r and mk.get("beat"):
@@ -280,6 +403,7 @@ def sample_loop():
                     S["ptb"] = (r, q[-1][2] if full else px, "own lock (est.)")
             cut = now_ms() - 120000
             while S["trades"] and S["trades"][0][0] < cut: S["trades"].popleft()
+            for k in [k for k in S["bk"] if k < now_ms() - 1200000]: del S["bk"][k]
         time.sleep(0.25)
 
 
@@ -318,101 +442,298 @@ def fair():
     return min(0.97, max(0.03, phi(z))), lk, br, left
 
 
-# ---------------- the finplot window ----------------
+# ---------------- the ONE engine (as on the /one page): MICRO decides the side ----------------
+ENG = {"active": None, "cd": None, "last": 0.0, "round": 0, "calls": 0, "marks": [], "pos": None, "ex": {}, "bias": None, "E": None, "cash": []}
+FEE = 0.07
+
+
+def say(txt):
+    """macOS voice (the `say` command); elsewhere nothing"""
+    if sys.platform != "darwin":
+        return
+    try:
+        if ENG.get("voice") and ENG["voice"].poll() is None: ENG["voice"].terminate()
+        ENG["voice"] = subprocess.Popen(["say", "-r", "230", txt])
+    except Exception:
+        pass
+
+
+def lead_hilo(sec):
+    t = now_ms() - sec * 1000; xs = [v for (tt, v) in S["leadH"] if tt >= t]
+    return (max(xs), min(xs)) if xs else (None, None)
+
+
+def evaluate():
+    fr = fair()
+    if not fr:
+        return None
+    p_up, lk, br, left = fr
+    mk = S["mk"]; E = {"pUp": p_up, "lock": lk, "br": br, "left": left, "cands": []}
+    hi30, lo30 = lead_hilo(30); lead = S["lead"]
+    for side, k, p in (("UP", "up", p_up), ("DOWN", "down", 1 - p_up)):
+        bk = mk.get(k) or {}; a, b = bk.get("ask"), bk.get("bid")
+        if a is None or b is None:
+            continue
+        spread = round((a - b) * 100); ev = p - a - FEE * a * (1 - a); fair_c = round(p * 100); gap = fair_c - round(a * 100)
+        match = lk == side; vr = br if side == "UP" else 1 - br
+        pull = (hi30 - lead) if side == "UP" and hi30 else (lead - lo30) if lo30 else 0
+        peak = ask_peak(k, 30); disc = round((peak - a) * 100) if peak else 0
+        kind = "dip" if match and 15 <= pull <= 45 and disc >= 6 else "stale" if match and gap >= 8 else "edge" if match and p >= 0.58 and ev >= 0.015 else None
+        kel = max(0.0, (p - a) / (1 - a)) / 4; sw = match and sweep(k)
+        block = f"spread {spread}¢" if spread > 4 else (f"MICRO is {lk}" if lk else "no MICRO consensus") if not match else f"{'buy' if side == 'UP' else 'sell'} volume {round(vr * 100)}% < 56%" if vr < 0.56 else None
+        E["cands"].append(dict(side=side, ask=a, bid=b, p=p, ev=ev, fair=fair_c, gap=gap, disc=disc, kind=kind, block=block, sweep=sw, size="2x" if sw or kel >= 0.06 else "1x"))
+    rank = {"dip": 3, "stale": 2, "edge": 1}
+    ok = [c for c in E["cands"] if c["kind"] and not c["block"]]
+    E["best"] = max(ok, key=lambda c: (rank[c["kind"]], c["ev"])) if ok else None
+    E["lead_c"] = next((c for c in E["cands"] if c["side"] == lk), None) or (max(E["cands"], key=lambda c: c["ev"]) if E["cands"] else None)
+    E["bias"] = lk or ("UP" if p_up >= 0.5 else "DOWN")
+    return E
+
+
+TAG = {"stale": "STALE QUOTE STRIKE", "dip": "MICRO DIP BUY", "edge": "MICRO EDGE"}
+
+
+def fire(b, t):
+    c = dict(b, at=t, px=S["lead"] or S["px"], round=int(t // P) * P)
+    c["tag"] = "MICRO POP SHORT" if c["kind"] == "dip" and c["side"] == "DOWN" else TAG[c["kind"]]
+    ENG["active"] = c; ENG["cd"] = None; ENG["last"] = t; ENG["calls"] += 1; ENG["marks"].append((t, c["px"], c["side"]))
+    say(f"{c['tag'].lower()}. {'smart money sweep, double size. ' if c['sweep'] else ''}Buy {c['side']} at {round(c['ask'] * 100)} cents now")
+
+
+def decide(E):
+    t = time.time(); r = int(t // P) * P
+    if ENG["round"] != r:
+        ENG.update(round=r, calls=0, active=None, cd=None)
+    if E is None:
+        return
+    if E["left"] < 45:
+        ENG["active"] = None; ENG["cd"] = None; return
+    b = E["best"]; A = ENG["active"]
+    if A:
+        still = b and b["side"] == A["side"]
+        A["gone"] = 0 if still else (A.get("gone") or t)
+        if not still and t - A["gone"] > 4: ENG["active"] = None
+        if ENG["active"]: return
+    if ENG["cd"]:
+        cd = ENG["cd"]
+        if not b or b["side"] != cd["side"]:
+            ENG["cd"] = None; return
+        n = 3 - int(t - cd["at"])
+        if n != cd["n"]:
+            cd["n"] = n
+            if n > 0: say(str(n))
+        if t - cd["at"] >= 3: fire(b, t)
+        return
+    if not b or ENG["calls"] >= 3 or t - ENG["last"] < 25:
+        return
+    prev = ENG["marks"][-1] if ENG["marks"] else None
+    if prev and int(prev[0] // P) * P == r and prev[2] != b["side"] and t - prev[0] < 60:
+        return  # no scalping: no flip within a minute
+    if b["kind"] in ("stale", "dip"):
+        fire(b, t)
+    else:
+        ENG["cd"] = {"side": b["side"], "at": t, "n": 3}; say(f"{b['side']}. 3")
+
+
+def hist_ago(H, sec):
+    t = now_ms() - sec * 1000
+    for tt, v in reversed(H):
+        if tt <= t: return v
+    return H[0][1] if H else None
+
+
+def pos_check(E):
+    """+12c lock; CASH OUT only after 3 s under 49% (or < 42% on 2.5x volume), Coinbase confirming, outside the TWAP cushion,
+    and with your side's share of the last 15 s of volume under 45% (as on /one)"""
+    P_ = ENG["pos"]
+    if not P_ or E is None:
+        return None
+    if P_["slug"] != S["mk"].get("slug"):
+        return (f"{P_['side']} round over · press c", False)
+    t = time.time(); U = P_["side"] == "UP"; bk = S["mk"].get("up" if U else "down") or {}; bid = bk.get("bid")
+    p = E["pUp"] if U else 1 - E["pUp"]; gain = bid - P_["entry"] if bid is not None and P_.get("entry") is not None else None
+    X = ENG["ex"]; a = note = None
+    if gain is not None and gain >= 0.12:
+        a = f"SELL · +{round(gain * 100)}¢ PROFIT LOCK"
+    else:
+        if p < 0.49:
+            X.setdefault("below", t)
+        elif p > 0.50 and X.get("below"):
+            if t - X["below"] < 3: X["absorbed"] = t
+            X.pop("below", None)
+        crash = p < 0.42 and M["vel"] >= 2.5; held = X.get("below") and t - X["below"] >= 3
+        if crash or held:
+            sg = 1 if U else -1
+            fm = (S["futH"][-1][1] - hist_ago(S["futH"], 5)) * sg if S["futH"] else 0
+            sm = (S["cbH"][-1][1] - hist_ago(S["cbH"], 5)) * sg if S["cbH"] else 0
+            cbflow = sum((u if buy else -u) for (tt, u, buy, src) in S["trades"] if src == "Coinbase" and tt >= now_ms() - 10000) * sg
+            r, K, _ = S["ptb"]; tw = S["secs"][-1][2] if S["secs"] else None
+            wick = fm <= -8 and (sm > -5 or sm > fm / 3) and cbflow > 0
+            cushion = E["left"] < 90 and tw and K and (tw - K) * sg >= 25 and ((S["cb"] or S["px"]) - K) * sg >= 25
+            b15, s15 = vol(15); vr = (b15 if U else s15) / ((b15 + s15) or 1)
+            if wick: note = "HOLD — FUTURES WICK ONLY"
+            elif cushion: note = "HOLD — TWAP CUSHION"
+            elif vr >= 0.45: note = f"HOLD — VOLUME STILL {round(vr * 100)}% {'BUY' if U else 'SELL'}"
+            else: a = f"CASH OUT {P_['side']} NOW"
+        elif X.get("below"):
+            note = f"watching: under 49% for {t - X['below']:.1f}s"
+        elif X.get("absorbed") and t - X["absorbed"] < 6:
+            note = "HOLDING — SHAKEOUT ABSORBED"
+    if a and P_.get("alerted") != a:
+        P_["alerted"] = a; say(a.replace("·", "").replace("+", ""))
+        if a.startswith("CASH OUT"): ENG["cash"].append((t, S["lead"] or S["px"]))
+    if not a and (P_.get("alerted") or "").startswith("CASH OUT"):
+        P_["alerted"] = None
+    base = f"{P_['side']} @ {round(P_['entry'] * 100) if P_.get('entry') is not None else '—'}¢ · bid {round(bid * 100) if bid is not None else '—'}¢ · win {round(p * 100)}%"
+    return ((a + f" (bid {round(bid * 100) if bid is not None else '—'}¢)") if a else (note + " · " + base) if note else "holding " + base, bool(a))
+
+
+def take(side):
+    bk = S["mk"].get("up" if side == "UP" else "down") or {}
+    ENG["pos"] = {"side": side, "entry": bk.get("ask"), "slug": S["mk"].get("slug"), "at": time.time()}; ENG["ex"] = {}
+    say(f"holding {side}")
+
+
+# ---------------- the finplot window: HUD + 3 panes, 20 frames a second ----------------
 def frame():
-    """5-second rows: candles, lines and volume for the last SHOW candles"""
+    """one row per second for the last SHOW seconds (read under the lock: the feeds write from their own threads)"""
     with lock:
-        now_k = int(now_ms() // (CS * 1000)) * CS * 1000
-        ks = [now_k - i * CS * 1000 for i in range(SHOW - 1, -1, -1)]
+        t1 = int(time.time()); ks = list(range(t1 - SHOW + 1, t1 + 1))
         secs = {x[0]: x for x in S["secs"]}
-        rows, prev, cvd, rr = [], None, 0.0, None
+        r_now = t1 // P * P; K = S["ptb"][1] if S["ptb"][0] == r_now else None
+        lead_at = {}
+        for tt, v in S["leadH"]: lead_at[int(tt // 1000)] = v
+        marks = list(ENG["marks"]); cash = list(ENG["cash"]); liqs = list(S["liqs"]); bk = dict(S["bk"])
+        rows, lastlead = [], None
         for k in ks:
-            c = S["ob"].get(k)
-            if c is None:
-                p = prev if prev is not None else (S["px"] or 0)
-                c = [p, p, p, p]
-            prev = c[3]
-            s = secs.get(k // 1000 + CS - 1) or secs.get(k // 1000)
-            tw = s[2] if s else np.nan
-            b, sl = S["bk"].get(k, [0.0, 0.0])
-            r = (k // 1000) // P * P
-            if r != rr: cvd, rr = 0.0, r
-            cvd += b - sl
-            beat = S["ptb"][1] if S["ptb"][0] == r else np.nan
-            rows.append((k, c[0], c[3], c[1], c[2], np.nan, tw, beat, b + sl, b, cvd))
-        if S["lead"] is not None and rows:
-            k = rows[-1]; rows[-1] = k[:5] + (S["lead"],) + k[6:]
-    df = pd.DataFrame(rows, columns=["time", "open", "close", "high", "low", "lead", "twap", "beat", "vol", "buy", "cvd"])
+            s = secs.get(k)
+            lv = lead_at.get(k, lastlead if k < t1 else S["lead"])
+            if lv is not None: lastlead = lv
+            b5 = bk.get(k * 1000) if k % 5 == 0 else None  # 5-s bars at their start second
+            rows.append([k * 1000, lv if lv is not None else np.nan, s[2] if s else np.nan,
+                         (K if k >= r_now else np.nan) if K else np.nan, b5[0] if b5 else 0.0, -(b5[1]) if b5 else 0.0,
+                         s[3] if s else np.nan, np.nan, np.nan, np.nan, np.nan])
+        idx = {k: i for i, k in enumerate(ks)}
+        for (t, px, side) in marks:
+            i = idx.get(int(t))
+            if i is not None: rows[i][7 if side == "UP" else 8] = px
+        for (t, px) in cash:
+            i = idx.get(int(t))
+            if i is not None: rows[i][9] = px
+        top = max([abs(r[4]) for r in rows] + [abs(r[5]) for r in rows] + [1.0])
+        for (t, usd, long_liq, src) in liqs:
+            i = idx.get(int(t // 1000))
+            if i is not None: rows[i][10] = top * 0.95
+    df = pd.DataFrame(rows, columns=["time", "lead", "twap", "beat", "buy", "sell", "cvd", "entUp", "entDn", "cash", "liq"])
     df["time"] = pd.to_datetime(df["time"], unit="ms")
     return df
 
 
-LEAD_HIST = {}
+def bar(p):
+    n = 20; u = round(p * n)
+    return "█" * u + "░" * (n - u)
 
 
 def main():
     start_feeds()
-    for f in (rest_loop, market_loop, sample_loop):
+    for f in (rest_loop, market_loop, sample_loop, clob_loop, walls_loop):
         threading.Thread(target=f, daemon=True).start()
     t0 = time.time()
-    while S["px"] is None and time.time() - t0 < 20:
+    while (S["px"] is None or len(S["secs"]) < 3) and time.time() - t0 < 25:
         time.sleep(0.2)
-    # finplot's own look (its defaults), one window: price on top, volume under it
-    fplt.candle_bull_color = "#26a69a"; fplt.candle_bear_color = "#ef5350"; fplt.candle_bull_body_color = "#fff"
-    fplt.volume_bull_color = "#92d2cc"; fplt.volume_bear_color = "#f7a9a7"
-    ax, axv = fplt.create_plot("ONE · BTC 5m · finplot", rows=2, init_zoom_periods=SHOW, maximize=False)
+    fplt.foreground = "#000"; fplt.background = "#fff"
+    ax, axv, axc = fplt.create_plot("ONE · BTC 5m · finplot", rows=3, init_zoom_periods=SHOW, maximize=False)
     try:
-        ax.vb.win.ci.layout.setRowStretchFactor(0, 3)
+        lay = ax.vb.win.ci.layout
+        lay.setRowStretchFactor(0, 5); lay.setRowStretchFactor(1, 2); lay.setRowStretchFactor(2, 2)
     except Exception:
         pass
     df = frame()
-    for k, row in df.iterrows():
-        LEAD_HIST[row["time"]] = row["lead"]
-    plots = {
-        "candles": fplt.candlestick_ochl(df[["time", "open", "close", "high", "low"]], ax=ax),
-        "lead": fplt.plot(df["time"], df["lead"], ax=ax, color="#0a8f4e", width=2, legend="Fast Lead"),
-        "twap": fplt.plot(df["time"], df["twap"], ax=ax, color="#00a6c7", width=2, style="--", legend="60s TWAP"),
-        "beat": fplt.plot(df["time"], df["beat"], ax=ax, color="#c99a00", width=2, style="--", legend="Price to beat"),
-        "vol": fplt.volume_ocv(df[["time", "open", "close", "vol"]].assign(open=1.0, close=0.0), ax=axv),   # all volume (red)
-        "buy": fplt.volume_ocv(df[["time", "open", "close", "buy"]].assign(open=0.0, close=1.0), ax=axv),   # its buy part (green)
+    pl = {
+        "lead": fplt.plot(df["time"], df["lead"], ax=ax, color="#0a8f4e", width=2, legend="Fast Lead (0.40 OKX + 0.35 Bybit + 0.25 Coinbase)"),
+        "twap": fplt.plot(df["time"], df["twap"], ax=ax, color="#00b8d4", width=2, style="--", legend="60s TWAP"),
+        "beat": fplt.plot(df["time"], df["beat"], ax=ax, color="#e3b341", width=3, legend="Price to beat"),
+        "entUp": fplt.plot(df["time"], df["entUp"], ax=ax, color="#26a69a", style="^", width=3, legend="BUY UP"),
+        "entDn": fplt.plot(df["time"], df["entDn"], ax=ax, color="#ef5350", style="v", width=3, legend="BUY DOWN"),
+        "cash": fplt.plot(df["time"], df["cash"], ax=ax, color="#000", style="x", width=3, legend="CASH OUT"),
+        "buy": fplt.volume_ocv(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]], ax=axv),
+        "sell": fplt.volume_ocv(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]], ax=axv),
+        "liq": fplt.plot(df["time"], df["liq"], ax=axv, color="#b000ff", style="|", width=4, legend="liquidation"),
+        "cvd": fplt.plot(df["time"], df["cvd"], ax=axc, color="#6a1b9a", width=2, legend="net CVD (all markets)"),
     }
-    axc = axv.overlay()
-    plots["cvd"] = fplt.plot(df["time"], df["cvd"], ax=axc, color="#6a1b9a", width=2, legend="CVD (round)")
-    info = pg.TextItem(anchor=(0, 0)); info.setParentItem(ax.vb); info.setPos(8, 28)
+    hud = pg.TextItem(anchor=(0, 0)); hud.setParentItem(ax.vb); hud.setPos(8, 30)
+    win = ax.vb.win
+    wall_items = []
+    last_walls = [0.0]
+
+    orig_key = win.keyPressEvent
+    def key(ev):
+        k = (ev.text() or "").lower()
+        if k == "y": take("UP")
+        elif k == "n": take("DOWN")
+        elif k == "c": ENG["pos"] = None; ENG["ex"] = {}; say("closed")
+        else: orig_key(ev)
+    win.keyPressEvent = key
 
     def update():
+        while not EVQ.empty():
+            try: EVQ.get_nowait()
+            except queue.Empty: break
+        E = evaluate(); decide(E); ENG["E"] = E
         df = frame()
-        last = df["time"].iloc[-1]
-        LEAD_HIST[last] = df["lead"].iloc[-1]
-        for k in list(LEAD_HIST):
-            if k < df["time"].iloc[0]: del LEAD_HIST[k]
-        df["lead"] = [LEAD_HIST.get(t, np.nan) for t in df["time"]]
-        plots["candles"].update_data(df[["time", "open", "close", "high", "low"]])
-        for k in ("lead", "twap", "beat"):
-            plots[k].update_data(df[["time", k]])
-        plots["vol"].update_data(df[["time", "open", "close", "vol"]].assign(open=1.0, close=0.0))
-        plots["buy"].update_data(df[["time", "open", "close", "buy"]].assign(open=0.0, close=1.0))
-        plots["cvd"].update_data(df[["time", "cvd"]])
-        fr = fair(); mk = S["mk"]; r, K, src = S["ptb"]
-        left = max(0, int(r + P - time.time()))
+        for k in ("lead", "twap", "beat", "entUp", "entDn", "cash", "liq", "cvd"):
+            pl[k].update_data(df[["time", k]])
+        pl["buy"].update_data(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]])
+        pl["sell"].update_data(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]])
+        # liquidity walls: green bids / red asks within $40, redrawn every 2 s across the last 90 s
+        if time.time() - last_walls[0] > 2:
+            last_walls[0] = time.time()
+            for it in wall_items:
+                try: fplt.remove_primitive(it)
+                except Exception: pass
+            wall_items.clear()
+            with lock:
+                ws = list(S["walls"]); med = S.get("wallMed") or 1
+            t_end = df["time"].iloc[-1]; t_start = df["time"].iloc[-90]
+            for side, lo, usd in ws:
+                a = min(0.45, 0.10 + 0.05 * usd / med)
+                col = f"rgba(38,166,154,{a})" if side == "bids" else f"rgba(239,83,80,{a})"
+                try: wall_items.append(fplt.add_rect((t_start, lo + 5), (t_end, lo), color=pg.mkColor(col), interactive=False, ax=ax))
+                except Exception: pass
+        # HUD
+        b8, s8 = vol(8); tot = b8 + s8 or 1
+        r, K, src = S["ptb"]; left = max(0, int(r + P - time.time()))
+        A = ENG["active"]; cd = ENG["cd"]
+        if A:
+            call, col = f"BUY {A['side']} @ {round(A['ask'] * 100)}¢", ("#0a8f4e" if A["side"] == "UP" else "#c62828")
+            sub = f"{A['tag']}{' · SMART MONEY SWEEP' if A['sweep'] else ''} · win {round(A['p'] * 100)}% · {A['size']} · call {ENG['calls']}/3"
+        elif cd:
+            call, col, sub = f"BUY {cd['side']} in {max(1, cd['n'])}…", "#b08800", "3-second countdown: the setup has to hold"
+        elif E and E["left"] < 45:
+            call, col, sub = "WAIT", "#555", f"NEXT 5M BIAS: {E['bias']} · no new calls in the last 45 s"
+        else:
+            L = E and E["lead_c"]
+            call, col = "WAIT", "#555"
+            sub = (f"MICRO {E['lock'] or '—'} · {L['side']} {round(L['ask'] * 100)}¢ · win {round(L['p'] * 100)}%" + (f" · {L['block']}" if L['block'] else "")) if L else "waiting for Polymarket prices"
+        F = (A and next((c for c in E["cands"] if c["side"] == A["side"]), None)) if E else None
+        F = F or (E and E["lead_c"])
+        pos = pos_check(E)
+        pu = E["pUp"] if E else 0.5
         live = sum(1 for k in VENUES if time.time() - S["feeds"].get(k, 0) < 30)
-        txt = f"<b>BTC 5m</b> · ⏱ {left // 60:02d}:{left % 60:02d} · beat {K:,.2f} ({src}) · lead {S['lead'] or 0:,.2f}" if K else "waiting for prices…"
-        if fr:
-            p, lk, br, _ = fr; side = lk or ("UP" if p >= 0.5 else "DOWN"); ps = p if side == "UP" else 1 - p
-            bk = (mk.get("up") if side == "UP" else mk.get("down")) or {}
-            ask = bk.get("ask"); gap = round(ps * 100) - round(ask * 100) if ask else None
-            col = "#0a8f4e" if lk == "UP" else "#c62828" if lk == "DOWN" else "#555"
-            txt += (f"<br><b style='color:{col}'>MICRO {lk or '—'}</b> · <b>UP {round(p * 100)}% | {100 - round(p * 100)}% DOWN</b>"
-                    f" · Micro Fair {round(ps * 100)}¢ vs Poly Ask {round(ask * 100) if ask else '—'}¢"
-                    + (f" (Gap {gap:+d}¢){' · <b>STALE QUOTE</b>' if lk == side and gap >= 8 and left >= 45 else ''}" if gap is not None else "")
-                    + f"<br>Aggr Vol 15s: Buy {round(br * 100)}% vs Sell {100 - round(br * 100)}% · AGGR {live}/{len(VENUES)} live · USDT {S['usdt']:.4f}")
-        info.setHtml(f"<div style='background:rgba(255,255,255,.85);color:#111;font-size:12px'>{txt}</div>")
-        try:
-            ax.vb.win.setWindowTitle(f"ONE · BTC 5m · {left // 60:02d}:{left % 60:02d} · MICRO {fr[1] if fr and fr[1] else '—'}")
-        except Exception:
-            pass
+        html = (f"<div style='background:rgba(255,255,255,.92);color:#111;font-family:Menlo,monospace;font-size:12px;padding:4px'>"
+                f"<span style='font-size:22px;font-weight:800;color:{col}'>{call}</span>&nbsp;&nbsp;<b>⏱ {left // 60:02d}:{left % 60:02d}</b>"
+                f"&nbsp; beat {K:,.2f} ({src}) &nbsp;lead {S['lead'] or 0:,.2f}<br>{sub}<br>" if K else "<div>waiting for prices…<br>")
+        html += (f"<b style='color:#0a8f4e'>UP {round(pu * 100)}%</b> {bar(pu)} <b style='color:#c62828'>{100 - round(pu * 100)}% DOWN</b><br>"
+                 f"8s Flow: <b style='color:#0a8f4e'>BUY ${b8 / 1000:,.0f}k ({round(b8 / tot * 100)}%)</b> vs <b style='color:#c62828'>SELL ${s8 / 1000:,.0f}k ({round(s8 / tot * 100)}%)</b><br>")
+        if F:
+            html += f"Micro Fair: <b>{F['fair']}¢</b> vs Poly Ask: <b>{round(F['ask'] * 100)}¢</b> (Gap {F['gap']:+d}¢) {F['side']} · Size: <b>{(A or F)['size']}</b><br>"
+        html += (f"<b style='color:#c62828'>{pos[0]}</b>" if pos and pos[1] else (pos[0] if pos else "no position · y = bought UP · n = bought DOWN · c = closed"))
+        html += f"<br><span style='color:#777'>AGGR {live}/{len(VENUES)} live · PM {'●' if time.time() - S['feeds'].get('Polymarket', 0) < 15 else '○'} · walls {len(S['walls'])}</span></div>"
+        hud.setHtml(html)
+        try: win.setWindowTitle(f"ONE · BTC 5m · {call} · {left // 60:02d}:{left % 60:02d}")
+        except Exception: pass
 
-    fplt.timer_callback(update, 0.5)
+    fplt.timer_callback(update, 1 / FPS)
     fplt.show()
 
 
