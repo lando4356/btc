@@ -645,9 +645,6 @@ def frame():
             if i is not None: rows[i][10] = top * 0.95
     df = pd.DataFrame(rows, columns=["time", "lead", "twap", "beat", "buy", "sell", "cvd", "entUp", "entDn", "cash", "liq"])
     o = np.array(ohlc, dtype=float); df["o"], df["h"], df["l"], df["c"] = o[:, 0], o[:, 1], o[:, 2], o[:, 3]
-    first = df["c"].first_valid_index()
-    if first is not None:
-        df.loc[:first, ["o", "h", "l", "c"]] = df.loc[first, "o"]  # no gap before the first trade
     df["time"] = pd.to_datetime(df["time"], unit="ms")
     return df
 
