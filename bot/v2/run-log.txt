@@ -1,17 +1,15 @@
 V2 code downloaded: 42790 bytes
-V2 paper bot: balance 346.87 | memory: 24480 samples learned so far
-01:33:50 warmup: WARM (1H VWAP: $46,951)
-02:34:02 BUY NO x111 @ 45c (657s left) consensus DOWN 97% + MODEL P(Up) 43.0% · ask 45c
-02:41:57 SELL NO x111 @ 61c (+13.98) +30% PROFIT: paid 45c, bid 61c (target 59c)
-03:20:29 BUY NO x90 @ 55c (570s left) consensus DOWN 91% + MODEL P(Up) 44.9% · ask 55c
-03:31:01 settled KXBTC15M-26DEC192230-30 NO lost
-04:24:12 BUY NO x119 @ 42c (347s left) consensus DOWN 85% + MODEL P(Up) 41.0% · ask 42c
-04:28:31 SELL NO x119 @ 55c (+11.37) +30% PROFIT: paid 42c, bid 55c (target 55c)
-04:30:19 BUY NO x94 @ 53c (880s left) consensus DOWN 81% + MODEL P(Up) 43.9% · ask 54c
-04:39:03 SELL NO x94 @ 69c (+11.99) +30% PROFIT: paid 53c, bid 69c (target 69c)
-05:01:29 BUY NO x147 @ 34c (810s left) consensus DOWN 80% + MODEL P(Up) 44.3% · ask 34c
-05:02:02 SELL NO x147 @ 57c (+28.97) +30% PROFIT: paid 34c, bid 57c (target 45c)
-05:30:04 BUY NO x98 @ 51c (895s left) consensus DOWN 84% + MODEL P(Up) 43.5% · ask 51c
-05:30:47 SELL NO x98 @ 68c (+13.44) +30% PROFIT: paid 51c, bid 68c (target 67c)
-05:50:03 BUY NO x106 @ 47c (596s left) consensus DOWN 84% + MODEL P(Up) 44.6% · ask 47c
-05:51:30 SELL NO x106 @ 61c (+11.22) +30% PROFIT: paid 47c, bid 62c (target 62c)
+V2 paper bot: balance 386.78 | memory: 31055 samples learned so far
+07:14:56 warmup: WARM (1H VWAP: $46,561)
+08:46:42 BUY NO x96 @ 52c (797s left) consensus DOWN 82% + MODEL P(Up) 42.5% · ask 52c
+08:52:20 SELL NO x96 @ 69c (+13.20) +30% PROFIT: paid 52c, bid 69c (target 68c)
+09:17:18 BUY NO x96 @ 52c (761s left) consensus DOWN 82% + MODEL P(Up) 44.5% · ask 51c
+09:31:08 settled KXBTC15M-26DEC200430-30 NO lost
+10:06:22 BUY NO x96 @ 52c (517s left) consensus DOWN 83% + MODEL P(Up) 42.8% · ask 53c
+10:07:12 SELL NO x96 @ 68c (+12.21) +30% PROFIT: paid 52c, bid 68c (target 68c)
+10:38:02 BUY NO x113 @ 44c (417s left) consensus DOWN 94% + MODEL P(Up) 44.7% · ask 43c
+10:38:47 SELL NO x113 @ 60c (+14.23) +30% PROFIT: paid 44c, bid 58c (target 58c)
+12:18:16 BUY NO x124 @ 40c (703s left) consensus DOWN 80% + MODEL P(Up) 42.5% · ask 40c
+12:31:00 settled KXBTC15M-26DEC200730-30 NO lost
+12:45:22 BUY NO x90 @ 55c (877s left) consensus DOWN 81% + MODEL P(Up) 42.4% · ask 55c
+12:50:04 SELL NO x90 @ 72c (+12.46) +30% PROFIT: paid 55c, bid 72c (target 72c)
