@@ -305,8 +305,8 @@ def seed():
         pass
 
 
-def frame():
-    df = B.frame()
+def frame(tip=False):
+    df = B.frame(tip=tip)
     up = np.full(len(df), np.nan); dn = np.full(len(df), np.nan)
     idx = {int(t.value // 10**9): i for i, t in enumerate(df["time"])}
     with ELOCK:
@@ -334,7 +334,7 @@ def main():
         lay.setRowStretchFactor(0, 5); lay.setRowStretchFactor(1, 2); lay.setRowStretchFactor(2, 2)
     except Exception:
         pass
-    df = frame()
+    df = frame(tip=True)
     pl = {
         "px": B.candles(df, ax),
         "lead": fplt.plot(df["time"], df["lead"], ax=ax, color="#0a8f4e", width=2, legend="Fast Lead"),
@@ -363,32 +363,36 @@ def main():
         else:
             orig_key(ev)
     win.keyPressEvent = key
-    state = {"last_eval": 0.0, "pk": None}
+    state = {"last_eval": 0.0, "pk": None, "html": None, "title": None}
+    paint = B.Painter(ax, pl, lambda: frame(tip=True))  # finplot once a second / on a new mark, the live tip every frame
+
+    def engine_loop():  # his evaluate_call 10x a second, same as before, in its own thread so the window never waits on it
+        while True:
+            now = time.time()
+            mk = B.S["mk"]; u = mk.get("up") or {}; d = mk.get("down") or {}
+            c = lambda v: None if v is None else round(v * 100)
+            r = int(now // 900) * 900; left = r + 900 - now
+            if B.S["px"] is not None:
+                sp = (c(u.get("ask")) - c(u.get("bid"))) if u.get("ask") is not None and u.get("bid") is not None else 99
+                try:
+                    with ELOCK:
+                        ENG._update_metrics(B.S["px"])
+                        if ENG.active_signal == "WAIT":
+                            ENG.signal_reason = "Watching for large buys/sells & takeoff flow..."  # a guard's message only while it holds
+                        state["pk"] = ENG.evaluate_call(B.S["px"], left, c(u.get("ask")) or 0, c(d.get("ask")) or 0, sp)
+                except Exception as e:
+                    print("engine:", e, flush=True)
+            time.sleep(max(0.0, 0.1 - (time.time() - now)))
+    threading.Thread(target=engine_loop, daemon=True, name="takeoff-engine").start()
 
     def update():
         now = time.time()
         mk = B.S["mk"]; u = mk.get("up") or {}; d = mk.get("down") or {}
         c = lambda v: None if v is None else round(v * 100)
         r = int(now // 900) * 900; left = r + 900 - now
-        if now - state["last_eval"] >= 0.1 and B.S["px"] is not None:  # his evaluate_call 10x a second
-            state["last_eval"] = now
-            sp = (c(u.get("ask")) - c(u.get("bid"))) if u.get("ask") is not None and u.get("bid") is not None else 99
-            with ELOCK:
-                ENG._update_metrics(B.S["px"])
-                if ENG.active_signal == "WAIT":
-                    ENG.signal_reason = "Watching for large buys/sells & takeoff flow..."  # a guard's message only while it holds
-                state["pk"] = ENG.evaluate_call(B.S["px"], left, c(u.get("ask")) or 0, c(d.get("ask")) or 0, sp)
-        df = frame()
-        pl["px"].update_data(df[["time", "o", "c", "h", "l"]]); pl["lead"].update_data(df[["time", "lead"]])  # every frame
         with ELOCK:
             nm = len(ENG.chart_markers)
-        sig = (int(now), nm, len(B.S["liqs"]))
-        if sig != state.get("slow"):  # the rest once a second / on a new mark
-            state["slow"] = sig
-            for k in ("twap", "beat", "entUp", "entDn", "liq", "cvd"):
-                pl[k].update_data(df[["time", k]])
-            pl["buy"].update_data(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]])
-            pl["sell"].update_data(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]])
+        paint.step((int(now), nm, len(B.S["liqs"])))
         pk = state["pk"]
         if not pk:
             return
@@ -412,13 +416,18 @@ def main():
                 f"Vol 15s: <b style='color:#0a8f4e'>Buy {pk['buy']:.0f}%</b> / <b style='color:#c62828'>Sell {pk['sell']:.0f}%</b> · CVD 15s {pk['cvd15'] / 1000:+,.0f}k · Momentum {pk['mom']:+.2f} $/s<br>"
                 f"Up {c(u.get('bid'))}/{c(u.get('ask'))}¢ · Down {c(d.get('bid'))}/{c(d.get('ask'))}¢<br>{posline}<br>"
                 f"<span style='color:#777'>AGGR {live}/{len(B.VENUES)} live · {mk.get('title') or mk.get('slug') or ''} · {fps.tick():.0f} fps</span></div>")
-        hud.setHtml(html); B.place_hud(hud, ax)
-        try:
-            win.setWindowTitle(f"TAKEOFF · BTC 15m · {call} · {int(left) // 60:02d}:{int(left) % 60:02d}")
-        except Exception:
-            pass
+        if html != state["html"]:  # HUD text only when it changed
+            state["html"] = html; hud.setHtml(html)
+        B.place_hud(hud, ax)
+        title = f"TAKEOFF · BTC 15m · {call} · {int(left) // 60:02d}:{int(left) % 60:02d}"
+        if title != state["title"]:
+            state["title"] = title
+            try:
+                win.setWindowTitle(title)
+            except Exception:
+                pass
 
-    fplt.timer_callback(update, 1 / B.FPS)  # 60 fps
+    fplt.timer_callback(update, 1 / B.FPS)  # 144 fps (B.FPS)
     fplt.show()
 
 

@@ -13,8 +13,11 @@ Layout (owner, Dec 19 9:02 AM): a HUD with ONE call (WAIT / BUY UP @ Xc / BUY DO
 candles, L2 liquidity walls within $40 from Coinbase + OKX depth, entry triangles and cash-out marks); pane 2 taker
 buy / sell $ per 5 s + purple liquidation marks; pane 3 the running net CVD. Keys: y = bought UP, n = bought DOWN,
 c = closed; macOS `say` speaks the countdown and the alerts. Every feed runs in its own thread and writes under one
-lock; events go through a queue; the window reads it all in finplot.timer_callback 60 times a second (since Dec 19 7 PM;
-20 before), with 1-second candles of the global price whose last candle moves with every trade.
+lock; events go through a queue; the window reads it all in finplot.timer_callback 144 times a second (since Dec 19 8 PM,
+his monitor is 144 Hz; 60 from 7 PM, 20 before), with 1-second candles of the global price whose last candle moves with
+every trade. Speed: finplot redraws its items only when the second turns (one item per frame), the live candle + the
+Fast Lead's tip are drawn on top every frame (LiveTip), the HUD text only when it changed, and the engine keeps its 60
+checks a second.
 """
 import json, math, threading, time, gzip, queue, subprocess, sys
 from collections import deque
@@ -25,11 +28,13 @@ import requests
 import websocket
 import finplot as fplt
 import pyqtgraph as pg
+from pyqtgraph.Qt import QtCore, QtWidgets
 
 SITE = "https://btc.landomando-2020.workers.dev"
 P = 300            # a Polymarket round: 5 minutes
 SHOW = 480         # seconds on screen (8 minutes, 1-second rows)
-FPS = 60           # window refresh (owner, Dec 19 6:58 PM: "the 60fps everything")
+FPS = 144          # window refresh (owner, Dec 19 8:09 PM: his monitor runs at 144 Hz; 60 before, "the 60fps everything")
+ENGINE_HZ = 60     # the engine (evaluate / decide / exits) keeps its pace of 60 a second; only the drawing follows FPS
 
 lock = threading.Lock()
 HOOKS = []  # other engines that want every trade: f(global_price, usd, buy, t_ms) (the Takeoff app uses this)
@@ -154,7 +159,7 @@ def feed(name, url, subs, on_msg, ping=None, every=20):
     def run():
         while True:
             try:
-                ws = websocket.create_connection(url, timeout=30)
+                ws = websocket.create_connection(url, timeout=30, skip_utf8_validation=True)
                 for m in subs or []:
                     ws.send(m if isinstance(m, str) else json.dumps(m))
                 last = time.time()
@@ -269,7 +274,7 @@ def clob_loop():
             time.sleep(1); continue
         slug = mk.get("slug")
         try:
-            ws = websocket.create_connection("wss://ws-subscriptions-clob.polymarket.com/ws/market", timeout=10)
+            ws = websocket.create_connection("wss://ws-subscriptions-clob.polymarket.com/ws/market", timeout=10, skip_utf8_validation=True)
             ws.send(json.dumps({"assets_ids": [up, dn], "type": "market"}))
             levels = {up: {}, dn: {}}; last = time.time()
             while S["mk"].get("slug") == slug:
@@ -605,9 +610,10 @@ def take(side):
     say(f"holding {side}")
 
 
-# ---------------- the finplot window: HUD + 3 panes, 60 frames a second ----------------
-def frame():
-    """one row per second for the last SHOW seconds (read under the lock: the feeds write from their own threads)"""
+# ---------------- the finplot window: HUD + 3 panes, FPS (144) frames a second ----------------
+def frame(tip=False):
+    """one row per second for the last SHOW seconds (read under the lock: the feeds write from their own threads).
+    tip=True: the live second's candle and Fast Lead are left empty, LiveTip draws them every frame"""
     with lock:
         t1 = int(time.time()); ks = list(range(t1 - SHOW + 1, t1 + 1))
         secs = {x[0]: x for x in S["secs"]}
@@ -623,13 +629,13 @@ def frame():
             elif prev is not None: c = [prev] * 4
             if k == t1 and c and pxnow is not None:
                 c[3] = pxnow; c[1] = max(c[1], pxnow); c[2] = min(c[2], pxnow)
-            ohlc.append(c or [np.nan] * 4)
+            ohlc.append([np.nan] * 4 if tip and k == t1 else c or [np.nan] * 4)
         for k in ks:
             s = secs.get(k)
             lv = lead_at.get(k, lastlead if k < t1 else S["lead"])
             if lv is not None: lastlead = lv
             b5 = bk.get(k * 1000) if k % 5 == 0 else None  # 5-s bars at their start second
-            rows.append([k * 1000, lv if lv is not None else np.nan, s[2] if s else np.nan,
+            rows.append([k * 1000, lv if lv is not None and not (tip and k == t1) else np.nan, s[2] if s else np.nan,
                          (K if k >= r_now else np.nan) if K else np.nan, b5[0] if b5 else 0.0, -(b5[1]) if b5 else 0.0,
                          s[3] if s else np.nan, np.nan, np.nan, np.nan, np.nan])
         idx = {k: i for i, k in enumerate(ks)}
@@ -659,6 +665,75 @@ class Fps:
         if now - self.t >= 1:
             self.v = self.n / (now - self.t); self.n, self.t = 0, now
         return self.v
+
+
+class LiveTip:
+    """the moving tip, drawn every frame without asking finplot to redraw all 480 candles: the live 1-second candle (same
+    rule and look as finplot's: open <= close = hollow #26a69a, else solid #ef5350, wick high-low, width 0.8) and the
+    Fast Lead's last stretch (previous second -> right now)."""
+    def __init__(self, ax, lead_item):
+        self.ax = ax
+        self.wick, self.body = QtWidgets.QGraphicsLineItem(), QtWidgets.QGraphicsRectItem()
+        try: pen = lead_item.opts["pen"]
+        except Exception: pen = pg.mkPen("#0a8f4e", width=2)
+        self.lead = pg.PlotCurveItem(pen=pen)
+        self.look = {up: (pg.mkPen(fplt.candle_bull_color if up else fplt.candle_bear_color),
+                          pg.mkBrush(fplt.candle_bull_body_color if up else fplt.candle_bear_body_color)) for up in (True, False)}
+        for it in (self.lead, self.wick, self.body):
+            it.setZValue(50); ax.addItem(it)
+
+    def draw(self, df):
+        with lock:
+            t1 = int(time.time()); c = S["c1s"].get(t1); px = S["px"]; ld = S["lead"]
+            if c: c = list(c)
+            else:  # no trade yet this second: flat at the last close, like frame()
+                for k in range(t1 - 1, t1 - SHOW, -1):
+                    if k in S["c1s"]:
+                        c = [S["c1s"][k][3]] * 4; break
+        if c and px is not None:
+            c[3] = px; c[1] = max(c[1], px); c[2] = min(c[2], px)
+        try: sf = self.ax.vb.yscale.scalef or 1.0
+        except Exception: sf = 1.0
+        x = len(df) - 1
+        if not c:
+            self.wick.hide(); self.body.hide()
+        else:
+            o, h, l, cl = (v / sf for v in c)
+            pen, brush = self.look[o <= cl]
+            self.wick.setPen(pen); self.wick.setLine(x, l, x, h); self.wick.setVisible(h > l)
+            self.body.setPen(pen); self.body.setBrush(brush); self.body.setRect(QtCore.QRectF(x - 0.4, o, 0.8, cl - o)); self.body.show()
+        prev = df["lead"].iloc[-2] if len(df) > 1 else np.nan
+        if ld is not None and prev == prev:
+            self.lead.setData([x - 1, x], [prev / sf, ld / sf]); self.lead.show()
+        else:
+            self.lead.hide()
+
+
+class Painter:
+    """feeds the finplot items without stalling a frame: when the second turns (or a mark / liquidation arrives) the whole
+    picture is rebuilt once and the candles + Fast Lead get it right away; the other items get it one per frame after
+    that. Every frame in between only moves the LiveTip, so the window can keep up with FPS."""
+    ORDER = ("entUp", "entDn", "cash", "twap", "beat", "buy", "sell", "liq", "cvd")
+
+    def __init__(self, ax, pl, frame_fn):
+        self.pl, self.frame_fn, self.tip = pl, frame_fn, LiveTip(ax, pl["lead"])
+        self.sig, self.df, self.todo = None, None, []
+
+    def push(self, k):
+        df, it = self.df, self.pl[k]
+        if k == "buy": it.update_data(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]])
+        elif k == "sell": it.update_data(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]])
+        else: it.update_data(df[["time", k]])
+
+    def step(self, sig):
+        if sig != self.sig or self.df is None:
+            self.sig = sig; self.df = df = self.frame_fn()
+            self.pl["px"].update_data(df[["time", "o", "c", "h", "l"]]); self.pl["lead"].update_data(df[["time", "lead"]])
+            self.todo = [k for k in self.ORDER if k in self.pl]
+        elif self.todo:
+            self.push(self.todo.pop(0))
+        self.tip.draw(self.df)
+        return self.df
 
 
 def candles(df, ax):
@@ -693,7 +768,7 @@ def main():
         lay.setRowStretchFactor(0, 5); lay.setRowStretchFactor(1, 2); lay.setRowStretchFactor(2, 2)
     except Exception:
         pass
-    df = frame()
+    df = frame(tip=True)
     pl = {
         "px": candles(df, ax),
         "lead": fplt.plot(df["time"], df["lead"], ax=ax, color="#0a8f4e", width=2, legend="Fast Lead (0.40 OKX + 0.35 Bybit + 0.25 Coinbase)"),
@@ -710,7 +785,9 @@ def main():
     hud = pg.TextItem(anchor=(1, 0)); hud.setParentItem(ax.vb); place_hud(hud, ax)
     win = ax.vb.win
     fps = Fps()
-    slow = [None]
+    paint = Painter(ax, pl, lambda: frame(tip=True))
+    eng = {"t": 0.0, "pos": None}
+    shown = {"html": None, "title": None}
     wall_items = []
     last_walls = [0.0]
 
@@ -724,20 +801,17 @@ def main():
     win.keyPressEvent = key
 
     def update():
-        while not EVQ.empty():
-            try: EVQ.get_nowait()
-            except queue.Empty: break
-        E = evaluate(); decide(E); ENG["E"] = E
-        df = frame()
-        # every frame: only what moves inside a second (the live candle + the Fast Lead); the rest once a second / on a new mark
-        pl["px"].update_data(df[["time", "o", "c", "h", "l"]]); pl["lead"].update_data(df[["time", "lead"]])
-        sig = (int(time.time()), len(ENG["marks"]), len(ENG["cash"]), len(S["liqs"]))
-        if sig != slow[0]:
-            slow[0] = sig
-            for k in ("twap", "beat", "entUp", "entDn", "cash", "liq", "cvd"):
-                pl[k].update_data(df[["time", k]])
-            pl["buy"].update_data(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]])
-            pl["sell"].update_data(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]])
+        # the engine: evaluate / decide / exit checks at most ENGINE_HZ (60) times a second, as before; drawing runs at FPS
+        if time.time() - eng["t"] >= 1 / ENGINE_HZ - 0.001 or ENG.get("E") is None:
+            eng["t"] = time.time()
+            while not EVQ.empty():
+                try: EVQ.get_nowait()
+                except queue.Empty: break
+            E = evaluate(); decide(E); ENG["E"] = E
+            eng["pos"] = pos_check(E)
+        E = ENG["E"]
+        # finplot gets the full picture once a second / on a new mark (spread over the next frames); the live tip every frame
+        df = paint.step((int(time.time()), len(ENG["marks"]), len(ENG["cash"]), len(S["liqs"])))
         # liquidity walls: green bids / red asks within $40, redrawn every 2 s across the last 90 s
         if time.time() - last_walls[0] > 2:
             last_walls[0] = time.time()
@@ -770,7 +844,7 @@ def main():
             sub = (f"MICRO {E['lock'] or '—'} · {L['side']} {round(L['ask'] * 100)}¢ · win {round(L['p'] * 100)}%" + (f" · {L['block']}" if L['block'] else "")) if L else "waiting for Polymarket prices"
         F = (A and next((c for c in E["cands"] if c["side"] == A["side"]), None)) if E else None
         F = F or (E and E["lead_c"])
-        pos = pos_check(E)
+        pos = eng["pos"]
         pu = E["pUp"] if E else 0.5
         live = sum(1 for k in VENUES if time.time() - S["feeds"].get(k, 0) < 30)
         html = (f"<div style='background:rgba(255,255,255,.92);color:#111;font-family:Menlo,monospace;font-size:12px;padding:4px'>"
@@ -782,9 +856,14 @@ def main():
             html += f"Micro Fair: <b>{F['fair']}¢</b> vs Poly Ask: <b>{round(F['ask'] * 100)}¢</b> (Gap {F['gap']:+d}¢) {F['side']} · Size: <b>{(A or F)['size']}</b><br>"
         html += (f"<b style='color:#c62828'>{pos[0]}</b>" if pos and pos[1] else (pos[0] if pos else "no position · y = bought UP · n = bought DOWN · c = closed"))
         html += f"<br><span style='color:#777'>AGGR {live}/{len(VENUES)} live · PM {'●' if time.time() - S['feeds'].get('Polymarket', 0) < 15 else '○'} · walls {len(S['walls'])} · {fps.tick():.0f} fps</span></div>"
-        hud.setHtml(html); place_hud(hud, ax)
-        try: win.setWindowTitle(f"ONE · BTC 5m · {call} · {left // 60:02d}:{left % 60:02d}")
-        except Exception: pass
+        if html != shown["html"]:  # laying out the HUD text is the costly part: only when it changed
+            shown["html"] = html; hud.setHtml(html)
+        place_hud(hud, ax)
+        title = f"ONE · BTC 5m · {call} · {left // 60:02d}:{left % 60:02d}"
+        if title != shown["title"]:
+            shown["title"] = title
+            try: win.setWindowTitle(title)
+            except Exception: pass
 
     fplt.timer_callback(update, 1 / FPS)
     fplt.show()
