@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<!-- /oracle on the owner's phone (Dec 20 9:58 AM: "Make me that chart for my phone"). His "Kalshi 15M BTC Oracle" page: his styles,
+     markup and script are as in one-desktop/kalshi_oracle.html (his file, paste damage fixed); added below his: a phone layout,
+     Kalshi's real strike every round, and the finplot-style 1-second candle chart drawn every screen frame. Display only. --><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kalshi 15M BTC Oracle — Live Multi-Exchange Terminal</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #131722;
+    --border: #222836;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --green: #10b981;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --cyan: #06b6d4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'SF Mono', Menlo, Consolas, monospace; }
+  body { background: var(--bg); color: var(--text); padding: 16px; display: flex; flex-direction: column; gap: 12px; height: 100vh; }
+  .header { display: flex; justify-content: space-between; align-items: center; background: var(--panel); border: 1px solid var(--border); padding: 12px 18px; border-radius: 8px; }
+  .title { font-size: 16px; font-weight: 700; color: var(--cyan); letter-spacing: 0.5px; }
+  .status-group { display: flex; gap: 14px; font-size: 12px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--red); }
+  .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .metrics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--border); padding: 12px; border-radius: 8px; }
+  .card-label { font-size: 11px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .card-val { font-size: 18px; font-weight: 700; }
+  .main-grid { display: grid; grid-template-columns: 3fr 1fr; gap: 12px; flex: 1; min-height: 0; }
+  .chart-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; position: relative; padding: 10px; display: flex; flex-direction: column; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .sidebar { display: flex; flex-direction: column; gap: 12px; }
+  .signal-box { background: var(--panel); border: 2px solid var(--border); border-radius: 8px; padding: 16px; text-align: center; }
+  .signal-box.long { border-color: var(--green); background: rgba(16, 185, 129, 0.12); }
+  .signal-box.short { border-color: var(--red); background: rgba(239, 68, 68, 0.12); }
+  .sig-title { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .sig-call { font-size: 24px; font-weight: 800; letter-spacing: 1px; }
+  .gates { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .gate-row { display: flex; justify-content: space-between; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .gate-row:last-child { border-bottom: none; }
+  .pass { color: var(--green); font-weight: 700; }
+  .fail { color: var(--muted); }
+  .log-box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px; height: 150px; overflow-y: auto; font-size: 11px; }
+  .log-item { padding: 4px 0; border-bottom: 1px solid #1a202c; }
+</style>
+<style>
+  /* phone layout (added): same pieces, stacked to fit one screen */
+  body { padding: 8px; gap: 8px; height: auto; min-height: 100vh; padding-top: max(8px, env(safe-area-inset-top)); }
+  .header { flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px 10px; }
+  .title { font-size: 12px; }
+  .status-group { gap: 10px; font-size: 11px; flex-wrap: wrap; }
+  .metrics { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .card { padding: 7px; }
+  .card-label { font-size: 9px; }
+  .card-val { font-size: 14px; }
+  .ktag { display: block; font-size: 9px; font-weight: 800; margin-top: 2px; border-radius: 3px; padding: 1px 3px; }
+  .ktag.ok { color: var(--green); }
+  .ktag.bad { color: #fff; background: var(--red); }
+  .main-grid { display: flex; flex-direction: column; gap: 8px; }
+  .sidebar { display: contents; }               /* the call box goes above the chart, gates + log below it */
+  .signal-box { order: 1; } .chart-wrap { order: 2; } .gates { order: 3; } .log-box { order: 4; }
+  .chart-wrap { height: 42vh; min-height: 260px; padding: 0; overflow: hidden; background: #fff; }
+  canvas { width: 100%; height: 100%; }
+  .signal-box { padding: 10px; }
+  .sig-call { font-size: 26px; }
+  .gates { padding: 8px 10px; }
+  .gate-row { padding: 4px 0; }
+  .log-box { height: 120px; }
+  #fps { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title">KALSHI ORACLE // KXBTC15M LIVE CONFLUENCE ENGINE</div>
+  <div class="status-group">
+    <div><span id="cb-dot" class="dot"></span>Coinbase Spot</div>
+    <div><span id="kr-dot" class="dot"></span>Kraken Perps</div>
+    <div id="utc-clock" style="color: var(--amber);">--:--:-- UTC</div>
+    <div id="fps">— fps</div>
+  </div>
+</div>
+
+<div class="metrics">
+  <div class="card"><div class="card-label">Coinbase Spot</div><div class="card-val" id="m-spot">$0.00</div></div>
+  <div class="card"><div class="card-label">15m Strike Lock</div><div class="card-val" style="color:var(--amber)" id="m-strike">$0.00</div><span id="m-ktag" class="ktag bad">waiting for Kalshi</span></div>
+  <div class="card"><div class="card-label">vs Strike</div><div class="card-val" id="m-diff">$0.00</div></div>
+  <div class="card"><div class="card-label">60s Settlement TWAP</div><div class="card-val" style="color:var(--cyan)" id="m-twap">$0.00</div></div>
+  <div class="card"><div class="card-label">Kraken Perp Lead</div><div class="card-val" id="m-lead">$0.00</div></div>
+  <div class="card"><div class="card-label">Round Time Left</div><div class="card-val" id="m-timer">15:00</div></div>
+</div>
+
+<div class="main-grid">
+  <div class="chart-wrap">
+    <canvas id="chart"></canvas>
+  </div>
+  <div class="sidebar">
+    <div class="signal-box" id="signal-box">
+      <div class="sig-title">6-GATE CONFLUENCE CALL</div>
+      <div class="sig-call" id="sig-call">SCANNING</div>
+      <div style="font-size:11px; color:var(--muted); margin-top:4px;" id="sig-sub">Waiting for 6/6 gate alignment</div>
+    </div>
+
+    <div class="gates">
+      <div style="font-size:11px; font-weight:700; color:var(--cyan); margin-bottom:4px;">CONFLUENCE GATES</div>
+      <div class="gate-row"><span>1. Time Window (45s–870s)</span><span id="g1" class="fail">WAIT</span></div>
+      <div class="gate-row"><span>2. Spot vs 60s TWAP</span><span id="g2" class="fail">WAIT</span></div>
+      <div class="gate-row"><span>3. Spot Order Flow (OFI)</span><span id="g3" class="fail">WAIT</span></div>
+      <div class="gate-row"><span>4. Kraken Perp Lead-Lag</span><span id="g4" class="fail">WAIT</span></div>
+      <div class="gate-row"><span>5. Tape Velocity (&gt;6 tx/s)</span><span id="g5" class="fail">WAIT</span></div>
+      <div class="gate-row"><span>6. Strike Buffer (&lt;$85)</span><span id="g6" class="fail">WAIT</span></div>
+    </div>
+
+    <div class="log-box" id="log-box"></div>
+  </div>
+</div>
+
+<script>
+const WINDOW_SEC = 900;
+let spotPrice = null;
+let perpPrice = null;
+let strikePrice = null;
+let currentRound = null;
+let lastSignal = "SCANNING";
+
+const trades = [];       // { t, price, size, side }
+const chartPoints = [];  // { t, spot, twap }
+const markers = [];      // { t, price, type }
+
+const canvas = document.getElementById("chart");
+const ctx = canvas.getContext("2d");
+
+function resizeCanvas() {
+  canvas.width = canvas.parentElement.clientWidth - 20;
+  canvas.height = canvas.parentElement.clientHeight - 20;
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function getRoundInfo(nowSec) {
+  const start = Math.floor(nowSec / WINDOW_SEC) * WINDOW_SEC;
+  const left = Math.max(0, (start + WINDOW_SEC) - nowSec);
+  return { start, left };
+}
+
+function logEvent(msg, color = "#e2e8f0") {
+  const box = document.getElementById("log-box");
+  const stamp = new Date().toISOString().substr(11, 8);
+  const div = document.createElement("div");
+  div.className = "log-item";
+  div.style.color = color;
+  div.textContent = `[${stamp}] ${msg}`;
+  box.prepend(div);
+}
+
+// 1. Coinbase Spot WebSocket
+function connectCoinbase() {
+  const ws = new WebSocket("wss://ws-feed.exchange.coinbase.com") /* FIX: paste had wss://https://coinbase.com */;
+  ws.onopen = () => {
+    document.getElementById("cb-dot").classList.add("live");
+    ws.send(JSON.stringify({ type: "subscribe", product_ids: ["BTC-USD"], channels: ["matches"] }));
+    logEvent("Connected to Coinbase Spot BTC-USD", "#10b981");
+  };
+  ws.onmessage = (e) => {
+    const data = JSON.parse(e.data);
+    if (data.type === "match") {
+      const p = parseFloat(data.price);
+      const s = parseFloat(data.size);
+      const side = data.side === "sell" ? "buy" : "sell"; // taker side
+      const now = Date.now() / 1000;
+      spotPrice = p;
+
+      const { start } = getRoundInfo(now);
+      if (currentRound !== start) {
+        currentRound = start;
+        strikePrice = p;
+        markers.length = 0;
+        lastSignal = "SCANNING";
+        logEvent(`New 15m Round! Strike Locked @ $${p.toFixed(2)}`, "#f59e0b");
+      }
+
+      trades.push({ t: now, price: p, size: s, side });
+      while (trades.length && now - trades[0].t > 120) trades.shift();
+    }
+  };
+  ws.onclose = () => {
+    document.getElementById("cb-dot").classList.remove("live");
+    setTimeout(connectCoinbase, 1500);
+  };
+}
+
+// 2. Kraken Perpetual Futures WebSocket (Lead-Lag Oracle)
+function connectKraken() {
+  const ws = new WebSocket("wss://futures.kraken.com/ws/v1") /* FIX: paste had wss://https://kraken.com */;
+  ws.onopen = () => {
+    document.getElementById("kr-dot").classList.add("live");
+    ws.send(JSON.stringify({ event: "subscribe", feed: "ticker", product_ids: ["PF_XBTUSD"] }));
+    logEvent("Connected to Kraken Perps PF_XBTUSD", "#10b981");
+  };
+  ws.onmessage = (e) => {
+    const data = JSON.parse(e.data);
+    if (data.feed === "ticker" && data.last) {
+      perpPrice = parseFloat(data.last);
+    }
+  };
+  ws.onclose = () => {
+    document.getElementById("kr-dot").classList.remove("live");
+    setTimeout(connectKraken, 1500);
+  };
+}
+
+function setGate(id, passed, label) {
+  const el = document.getElementById(id);
+  el.textContent = label;
+  el.className = passed ? "pass" : "fail";
+}
+
+function updateEngine() {
+  const now = Date.now() / 1000;
+  document.getElementById("utc-clock").textContent = new Date().toISOString().substr(11, 8) + " UTC";
+
+  if (!spotPrice || !strikePrice) return;
+
+  const { left } = getRoundInfo(now);
+  const mins = String(Math.floor(left / 60)).padStart(2, "0");
+  const secs = String(Math.floor(left % 60)).padStart(2, "0");
+  document.getElementById("m-timer").textContent = `${mins}:${secs}`;
+
+  // 60s Rolling TWAP
+  const twapTrades = trades.filter(x => now - x.t <= 60);
+  const twap60 = twapTrades.length ? twapTrades.reduce((a, b) => a + b.price, 0) / twapTrades.length : spotPrice;
+
+  // 15s Order Flow Imbalance & Velocity
+  const recent = trades.filter(x => now - x.t <= 15);
+  let buyVol = 0, sellVol = 0;
+  recent.forEach(x => x.side === "buy" ? buyVol += x.size : sellVol += x.size);
+  const ofi = (buyVol + sellVol) > 0 ? (buyVol - sellVol) / (buyVol + sellVol) : 0;
+  const velocity = recent.length / 15;
+
+  const diff = spotPrice - strikePrice;
+  const perpLead = perpPrice ? (perpPrice - spotPrice) : 0;
+
+  // Update Metric Cards
+  document.getElementById("m-spot").textContent = `$${spotPrice.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+  document.getElementById("m-strike").textContent = `$${strikePrice.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+const diffEl = document.getElementById("m-diff");
+diffEl.textContent = `${diff >= 0 ? "+" : ""}$${diff.toFixed(2)}`;
+diffEl.style.color = diff >= 0 ? "var(--green)" : "var(--red)";
+document.getElementById("m-twap").textContent = `$${twap60.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+const leadEl = document.getElementById("m-lead");
+leadEl.textContent = `${perpLead >= 0 ? "+" : ""}$${perpLead.toFixed(2)}`;
+leadEl.style.color = perpLead >= 0 ? "var(--green)" : "var(--red)";
+// 6-Gate Confluence Logic
+const g1 = left > 45 && left < 870;
+const g2Long = spotPrice > twap60 + 2;
+const g2Short = spotPrice < twap60 - 2;
+const g3Long = ofi > 0.28;
+const g3Short = ofi < -0.28;
+const g4Long = perpLead > 3;
+const g4Short = perpLead < -3;
+const g5 = velocity >= 6.0;
+const g6 = Math.abs(diff) < 85;
+setGate("g1", g1, g1 ? "ACTIVE" : "LOCKED");
+setGate("g2", g2Long || g2Short, g2Long ? "ABOVE" : (g2Short ? "BELOW" : "FLAT"));
+setGate("g3", g3Long || g3Short, `${(ofi * 100).toFixed(0)}%`);
+setGate("g4", g4Long || g4Short, `${perpLead >= 0 ? "+" : ""}$${perpLead.toFixed(1)}`);
+setGate("g5", g5, `${velocity.toFixed(1)} tx/s`);
+setGate("g6", g6, `$${Math.abs(diff).toFixed(0)}`);
+let call = "SCANNING";
+if (g1 && g5 && g6) {
+if (g2Long && g3Long && g4Long) call = "LONG (BUY YES)";
+else if (g2Short && g3Short && g4Short) call = "SHORT (BUY NO)";
+}
+const sigBox = document.getElementById("signal-box");
+const sigCall = document.getElementById("sig-call");
+const sigSub = document.getElementById("sig-sub");
+sigCall.textContent = call;
+if (call.includes("LONG")) {
+sigBox.className = "signal-box long";
+sigCall.style.color = "var(--green)";
+sigSub.textContent = `6/6 Bullish Gates @ $${spotPrice.toFixed(2)}`;
+} else if (call.includes("SHORT")) {
+sigBox.className = "signal-box short";
+sigCall.style.color = "var(--red)";
+sigSub.textContent = `6/6 Bearish Gates @ $${spotPrice.toFixed(2)}`;
+} else {
+sigBox.className = "signal-box";
+sigCall.style.color = "var(--text)";
+sigSub.textContent = "Waiting for 6/6 gate alignment";
+}
+if (call !== "SCANNING" && call !== lastSignal) {
+markers.push({ t: now, price: spotPrice, type: call.includes("LONG") ? "LONG" : "SHORT" });
+logEvent(`SIGNAL: ${call} @ $${spotPrice.toFixed(2)}`, call.includes("LONG") ? "#10b981" : "#ef4444");
+}
+lastSignal = call;
+// Push chart point
+chartPoints.push({ t: now, spot: spotPrice, twap: twap60 });
+while (chartPoints.length > 300) chartPoints.shift();
+drawChart();
+}
+function drawChart() {
+const w = canvas.width, h = canvas.height;
+ctx.clearRect(0, 0, w, h);
+if (chartPoints.length < 2) return;
+const allPrices = chartPoints.flatMap(p => [p.spot, p.twap]).concat([strikePrice]);
+const minP = Math.min(...allPrices) - 10;
+const maxP = Math.max(...allPrices) + 10;
+const span = Math.max(maxP - minP, 1);
+const toY = (p) => h - ((p - minP) / span) * (h - 30) - 15;
+const toX = (i) => (i / (chartPoints.length - 1)) * (w - 70) + 10;
+// Strike Line (Dashed Amber)
+const strikeY = toY(strikePrice);
+ctx.strokeStyle = "#f59e0b";
+ctx.setLineDash([6, 4]);
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+ctx.moveTo(0, strikeY);
+ctx.lineTo(w - 60, strikeY);
+ctx.stroke();
+ctx.setLineDash([]);
+ctx.fillStyle = "#f59e0b";
+ctx.font = "11px monospace";
+ctx.fillText(`STRIKE $${strikePrice.toFixed(0)}`, w - 58, strikeY + 4);
+// 60s TWAP Line (Cyan)
+ctx.strokeStyle = "#06b6d4";
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+chartPoints.forEach((pt, i) => {
+const x = toX(i), y = toY(pt.twap);
+i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+});
+ctx.stroke();
+// Spot Line (White)
+ctx.strokeStyle = "#ffffff";
+ctx.lineWidth = 2;
+ctx.beginPath();
+chartPoints.forEach((pt, i) => {
+const x = toX(i), y = toY(pt.spot);
+i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+});
+ctx.stroke();
+// Plot LONG / SHORT Call Markers
+markers.forEach(m => {
+const idx = chartPoints.findIndex(p => p.t >= m.t);
+if (idx >= 0) {
+const x = toX(idx), y = toY(m.price);
+ctx.fillStyle = m.type === "LONG" ? "#10b981" : "#ef4444";
+ctx.beginPath();
+if (m.type === "LONG") {
+ctx.moveTo(x, y + 12); ctx.lineTo(x - 6, y + 22); ctx.lineTo(x + 6, y + 22);
+} else {
+ctx.moveTo(x, y - 12); ctx.lineTo(x - 6, y - 22); ctx.lineTo(x + 6, y - 22);
+}
+ctx.closePath();
+ctx.fill();
+}
+});
+}
+connectCoinbase();
+connectKraken();
+setInterval(updateEngine, 250);
+</script>
+<script>
+// ===== Added for the phone (owner, Dec 20 9:58 AM: "Make me that chart for my phone" / "My phone. Can run 60fps") =====
+// His engine above is unchanged. Added: (1) Kalshi's REAL strike every round, (2) the finplot-style 1-second candle chart
+// (drawn every screen frame), (3) a phone layout. Display only: no bets, no keys.
+
+// (1) Kalshi's strike (owner, Dec 20 8:58 AM: "You have the wrong fucking strike on here and made me lose!"). His code locks
+// the strike to the first Coinbase trade the page sees, so the round the page opens in would be wrong. Every 2 s the open
+// KXBTC15M market from this site's /k relay (Kalshi's public data, no key); when it is this round's market, his strikePrice
+// becomes Kalshi's floor_strike, so "vs Strike" and gate 6 use Kalshi's number.
+let KAL = null, KERR = null;
+async function kalshiStrike() {
+  try {
+    const k = await (await fetch("/k", { cache: "no-store" })).json();
+    if (k && k.open_time && k.floor_strike) {
+      const start = Math.floor(Date.parse(k.open_time) / 1000), fs = +k.floor_strike;
+      KAL = { start, fs }; KERR = null;
+      if (currentRound === start && strikePrice !== fs) strikePrice = fs;
+    }
+  } catch (e) { KERR = String(e.message || e).slice(0, 40); }
+  const el = document.getElementById("m-ktag");
+  const real = KAL && strikePrice && KAL.start === currentRound && Math.abs(strikePrice - KAL.fs) < 0.005;
+  el.className = real ? "ktag ok" : "ktag bad";
+  el.textContent = real ? "✓ Kalshi" : "NOT KALSHI'S STRIKE — DON'T TRADE";
+}
+setInterval(kalshiStrike, 2000); kalshiStrike();
+
+// (2) the chart: white finplot look, last 2 minutes of 1-second candles from his trades (hollow #26a69a up, solid #ef5350
+// down), his 60s TWAP (cyan), his strike (amber dashed), his LONG ▲ / SHORT ▼ marks, buy / sell volume underneath,
+// lines on a soft shadow ("almost 3d"). His updateEngine() still calls drawChart() every 250 ms; the screen redraws every frame.
+const TW = [];   // { t, twap } kept 2 minutes
+const SHOWN = 120;
+let fpsN = 0, fpsT = performance.now(), FPS = 0;
+drawChart = function () {};  // his 250 ms call; the frame loop below draws
+function fmt(p) { return p.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
+function frame() {
+  requestAnimationFrame(frame);
+  fpsN++; const pn = performance.now(); if (pn - fpsT >= 1000) { FPS = fpsN * 1000 / (pn - fpsT); fpsN = 0; fpsT = pn; document.getElementById("fps").textContent = FPS.toFixed(0) + " fps"; }
+  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  if (!W || !H) return;
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+  const cp = chartPoints[chartPoints.length - 1];
+  if (cp && (!TW.length || TW[TW.length - 1].t !== cp.t)) TW.push({ t: cp.t, twap: cp.twap });
+  const now = Date.now() / 1000, t0 = Math.floor(now) - SHOWN + 1;
+  while (TW.length && TW[0].t < t0 - 1) TW.shift();
+  // 1-second candles + volume from his trades
+  const C = new Map();
+  for (const x of trades) {
+    const s = Math.floor(x.t); if (s < t0) continue;
+    let c = C.get(s); if (!c) { c = { o: x.price, h: x.price, l: x.price, c: x.price, b: 0, v: 0 }; C.set(s, c); }
+    c.h = Math.max(c.h, x.price); c.l = Math.min(c.l, x.price); c.c = x.price;
+    if (x.side === "buy") c.b += x.size * x.price; else c.v += x.size * x.price;
+  }
+  const AX = 58, padT = 8, volH = Math.round(H * 0.2), priceH = H - volH - 22 - padT, plotW = W - AX;
+  let lo = Infinity, hi = -Infinity;
+  for (const c of C.values()) { lo = Math.min(lo, c.l); hi = Math.max(hi, c.h); }
+  for (const p of TW) if (p.t >= t0) { lo = Math.min(lo, p.twap); hi = Math.max(hi, p.twap); }
+  if (strikePrice && isFinite(lo) && Math.abs(strikePrice - (lo + hi) / 2) < 400) { lo = Math.min(lo, strikePrice); hi = Math.max(hi, strikePrice); }
+  if (!isFinite(lo)) { ctx.fillStyle = "#888"; ctx.font = "13px -apple-system,Menlo"; ctx.fillText("Waiting for Coinbase trades…", 12, 24); return; }
+  const span = Math.max(hi - lo, 4); lo -= span * 0.08; hi += span * 0.08;
+  const X = (t) => ((t - t0) / SHOWN) * plotW, Y = (p) => padT + (1 - (p - lo) / (hi - lo)) * priceH, cw = plotW / SHOWN;
+  // grid + price axis
+  ctx.font = "11px Menlo,monospace"; ctx.textBaseline = "middle";
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((s) => (hi - lo) / s <= 6) || 1000;
+  for (let p = Math.ceil(lo / step) * step; p <= hi; p += step) {
+    const y = Y(p); ctx.strokeStyle = "rgba(0,0,0,.08)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke();
+    ctx.fillStyle = "#333"; ctx.fillText(fmt(p), plotW + 6, y);
+  }
+  let lastLbl = -1e9;
+  for (let s = Math.ceil(t0 / 30) * 30; s <= now; s += 30) {
+    const x = X(s); ctx.strokeStyle = "rgba(0,0,0,.08)"; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - 18); ctx.stroke();
+    const d = new Date(s * 1000), lx = Math.min(x - 24, plotW - 56);
+    if (lx - lastLbl >= 64) { ctx.fillStyle = "#555"; ctx.textBaseline = "alphabetic"; ctx.fillText(d.toTimeString().slice(0, 8), lx, H - 4); ctx.textBaseline = "middle"; lastLbl = lx; }
+  }
+  // his strike (Kalshi's): amber dashed on a shadow
+  const shadow = (on) => { ctx.shadowColor = on ? "rgba(0,0,0,.28)" : "transparent"; ctx.shadowBlur = on ? 6 : 0; ctx.shadowOffsetY = on ? 2 : 0; };
+  if (strikePrice && strikePrice >= lo && strikePrice <= hi) {
+    const y = Y(strikePrice); shadow(true); ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3; ctx.setLineDash([8, 5]);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke(); ctx.setLineDash([]); shadow(false);
+    ctx.fillStyle = "#f59e0b"; ctx.fillRect(plotW, y - 9, AX, 18); ctx.fillStyle = "#111"; ctx.fillText(fmt(strikePrice), plotW + 4, y);
+  }
+  // his TWAP: cyan on a shadow
+  shadow(true); ctx.strokeStyle = "#06b6d4"; ctx.lineWidth = 3; ctx.beginPath(); let st = false;
+  for (const p of TW) { if (p.t < t0) continue; const x = X(p.t), y = Y(p.twap); st ? ctx.lineTo(x, y) : ctx.moveTo(x, y); st = true; }
+  ctx.stroke(); shadow(false);
+  // candles + volume
+  let vmax = 1; for (const c of C.values()) vmax = Math.max(vmax, c.b, c.v);
+  const vMid = H - 20 - volH / 2;
+  for (const [s, c] of C) {
+    const x = X(s) + cw / 2, up = c.o <= c.c, col = up ? "#26a69a" : "#ef5350", bw = Math.max(1, cw * 0.8);
+    ctx.strokeStyle = col; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, Y(c.h)); ctx.lineTo(x, Y(c.l)); ctx.stroke();
+    const yo = Y(c.o), yc = Y(c.c), top = Math.min(yo, yc), bh = Math.max(1, Math.abs(yc - yo));
+    if (up) { ctx.fillStyle = "#fff"; ctx.fillRect(x - bw / 2, top, bw, bh); ctx.strokeRect(x - bw / 2, top, bw, bh); }
+    else { ctx.fillStyle = col; ctx.fillRect(x - bw / 2, top, bw, bh); }
+    const hb = (c.b / vmax) * (volH / 2 - 2), hs = (c.v / vmax) * (volH / 2 - 2);
+    ctx.fillStyle = "#92d2cc"; ctx.fillRect(x - bw / 2, vMid - hb, bw, hb);
+    ctx.fillStyle = "#f7a9a7"; ctx.fillRect(x - bw / 2, vMid, bw, hs);
+  }
+  ctx.strokeStyle = "rgba(0,0,0,.15)"; ctx.beginPath(); ctx.moveTo(0, vMid); ctx.lineTo(plotW, vMid); ctx.stroke();
+  // his calls: ▲ LONG under the price, ▼ SHORT above
+  for (const m of markers) {
+    if (m.t < t0) continue; const x = X(m.t), y = Y(m.price), L = m.type === "LONG";
+    ctx.fillStyle = L ? "#10b981" : "#ef4444"; shadow(true); ctx.beginPath();
+    if (L) { ctx.moveTo(x, y + 6); ctx.lineTo(x - 8, y + 20); ctx.lineTo(x + 8, y + 20); }
+    else { ctx.moveTo(x, y - 6); ctx.lineTo(x - 8, y - 20); ctx.lineTo(x + 8, y - 20); }
+    ctx.closePath(); ctx.fill(); shadow(false);
+  }
+  // live price tag
+  if (spotPrice) { const y = Y(spotPrice); ctx.fillStyle = "#111"; ctx.fillRect(plotW, y - 9, AX, 18); ctx.fillStyle = "#fff"; ctx.fillText(fmt(spotPrice), plotW + 4, y); }
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
