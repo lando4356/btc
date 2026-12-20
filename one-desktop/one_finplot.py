@@ -713,6 +713,7 @@ def main():
     hud = pg.TextItem(anchor=(1, 0)); hud.setParentItem(ax.vb); place_hud(hud, ax)
     win = ax.vb.win
     fps = Fps()
+    slow = [None]
     wall_items = []
     last_walls = [0.0]
 
@@ -731,11 +732,15 @@ def main():
             except queue.Empty: break
         E = evaluate(); decide(E); ENG["E"] = E
         df = frame()
-        pl["px"].update_data(df[["time", "o", "c", "h", "l"]])
-        for k in ("lead", "twap", "beat", "entUp", "entDn", "cash", "liq", "cvd"):
-            pl[k].update_data(df[["time", k]])
-        pl["buy"].update_data(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]])
-        pl["sell"].update_data(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]])
+        # every frame: only what moves inside a second (the live candle + the Fast Lead); the rest once a second / on a new mark
+        pl["px"].update_data(df[["time", "o", "c", "h", "l"]]); pl["lead"].update_data(df[["time", "lead"]])
+        sig = (int(time.time()), len(ENG["marks"]), len(ENG["cash"]), len(S["liqs"]))
+        if sig != slow[0]:
+            slow[0] = sig
+            for k in ("twap", "beat", "entUp", "entDn", "cash", "liq", "cvd"):
+                pl[k].update_data(df[["time", k]])
+            pl["buy"].update_data(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]])
+            pl["sell"].update_data(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]])
         # liquidity walls: green bids / red asks within $40, redrawn every 2 s across the last 90 s
         if time.time() - last_walls[0] > 2:
             last_walls[0] = time.time()

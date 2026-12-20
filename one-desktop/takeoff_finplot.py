@@ -379,11 +379,16 @@ def main():
                     ENG.signal_reason = "Watching for large buys/sells & takeoff flow..."  # a guard's message only while it holds
                 state["pk"] = ENG.evaluate_call(B.S["px"], left, c(u.get("ask")) or 0, c(d.get("ask")) or 0, sp)
         df = frame()
-        pl["px"].update_data(df[["time", "o", "c", "h", "l"]])
-        for k in ("lead", "twap", "beat", "entUp", "entDn", "liq", "cvd"):
-            pl[k].update_data(df[["time", k]])
-        pl["buy"].update_data(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]])
-        pl["sell"].update_data(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]])
+        pl["px"].update_data(df[["time", "o", "c", "h", "l"]]); pl["lead"].update_data(df[["time", "lead"]])  # every frame
+        with ELOCK:
+            nm = len(ENG.chart_markers)
+        sig = (int(now), nm, len(B.S["liqs"]))
+        if sig != state.get("slow"):  # the rest once a second / on a new mark
+            state["slow"] = sig
+            for k in ("twap", "beat", "entUp", "entDn", "liq", "cvd"):
+                pl[k].update_data(df[["time", k]])
+            pl["buy"].update_data(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]])
+            pl["sell"].update_data(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]])
         pk = state["pk"]
         if not pk:
             return
