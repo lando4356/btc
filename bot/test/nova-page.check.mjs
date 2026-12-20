@@ -1,0 +1,100 @@
+// Checks radar-v47/nova.html (/nova: the owner's NOVA15 with the live-feed / chart fixes and the Oracle + SCAN boxes) in an
+// iPhone-size browser with fake feeds: Coinbase streams every trade, the last 15 minutes are filled from Coinbase's trade
+// history (no holes), a dead socket reopens at once when the page comes back, the Oracle box makes his LONG on a bullish
+// tape with Kalshi's strike (and no call without it), the SCAN box shows the scan bot's call, the chart draws, no errors.
+// Run: NODE_PATH="$(npm root -g)" node bot/test/nova-page.check.mjs   (SHOT=/path.png saves a phone screenshot)
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import fs from "node:fs";
+import path from "node:path";
+const HERE = path.dirname(fileURLToPath(import.meta.url)), SITE = path.resolve(HERE, "../../radar-v47");
+const file = (f) => fs.readFileSync(path.join(SITE, f), "utf8");
+let fails = 0; const ok = (c, m) => { console.log(`${c ? "✅" : "❌"} ${m}`); if (!c) fails++; };
+const { chromium } = createRequire(import.meta.url)("playwright");
+const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome" });
+const page = await browser.newPage({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 3 });
+const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+const R0 = Math.floor(Date.now() / 900000) * 900000, LOAD = Date.now(), fakeNow = () => R0 + 300000 + (Date.now() - LOAD);
+await page.addInitScript((r0) => {
+  const real = Date.now.bind(Date), OFF = r0 + 300000 - real(); // 5 minutes into the round
+  Date.now = () => real() + OFF;
+  window.__WS = []; window.__W = [];
+  window.WebSocket = function (url) { this.url = url; this.readyState = 1; this.send = () => {}; this.close = () => { this.readyState = 3; if (this.onclose) this.onclose(); }; window.__WS.push(this); };
+  window.Worker = function () { this.postMessage = (m) => window.__W.push(m); };
+}, R0);
+const STRIKE = 46000.5;
+let histCalls = 0;
+await page.route("**/*", (r) => {
+  const u = new URL(r.request().url()), j = (x) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(x) });
+  if (u.host === "t.test" && u.pathname === "/nova") return r.fulfill({ status: 200, contentType: "text/html", body: file("nova.html") });
+  if (u.pathname === "/nova-app.js") return r.fulfill({ status: 200, contentType: "text/javascript", body: file("nova-app.js") });
+  if (u.pathname === "/nova-model.json") return r.fulfill({ status: 200, contentType: "application/json", body: file("nova-model.json") });
+  if (u.pathname === "/nova/api/market") {
+    const s = Math.floor(fakeNow() / 900000) * 900;
+    return j({ start: s, end: s + 900, ticker: "KXBTC15M-TEST-15", eventTicker: "KXBTC15M-TEST", strike: STRIKE, strikeSource: "Kalshi published floor strike", volume: 1234, openInterest: 567, at: Date.now(),
+      odds: { up: { bid: 0.73, ask: 0.74, at: fakeNow() }, down: { bid: 0.26, ask: 0.27, at: fakeNow() } } });
+  }
+  if (u.pathname === "/model/latest") {
+    const at = fakeNow() - 120000;
+    return j({ scan: { postedAt: fakeNow() - 8000, at: fakeNow() - 8000, pUp: 63.4, signal: "UP", signalAt: at, signalConf: 63.4, signalPrice: 46031.2, lines: ["acc", "scanning", "[Volume Takeoff]"], recent: [{ at, side: "UP", pUp: 63.4 }] } });
+  }
+  if (u.host === "api.exchange.coinbase.com" && u.pathname.endsWith("/trades")) { // Coinbase history: a trade every 0.5 s, newest first
+    histCalls++;
+    const now = fakeNow() / 1000, newest = Math.floor((now - 1) * 2), after = Number(u.searchParams.get("after")) || Infinity, rows = [];
+    for (let k = newest; rows.length < 1000 && k > newest - 4000; k--) { const id = 5e8 + k; if (id >= after) continue; rows.push({ trade_id: id, side: k % 3 ? "sell" : "buy", size: "0.01", price: String(46010 + Math.sin(k / 40) * 8), time: new Date(k * 500).toISOString() }); }
+    return j(rows);
+  }
+  if (u.pathname.startsWith("/nova/api/")) return j({ rows: [] });
+  return r.fulfill({ status: 404, body: "" });
+});
+await page.goto("http://t.test/nova");
+await page.waitForTimeout(2600); // the first fill runs 1.5 s after opening
+const R = await page.evaluate(async () => {
+  const out = {}, cb = __WS.find((w) => w.url.includes("ws-feed.exchange.coinbase.com")), kr = __WS.find((w) => w.url.includes("futures.kraken.com"));
+  out.cbSub = cb && cb.url; cb.onopen(); kr.onopen();
+  const t0 = Date.now() / 1000, h = hist.coinbase;
+  let gap = 0; for (let i = 1; i < h.length; i++) if (h[i][0] >= t0 - 880) gap = Math.max(gap, h[i][0] - h[i - 1][0]);
+  out.filledFrom = t0 - h[0][0]; out.maxGap = gap; out.bars5 = [...(candles["coinbase:5"] || new Map()).keys()].length;
+  // a bullish tape: 120 trades climbing $46,010 -> $46,030, 85% taker buys (maker "sell" = taker buy)
+  for (let i = 0; i < 120; i++) cb.onmessage({ data: JSON.stringify({ type: "match", product_id: "BTC-USD", trade_id: 9e8 + i, price: String(46010 + i / 6), size: "0.05", side: i % 7 === 0 ? "buy" : "sell", time: new Date(Date.now() - (120 - i) * 20).toISOString() }) });
+  cb.onmessage({ data: JSON.stringify({ type: "match", product_id: "BTC-USD", trade_id: 9e8 + 5, price: "1", size: "9", side: "sell", time: new Date().toISOString() }) }); // a repeat id: ignored
+  kr.onmessage({ data: JSON.stringify({ feed: "ticker", product_id: "PF_XBTUSD", last: 46036, time: Date.now() }) }); // perp $6 over spot
+  await new Promise((r) => setTimeout(r, 400));
+  oracleUpdate();
+  out.price = document.getElementById("price").textContent; out.strike = document.getElementById("strike").textContent;
+  out.oCall = document.getElementById("oCall").textContent; out.oSub = document.getElementById("oSub").textContent;
+  out.oUp = document.getElementById("oUp").textContent; out.oBox = document.getElementById("oracleBox").className;
+  out.gates = [1, 2, 3, 4, 5, 6].map((i) => document.getElementById("og" + i).className + ":" + document.getElementById("og" + i).textContent);
+  out.oLast = document.getElementById("oLast").textContent;
+  out.sCall = document.getElementById("sCall").textContent; out.sMeta = document.getElementById("sMeta").textContent; out.sUp = document.getElementById("sUp").textContent;
+  out.sHist = document.getElementById("sHist").textContent;
+  // no Kalshi strike for this round -> no Oracle call
+  const keep = market; market = { ...keep, strike: undefined }; oracleUpdate(); out.noStrike = document.getElementById("oCall").textContent + " / " + document.getElementById("oSub").textContent; market = keep; oracleUpdate();
+  // frames: the chart redraws every frame
+  let n = 0; const f = () => { n++; if (n < 400) requestAnimationFrame(f); }; requestAnimationFrame(f); const tf = performance.now(); await new Promise((r) => setTimeout(r, 1000)); out.frames = n; out.ms = performance.now() - tf;
+  const c = document.getElementById("canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+  let colored = 0; for (let i = 0; i < d.length; i += 16) if (!(d[i] > 245 && d[i + 1] > 245 && d[i + 2] > 245)) colored++;
+  out.colored = colored; out.cw = c.width; out.ccw = c.clientWidth;
+  // the page comes back from the background with Coinbase's socket dead: it reopens at once, the feed worker is told too
+  const before = __WS.length; cb.readyState = 3; document.dispatchEvent(new Event("visibilitychange"));
+  out.reopened = __WS.slice(before).some((w) => w.url.includes("ws-feed.exchange.coinbase.com")); out.workerWake = __W.some((m) => m && m.type === "wake");
+  out.scrollW = document.documentElement.scrollWidth; out.vw = innerWidth;
+  return out;
+});
+ok(R.cbSub && histCalls > 0, `Coinbase Exchange matches feed on the page; Coinbase history asked ${histCalls}x`);
+ok(R.filledFrom > 880 && R.maxGap < 4, `last 15 minutes filled from Coinbase history (back ${Math.round(R.filledFrom)} s, biggest hole ${R.maxGap} s, ${R.bars5} 5s candles)`);
+ok(R.price === "$46,029.83", `price shows the last trade: ${R.price} (the repeated trade id was ignored)`);
+ok(R.strike === "$46,000.50", `price to beat = Kalshi's strike: ${R.strike}`);
+ok(R.oCall === "▲ LONG" && R.oUp === "UP 6/6" && R.oBox.includes("long"), `Oracle: ${R.oCall} · ${R.oUp} · ${R.oSub}`);
+console.log("   gates:", R.gates.join(" | "), "|", R.oLast);
+ok(R.noStrike.startsWith("WAIT"), `no Kalshi strike = no Oracle call: ${R.noStrike}`);
+ok(R.sCall === "▲ CALL UP 63.4%" && R.sUp === "UP 63.4%" && R.sHist.includes("UP"), `SCAN: ${R.sCall} · ${R.sMeta} · ${R.sUp}`);
+ok(R.frames >= 50, `chart redraws every frame: ${R.frames} frames in ${Math.round(R.ms)} ms`);
+ok(R.cw === R.ccw * 3 && R.colored > 5000, `chart at full 3x sharpness (${R.cw} px for ${R.ccw} pt) and drawn (${R.colored} colored samples)`);
+ok(R.reopened && R.workerWake, `back from background: Coinbase socket reopened at once, feed worker woken`);
+ok(R.scrollW <= R.vw, `nothing scrolls sideways (${R.scrollW} ≤ ${R.vw})`);
+ok(errors.length === 0, `no script errors${errors.length ? ": " + errors.join(" | ") : ""}`);
+if (process.env.SHOT) { await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: process.env.SHOT }); }
+await browser.close();
+console.log(fails ? `\n${fails} FAILED` : "\nall passed");
+process.exit(fails ? 1 : 0);
