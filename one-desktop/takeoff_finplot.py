@@ -336,6 +336,7 @@ def main():
         pass
     df = frame()
     pl = {
+        "px": B.candles(df, ax),
         "lead": fplt.plot(df["time"], df["lead"], ax=ax, color="#0a8f4e", width=2, legend="Fast Lead"),
         "twap": fplt.plot(df["time"], df["twap"], ax=ax, color="#00b8d4", width=2, style="--", legend="60s TWAP"),
         "beat": fplt.plot(df["time"], df["beat"], ax=ax, color="#e3b341", width=3, legend="Price to beat (15m)"),
@@ -346,8 +347,9 @@ def main():
         "liq": fplt.plot(df["time"], df["liq"], ax=axv, color="#b000ff", style="|", width=4, legend="liquidation"),
         "cvd": fplt.plot(df["time"], df["cvd"], ax=axc, color="#6a1b9a", width=2, legend="net CVD (all markets)"),
     }
-    hud = pg.TextItem(anchor=(0, 0)); hud.setParentItem(ax.vb); hud.setPos(8, 30)
+    hud = pg.TextItem(anchor=(1, 0)); hud.setParentItem(ax.vb); B.place_hud(hud, ax)
     win = ax.vb.win
+    fps = B.Fps()
     orig_key = win.keyPressEvent
 
     def key(ev):
@@ -377,10 +379,16 @@ def main():
                     ENG.signal_reason = "Watching for large buys/sells & takeoff flow..."  # a guard's message only while it holds
                 state["pk"] = ENG.evaluate_call(B.S["px"], left, c(u.get("ask")) or 0, c(d.get("ask")) or 0, sp)
         df = frame()
-        for k in ("lead", "twap", "beat", "entUp", "entDn", "liq", "cvd"):
-            pl[k].update_data(df[["time", k]])
-        pl["buy"].update_data(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]])
-        pl["sell"].update_data(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]])
+        pl["px"].update_data(df[["time", "o", "c", "h", "l"]]); pl["lead"].update_data(df[["time", "lead"]])  # every frame
+        with ELOCK:
+            nm = len(ENG.chart_markers)
+        sig = (int(now), nm, len(B.S["liqs"]))
+        if sig != state.get("slow"):  # the rest once a second / on a new mark
+            state["slow"] = sig
+            for k in ("twap", "beat", "entUp", "entDn", "liq", "cvd"):
+                pl[k].update_data(df[["time", k]])
+            pl["buy"].update_data(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]])
+            pl["sell"].update_data(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]])
         pk = state["pk"]
         if not pk:
             return
@@ -403,14 +411,14 @@ def main():
                 f"<b style='color:#0a8f4e'>UP {upb}%</b> {bar} <b style='color:#c62828'>{100 - upb}% DOWN</b> (consensus)<br>"
                 f"Vol 15s: <b style='color:#0a8f4e'>Buy {pk['buy']:.0f}%</b> / <b style='color:#c62828'>Sell {pk['sell']:.0f}%</b> · CVD 15s {pk['cvd15'] / 1000:+,.0f}k · Momentum {pk['mom']:+.2f} $/s<br>"
                 f"Up {c(u.get('bid'))}/{c(u.get('ask'))}¢ · Down {c(d.get('bid'))}/{c(d.get('ask'))}¢<br>{posline}<br>"
-                f"<span style='color:#777'>AGGR {live}/{len(B.VENUES)} live · {mk.get('title') or mk.get('slug') or ''}</span></div>")
-        hud.setHtml(html)
+                f"<span style='color:#777'>AGGR {live}/{len(B.VENUES)} live · {mk.get('title') or mk.get('slug') or ''} · {fps.tick():.0f} fps</span></div>")
+        hud.setHtml(html); B.place_hud(hud, ax)
         try:
             win.setWindowTitle(f"TAKEOFF · BTC 15m · {call} · {int(left) // 60:02d}:{int(left) % 60:02d}")
         except Exception:
             pass
 
-    fplt.timer_callback(update, 1 / 20)
+    fplt.timer_callback(update, 1 / B.FPS)  # 60 fps
     fplt.show()
 
 
