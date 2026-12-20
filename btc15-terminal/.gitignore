@@ -1,0 +1,6 @@
+runtime/
+*.sqlite
+*.sqlite-*
+__pycache__/
+.venv/
+tickerlayer_history.csv

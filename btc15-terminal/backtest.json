@@ -1,0 +1,37 @@
+{
+  "source": "input candles",
+  "observations": 11423,
+  "out_of_sample": 5141,
+  "accuracy": 0.5234390196459833,
+  "majority_baseline": 0.5261622252480063,
+  "brier": 0.24966872870343026,
+  "coinflip_brier": 0.25,
+  "log_loss": 0.6925003889658172,
+  "coverage": 0.00583544057576347,
+  "selected_accuracy": 0.6,
+  "selected_count": 30,
+  "confidence_threshold": 0.6,
+  "return_mae_bps": 22.7477025275155,
+  "flat_price_mae_bps": 22.61932362835287,
+  "nominal_90_interval_coverage": 0.8163781365493095,
+  "folds": [
+    {
+      "start": "2026-10-27T10:45:00+00:00",
+      "end": "2026-11-14T07:15:00+00:00",
+      "n": 1714,
+      "accuracy": 0.5280046674445741
+    },
+    {
+      "start": "2026-11-14T07:15:00+00:00",
+      "end": "2026-12-02T03:30:00+00:00",
+      "n": 1713,
+      "accuracy": 0.5271453590192644
+    },
+    {
+      "start": "2026-12-02T03:30:00+00:00",
+      "end": "2026-12-20T00:00:00+00:00",
+      "n": 1714,
+      "accuracy": 0.5151691948658109
+    }
+  ]
+}
