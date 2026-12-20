@@ -13,7 +13,8 @@ Layout (owner, Dec 19 9:02 AM): a HUD with ONE call (WAIT / BUY UP @ Xc / BUY DO
 candles, L2 liquidity walls within $40 from Coinbase + OKX depth, entry triangles and cash-out marks); pane 2 taker
 buy / sell $ per 5 s + purple liquidation marks; pane 3 the running net CVD. Keys: y = bought UP, n = bought DOWN,
 c = closed; macOS `say` speaks the countdown and the alerts. Every feed runs in its own thread and writes under one
-lock; events go through a queue; the window reads it all in finplot.timer_callback 20 times a second.
+lock; events go through a queue; the window reads it all in finplot.timer_callback 60 times a second (since Dec 19 7 PM;
+20 before), with 1-second candles of the global price whose last candle moves with every trade.
 """
 import json, math, threading, time, gzip, queue, subprocess, sys
 from collections import deque
@@ -28,14 +29,14 @@ import pyqtgraph as pg
 SITE = "https://btc.landomando-2020.workers.dev"
 P = 300            # a Polymarket round: 5 minutes
 SHOW = 480         # seconds on screen (8 minutes, 1-second rows)
-FPS = 20           # window refresh
+FPS = 60           # window refresh (owner, Dec 19 6:58 PM: "the 60fps everything")
 
 lock = threading.Lock()
 HOOKS = []  # other engines that want every trade: f(global_price, usd, buy, t_ms) (the Takeoff app uses this)
 EVQ = queue.Queue()  # calls, alerts, liquidations -> the window
 S = {"liqs": deque(maxlen=500), "cbH": deque(maxlen=600), "futH": deque(maxlen=600), "walls": [], "asks": {"up": deque(maxlen=400), "down": deque(maxlen=400)},
      "leadH": deque(maxlen=2400), "cvd": 0.0, "usdt": 1.0, "last": {}, "px": None, "cb": None, "okx": None, "by": None, "lead": None,
-     "trades": deque(), "secs": deque(maxlen=1800), "ob": {}, "bk": {}, "mk": {}, "feeds": {}, "c1": [], "ptb": (0, None, None)}
+     "trades": deque(), "secs": deque(maxlen=1800), "ob": {}, "c1s": {}, "bk": {}, "mk": {}, "feeds": {}, "c1": [], "ptb": (0, None, None)}
 
 # ---------------- venues (aggr.trade's list, the ones that answer a US connection) ----------------
 VENUES = {"Coinbase": ("spot", "USD"), "Bitstamp": ("spot", "USD"), "Kraken": ("spot", "USD"), "Bitfinex": ("spot", "USD"),
@@ -86,6 +87,11 @@ def trade(src, p, usd, buy, tms=None):
         g = global_px()
         if g is not None:
             S["px"] = g
+            c1 = S["c1s"].get(int(t // 1000))  # 1-second candles of the global price
+            if c1 is None:
+                S["c1s"][int(t // 1000)] = [g, g, g, g]
+            else:
+                c1[1] = max(c1[1], g); c1[2] = min(c1[2], g); c1[3] = g
         parts = [(S["okx"], 0.40, "OKX futures"), (S["by"], 0.35, "Bybit futures"), (S["cb"], 0.25, "Coinbase")]
         parts = [(v, w) for v, w, f in parts if v is not None and time.time() - S["feeds"].get(f, 0) < 15]
         if parts:
@@ -408,6 +414,7 @@ def sample_loop():
             cut = now_ms() - 120000
             while S["trades"] and S["trades"][0][0] < cut: S["trades"].popleft()
             for k in [k for k in S["bk"] if k < now_ms() - 1200000]: del S["bk"][k]
+            for k in [k for k in S["c1s"] if k < time.time() - 1200]: del S["c1s"][k]
         time.sleep(0.25)
 
 
@@ -598,7 +605,7 @@ def take(side):
     say(f"holding {side}")
 
 
-# ---------------- the finplot window: HUD + 3 panes, 20 frames a second ----------------
+# ---------------- the finplot window: HUD + 3 panes, 60 frames a second ----------------
 def frame():
     """one row per second for the last SHOW seconds (read under the lock: the feeds write from their own threads)"""
     with lock:
@@ -607,8 +614,16 @@ def frame():
         r_now = t1 // P * P; K = S["ptb"][1] if S["ptb"][0] == r_now else None
         lead_at = {}
         for tt, v in S["leadH"]: lead_at[int(tt // 1000)] = v
-        marks = list(ENG["marks"]); cash = list(ENG["cash"]); liqs = list(S["liqs"]); bk = dict(S["bk"])
+        marks = list(ENG["marks"]); cash = list(ENG["cash"]); liqs = list(S["liqs"]); bk = dict(S["bk"]); c1s = dict(S["c1s"]); pxnow = S["px"]
         rows, lastlead = [], None
+        ohlc, prev = [], None
+        for k in ks:  # 1-second candles; a second with no trade = flat at the last close; the live one closes at the price right now
+            c = c1s.get(k)
+            if c: c = list(c); prev = c[3]
+            elif prev is not None: c = [prev] * 4
+            if k == t1 and c and pxnow is not None:
+                c[3] = pxnow; c[1] = max(c[1], pxnow); c[2] = min(c[2], pxnow)
+            ohlc.append(c or [np.nan] * 4)
         for k in ks:
             s = secs.get(k)
             lv = lead_at.get(k, lastlead if k < t1 else S["lead"])
@@ -629,8 +644,37 @@ def frame():
             i = idx.get(int(t // 1000))
             if i is not None: rows[i][10] = top * 0.95
     df = pd.DataFrame(rows, columns=["time", "lead", "twap", "beat", "buy", "sell", "cvd", "entUp", "entDn", "cash", "liq"])
+    o = np.array(ohlc, dtype=float); df["o"], df["h"], df["l"], df["c"] = o[:, 0], o[:, 1], o[:, 2], o[:, 3]
+    first = df["c"].first_valid_index()
+    if first is not None:
+        df.loc[:first, ["o", "h", "l", "c"]] = df.loc[first, "o"]  # no gap before the first trade
     df["time"] = pd.to_datetime(df["time"], unit="ms")
     return df
+
+
+class Fps:
+    """frames drawn per second, for the HUD"""
+    def __init__(self):
+        self.n, self.t, self.v = 0, time.time(), 0.0
+
+    def tick(self):
+        self.n += 1; now = time.time()
+        if now - self.t >= 1:
+            self.v = self.n / (now - self.t); self.n, self.t = 0, now
+        return self.v
+
+
+def candles(df, ax):
+    """real finplot candles of the global price: hollow #26a69a up, solid #ef5350 down (finplot's default look)"""
+    return fplt.candlestick_ochl(df[["time", "o", "c", "h", "l"]], ax=ax, candle_width=0.8)
+
+
+def place_hud(hud, ax):
+    """the info box in the top-right corner, clear of the legend (top-left)"""
+    try:
+        hud.setPos(ax.vb.width() - 8, 8)
+    except Exception:
+        pass
 
 
 def bar(p):
@@ -654,6 +698,7 @@ def main():
         pass
     df = frame()
     pl = {
+        "px": candles(df, ax),
         "lead": fplt.plot(df["time"], df["lead"], ax=ax, color="#0a8f4e", width=2, legend="Fast Lead (0.40 OKX + 0.35 Bybit + 0.25 Coinbase)"),
         "twap": fplt.plot(df["time"], df["twap"], ax=ax, color="#00b8d4", width=2, style="--", legend="60s TWAP"),
         "beat": fplt.plot(df["time"], df["beat"], ax=ax, color="#e3b341", width=3, legend="Price to beat"),
@@ -665,8 +710,9 @@ def main():
         "liq": fplt.plot(df["time"], df["liq"], ax=axv, color="#b000ff", style="|", width=4, legend="liquidation"),
         "cvd": fplt.plot(df["time"], df["cvd"], ax=axc, color="#6a1b9a", width=2, legend="net CVD (all markets)"),
     }
-    hud = pg.TextItem(anchor=(0, 0)); hud.setParentItem(ax.vb); hud.setPos(8, 30)
+    hud = pg.TextItem(anchor=(1, 0)); hud.setParentItem(ax.vb); place_hud(hud, ax)
     win = ax.vb.win
+    fps = Fps()
     wall_items = []
     last_walls = [0.0]
 
@@ -685,6 +731,7 @@ def main():
             except queue.Empty: break
         E = evaluate(); decide(E); ENG["E"] = E
         df = frame()
+        pl["px"].update_data(df[["time", "o", "c", "h", "l"]])
         for k in ("lead", "twap", "beat", "entUp", "entDn", "cash", "liq", "cvd"):
             pl[k].update_data(df[["time", k]])
         pl["buy"].update_data(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]])
@@ -732,8 +779,8 @@ def main():
         if F:
             html += f"Micro Fair: <b>{F['fair']}¢</b> vs Poly Ask: <b>{round(F['ask'] * 100)}¢</b> (Gap {F['gap']:+d}¢) {F['side']} · Size: <b>{(A or F)['size']}</b><br>"
         html += (f"<b style='color:#c62828'>{pos[0]}</b>" if pos and pos[1] else (pos[0] if pos else "no position · y = bought UP · n = bought DOWN · c = closed"))
-        html += f"<br><span style='color:#777'>AGGR {live}/{len(VENUES)} live · PM {'●' if time.time() - S['feeds'].get('Polymarket', 0) < 15 else '○'} · walls {len(S['walls'])}</span></div>"
-        hud.setHtml(html)
+        html += f"<br><span style='color:#777'>AGGR {live}/{len(VENUES)} live · PM {'●' if time.time() - S['feeds'].get('Polymarket', 0) < 15 else '○'} · walls {len(S['walls'])} · {fps.tick():.0f} fps</span></div>"
+        hud.setHtml(html); place_hud(hud, ax)
         try: win.setWindowTitle(f"ONE · BTC 5m · {call} · {left // 60:02d}:{left % 60:02d}")
         except Exception: pass
 
