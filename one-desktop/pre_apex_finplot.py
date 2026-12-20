@@ -13,20 +13,26 @@ The window only draws what his class computes: his strike (yellow), his 60s TWAP
 ▼ SHORT (BUY NO) at his spot price when a call goes into his Recent Entry Calls, and his panel in the corner. The candles,
 buy / sell volume and CVD are the new chart's (16 exchanges). Display only: no bets, no keys.
 """
+import sys
 import threading
 import time
 
 import numpy as np
 import pyqtgraph as pg
+from pyqtgraph.Qt import QtGui
 import finplot as fplt
 
 import one_finplot as B
 from pre_apex_chart import Kalshi15mChart
 
 B.P = 900  # his WINDOW_SEC: Kalshi's 15-minute rounds
+ZOOM = 120  # owner, 9:01 PM: "You can't even tell they are candles it's a blurr" -> opens on the last 2 minutes of 1-second candles (scroll / pinch for more)
+TXT, BIG, AXIS = 17, 32, 14  # owner, Dec 19 8:59 PM on his 144 Hz monitor: "It's just really small" -> panel / LIVE CALL / axis numbers (px, px, pt)
 CH = Kalshi15mChart()
-LK = threading.Lock()
-ST = {"m": None, "strikes": {}, "twap": {}, "calls": [], "n": 0}
+LK = threading.Lock()   # his class: on_trade + compute_metrics, one match at a time
+SL = threading.Lock()   # what the window reads (held only to copy), so a frame never waits on his math
+ST = {"m": None, "strikes": {}, "twap": {}, "calls": [], "n": 0, "hist": []}
+sys.setswitchinterval(0.002)  # hand the window the GIL more often while his math runs on busy tape
 
 
 def on_match(src, exch_ms, price, size, taker_side):
@@ -38,17 +44,21 @@ def on_match(src, exch_ms, price, size, taker_side):
         before = CH.last_signal
         m = CH.compute_metrics()
         now = time.time()
-        ST["m"] = m; ST["n"] += 1
-        if CH.current_round_id is not None:
-            ST["strikes"][CH.current_round_id] = CH.strike_price
+        new_call = m is not None and CH.last_signal != before and m["signal"] in ("LONG (BUY YES)", "SHORT (BUY NO)")  # his list just got a new call
+        rid, strike, hist = CH.current_round_id, CH.strike_price, list(CH.signal_history)
+    with SL:
+        ST["m"] = m; ST["n"] += 1; ST["hist"] = hist
+        if rid is not None:
+            ST["strikes"][rid] = strike
         if m:
             ST["twap"][int(now)] = m["twap_60s"]
-            if CH.last_signal != before and m["signal"] in ("LONG (BUY YES)", "SHORT (BUY NO)"):  # his list just got a new call
+            if new_call:
                 ST["calls"].append((now, m["signal"], m["spot"]))
                 ST["calls"] = ST["calls"][-100:]
-                print(CH.signal_history[0], flush=True)
         if ST["n"] % 2000 == 0:  # keep 20 minutes of his TWAP line
             for k in [k for k in ST["twap"] if k < now - 1200]: del ST["twap"][k]
+    if new_call:
+        print(hist[0], flush=True)
 
 
 def frame(tip=False):
@@ -57,7 +67,7 @@ def frame(tip=False):
     secs = [int(t.value // 10**9) for t in df["time"]]
     n = len(df)
     beat, twap, up, dn = np.full(n, np.nan), np.full(n, np.nan), np.full(n, np.nan), np.full(n, np.nan)
-    with LK:
+    with SL:
         strikes = dict(ST["strikes"]); tw = dict(ST["twap"]); calls = list(ST["calls"])
     last, last_k = None, None
     for i, k in enumerate(secs):
@@ -82,23 +92,35 @@ def main():
     while (B.S["px"] is None or len(B.S["secs"]) < 3) and time.time() - t0 < 25:
         time.sleep(0.2)
     fplt.foreground = "#000"; fplt.background = "#fff"
-    ax, axv, axc = fplt.create_plot("KALSHI 15M BTC — PRE-APEX TICK & TWAP CHART", rows=3, init_zoom_periods=B.SHOW, maximize=False)
+    fplt.y_label_width = 95  # finplot's 65 px axis dropped the bigger price numbers
+    fplt.legend_fill_color = "#ffffffd8"; fplt.legend_text_color = "#111"; fplt.legend_border_color = "#999"  # readable legend boxes
+    ax, axv, axc = fplt.create_plot("KALSHI 15M BTC — PRE-APEX TICK & TWAP CHART", rows=3, init_zoom_periods=ZOOM, maximize=True)
     try:
         lay = ax.vb.win.ci.layout
         lay.setRowStretchFactor(0, 5); lay.setRowStretchFactor(1, 2); lay.setRowStretchFactor(2, 2)
     except Exception:
         pass
+    f = QtGui.QFont(); f.setPointSize(AXIS)
+    for a, side in ((ax, "right"), (ax, "bottom"), (axv, "bottom"), (axc, "bottom")):  # bigger price / time numbers
+        try: a.getAxis(side).setStyle(tickFont=f)   # (volume / CVD numbers keep their size: bigger ones didn't fit and vanished)
+        except Exception: pass
     df = frame(tip=True)
     pl = {
         "px": B.candles(df, ax),
         "twap": fplt.plot(df["time"], df["twap"], ax=ax, color="#00b8d4", width=2, style="--", legend="60s TWAP (his)"),
         "beat": fplt.plot(df["time"], df["beat"], ax=ax, color="#e3b341", width=3, legend="15m Strike (his lock)"),
-        "callUp": fplt.plot(df["time"], df["callUp"], ax=ax, color="#26a69a", style="^", width=3, legend="LONG (BUY YES)"),
-        "callDn": fplt.plot(df["time"], df["callDn"], ax=ax, color="#ef5350", style="v", width=3, legend="SHORT (BUY NO)"),
+        "callUp": fplt.plot(df["time"], df["callUp"], ax=ax, color="#26a69a", style="^", width=5, legend="LONG (BUY YES)"),
+        "callDn": fplt.plot(df["time"], df["callDn"], ax=ax, color="#ef5350", style="v", width=5, legend="SHORT (BUY NO)"),
         "buy": fplt.volume_ocv(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]], ax=axv),
         "sell": fplt.volume_ocv(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]], ax=axv),
         "cvd": fplt.plot(df["time"], df["cvd"], ax=axc, color="#6a1b9a", width=2, legend="net CVD (all markets)"),
     }
+    for k, w in (("twap", 3), ("beat", 4), ("cvd", 3)):  # owner, 9:00 PM: "The chart line you can make them almost 3d" -> thicker lines on a soft shadow
+        try:
+            it = pl[k]; pen = pg.mkPen(it.opts["pen"]); pen.setWidth(w); it.setPen(pen)
+            it.setShadowPen(pg.mkPen((0, 0, 0, 60), width=w + 6))
+        except Exception:
+            pass
     hud = pg.TextItem(anchor=(1, 0)); hud.setParentItem(ax.vb); B.place_hud(hud, ax)
     win = ax.vb.win
     fps = B.Fps()
@@ -107,13 +129,13 @@ def main():
 
     def update():
         now = time.time()
-        with LK:
-            m = dict(ST["m"]) if ST["m"] else None; ncalls = len(ST["calls"]); hist = list(CH.signal_history); nm = ST["n"]
+        with SL:
+            m = dict(ST["m"]) if ST["m"] else None; ncalls = len(ST["calls"]); hist = ST["hist"]; nm = ST["n"]
         paint.step((int(now), ncalls))
         _, left = CH.get_round_info(now)  # his round clock (pure function)
         mins, secs = divmod(left, 60)
         if not m:
-            html = ("<div style='background:rgba(255,255,255,.92);color:#111;font-family:Menlo,monospace;font-size:12px;padding:4px'>"
+            html = (f"<div style='background:rgba(255,255,255,.92);color:#111;font-family:Menlo,monospace;font-size:{TXT}px;padding:6px'>"
                     f"<b>Kalshi KXBTC15M Live Chart</b><br>Connecting to Coinbase live BTC-USD feed... · ⏱ {mins:02d}:{secs:02d}</div>")
             sig = "WAIT"
         else:
@@ -121,9 +143,9 @@ def main():
             sc = "#0a8f4e" if "LONG" in sig else ("#c62828" if "SHORT" in sig else "#b08800")
             dc = "#0a8f4e" if m["diff"] >= 0 else "#c62828"
             calls = "<br>".join(hist) if hist else "Waiting for high-velocity order flow trigger..."
-            html = ("<div style='background:rgba(255,255,255,.92);color:#111;font-family:Menlo,monospace;font-size:12px;padding:4px'>"
+            html = (f"<div style='background:rgba(255,255,255,.92);color:#111;font-family:Menlo,monospace;font-size:{TXT}px;padding:6px'>"
                     "<b style='color:#00838f'>KALSHI 15M BTC — PRE-APEX TICK &amp; TWAP CHART</b><br>"
-                    f"LIVE CALL: <span style='font-size:22px;font-weight:800;color:{sc}'>{sig}</span>&nbsp;&nbsp;Time Left: <b style='color:#00838f'>{mins:02d}:{secs:02d}</b><br>"
+                    f"LIVE CALL: <span style='font-size:{BIG}px;font-weight:800;color:{sc}'>{sig}</span>&nbsp;&nbsp;Time Left: <b style='color:#00838f'>{mins:02d}:{secs:02d}</b><br>"
                     f"BTC Spot: <b>${m['spot']:,.2f}</b> &nbsp; 15m Strike: <b style='color:#b08800'>${m['strike']:,.2f}</b> &nbsp; vs Strike: <b style='color:{dc}'>{m['diff']:+.2f}</b><br>"
                     f"60s TWAP: ${m['twap_60s']:,.2f} &nbsp; Tape Speed: {m['velocity']:.1f} tx/s &nbsp; Order Flow: {m['ofi']:+.2f}<br>"
                     f"<b><u>Recent Entry Calls:</u></b><br>{calls}<br>"
