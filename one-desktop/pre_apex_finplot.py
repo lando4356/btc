@@ -92,6 +92,7 @@ def main():
     while (B.S["px"] is None or len(B.S["secs"]) < 3) and time.time() - t0 < 25:
         time.sleep(0.2)
     fplt.foreground = "#000"; fplt.background = "#fff"
+    fplt.y_label_width = 95  # finplot's 65 px axis dropped the bigger price numbers
     fplt.legend_fill_color = "#ffffffd8"; fplt.legend_text_color = "#111"; fplt.legend_border_color = "#999"  # readable legend boxes
     ax, axv, axc = fplt.create_plot("KALSHI 15M BTC — PRE-APEX TICK & TWAP CHART", rows=3, init_zoom_periods=ZOOM, maximize=True)
     try:
