@@ -388,7 +388,14 @@ async function kalshiStrike() {
   el.className = real ? "ktag ok" : "ktag bad";
   el.textContent = real ? "✓ Kalshi" : "NOT KALSHI'S STRIKE — DON'T TRADE";
 }
-setInterval(kalshiStrike, 2000); kalshiStrike();
+// how often: every 2 s until this round's Kalshi strike is in (and for the first 90 s of a round), then every 30 s
+// (Dec 20: the site's free 100k requests/day ran out; the strike only changes when a round starts)
+(function kloop() {
+  kalshiStrike().finally(() => {
+    const sinceStart = (Date.now() / 1000) % 900, have = KAL && KAL.start === currentRound && strikePrice === KAL.fs;
+    setTimeout(kloop, (!have || sinceStart < 90) ? 2000 : 30000);
+  });
+})();
 
 // (2) the chart: white finplot look, last 2 minutes of 1-second candles from his trades (hollow #26a69a up, solid #ef5350
 // down), his 60s TWAP (cyan), his strike (amber dashed), his LONG ▲ / SHORT ▼ marks, buy / sell volume underneath,

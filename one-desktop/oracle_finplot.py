@@ -18,7 +18,7 @@ import sys
 import threading
 import time
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 import numpy as np
 import pyqtgraph as pg
@@ -68,12 +68,15 @@ def on_kraken(m, ws):
 def kalshi_loop():
     """Kalshi's REAL strike for the round (owner, Dec 20 8:58 AM: "You have the wrong fucking strike on here and made me lose!").
     His engine locks the strike to the first Coinbase match it sees, so the round the window opened in had the wrong one.
-    Every 2 s: the open KXBTC15M market (floor_strike, open_time) from the site's /k relay (Kalshi's public data, no key);
+    Every 2 s: the open KXBTC15M market (floor_strike, open_time) straight from Kalshi's public API (no key; was the site's /k);
     when it is this round's market, his engine's strikePrice is set to it (so 'vs Strike' and gate 6 use Kalshi's number).
     The first 30 s of a round his gate 1 is closed anyway, and Kalshi's strike is there within ~2 s."""
-    while True:
+    KAL = "https://api.elections.kalshi.com/trade-api/v2/markets"  # Kalshi's public API straight from the Mac (Dec 20: the site's
+    while True:                                                     # free 100k requests/day ran out; this keeps the Mac off it)
         try:
-            k = requests.get(B.SITE + "/k", timeout=5).json()
+            ms = requests.get(KAL, params={"series_ticker": "KXBTC15M", "status": "open", "limit": 5}, timeout=5).json().get("markets") or []
+            nowiso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            k = next((m for m in ms if m.get("open_time", "") <= nowiso < m.get("close_time", "")), {})
             ot, fs = k.get("open_time"), k.get("floor_strike")
             if ot and fs:
                 start, fs = int(datetime.fromisoformat(ot.replace("Z", "+00:00")).timestamp()), float(fs)
