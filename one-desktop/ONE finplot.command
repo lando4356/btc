@@ -8,5 +8,5 @@ if [ ! -x "$V/bin/python" ]; then
   "$V/bin/pip" install -q --upgrade pip
   "$V/bin/pip" install -q finplot PyQt6 websocket-client requests pandas numpy || { echo "Install failed"; read; exit 1; }
 fi
-curl -fsSL "https://raw.githubusercontent.com/lando4356/btc/main/one-desktop/one_finplot.py" -o "$V/one_finplot.py.new" && mv "$V/one_finplot.py.new" "$V/one_finplot.py"
+curl -fsSL "https://raw.githubusercontent.com/lando4356/btc/main/one-desktop/one_finplot.py?nocache=$(date +%s)" -o "$V/one_finplot.py.new" && mv "$V/one_finplot.py.new" "$V/one_finplot.py"
 exec "$V/bin/python" "$V/one_finplot.py"

@@ -10,6 +10,6 @@ if [ ! -x "$V/bin/python" ]; then
   "$V/bin/pip" install -q finplot PyQt6 websocket-client requests pandas numpy || { echo "Install failed"; read; exit 1; }
 fi
 for f in one_finplot.py oracle_engine.py oracle_finplot.py; do
-  curl -fsSL "https://raw.githubusercontent.com/lando4356/btc/main/one-desktop/$f" -o "$V/$f.new" && mv "$V/$f.new" "$V/$f"
+  curl -fsSL "https://raw.githubusercontent.com/lando4356/btc/main/one-desktop/$f?nocache=$(date +%s)" -o "$V/$f.new" && mv "$V/$f.new" "$V/$f"
 done
 cd "$V" && exec "$V/bin/python" "$V/oracle_finplot.py"
