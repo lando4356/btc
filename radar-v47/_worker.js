@@ -294,7 +294,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
-      if (url.pathname.startsWith("/auth/") || url.pathname === "/model" || url.pathname.startsWith("/model") || url.pathname === "/one" || url.pathname === "/one.html" || url.pathname === "/takeoff" || url.pathname === "/takeoff.html") { const g = await whopGate(request, env, url); if (g) return g; }
+      if (url.pathname.startsWith("/auth/") || url.pathname === "/model" || url.pathname.startsWith("/model") || url.pathname === "/one" || url.pathname === "/one.html" || url.pathname === "/takeoff" || url.pathname === "/takeoff.html" || url.pathname === "/oracle" || url.pathname === "/oracle.html") { const g = await whopGate(request, env, url); if (g) return g; }
       if (url.pathname === "/bucko/hook" && request.method === "POST") return await buckoHook(request, env, url);
       if (url.pathname === "/bucko/log") return await buckoLog(env, url);
       if (url.pathname === "/pm/whales") return await whales(url);
