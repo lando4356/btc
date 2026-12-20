@@ -18,8 +18,11 @@ import sys
 import threading
 import time
 
+from datetime import datetime
+
 import numpy as np
 import pyqtgraph as pg
+import requests
 from pyqtgraph.Qt import QtGui
 import finplot as fplt
 
@@ -32,7 +35,7 @@ TXT, BIG, AXIS = 15, 30, 14
 O = KalshiOracle()
 LK = threading.Lock()   # his engine: one message or one updateEngine at a time (his page ran them one by one)
 SL = threading.Lock()   # what the window reads (held only to copy), so a frame never waits on his math
-ST = {"snap": None, "strikes": {}, "twap": {}, "calls": [], "seen": {"Coinbase": 0, "Kraken": 0}, "nm": 0}
+ST = {"snap": None, "strikes": {}, "twap": {}, "calls": [], "seen": {"Coinbase": 0, "Kraken": 0}, "nm": 0, "kalshi": None, "kerr": None}
 sys.setswitchinterval(0.002)
 
 GATES = (("g1", "1. Time Window (45s–870s)"), ("g2", "2. Spot vs 60s TWAP"), ("g3", "3. Spot Order Flow (OFI)"),
@@ -60,6 +63,28 @@ def on_kraken(m, ws):
     if m.get("feed") == "ticker":
         with SL:
             ST["seen"]["Kraken"] = time.time()
+
+
+def kalshi_loop():
+    """Kalshi's REAL strike for the round (owner, Dec 20 8:58 AM: "You have the wrong fucking strike on here and made me lose!").
+    His engine locks the strike to the first Coinbase match it sees, so the round the window opened in had the wrong one.
+    Every 2 s: the open KXBTC15M market (floor_strike, open_time) from the site's /k relay (Kalshi's public data, no key);
+    when it is this round's market, his engine's strikePrice is set to it (so 'vs Strike' and gate 6 use Kalshi's number).
+    The first 30 s of a round his gate 1 is closed anyway, and Kalshi's strike is there within ~2 s."""
+    while True:
+        try:
+            k = requests.get(B.SITE + "/k", timeout=5).json()
+            ot, fs = k.get("open_time"), k.get("floor_strike")
+            if ot and fs:
+                start, fs = int(datetime.fromisoformat(ot.replace("Z", "+00:00")).timestamp()), float(fs)
+                with LK:
+                    if O.currentRound == start and O.strikePrice != fs:
+                        O.strikePrice = fs
+                with SL:
+                    ST["kalshi"] = (start, fs); ST["kerr"] = None
+        except Exception as e:
+            with SL: ST["kerr"] = str(e)[:60]
+        time.sleep(2)
 
 
 def engine_loop():
@@ -116,7 +141,7 @@ def main():
     B.TICK_HOOKS.append(on_match)
     B.start_feeds()
     B.feed("Kraken ticker", "wss://futures.kraken.com/ws/v1", [{"event": "subscribe", "feed": "ticker", "product_ids": ["PF_XBTUSD"]}], on_kraken)
-    for f in (B.rest_loop, B.sample_loop, engine_loop):
+    for f in (B.rest_loop, B.sample_loop, kalshi_loop, engine_loop):
         threading.Thread(target=f, daemon=True).start()
     t0 = time.time()
     while (B.S["px"] is None or len(B.S["secs"]) < 3) and time.time() - t0 < 25:
@@ -157,7 +182,7 @@ def main():
     def update():
         now = time.time()
         with SL:
-            sn = ST["snap"]; ncalls = len(ST["calls"]); seen = dict(ST["seen"]); nm = ST["nm"]
+            sn = ST["snap"]; ncalls = len(ST["calls"]); seen = dict(ST["seen"]); nm = ST["nm"]; kal = ST["kalshi"]; kerr = ST["kerr"]
         paint.step((int(now), ncalls))
         utc = time.strftime("%H:%M:%S", time.gmtime(now))
         dot = lambda ok: f"<b style='color:{'#10b981' if ok else '#ef4444'}'>●</b>"
@@ -170,6 +195,9 @@ def main():
             call = sn["call"]
             col, bg = ("#10b981", "rgba(16,185,129,.14)") if "LONG" in call else (("#ef4444", "rgba(239,68,68,.14)") if "SHORT" in call else ("#111", "transparent"))
             dcol = "#10b981" if c["diff"] >= 0 else "#ef4444"; lcol = "#10b981" if c["lead"] >= 0 else "#ef4444"
+            real = kal is not None and kal[0] == sn["round"] and c.get("strike") is not None and abs(c["strike"] - kal[1]) < 0.005
+            ktag = ("<b style='color:#10b981'>✓ Kalshi</b>" if real else
+                    "<b style='color:#fff;background:#dc2626'>&nbsp;NOT KALSHI'S STRIKE — DON'T TRADE&nbsp;</b>" + (f" ({kerr})" if kerr else ""))
             gates = "".join(
                 f"<tr><td>{lbl}</td><td align='right' style='padding-left:14px'>"
                 + (f"<b style='color:#10b981'>{g[k][1]}</b>" if g[k][0] else f"<span style='color:#94a3b8'>{g[k][1]}</span>") + "</td></tr>"
@@ -177,7 +205,7 @@ def main():
             log = "<br>".join(f"<span style='color:{'#b45309' if colr == '#f59e0b' else '#475569' if colr == '#e2e8f0' else colr}'>[{st}] {msg}</span>"
                               for st, msg, colr in sn["log"])
             body = (f"<table cellspacing='0' cellpadding='1'>"
-                    f"<tr><td>Coinbase Spot <b>{money(c['spot'])}</b></td><td style='padding-left:16px'>15m Strike Lock <b style='color:#b45309'>{money(c['strike'])}</b></td>"
+                    f"<tr><td>Coinbase Spot <b>{money(c['spot'])}</b></td><td style='padding-left:16px'>15m Strike Lock <b style='color:#b45309'>{money(c['strike'])}</b> {ktag}</td>"
                     f"<td style='padding-left:16px'>vs Strike <b style='color:{dcol}'>{money(c['diff'], True)}</b></td></tr>"
                     f"<tr><td>60s TWAP <b style='color:#0891b2'>{money(c['twap'])}</b></td><td style='padding-left:16px'>Kraken Perp Lead <b style='color:{lcol}'>{money(c['lead'], True)}</b></td>"
                     f"<td style='padding-left:16px'>Round Time Left <b>{c.get('timer', '—')}</b></td></tr></table>"
