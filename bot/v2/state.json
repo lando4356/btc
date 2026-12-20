@@ -1,6 +1,6 @@
 {
  "engine": "macro-apex-v2",
- "balance": 335.59,
+ "balance": 348.25,
  "bet_dollars": 50.0,
  "open": [],
  "done": [
@@ -1027,9 +1027,27 @@
    "sell_why": "+30% PROFIT: paid 55c, bid 72c (target 72c)",
    "pnl": 12.46,
    "won": true
+  },
+  {
+   "at": 1797774303,
+   "ticker": "KXBTC15M-26DEC200900-00",
+   "close": 1797775200.0,
+   "strike": 47131.15,
+   "side": "NO",
+   "price": 50,
+   "count": 100,
+   "cost": 50.0,
+   "fee": 1.76,
+   "secs_left": 896,
+   "why": "consensus DOWN 92% + MODEL P(Up) 44.2% \u00b7 ask 50c",
+   "sold": 66,
+   "sell_fee": 1.58,
+   "sell_why": "+30% PROFIT: paid 50c, bid 66c (target 65c)",
+   "pnl": 12.66,
+   "won": true
   }
  ],
- "calls": 59,
+ "calls": 60,
  "skipped": 0,
  "errors": 0,
  "since": 1797654299,
