@@ -20,6 +20,7 @@ Fast Lead's tip are drawn on top every frame (LiveTip), the HUD text only when i
 checks a second.
 """
 import json, math, threading, time, gzip, queue, subprocess, sys
+from datetime import datetime
 from collections import deque
 
 import numpy as np
@@ -38,6 +39,7 @@ ENGINE_HZ = 60     # the engine (evaluate / decide / exits) keeps its pace of 60
 
 lock = threading.Lock()
 HOOKS = []  # other engines that want every trade: f(global_price, usd, buy, t_ms) (the Takeoff app uses this)
+TICK_HOOKS = []  # every raw Coinbase BTC-USD match: f(src, exch_ms, price, btc_size, taker_side) (the PRE-APEX window feeds his chart class with it)
 EVQ = queue.Queue()  # calls, alerts, liquidations -> the window
 S = {"liqs": deque(maxlen=500), "cbH": deque(maxlen=600), "futH": deque(maxlen=600), "walls": [], "asks": {"up": deque(maxlen=400), "down": deque(maxlen=400)},
      "leadH": deque(maxlen=2400), "cvd": 0.0, "usdt": 1.0, "last": {}, "px": None, "cb": None, "okx": None, "by": None, "lead": None,
@@ -186,6 +188,9 @@ def start_feeds():
     def cb(m, ws):
         if m.get("type") in ("match", "last_match"):
             A("Coinbase", float(m["price"]), float(m["size"]) * float(m["price"]), m["side"] == "sell")  # maker sell = taker buy
+            if TICK_HOOKS and m.get("type") == "match":  # the raw match: exchange time, price, size, taker side
+                ex = datetime.fromisoformat(m["time"].replace("Z", "+00:00")).timestamp() * 1000.0
+                for h in TICK_HOOKS: h("Coinbase", ex, float(m["price"]), float(m["size"]), "buy" if m["side"] == "sell" else "sell")
     feed("Coinbase", "wss://ws-feed.exchange.coinbase.com", [{"type": "subscribe", "product_ids": ["BTC-USD"], "channels": ["matches"]}], cb)
     def bs(m, ws):
         if m.get("event") == "trade":
@@ -677,6 +682,7 @@ class LiveTip:
         try: pen = lead_item.opts["pen"]
         except Exception: pen = pg.mkPen("#0a8f4e", width=2)
         self.lead = pg.PlotCurveItem(pen=pen)
+        self.has_lead = lead_item is not None  # the APEX window has no Fast Lead line
         self.look = {up: (pg.mkPen(fplt.candle_bull_color if up else fplt.candle_bear_color),
                           pg.mkBrush(fplt.candle_bull_body_color if up else fplt.candle_bear_body_color)) for up in (True, False)}
         for it in (self.lead, self.wick, self.body):
@@ -702,7 +708,7 @@ class LiveTip:
             pen, brush = self.look[o <= cl]
             self.wick.setPen(pen); self.wick.setLine(x, l, x, h); self.wick.setVisible(h > l)
             self.body.setPen(pen); self.body.setBrush(brush); self.body.setRect(QtCore.QRectF(x - 0.4, o, 0.8, cl - o)); self.body.show()
-        prev = df["lead"].iloc[-2] if len(df) > 1 else np.nan
+        prev = df["lead"].iloc[-2] if len(df) > 1 and self.has_lead else np.nan
         if ld is not None and prev == prev:
             self.lead.setData([x - 1, x], [prev / sf, ld / sf]); self.lead.show()
         else:
@@ -716,7 +722,7 @@ class Painter:
     ORDER = ("entUp", "entDn", "cash", "twap", "beat", "buy", "sell", "liq", "cvd")
 
     def __init__(self, ax, pl, frame_fn):
-        self.pl, self.frame_fn, self.tip = pl, frame_fn, LiveTip(ax, pl["lead"])
+        self.pl, self.frame_fn, self.tip = pl, frame_fn, LiveTip(ax, pl.get("lead"))
         self.sig, self.df, self.todo = None, None, []
 
     def push(self, k):
@@ -728,8 +734,9 @@ class Painter:
     def step(self, sig):
         if sig != self.sig or self.df is None:
             self.sig = sig; self.df = df = self.frame_fn()
-            self.pl["px"].update_data(df[["time", "o", "c", "h", "l"]]); self.pl["lead"].update_data(df[["time", "lead"]])
-            self.todo = [k for k in self.ORDER if k in self.pl]
+            self.pl["px"].update_data(df[["time", "o", "c", "h", "l"]])
+            if "lead" in self.pl: self.pl["lead"].update_data(df[["time", "lead"]])
+            self.todo = [k for k in self.ORDER if k in self.pl] + [k for k in self.pl if k not in self.ORDER and k not in ("px", "lead")]
         elif self.todo:
             self.push(self.todo.pop(0))
         self.tip.draw(self.df)
