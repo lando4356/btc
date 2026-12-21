@@ -216,14 +216,22 @@ function draw(){ // the TV chart (ORACLE finplot look, owner Dec 20 7:49 PM: "ma
   // the engine's LONG ▲ / SHORT ▼ calls
   for(const m of markers){if(m.round!==round||m.k!==selected||m.t<x0)continue;const x=X(m.t),y=Math.max(padT+22,Math.min(padT+priceH-22,Y(m.price))),L=m.dir==='LONG';
     cx.fillStyle=L?'#10b981':'#ef4444';shadow(true);cx.beginPath();if(L){cx.moveTo(x,y+6);cx.lineTo(x-9,y+21);cx.lineTo(x+9,y+21)}else{cx.moveTo(x,y-6);cx.lineTo(x-9,y-21);cx.lineTo(x+9,y-21)}cx.closePath();cx.fill();shadow(false)}
+  // APEX: its UP % over time as a band along the bottom of the price area (green = leaning UP, red = DOWN), its calls as purple ▲▼
+  if(APH.length){const by=padT+priceH-9,bh=8;cx.fillStyle='rgba(0,0,0,.05)';cx.fillRect(0,by,plotW,bh);
+   for(let i=0;i<APH.length;i++){const a=APH[i],b=APH[i+1],s0=Math.max(a.t,x0),s1=Math.min(b?b.t:t,t);if(s1<=x0||s0>=x1||s1<=s0)continue;const d=Math.min(1,Math.abs(a.p-.5)*2);
+    cx.fillStyle=a.p>=.5?`rgba(16,185,129,${.25+.75*d})`:`rgba(239,68,68,${.25+.75*d})`;cx.fillRect(X(s0),by,Math.max(1,X(s1)-X(s0)),bh)}
+   cx.fillStyle='#6d28d9';cx.font='bold 10px -apple-system,sans-serif';cx.textBaseline='bottom';cx.fillText('APEX '+Math.round(APH[APH.length-1].p*100)+'% UP',4,by-1);cx.textBaseline='middle'}
+  for(const c of APC){if(c.t<x0||c.price==null)continue;const x=X(c.t),y=Math.max(padT+22,Math.min(padT+priceH-30,Y(c.price))),U=c.side==='UP';
+   cx.fillStyle='#7c3aed';shadow(true);cx.beginPath();if(U){cx.moveTo(x,y+6);cx.lineTo(x-10,y+23);cx.lineTo(x+10,y+23)}else{cx.moveTo(x,y-6);cx.lineTo(x-10,y-23);cx.lineTo(x+10,y-23)}cx.closePath();cx.fill();shadow(false);
+   cx.font='bold 11px -apple-system,sans-serif';cx.textAlign='center';cx.fillText('APEX',x,U?y+35:y-29);cx.textAlign='start'}
   // value tags on the price axis: strike (amber), TWAP (cyan), live price (black)
   const tags=[];if(K!=null&&K>=lo&&K<=hi)tags.push([Y(K),f0(K),'#f59e0b','#111']);if(twNow!=null)tags.push([Y(twNow),f0(twNow),'#06b6d4','#fff']);if(live)tags.push([Y(live),f2(live),'#111','#fff']);
   tags.sort((a,b)=>a[0]-b[0]);for(let i=1;i<tags.length;i++)if(tags[i][0]-tags[i-1][0]<20)tags[i][0]=tags[i-1][0]+20;
   cx.font='bold 13px Menlo,ui-monospace,monospace';for(const [y0,txt,bg,fg] of tags){const y=Math.min(padT+priceH-9,Math.max(padT+9,y0));cx.fillStyle=bg;cx.fillRect(plotW,y-10,AX,20);cx.fillStyle=fg;cx.fillText(txt,plotW+5,y+.5)}
   // legend + fps
-  cx.font=FB;cx.textBaseline='middle';{const items=[[CS+'s candles','#333'],['TWAP 60s','#06b6d4'],['Strike','#f59e0b']];let w=10;for(const [n] of items)w+=cx.measureText(n).width+20;
+  cx.font=FB;cx.textBaseline='middle';{const items=[[CS+'s candles','#333'],['TWAP 60s','#06b6d4'],['Strike','#f59e0b']].concat(APH.length?[['APEX','#a78bfa']]:[]);let w=10;for(const [n] of items)w+=cx.measureText(n).width+20;
     cx.fillStyle='rgba(102,102,102,.75)';cx.fillRect(4,4,w,21);let x=10;for(const [n,c] of items){cx.fillStyle=c==='#333'?'#ddd':c;cx.fillRect(x,11,10,6);cx.fillStyle='#eee';cx.fillText(n,x+13,14.5);x+=cx.measureText(n).width+20}
-    cx.fillStyle='#888';const fs=FPSV?FPSV.toFixed(0)+' fps':'';cx.fillText(fs,plotW-cx.measureText(fs).width-6,14.5)}
+    cx.fillStyle='#888';const fs=FPSV?FPSV.toFixed(0)+' fps':'',fw=cx.measureText(fs).width;cx.fillText(fs,plotW-fw-6,4+w+fw+12>plotW?36:14.5)} // on a phone the legend is wide: fps goes under it
   // crosshair on touch: dashed lines, price on the axis, time at the bottom, the candle's OHLC
   if(XH&&XH.x>=0&&XH.x<=plotW&&XH.y>=padT&&XH.y<=H-timeH){cx.strokeStyle=FP.cross;cx.setLineDash([4,3]);cx.beginPath();cx.moveTo(XH.x+.5,padT);cx.lineTo(XH.x+.5,H-timeH);if(XH.y<=padT+priceH){cx.moveTo(0,XH.y+.5);cx.lineTo(plotW,XH.y+.5)}cx.stroke();cx.setLineDash([]);
     cx.font='bold 13px Menlo,ui-monospace,monospace';if(XH.y<=padT+priceH){cx.fillStyle='#333';cx.fillRect(plotW,XH.y-10,AX,20);cx.fillStyle='#fff';cx.fillText(f2(Yi(XH.y)),plotW+5,XH.y+.5)}
@@ -297,10 +305,26 @@ function oracleUpdate(){
 // ---- SCAN bot: the owner's terminal scan bot (its reading about every 30 s and each call the moment it fires), from this
 // site's /model/latest, the same feed as Sweaty Hands' SCAN box. A call is about its Kalshi 15-minute window.
 let SC=null,scErr=null;
+// APEX (owner Dec 20 9:51 PM: "Put apex on the chart please"): his MACRO-TREND APEX V2 from the same feed as Sweaty Hands' APEX box
+// (after4=). Its UP/DOWN %, 4 votes and signal in the strip above the chart, its % over time as a band along the chart's bottom,
+// its round calls (BUY YES / BUY NO) as purple ▲▼. NOTE: APEX runs on Polymarket's 5-minute round (its post says market "pm5").
+let AP=null,APH=[],APC=[];
+function apexTake(L){const a=L&&L.apex;if(!a||!Number.isFinite(a.pApex))return;AP={...a,postedAt:L.postedAt};
+ const t=(a.at||L.postedAt)/1000;if(!APH.length||t>APH[APH.length-1].t+.5){APH.push({t,p:a.pApex,y:a.votesYes,n:a.votesNo});if(APH.length>4000)APH.shift()}
+ const rc=a.roundCall;if(rc&&rc.at&&/^BUY (YES|NO)$/.test(rc.type)&&!APC.some(c=>Math.abs(c.at-rc.at)<60000&&c.side===(rc.type==='BUY YES'?'UP':'DOWN'))){const k=spotKeys.includes(selected)?selected:'coinbase',h=hist[k]||[],sec=rc.at/1000;let px=null;for(let i=h.length-1;i>=0;i--)if(h[i][0]<=sec){px=h[i][1];break}
+  APC.push({at:rc.at,t:sec,side:rc.type==='BUY YES'?'UP':'DOWN',price:px??prices[k]?.price??a.idx,reason:rc.reason||''});if(APC.length>50)APC.shift()}}
+function renderApex(){const el=$('apexStrip');if(!el)return;const a=AP,now=Date.now();
+ if(!a){el.className='apexstrip muted';el.textContent='APEX · waiting for its first post…';return}
+ const age=now-a.postedAt,up=Math.round(a.pApex*100),sq=(n,c)=>'■'.repeat(Math.max(0,Math.min(4,n||0)))+'□'.repeat(4-Math.max(0,Math.min(4,n||0)));
+ if(age>90000){el.className='apexstrip muted';el.textContent=`APEX · offline (last post ${Math.round(age/60000)}m ago)`;return}
+ const lean=up>=50?'up':'down',rc=APC.length&&now-APC[APC.length-1].at<300000?APC[APC.length-1]:null;
+ el.className='apexstrip '+lean;
+ el.innerHTML=`<b>APEX</b> <span class="green">▲ UP ${up}%</span> <span class="red">▼ DOWN ${100-up}%</span> <span class="votes"><span class="green">${sq(a.votesYes)}</span> <span class="red">${sq(a.votesNo)}</span></span>`+(rc?` <b class="${rc.side==='UP'?'green':'red'}">🎯 BUY ${rc.side}</b>`:'')+`<br><small>${String(a.signal||'').replace(/[<>&]/g,'').slice(0,80)}${a.market==='pm5'?' · Polymarket 5-min round':''}</small>`}
 async function scanPoll(){
  if(document.hidden){setTimeout(scanPoll,2000);return}
- try{const j=await api('/model/latest?name=both&after=9e15&after2='+(SC&&SC.postedAt||0)+'&wait='+(SC?20:0),30000);SC=j.scan||null;scErr=null}catch(e){scErr=String(e.message||e)}
- renderScan();setTimeout(scanPoll,scErr?10000:250);
+ let gotApex=false;
+ try{const j=await api('/model/latest?name=both&after=9e15&after2='+(SC&&SC.postedAt||0)+'&after4='+(AP&&AP.postedAt||0)+'&wait='+(SC?20:0),30000);SC=j.scan||null;if(j.apex&&(!AP||j.apex.postedAt>AP.postedAt)){apexTake(j.apex);gotApex=true}scErr=null}catch(e){scErr=String(e.message||e)}
+ renderScan();renderApex();setTimeout(scanPoll,scErr?10000:gotApex?3000:250); // APEX posts every few seconds: at most one request per 3 s for it (site request limit)
 }
 function renderScan(){
  const S=SC,now=Date.now(),box=$('scanBox'),W=900000,ago=ms=>ms<60000?Math.max(0,Math.round(ms/1000))+'s ago':Math.round(ms/60000)+'m ago';
