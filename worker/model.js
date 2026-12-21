@@ -12,14 +12,14 @@ export const AUDIENCE = "btc-model";
 export const WORKFLOW = "lando4356/btc/.github/workflows/model-runner.yml@refs/heads/main";
 // the paper bot (fake money) may also download code: its own model ("ensemble"), never the phone page's posts
 export const PAPER_WORKFLOW = "lando4356/btc/.github/workflows/paper-bot.yml@refs/heads/main";
-const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code", scan: "scan-code", pre: "pre-code", apex: "apex-code" };
+const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code", scan: "scan-code", pre: "pre-code", apex: "apex-code", unified: "unified-code" };
 // who may download each model's code: the phone page's runner gets its three (the model, the scan bot, the Pre-Kalshi engine), the paper bot its own
-const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], scan: [WORKFLOW], pre: [WORKFLOW], apex: [WORKFLOW, PAPER_WORKFLOW] }; // apex: the page's runner + the paper bot (V2, owner Dec 18)
+const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], scan: [WORKFLOW], pre: [WORKFLOW], apex: [WORKFLOW, PAPER_WORKFLOW], unified: [WORKFLOW] }; // unified: his UnifiedBTCBot (Dec 21); apex: the page's runner + the paper bot (V2, owner Dec 18)
 // the phone page shows three bots, each with its own latest call: "" = the original model, scan = the terminal scan bot,
 // pre = box 3, the Kalshi KXBTC15M Scalp Engine (since Dec 17; was the Pre-Kalshi engine, the slot kept its name)
 // apex = box 4, the owner's Apex Engine (kalshi_apex_countdown.py, since Dec 18): its 4-model numbers and its buy countdown
 // flip = the radar page's flip learner, learning nonstop on GitHub every second (flip/learner.mjs, owner Dec 20 2026); display only
-const LATEST_KEYS = { "": "model-latest", scan: "scan-latest", pre: "pre-latest", apex: "apex-latest", flip: "flip-latest" };
+const LATEST_KEYS = { "": "model-latest", scan: "scan-latest", pre: "pre-latest", apex: "apex-latest", flip: "flip-latest", unified: "unified-latest" };
 const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150, MAX_ASKS_D1 = 2000, CODE = "model-code";
 let D1READY = false;
 async function db(env) {
@@ -49,9 +49,9 @@ async function waitFor(env, secs, check, opts) {
 // The model's Python code is NOT in the repo (the repo is public). It lives in KV and is handed only to our signed
 // GitHub runner (/model/code). It goes in once through /model/code-upload with a one-time key; only the key's sha-256 is
 // here, and it's emptied after the upload ("" = uploads off).
-export const UPLOAD_SHA = "19b914f086405fcfc39ad5c6d5844e9a8fa05a94d1d04e2d78b2b4c3f35cb14e";
+export const UPLOAD_SHA = "c8f5b3643751e8c02d5557de53b38ec9bc8976276f3d778b0b65119905f1b265"; // one-time key for his UNIFIED bot file (Dec 21), emptied after the upload
 // and only until this time (ms): the key stops working on its own a few hours after it's added
-export const UPLOAD_UNTIL = 1797660000000; // 2026-12-19 06:00 UTC (midnight Central), then uploads switch off on their own
+export const UPLOAD_UNTIL = 1797865986787; // 2026-12-21, ~8 h after it was added, then uploads switch off on their own
 const sha256hex = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -95,7 +95,15 @@ function clean(b) {
     pre: b.pre && typeof b.pre === "object" ? scalpStats(b.pre) : null,
     apex: b.apex && typeof b.apex === "object" ? apexStats(b.apex) : null,
     flip: b.flip && typeof b.flip === "object" ? flipStats(b.flip) : null,
+    unified: b.unified && typeof b.unified === "object" ? unifiedStats(b.unified) : null,
   };
+}
+// his UNIFIED bot (Dec 21): what it prints each second (spot, perp, spread, 30 s CVD, ProbUP, its locked STATE) + its flips
+function unifiedStats(u) {
+  const n = (x) => (x == null || x === "" || !Number.isFinite(+x) ? null : +x), st = (x) => (x === "LONG" || x === "SHORT" || x === "NEUTRAL" ? x : null);
+  return { state: st(u.state), spot: n(u.spot), perp: n(u.perp), spread: n(u.spread), cvd30: n(u.cvd30), probUp: n(u.probUp), lock: n(u.lock),
+    flipAt: n(u.flipAt), started: n(u.started), warm: !!u.warm, learning: !!u.learning,
+    flips: (Array.isArray(u.flips) ? u.flips : []).slice(0, 12).map((f) => ({ at: n(f && f.at), state: st(f && f.state), price: n(f && f.price), probUp: n(f && f.probUp) })) };
 }
 // the nonstop flip learner's brain: 15 weights, how many answers it learned, its last 3,000 scored seconds [said, formula, y]
 function flipStats(f) {
@@ -177,10 +185,12 @@ export async function modelRoute(request, env, url, J, opts = {}) {
     const a3 = url.searchParams.get("after3"), after3 = a3 == null ? null : Number(a3) || 0;
     // after4 = the APEX box (Dec 18): same idea, pages from before it don't send after4 and aren't woken by its posts
     const a4 = url.searchParams.get("after4"), after4 = a4 == null ? null : Number(a4) || 0;
+    // after5 = the UNIFIED box (Dec 21): only pages that have it send after5, so only they read it and are woken by it
+    const a5 = url.searchParams.get("after5"), after5 = a5 == null ? null : Number(a5) || 0;
     return J(await waitFor(env, wait, async () => {
-      const [latest, scan, pre, apex, ask] = await Promise.all([sget(env, LATEST, true), sget(env, LATEST_KEYS.scan, true), sget(env, LATEST_KEYS.pre, true), after4 != null ? sget(env, LATEST_KEYS.apex, true) : null, sget(env, ASK, true)]);
-      const d = { latest: latest || null, scan: scan || null, pre: pre || null, apex: apex || null, ask: ask ? ask.t : null, now: Date.now(), store: env.MODEL_DB ? "d1" : "kv" };
-      return { ready: !!((latest && latest.postedAt > after) || (scan && scan.postedAt > after2) || (after3 != null && pre && pre.postedAt > after3) || (after4 != null && apex && apex.postedAt > after4)), data: d };
+      const [latest, scan, pre, apex, ask, unified] = await Promise.all([sget(env, LATEST, true), sget(env, LATEST_KEYS.scan, true), sget(env, LATEST_KEYS.pre, true), after4 != null ? sget(env, LATEST_KEYS.apex, true) : null, sget(env, ASK, true), after5 != null ? sget(env, LATEST_KEYS.unified, true) : null]);
+      const d = { latest: latest || null, scan: scan || null, pre: pre || null, apex: apex || null, ...(after5 != null ? { unified: unified || null } : {}), ask: ask ? ask.t : null, now: Date.now(), store: env.MODEL_DB ? "d1" : "kv" };
+      return { ready: !!((latest && latest.postedAt > after) || (scan && scan.postedAt > after2) || (after3 != null && pre && pre.postedAt > after3) || (after4 != null && apex && apex.postedAt > after4) || (after5 != null && unified && unified.postedAt > after5)), data: d };
     }, opts));
   }
   if (p === "/model/latest") {

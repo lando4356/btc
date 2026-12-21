@@ -203,5 +203,16 @@ ok(clock === NOW + 5000, "a page without after4 isn't woken by the APEX box's po
 clock = NOW; r = await call2(`/model/latest?name=both&after=${pA}&after2=${sA}&after3=${rA}&after4=${xA - 1}&wait=5`);
 ok(r.j.apex && clock === NOW, "the new page gets a newer APEX post right away");
 
+// his UNIFIED bot (Dec 21): its own box slot, its code only for the phone page's runner, only its own numbers kept
+store.set("unified-code", "import asyncio  # his UnifiedBTCBot");
+ok((await getNamed("unified", await token())).status === 200, "the phone page's runner downloads the unified bot");
+ok((await getNamed("unified", await token({ job_workflow_ref: PAPER }))).status === 403 && (await getNamed("unified")).status === 403, "the paper bot and strangers can't download it");
+r = await call("/model/post?name=unified", { method: "POST", auth: await token(), body: { at: NOW, ok: true, pUp: 71.3, price: 46012, unified: { state: "LONG", spot: 46012.5, perp: 46020.1, spread: 7.6, cvd30: 3.2, probUp: 71.3, flipAt: NOW - 95000, warm: true, learning: true, started: NOW - 600000, junk: "<b>", flips: [{ at: NOW - 95000, state: "LONG", price: 46001, probUp: 69 }, { at: NOW - 400000, state: "MAYBE", price: "x" }] } } });
+const ul = JSON.parse(store.get("unified-latest")).unified;
+ok(r.status === 200 && ul.state === "LONG" && ul.probUp === 71.3 && ul.spread === 7.6 && ul.flips.length === 2 && ul.flips[0].state === "LONG" && ul.flips[1].state === null && ul.flips[1].price === null && !("junk" in ul), "the unified bot posts to its own box (state, ProbUP, spread, flips; nothing else kept)");
+r = await call("/model/latest?name=both"); ok(!("unified" in r.j), "old pages (no after5) don't get the unified box");
+r = await call("/model/latest?name=both&after5=0"); ok(r.j.unified && r.j.unified.unified.state === "LONG", "pages with the box (after5) get it in the same request");
+r = await call("/model/post?name=unified", { method: "POST", auth: await token({ job_workflow_ref: PAPER }), body: { at: NOW } }); ok(r.status === 403, "the paper bot can't post to the unified box");
+
 console.log(fails ? `\n${fails} check(s) failed` : "\nall checks passed");
 process.exit(fails ? 1 : 0);
