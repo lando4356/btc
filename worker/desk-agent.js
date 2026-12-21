@@ -6,8 +6,10 @@
 // Checked against Claude API docs via Context7 (Dec 21 2026): keys go in `Authorization: Bearer` (x-api-key is the legacy
 // fallback); a key that belongs to one workspace needs no anthropic-workspace-id; anthropic-version 2023-06-01 is still
 // accepted (2026-10-21 has breaking changes this simple request doesn't need). The newer models think by default and thinking
-// counts toward max_tokens, so max_tokens has room (only what is written is billed). If the account doesn't have Haiku 5.5
-// (model not found), DESK falls back once to Haiku 4.5.
+// counts toward max_tokens, so max_tokens has room (only what is written is billed). Haiku 5.5 docs (via Exa): adaptive
+// thinking is on by default and a prompt can't stop it; `thinking: {type: "disabled"}` turns it off (allowed at the default
+// effort), which DESK does: its lines are short and should come back fast. If the account doesn't have Haiku 5.5 (model not
+// found), DESK falls back once to Haiku 4.5.
 export const AGENT_MODEL = "claude-haiku-5-5", FALLBACK_MODEL = "claude-haiku-4-5", MAX_TOKENS = 1024;
 export const CAP_MIN = 12, CAP_DAY = 1500;
 
@@ -42,7 +44,7 @@ export async function deskAgent(request, env, { fetchFn = fetch, now = Date.now(
   const call = (model) => fetchFn("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "authorization": `Bearer ${env.ANTHROPIC_API_KEY}`, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: MAX_TOKENS, system: SYSTEM, messages: [{ role: "user", content: user }] }),
+    body: JSON.stringify({ model, max_tokens: MAX_TOKENS, thinking: { type: "disabled" }, system: SYSTEM, messages: [{ role: "user", content: user }] }),
   });
   let r, j, model = AGENT_MODEL;
   try {

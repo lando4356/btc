@@ -238,7 +238,8 @@ def start(on_trade, on_liq=None):
     def dr(m, ws):
         for d in ((m.get("params") or {}).get("data") or []):
             A("Deribit", f(d["price"]), f(d["amount"]), d["direction"] == "buy", d.get("timestamp"), True)  # amount = dollars
-            if d.get("liquidation"): L("Deribit", f(d["price"]), f(d["amount"]), d["direction"] == "sell", d.get("timestamp"), True)
+            for w in str(d.get("liquidation") or ""):  # T = taker side liquidated, M = maker side, MT = both (direction is the taker's)
+                if w in "TM": L("Deribit", f(d["price"]), f(d["amount"]), (d["direction"] == "sell") if w == "T" else (d["direction"] == "buy"), d.get("timestamp"), True)
     feed("Deribit", "wss://www.deribit.com/ws/api/v2", [{"jsonrpc": "2.0", "id": 1, "method": "public/subscribe", "params": {"channels": ["trades.BTC-PERPETUAL.100ms"]}}], dr)
     def bnf(name, coin_m=False):
         def h(m, ws):

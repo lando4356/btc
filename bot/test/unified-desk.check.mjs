@@ -56,7 +56,8 @@ const R = await page.evaluate(async () => {
   push(cb, { type: "match", product_id: "BTC-USD", price: "46012", size: "6", side: "sell", time: new Date().toISOString() }); // a $276k market buy: whale
   push(byf, { topic: "allLiquidation.BTCUSDT", data: [{ T: Date.now(), s: "BTCUSDT", S: "Sell", v: "2", p: "46013" }] }); // a short liquidated ($92k)
   push(okx, { arg: { channel: "liquidation-orders", instType: "SWAP" }, data: [{ instId: "BTC-USDT-SWAP", details: [{ bkPx: "45990", sz: "800", side: "sell", posSide: "long", ts: String(Date.now()) }] }] }); // a long liquidated ($368k)
-  push(der, { params: { data: [{ price: 46011, amount: 50000, direction: "buy", timestamp: Date.now(), liquidation: "T" }] } }); // a short liquidated ($50k)
+  push(der, { params: { data: [{ price: 46011, amount: 50000, direction: "buy", timestamp: Date.now(), liquidation: "T" }] } }); // taker bought + taker liquidated = a short liquidated ($50k)
+  push(der, { params: { data: [{ price: 46010, amount: 20000, direction: "buy", timestamp: Date.now(), liquidation: "M" }] } }); // taker bought + MAKER liquidated = the maker sold = a long liquidated ($20k)
   await new Promise((r) => setTimeout(r, 700));
   const g = (id) => document.getElementById(id).textContent, c = document.getElementById("cv"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
   let teal = 0, red = 0, cyan = 0, amber = 0, orange = 0;
@@ -69,7 +70,7 @@ const R = await page.evaluate(async () => {
 });
 ok(/AGGR 5\/33 LIVE/.test(R.feeds) && /Bybit/.test(R.feeds) && /OKX/.test(R.feeds) && /Deribit/.test(R.feeds), `33-exchange feed + liquidation feeds: ${R.feeds}`);
 ok(R.px.startsWith("$46,01") && R.strike === "$46,000.50" && R.diff.startsWith("+$1") && R.twapd.startsWith("+$") && /^[78]:\d\d$/.test(R.left) && R.odds === "62¢ / 39¢", `header: ${R.px} · strike ${R.strike} · ${R.diff} · TWAP ${R.twapd} · ${R.left} left · ${R.odds}`);
-ok(R.liqs.join() === "S92,L368,S50" && /L \$368k · S \$142k/.test(R.liq30), `liquidations: ${R.liqs.join(" ")} · header ${R.liq30}`);
+ok(R.liqs.join() === "S92,L368,S50,L20" && /L \$388k · S \$142k/.test(R.liq30), `liquidations: ${R.liqs.join(" ")} · header ${R.liq30}`);
 ok(R.whales.some((w) => /^whale2[78]\d$/.test(w)), `whale print picked up: ${R.whales.join(" ")}`);
 ok(R.perp > 6 && R.perp < 12, `global perp line ~$8-10 over spot: ${R.perp && R.perp.toFixed(2)}`);
 ok(R.teal > 400 && R.red > 50 && R.cyan > 300 && R.amber > 200 && R.orange > 40, `chart drawn: candles ${R.teal}/${R.red} px, TWAP ${R.cyan}, strike ${R.amber}, perp ${R.orange}`);
