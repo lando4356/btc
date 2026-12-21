@@ -354,8 +354,8 @@ function renderApex(){const el=$('apexStrip');if(!el)return;const a=AP,now=Date.
 async function scanPoll(){
  if(document.hidden){setTimeout(scanPoll,2000);return}
  let gotApex=false;
- try{const j=await api('/model/latest?name=both&after=9e15&after2='+(SC&&SC.postedAt||0)+'&after4='+(AP&&AP.postedAt||0)+'&wait='+(SC?20:0),30000);SC=j.scan||null;ML=j.latest||ML;if(j.apex&&(!AP||j.apex.postedAt>AP.postedAt)){apexTake(j.apex);gotApex=true}scErr=null}catch(e){scErr=String(e.message||e)}
- renderScan();renderApex();renderModel();setTimeout(scanPoll,scErr?10000:gotApex?3000:250); // APEX posts every few seconds: at most one request per 3 s for it (site request limit)
+ try{const j=await api('/model/latest?name=both&after=9e15&after2='+(SC&&SC.postedAt||0)+'&after4='+(AP&&AP.postedAt||0)+'&after5='+(UN&&UN.postedAt||0)+'&wait='+(SC?20:0),30000);SC=j.scan||null;if(j.unified!==undefined)UN=j.unified;ML=j.latest||ML;if(j.apex&&(!AP||j.apex.postedAt>AP.postedAt)){apexTake(j.apex);gotApex=true}scErr=null}catch(e){scErr=String(e.message||e)}
+ renderScan();renderApex();renderModel();renderUnified();setTimeout(scanPoll,scErr?10000:gotApex?3000:250); // APEX posts every few seconds: at most one request per 3 s for it (site request limit)
 }
 function renderScan(){
  const S=SC,now=Date.now(),box=$('scanBox'),W=900000,ago=ms=>ms<60000?Math.max(0,Math.round(ms/1000))+'s ago':Math.round(ms/60000)+'m ago';
@@ -487,6 +487,26 @@ function flipUpdate(){
  set('bfCall',bf.h);$('bfCall').className='botcall flipcall '+(bf.side==='up'?'green':bf.side==='down'?'red':'muted');setH('bfSub',bf.sub);
  const sd=bf.side||fw.side;box.className='panel botbox wide'+(sd==='up'?' long':sd==='down'?' short':'');
 }
+
+// ---- UNIFIED · commitment lock (owner, Dec 21 2026 1:09 AM CT: "Make another new bot" + his UnifiedBTCBot file): his bot runs
+// on GitHub exactly as sent (model/unified_runner.py: Coinbase spot + Kraken futures, a river forest learning from 5-minute
+// outcomes, his Hysteresis Commitment Lock); this box only shows what it prints, from the same /model/latest?name=both
+// request as the other boxes (after5=): its locked STATE, ProbUP, spread / CVD and its committed flips. Display only.
+let UN=null;
+function renderUnified(){const box=$('uniBox');if(!box)return;const U=UN&&UN.unified,now=Date.now(),hm=t=>new Date(t).toISOString().slice(11,19),ago=ms=>ms<60000?Math.max(0,Math.round(ms/1000))+'s ago':Math.round(ms/60000)+'m ago',mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+ if(!U||!U.warm||U.probUp==null){box.className='panel botbox wide';set('uCall',U?'WARMING UP':'…');$('uCall').className='botcall muted';set('uMeta',U?'His bot is connecting to Coinbase spot + Kraken futures':'Waiting for the unified bot’s first post');set('uUp','UP —');set('uDown','DOWN —');$('uBar').style.width='50%';set('uFlow','');set('uAge',UN?'started '+ago(now-(U&&U.started||UN.postedAt)):'');return}
+ const stale=now-UN.postedAt>120000,st=U.state,L=st==='LONG',S=st==='SHORT';
+ box.className='panel botbox wide'+(stale?'':L?' long':S?' short':'');
+ set('uCall',stale?'OFFLINE':L?'▲ LONG · LOCKED':S?'▼ SHORT · LOCKED':'NEUTRAL');$('uCall').className='botcall '+(stale?'muted':L?'green':S?'red':'');
+ const f=(U.flips||[])[0];
+ set('uMeta',stale?'Last reading '+ago(now-UN.postedAt):(L||S)&&f?`since ${hm(f.at)} UTC @ ${money(f.price)} · held ${mmss((now-f.at)/1000)} · flips only after 60 s at ProbUP ${L?'≤ 30%':'≥ 70%'} for 3 s`:'No commitment yet · enters at ProbUP ≥ 68% with futures $5+ over spot, or ≤ 32% with futures $5+ under');
+ set('uUp','UP '+U.probUp.toFixed(1)+'%');set('uDown','DOWN '+(100-U.probUp).toFixed(1)+'%');$('uBar').style.width=U.probUp+'%';
+ set('uFlow',`Spot ${money(U.spot)} · Perp ${money(U.perp)} · spread ${U.spread>=0?'+':'−'}$${Math.abs(U.spread).toFixed(2)} · CVD 30s ${U.cvd30>=0?'+':'−'}${Math.abs(U.cvd30).toFixed(2)} BTC · forest ${U.learning?'learning from 5-min outcomes':'learns after 5 min'}`);
+ set('uAge','reading '+ago(now-UN.postedAt));
+ const fs=(U.flips||[]).slice(0,4),key=fs.map(x=>x.at).join();
+ if($('uHist').dataset.k!==key){const el=$('uHist');el.dataset.k=key;el.replaceChildren();for(const x of fs){const d=document.createElement('div');d.className='scanrow';const a=document.createElement('span');a.className='muted';a.textContent=hm(x.at)+' UTC';const b=document.createElement('span');b.className=x.state==='LONG'?'green':'red';b.textContent=(x.state==='LONG'?'▲ LONG':'▼ SHORT')+' @ '+money(x.price);d.append(a,b);el.append(d)}}
+}
+setInterval(renderUnified,1000);
 
 // every screen frame (60 Hz, or 120 Hz where Safari allows): the chart scrolls and the price updates each frame
 function animate(ts){dirty=true;draw();showPrice();requestAnimationFrame(animate)}requestAnimationFrame(animate);setInterval(refresh,250);refresh();setInterval(oracleUpdate,250);oracleUpdate();setInterval(flipUpdate,1000);setTimeout(backfillCoinbase,1500);scanPoll();

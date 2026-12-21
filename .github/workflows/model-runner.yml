@@ -50,6 +50,7 @@ jobs:
           python model/scan_runner.py &
           python model/pre_runner.py &
           python model/apex_runner.py &
+          python model/unified_runner.py &   # his UNIFIED bot: commitment lock + river forest (owner, Dec 21)
           python model/runner.py
           wait
       - name: Keep the Apex Engine's memory for the next run

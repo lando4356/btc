@@ -42,6 +42,7 @@ await page.route("**/*", (r) => {
     const at = fakeNow() - 120000;
     return j({ latest: { ok: true, at: fakeNow() - 20000, postedAt: fakeNow() - 19000, side: "UP", pUp: 57.4, lines: ["Out-of-Sample Accuracy (All Bars): 0.5303", "Next 15m Prediction: UP (P(Up) = 57.40%)"], recent: [{ at: fakeNow() - 20000, side: "UP", pUp: 57.4 }, { at: fakeNow() - 80000, side: "DOWN", pUp: 48.2 }] },
       apex: { postedAt: fakeNow() - 2000, apex: { engine: "macro", market: "pm5", pApex: 0.83, votesYes: 3, votesNo: 1, signal: "MACRO CALL: BUY YES (test)", at: fakeNow() - 2000, idx: 46020, roundCall: { type: "BUY YES", reason: "test", at: fakeNow() - 30000 } } },
+      ...(u.searchParams.has("after5") ? { unified: { postedAt: fakeNow() - 5000, unified: { state: "LONG", spot: 46012.5, perp: 46020.1, spread: 7.6, cvd30: 3.2, probUp: 71.3, warm: true, learning: true, started: fakeNow() - 600000, flips: [{ at: fakeNow() - 95000, state: "LONG", price: 46001, probUp: 69 }, { at: fakeNow() - 400000, state: "SHORT", price: 46050, probUp: 29 }] } } } : {}),
       scan: { postedAt: fakeNow() - 8000, at: fakeNow() - 8000, pUp: 63.4, signal: "UP", signalAt: at, signalConf: 63.4, signalPrice: 46031.2, lines: ["acc", "scanning", "[Volume Takeoff]"], recent: [{ at, side: "UP", pUp: 63.4 }] } });
   }
   if (u.host === "api.exchange.coinbase.com" && u.pathname.endsWith("/trades")) { // Coinbase history: a trade every 0.5 s, newest first
@@ -124,6 +125,11 @@ const F = await page.evaluate(async () => {
   const r = document.getElementById("flipBox").getBoundingClientRect(), m = document.getElementById("modelBox").getBoundingClientRect(); out.below = r.top >= m.bottom - 1; out.wide = r.width >= m.width - 2;
   return out;
 });
+const UNI = await page.evaluate(() => { renderUnified(); const g = (id) => document.getElementById(id).textContent, b = document.getElementById("uniBox"), r = b.getBoundingClientRect(), f = document.getElementById("flipBox").getBoundingClientRect();
+  const out = { call: g("uCall"), meta: g("uMeta"), up: g("uUp"), flow: g("uFlow"), hist: document.getElementById("uHist").children.length, cls: b.className, below: r.top >= f.bottom - 1 };
+  const keep = UN; UN = { ...keep, postedAt: Date.now() - 300000 }; renderUnified(); out.stale = g("uCall"); UN = null; renderUnified(); out.none = g("uCall"); UN = keep; renderUnified(); return out; });
+ok(UNI.call === "▲ LONG · LOCKED" && /held 1:3\d/.test(UNI.meta) && /ProbUP ≤ 30%/.test(UNI.meta) && UNI.up === "UP 71.3%" && /spread \+\$7\.60/.test(UNI.flow) && UNI.hist === 2 && /long/.test(UNI.cls) && UNI.below, `UNIFIED box under Flip: "${UNI.call}" · ${UNI.meta} · ${UNI.up} · ${UNI.flow}`);
+ok(UNI.stale === "OFFLINE" && UNI.none === "…", `UNIFIED: OFFLINE when its last reading is old, … before the first post`);
 ok(file("flip-core.mjs") === fs.readFileSync(path.resolve(HERE, "../../flip/core.mjs"), "utf8"), "the box's /flip-core.mjs is byte-identical to the nonstop learner's flip/core.mjs");
 ok(F.fw === "FLIP WATCH: DOWN" && /above the strike/.test(F.fwSub) && /Momentum turning ✓/.test(F.fwSub), `FLIP WATCH: "${F.fw}" · ${F.fwSub}`);
 ok(F.bf === "BIG FLIP LIKELY: DOWN" && /Learned 88%/.test(F.bfSub) && /123,456 answers learned/.test(F.brain) && /flip followed 71%/.test(F.brain), `BIG FLIP with the GitHub brain: "${F.bf}" · ${F.bfSub.slice(0, 60)}… · ${F.brain}`);
