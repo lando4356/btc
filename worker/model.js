@@ -103,6 +103,8 @@ function unifiedStats(u) {
   const n = (x) => (x == null || x === "" || !Number.isFinite(+x) ? null : +x), st = (x) => (x === "LONG" || x === "SHORT" || x === "NEUTRAL" ? x : null);
   return { state: st(u.state), spot: n(u.spot), perp: n(u.perp), spread: n(u.spread), cvd30: n(u.cvd30), probUp: n(u.probUp), lock: n(u.lock),
     flipAt: n(u.flipAt), started: n(u.started), warm: !!u.warm, learning: !!u.learning,
+    venues: n(u.venues), venuesOf: n(u.venuesOf), liqL30: n(u.liqL30), liqS30: n(u.liqS30), // its 33-exchange feed (Dec 21)
+    liqFeeds: (Array.isArray(u.liqFeeds) ? u.liqFeeds : []).slice(0, 8).map((x) => String(x).slice(0, 24)),
     flips: (Array.isArray(u.flips) ? u.flips : []).slice(0, 12).map((f) => ({ at: n(f && f.at), state: st(f && f.state), price: n(f && f.price), probUp: n(f && f.probUp) })) };
 }
 // the nonstop flip learner's brain: 15 weights, how many answers it learned, its last 3,000 scored seconds [said, formula, y]

@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UNIFIED DESK · BTC 15m</title>
+<style>
+:root{--bg:#070d18;--panel:#0f1a2c;--line:#22324a;--txt:#e6edf7;--mut:#8193ad;--green:#2fd3a0;--red:#ff5d7a;--cyan:#33d6f5;--amber:#f5b83d}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;overflow:hidden}
+.top{height:56px;display:flex;align-items:center;gap:26px;padding:0 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+.top .k{color:var(--mut);font-size:10.5px;text-transform:uppercase;letter-spacing:1.1px;display:block;font-weight:700}
+.top b{font-size:21px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.brand{font-weight:900;font-size:17px;letter-spacing:.5px}.brand i{font-style:normal;color:var(--cyan)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:10px;height:calc(100vh - 56px);padding:10px}
+.chart{position:relative;background:#fff;border-radius:10px;overflow:hidden;min-height:0}
+canvas{display:block;width:100%;height:100%}
+.tfs{position:absolute;right:96px;top:8px;display:flex;gap:4px}
+.tfs button{font:700 12px/1 inherit;padding:5px 10px;border-radius:6px;border:1px solid #c9ced6;background:#fff;color:#333;cursor:pointer}
+.tfs button.on{background:#e9f7fb;border-color:#00a6c8;color:#007c96}
+aside{display:flex;flex-direction:column;gap:8px;min-height:0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:3px}
+.box.long{border-color:#2d8a6c;background:linear-gradient(145deg,#123a31,#0f1a2c 70%)}
+.box.short{border-color:#8a4a63;background:linear-gradient(145deg,#3a1d2b,#0f1a2c 70%)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lbl{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:1.2px;font-weight:800}
+.call{font-size:21px;font-weight:850;letter-spacing:-.5px;line-height:1.15}
+.bar{height:6px;background:#3a2131;border-radius:4px;overflow:hidden;margin:2px 0}.bar span{display:block;height:100%;width:50%;background:var(--green)}
+small{color:#b9c6d8;font-size:12px}.muted{color:var(--mut)!important}.green{color:var(--green)}.red{color:var(--red)}
+.hist{display:flex;gap:12px;flex-wrap:wrap;font-size:12px}
+.agent{flex:1;min-height:150px}
+.log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 0;min-height:0}
+.msg{padding:7px 10px;border-radius:9px;background:#14243d;font-size:14px;line-height:1.4}
+.msg.me{background:#21365a;align-self:flex-end;max-width:88%}
+.msg.sys{background:none;color:var(--mut);font-size:12px;padding:1px 2px}
+.msg time{display:block;color:var(--mut);font-size:10.5px;margin-bottom:2px}
+.ctl{display:flex;gap:6px;margin-top:4px}
+.ctl input{flex:1;min-width:0;background:#0a1322;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:8px 10px;font:inherit}
+.ctl button,.tog{background:#16263f;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:7px 10px;font:700 13px/1 inherit;cursor:pointer}
+.tog.on{border-color:#2f7d93;color:var(--cyan)}
+#start{background:#123d4a;border-color:#2f8fa6;color:#bff1ff;padding:10px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">UNIFIED <i>DESK</i></div>
+  <div><span class="k">BTC · all exchanges</span><b id="px">—</b></div>
+  <div><span class="k">Kalshi strike</span><b id="strike" style="color:var(--amber)">—</b></div>
+  <div><span class="k">Price vs strike</span><b id="diff">—</b></div>
+  <div><span class="k">60s TWAP vs strike</span><b id="twapd">—</b></div>
+  <div><span class="k">Round left</span><b id="left">—</b></div>
+  <div><span class="k">Kalshi YES / NO</span><b id="odds">—</b></div>
+  <div><span class="k">Liquidations 30s</span><b id="liq30">—</b></div>
+  <div style="margin-left:auto;text-align:right"><span class="k" id="feeds">AGGR —</span><span class="k" id="fps">—</span></div>
+</div>
+<div class="grid">
+  <section class="chart"><canvas id="cv"></canvas><div class="tfs"><button data-tf="1" class="on">1s</button><button data-tf="5">5s</button></div></section>
+  <aside>
+    <section class="box" id="uniBox"><div class="row"><div class="lbl">Unified · commitment lock</div><small id="uAge">—</small></div><div class="call muted" id="uCall">…</div><small id="uMeta">Waiting for the unified bot</small><div class="row"><b class="green" id="uUp">UP —</b><b class="red" id="uDown">DOWN —</b></div><div class="bar"><span id="uBar"></span></div><small class="muted" id="uFlow"></small><div class="hist" id="uHist"></div></section>
+    <section class="box" id="scanBox"><div class="row"><div class="lbl">Scan bot · this round</div><small id="sAge">—</small></div><div class="call muted" id="sCall">…</div><small id="sMeta">Waiting for the scan bot</small><div class="row"><b class="green" id="sUp">UP —</b><b class="red" id="sDown">DOWN —</b></div><div class="bar"><span id="sBar"></span></div><small id="sTag"></small><div class="hist" id="sHist"></div></section>
+    <section class="box" id="modelBox"><div class="row"><div class="lbl">Model · next round</div><small id="mAge">—</small></div><div class="call muted" id="mCall">…</div><small id="mMeta">Waiting for the model</small><div class="row"><b class="green" id="mUp">UP —</b><b class="red" id="mDown">DOWN —</b></div><div class="bar"><span id="mBar"></span></div><small class="muted" id="mAcc"></small><div class="hist" id="mHist"></div></section>
+    <section class="box agent"><div class="row"><div class="lbl">DESK · AI agent (Claude)</div><span><button class="tog" id="voiceT">🔊 Voice</button> <button class="tog" id="autoT">Auto</button></span></div>
+      <div class="log" id="log"><button id="start">▶ Start DESK: it watches everything and talks to you</button></div>
+      <div class="ctl"><button id="mic" title="Talk to it">🎙</button><input id="ask" placeholder="Ask DESK anything about the market or the bots…" autocomplete="off"><button id="send">Ask</button></div></section>
+  </aside>
+</div>
+<script>
+'use strict';
+// UNIFIED DESK (owner, Dec 21 2026 9:07-9:14 AM CT): "Build this again like the original pull feed from aggr.trade then collect
+// data from the like 30 something sources ... put it on the finplot chart with twap line and the whale call. Put a ai agent in
+// the screen to monitor everything like you and talk to me"; "Take every single thing off ... except scan and the model that
+// picks the next round. I need to see all 3 in one screen on my monitor"; "find the best source for liquidation ... factor in
+// the liquid with the engine also". One screen: the finplot chart (aggr.trade's 33 exchanges straight from each exchange,
+// 60 s TWAP, Kalshi's strike, liquidations, whale prints, UNIFIED's locks), the UNIFIED / SCAN / MODEL boxes, and DESK, a
+// Claude agent that watches all of it and talks (worker/desk-agent.js; the key is a Cloudflare secret). Display only: no bets.
+const $=id=>document.getElementById(id);
+function set(id,t){const e=$(id);if(e&&e.textContent!==t)e.textContent=t}
+const money=v=>v==null||!isFinite(v)?'—':'$'+(+v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const m0=v=>v==null||!isFinite(v)?'—':'$'+Math.round(v).toLocaleString('en-US');
+const sgn$=v=>v==null||!isFinite(v)?'—':(v>=0?'+':'−')+'$'+Math.abs(v).toFixed(v>=100||v<=-100?0:2);
+const kfmt=u=>!u?'$0':u>=1e6?'$'+(u/1e6).toFixed(2)+'M':'$'+Math.round(u/1000)+'k';
+const utc=ms=>new Date(ms).toISOString().slice(11,19);
+const ct=ms=>new Date(ms).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
+const ago=ms=>ms<60000?Math.max(0,Math.round(ms/1000))+'s ago':Math.round(ms/60000)+'m ago';
+const r2=v=>v==null||!isFinite(v)?null:Math.round(v*100)/100;
+const now=()=>Date.now();
+async function api(p,ms=15000){const r=await fetch(p,{cache:'no-store',signal:AbortSignal.timeout(ms)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+
+// ---------------- aggr.trade's 33 BTC markets: every venue in USD, one global spot price, one global perp price ----------------
+const VENUES={'Coinbase':['spot','USD'],'Bitstamp':['spot','USD'],'Kraken':['spot','USD'],'Bitfinex':['spot','USD'],'Gemini':['spot','USD'],'Binance':['spot','USDT'],'Binance.US':['spot','USDT'],
+ 'Gate.io':['spot','USDT'],'MEXC':['spot','USDT'],'Bitget':['spot','USDT'],'Bybit spot':['spot','USDT'],'OKX spot':['spot','USDT'],'HTX':['spot','USDT'],'Crypto.com':['spot','USDT'],'Poloniex':['spot','USDT'],
+ 'Bybit futures':['perp','USDT'],'OKX futures':['perp','USDT'],'Kraken futures':['perp','USD'],'Bitget futures':['perp','USDT'],'Gate futures':['perp','USDT'],'MEXC futures':['perp','USDT'],'Deribit':['perp','USD'],
+ 'Binance futures':['perp','USDT'],'Binance COIN-M':['perp','USD'],'Bybit inverse':['perp','USD'],'OKX inverse':['perp','USD'],'BitMEX':['perp','USD'],'Bitfinex futures':['perp','USDT'],'HTX futures':['perp','USDT'],
+ 'Crypto.com futures':['perp','USD'],'Hyperliquid':['perp','USD'],'dYdX':['perp','USD'],'Phemex':['perp','USDT']};
+const S={usdt:1,last:{},seen:{},liqSeen:{},trades:[],liqs:[],c1:new Map(),pl:new Map(),vol:new Map(),lq:new Map(),px:null,perp:null};
+function gpx(kind){const n=now(),xs=[];for(const k in S.last){const L=S.last[k];if(L.kind===kind&&n-L.at<10000)xs.push(L.p)}if(!xs.length)return null;
+ xs.sort((a,b)=>a-b);const med=xs[xs.length>>1],ok=xs.filter(x=>Math.abs(x/med-1)<0.003);return ok.reduce((a,b)=>a+b,0)/ok.length}
+function agg(name,p,amt,buy,tms,usdAmt){const v=VENUES[name];if(!v||!(p>0)||!(amt>0)||!isFinite(amt))return;const r=v[1]==='USDT'?S.usdt:1;trade(name,v[0],p*r,usdAmt?amt:amt*r,buy)}
+function trade(src,kind,px,usd,buy){const t=now();if(!(px>0)||!(usd>0))return;S.last[src]={p:px,at:t,kind};S.seen[src]=t;S.trades.push({t,usd,buy});whaleTick(src,usd,buy,t);
+ const sec=Math.floor(t/1000),b=S.vol.get(sec)||{b:0,s:0};b[buy?'b':'s']+=usd;S.vol.set(sec,b);
+ if(kind==='spot'){const g=gpx('spot');if(g!=null){const c=S.c1.get(sec);if(!c)S.c1.set(sec,{o:g,h:g,l:g,c:g});else{c.h=Math.max(c.h,g);c.l=Math.min(c.l,g);c.c=g}S.px=g}}
+ else{const g=gpx('perp');if(g!=null){S.perp=g;S.pl.set(sec,g)}}}
+// liquidations, the way aggr.trade gets them: each exchange's own public feed (Bybit's every-liquidation stream, OKX, Binance,
+// Deribit's flagged trades, BitMEX). longLiq = a long was liquidated (a forced SELL); amounts in the pair's quote
+function aggLiq(name,p,amt,longLiq,tms){const v=VENUES[name];if(!v||!(p>0)||!(amt>0))return;const r=v[1]==='USDT'?S.usdt:1,t=now(),usd=amt*r;
+ S.liqs.push({t,usd,long:!!longLiq,src:name,px:p*r});S.liqSeen[name]=t;const sec=Math.floor(t/1000),b=S.lq.get(sec)||{L:0,S:0};b[longLiq?'L':'S']+=usd;S.lq.set(sec,b);liqWatch()}
+async function usdtRate(){try{const j=await api('https://api.exchange.coinbase.com/products/USDT-USD/ticker',8000);const r=+j.price;if(r>0.97&&r<1.03)S.usdt=r}catch(e){}}
+// whale prints (like aggr.trade): one market order of $100k+ (its fills on one exchange within 150 ms added up), and
+// sweeps: $250k+ of one side across all markets within 3 s (from the /one page)
+const PEND={},WH=[];
+function whaleTick(src,usd,buy,t){const k=src+(buy?'+':'-'),q=PEND[k];if(q&&t-q.t0<150){q.usd+=usd;return}if(q)whaleOut(q);PEND[k]={t0:t,usd,buy,src}}
+function whaleOut(q){if(q.usd>=100000){WH.push({t:q.t0,usd:q.usd,buy:q.buy,src:q.src,kind:'whale',px:S.px});if(WH.length>300)WH.shift();if(q.usd>=500000)agentEvent(`${kfmt(q.usd)} whale ${q.buy?'buy':'sell'} on ${q.src}`)}}
+setInterval(()=>{const t=now();for(const k in PEND)if(t-PEND[k].t0>=150){whaleOut(PEND[k]);delete PEND[k]}},100);
+function volW(sec){const t0=now()-sec*1000;let b=0,s=0;for(let i=S.trades.length-1;i>=0;i--){const x=S.trades[i];if(x.t<t0)break;x.buy?b+=x.usd:s+=x.usd}return{buy:b,sell:s,ratio:b+s>0?b/(b+s):0.5,cvd:b-s,vol:b+s}}
+function sweepCluster(){const v=volW(3),t=now(),last=WH.filter(w=>w.kind==='cluster').pop();
+ for(const [buy,usd] of [[true,v.buy],[false,v.sell]])if(usd>=250000&&!(last&&last.buy===buy&&t-last.t<3000)){WH.push({t,usd,buy,kind:'cluster',px:S.px});if(WH.length>300)WH.shift()}}
+function liqW(sec){const t0=now()-sec*1000;let L=0,Sh=0;for(let i=S.liqs.length-1;i>=0;i--){const x=S.liqs[i];if(x.t<t0)break;x.long?L+=x.usd:Sh+=x.usd}return{long:L,short:Sh}}
+let liqBurstAt=0;function liqWatch(){const w=liqW(30),tot=w.long+w.short,t=now();if(tot>=1e6&&t-liqBurstAt>120000){liqBurstAt=t;agentEvent(`liquidation burst: ${kfmt(w.long)} longs and ${kfmt(w.short)} shorts in 30 seconds`)}}
+setInterval(()=>{sweepCluster();const t=now(),lo=Math.floor(t/1000)-1500;
+ while(S.trades.length&&S.trades[0].t<t-300000)S.trades.shift();while(S.liqs.length&&S.liqs[0].t<t-1800000)S.liqs.shift();
+ for(const M of [S.c1,S.pl,S.vol,S.lq])for(const k of M.keys()){if(k<lo)M.delete(k);else break}},500);
+// ---- each exchange's own websocket (from the /one page, line for line; Coinbase ticker / OKX tickers left out: not used here) ----
+function vfeed(name,url,subs,onmsg,ping){ // one exchange websocket, reconnecting (backs off quietly when an exchange refuses your country)
+  let ws,pi=null;vfeed.n=vfeed.n||{};try{ws=new WebSocket(url);ws.binaryType='arraybuffer'}catch(e){return}
+  ws.onopen=()=>{(subs||[]).forEach(m=>ws.send(typeof m==='string'?m:JSON.stringify(m)));if(ping)pi=setInterval(()=>{try{ws.send(typeof ping[0]==='string'?ping[0]:JSON.stringify(ping[0]))}catch(e){}},ping[1])};
+  ws.onmessage=async e=>{vfeed.n[name]=0;let t=e.data;
+    if(typeof t!=='string'){try{t=await new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}catch(x){return}} // HTX sends gzip
+    if(t==='pong')return;let m;try{m=JSON.parse(t)}catch(x){return}try{onmsg(m,ws)}catch(x){}};
+  ws.onclose=()=>{clearInterval(pi);const n=vfeed.n[name]||0;vfeed.n[name]=n+1;setTimeout(()=>vfeed(name,url,subs,onmsg,ping),Math.min(60000,3000*2**n))};
+  ws.onerror=()=>{try{ws.close()}catch(e){}};
+}
+function feeds(){ // aggr.trade's BTC markets, each straight from the exchange (no keys)
+  const A=agg,L=aggLiq;
+  // ---- spot ----
+  vfeed('Coinbase','wss://ws-feed.exchange.coinbase.com',[{type:'subscribe',product_ids:['BTC-USD'],channels:['matches','heartbeat']}],m=>{
+    if(m.type==='match'||m.type==='last_match')A('Coinbase',+m.price,m.size*m.price,m.side==='sell',Date.parse(m.time))}); // maker sell = taker buy // maker sell = taker buy; ticker = top of book (spoof check)
+  vfeed('Bitstamp','wss://ws.bitstamp.net',[{event:'bts:subscribe',data:{channel:'live_trades_btcusd'}}],m=>{if(m.event!=='trade')return;const d=typeof m.data==='string'?JSON.parse(m.data):m.data;A('Bitstamp',+d.price,d.amount*d.price,+d.type===0,d.microtimestamp?d.microtimestamp/1000:0)});
+  vfeed('Kraken','wss://ws.kraken.com/v2',[{method:'subscribe',params:{channel:'trade',symbol:['BTC/USD']}}],m=>{if(m.channel==='trade'&&m.type==='update'&&m.data)m.data.forEach(d=>A('Kraken',+d.price,d.qty*d.price,d.side==='buy',Date.parse(d.timestamp)))},[{method:'ping'},30000]);
+  vfeed('Bitfinex','wss://api-pub.bitfinex.com/ws/2',[{event:'subscribe',channel:'trades',symbol:'tBTCUSD'}],m=>{if(Array.isArray(m)&&m[1]==='te'&&Array.isArray(m[2])){const a=+m[2][2],px=+m[2][3];A('Bitfinex',px,Math.abs(a)*px,a>0,+m[2][1])}});
+  vfeed('Gemini','wss://api.gemini.com/v1/marketdata/btcusd?trades=true&bids=false&offers=false&heartbeat=false',null,m=>{if(m.type==='update'&&m.events&&m.socket_sequence>0)m.events.forEach(e=>{if(e.type==='trade')A('Gemini',+e.price,e.amount*e.price,e.makerSide==='ask')})});
+  vfeed('Binance','wss://data-stream.binance.vision/ws/btcusdt@trade',null,d=>{if(d.e==='trade')A('Binance',+d.p,d.q*d.p,!d.m,+d.T)});
+  vfeed('Binance.US','wss://stream.binance.us:9443/ws/btcusdt@trade',null,d=>{if(d.e==='trade')A('Binance.US',+d.p,d.q*d.p,!d.m,+d.T)});
+  vfeed('Gate.io','wss://api.gateio.ws/ws/v4/',[{time:Math.floor(Date.now()/1000),channel:'spot.trades',event:'subscribe',payload:['BTC_USDT']}],m=>{if(m.channel==='spot.trades'&&m.event==='update'&&m.result){const r=m.result;A('Gate.io',+r.price,r.amount*r.price,r.side==='buy',+r.create_time_ms)}},[{time:0,channel:'spot.ping'},20000]);
+  vfeed('MEXC','wss://wbs.mexc.com/ws',[{method:'SUBSCRIPTION',params:['spot@public.deals.v3.api@BTCUSDT']}],m=>{const d=m.d&&m.d.deals;if(Array.isArray(d))d.forEach(x=>A('MEXC',+x.p,x.v*x.p,x.S===1,+x.t))},[{method:'PING'},20000]); // MEXC's JSON stream (it may only serve its newer protobuf one)
+  vfeed('Bitget','wss://ws.bitget.com/v2/ws/public',[{op:'subscribe',args:[{instType:'SPOT',channel:'trade',instId:'BTCUSDT'}]}],m=>{if(m.arg&&m.arg.channel==='trade'&&Array.isArray(m.data)&&m.action!=='snapshot')m.data.forEach(d=>A('Bitget',+d.price,d.size*d.price,d.side==='buy',+d.ts))},['ping',25000]);
+  vfeed('Bybit spot','wss://stream.bybit.com/v5/public/spot',[{op:'subscribe',args:['publicTrade.BTCUSDT']}],m=>{if(m.topic==='publicTrade.BTCUSDT'&&m.data)m.data.forEach(d=>A('Bybit spot',+d.p,d.v*d.p,d.S==='Buy',+d.T))},[{op:'ping'},20000]);
+  vfeed('HTX','wss://api.huobi.pro/ws',[{sub:'market.btcusdt.trade.detail',id:'t'}],(m,ws)=>{if(m.ping){ws.send(JSON.stringify({pong:m.ping}));return}if(m.tick&&Array.isArray(m.tick.data))m.tick.data.forEach(d=>A('HTX',+d.price,d.amount*d.price,d.direction==='buy',+d.ts))});
+  vfeed('Poloniex','wss://ws.poloniex.com/ws/public',[{event:'subscribe',channel:['trades'],symbols:['BTC_USDT']}],m=>{if(m.channel==='trades'&&Array.isArray(m.data))m.data.forEach(d=>A('Poloniex',+d.price,+d.amount||d.quantity*d.price,d.takerSide==='buy',+d.ts))},[{event:'ping'},25000]);
+  // ---- perpetual futures + liquidations ----
+  vfeed('Bybit futures','wss://stream.bybit.com/v5/public/linear',[{op:'subscribe',args:['publicTrade.BTCUSDT','allLiquidation.BTCUSDT']}],m=>{
+    if(m.topic==='publicTrade.BTCUSDT'&&m.data)m.data.forEach(d=>A('Bybit futures',+d.p,d.v*d.p,d.S==='Buy',+d.T));
+    else if(m.topic==='allLiquidation.BTCUSDT'&&m.data)[].concat(m.data).forEach(d=>L('Bybit futures',+d.p,d.v*d.p,d.S==='Buy',+d.T))},[{op:'ping'},20000]); // Buy = a long was liquidated
+  vfeed('OKX futures','wss://ws.okx.com:8443/ws/v5/public',[{op:'subscribe',args:[{channel:'trades',instId:'BTC-USDT-SWAP'},{channel:'trades',instId:'BTC-USDT'},{channel:'liquidation-orders',instType:'SWAP'}]}],m=>{
+    if(!m.arg||!m.data)return;const ch=m.arg.channel;
+    if(ch==='trades'){const fut=m.arg.instId==='BTC-USDT-SWAP';m.data.forEach(d=>A(fut?'OKX futures':'OKX spot',+d.px,(fut?d.sz*0.01:+d.sz)*d.px,d.side==='buy',+d.ts))} // 1 swap contract = 0.01 BTC
+    else if(ch==='liquidation-orders')m.data.forEach(o=>{if(o.instId==='BTC-USDT-SWAP'||o.instFamily==='BTC-USDT')(o.details||[]).forEach(d=>L('OKX futures',+d.bkPx,d.sz*0.01*d.bkPx,d.posSide==='long'||(d.posSide==='net'&&d.side==='sell'),+d.ts))})},['ping',25000]);
+  vfeed('Kraken futures','wss://futures.kraken.com/ws/v1',[{event:'subscribe',feed:'trade',product_ids:['PF_XBTUSD']}],m=>{if(m.feed==='trade'&&m.price>0)A('Kraken futures',+m.price,m.qty*m.price,m.side==='buy',+m.time)});
+  vfeed('Bitget futures','wss://ws.bitget.com/v2/ws/public',[{op:'subscribe',args:[{instType:'USDT-FUTURES',channel:'trade',instId:'BTCUSDT'}]}],m=>{if(m.arg&&m.arg.channel==='trade'&&Array.isArray(m.data)&&m.action!=='snapshot')m.data.forEach(d=>A('Bitget futures',+d.price,d.size*d.price,d.side==='buy',+d.ts))},['ping',25000]);
+  vfeed('Gate futures','wss://fx-ws.gateio.ws/v4/ws/usdt',[{time:Math.floor(Date.now()/1000),channel:'futures.trades',event:'subscribe',payload:['BTC_USDT']}],m=>{if(m.channel==='futures.trades'&&m.event==='update'&&Array.isArray(m.result))m.result.forEach(d=>A('Gate futures',+d.price,Math.abs(d.size)*0.0001*d.price,d.size>0,+d.create_time_ms))},[{time:0,channel:'futures.ping'},20000]); // 1 contract = 0.0001 BTC
+  let mexFirst=true;
+  vfeed('MEXC futures','wss://contract.mexc.com/edge',[{method:'sub.deal',param:{symbol:'BTC_USDT'}}],m=>{if(m.channel!=='push.deal'||!m.data)return;if(mexFirst){mexFirst=false;return}[].concat(m.data).forEach(d=>A('MEXC futures',+d.p,d.v*0.0001*d.p,d.T===1,+d.t))},[{method:'ping'},15000]); // 1 contract = 0.0001 BTC
+  vfeed('Deribit','wss://www.deribit.com/ws/api/v2',[{jsonrpc:'2.0',id:1,method:'public/subscribe',params:{channels:['trades.BTC-PERPETUAL.100ms']}}],m=>{if(m.params&&Array.isArray(m.params.data))m.params.data.forEach(d=>{A('Deribit',+d.price,+d.amount,d.direction==='buy',+d.timestamp,true);if(d.liquidation)L('Deribit',+d.price,+d.amount,d.direction==='sell',+d.timestamp)})}); // amount = dollars; liquidation trades are flagged (.raw needs a logged-in connection, so the public 100ms channel)
+  vfeed('Binance futures','wss://fstream.binance.com/stream?streams=btcusdt@aggTrade/btcusdt@forceOrder',null,m=>{const d=m.data||m;
+    if(d.e==='aggTrade')A('Binance futures',+d.p,d.q*d.p,!d.m,+d.T);else if(d.e==='forceOrder'&&d.o&&d.o.s==='BTCUSDT'){const px=+d.o.ap||+d.o.p;L('Binance futures',px,d.o.q*px,d.o.S==='SELL',+d.o.T)}});
+  vfeed('Binance COIN-M','wss://dstream.binance.com/stream?streams=btcusd_perp@aggTrade/btcusd_perp@forceOrder',null,m=>{const d=m.data||m; // 1 contract = $100
+    if(d.e==='aggTrade')A('Binance COIN-M',+d.p,d.q*100,!d.m,+d.T,true);else if(d.e==='forceOrder'&&d.o)L('Binance COIN-M',+d.o.ap||+d.o.p,d.o.q*100,d.o.S==='SELL',+d.o.T)});
+  vfeed('Bybit inverse','wss://stream.bybit.com/v5/public/inverse',[{op:'subscribe',args:['publicTrade.BTCUSD']}],m=>{if(m.topic==='publicTrade.BTCUSD'&&m.data)m.data.forEach(d=>A('Bybit inverse',+d.p,+d.v,d.S==='Buy',+d.T,true))},[{op:'ping'},20000]);
+  vfeed('OKX inverse','wss://ws.okx.com:8443/ws/v5/public',[{op:'subscribe',args:[{channel:'trades',instId:'BTC-USD-SWAP'}]}],m=>{if(m.arg&&m.arg.channel==='trades'&&m.data)m.data.forEach(d=>A('OKX inverse',+d.px,d.sz*100,d.side==='buy',+d.ts,true))},['ping',25000]);
+  vfeed('BitMEX','wss://ws.bitmex.com/realtime?subscribe=trade:XBTUSD',null,m=>{if(m.table==='trade'&&m.action==='insert'&&m.data)m.data.forEach(d=>A('BitMEX',+d.price,+d.size,d.side==='Buy',Date.parse(d.timestamp),true))});
+  vfeed('Bitfinex futures','wss://api-pub.bitfinex.com/ws/2',[{event:'subscribe',channel:'trades',symbol:'tBTCF0:USTF0'}],m=>{if(Array.isArray(m)&&m[1]==='te'&&Array.isArray(m[2])){const a=+m[2][2],px=+m[2][3];A('Bitfinex futures',px,Math.abs(a)*px,a>0,+m[2][1])}});
+  vfeed('HTX futures','wss://api.hbdm.com/linear-swap-ws',[{sub:'market.BTC-USDT.trade.detail',id:'t'}],(m,ws)=>{if(m.ping){ws.send(JSON.stringify({pong:m.ping}));return}if(m.tick&&Array.isArray(m.tick.data))m.tick.data.forEach(d=>A('HTX futures',+d.price,+d.trade_turnover||(+d.quantity||d.amount*0.001)*d.price,d.direction==='buy',+d.ts))});
+  const cdc={};
+  vfeed('Crypto.com','wss://stream.crypto.com/exchange/v1/market',[{id:1,method:'subscribe',params:{channels:['trade.BTC_USDT','trade.BTCUSD-PERP']}}],(m,ws)=>{
+    if(m.method==='public/heartbeat'){ws.send(JSON.stringify({id:m.id,method:'public/respond-heartbeat'}));return}
+    const r=m.result;if(!r||!Array.isArray(r.data))return;const perp=r.instrument_name==='BTCUSD-PERP';if(!cdc[r.instrument_name]){cdc[r.instrument_name]=1;return} // the first push is history
+    r.data.forEach(d=>A(perp?'Crypto.com futures':'Crypto.com',+d.p,d.q*d.p,d.s==='BUY',+d.t))});
+  let hl=true;
+  vfeed('Hyperliquid','wss://api.hyperliquid.xyz/ws',[{method:'subscribe',subscription:{type:'trades',coin:'BTC'}}],m=>{if(m.channel!=='trades'||!Array.isArray(m.data))return;if(hl){hl=false;return}m.data.forEach(d=>A('Hyperliquid',+d.px,d.sz*d.px,d.side==='B',+d.time))},[{method:'ping'},50000]);
+  vfeed('dYdX','wss://indexer.dydx.trade/v4/ws',[{type:'subscribe',channel:'v4_trades',id:'BTC-USD'}],m=>{if(m.type==='channel_data'&&m.contents&&Array.isArray(m.contents.trades))m.contents.trades.forEach(d=>A('dYdX',+d.price,d.size*d.price,d.side==='BUY',Date.parse(d.createdAt)))});
+  vfeed('Phemex','wss://ws.phemex.com',[{id:1,method:'trade_p.subscribe',params:['BTCUSDT']}],m=>{if(Array.isArray(m.trades_p)&&m.type==='incremental')m.trades_p.forEach(d=>A('Phemex',+d[2],d[3]*d[2],d[1]==='Buy',d[0]/1e6))},[{id:0,method:'server.ping',params:[]},20000]);
+}
+
+// ---------------- Kalshi's round (strike + clock + asks) ----------------
+let K=null;
+async function kalshi(){if(document.hidden){setTimeout(kalshi,2000);return}try{K=await api('/nova/api/market',10000)}catch(e){}setTimeout(kalshi,5000)}
+const roundStart=()=>Math.floor(now()/900000)*900;
+const strikeNow=()=>K&&K.strike&&K.start===roundStart()?K.strike:null;
+const leftNow=()=>K&&K.end&&strikeNow()?Math.max(0,K.end-now()/1000):null;
+function twapAt(sec){ // Kalshi settles on a 60-second average: the global spot price each second (carried forward), last 60 s
+ let sum=0,n=0,lastC=null;for(let s=sec-120;s<sec-59;s++){const c=S.c1.get(s);if(c)lastC=c.c}
+ for(let s=sec-59;s<=sec;s++){const c=S.c1.get(s);if(c)lastC=c.c;if(lastC!=null){sum+=lastC;n++}}return n>=30?sum/n:null}
+
+// ---------------- the three bots (one long-poll, same as Sweaty Hands / NOVA) ----------------
+let ML=null,SC=null,UN=null,botErr=null;
+async function botPoll(){if(document.hidden){setTimeout(botPoll,2000);return}
+ try{const j=await api('/model/latest?name=both&after='+(ML&&ML.postedAt||0)+'&after2='+(SC&&SC.postedAt||0)+'&after5='+(UN&&UN.postedAt||0)+'&wait='+(SC?20:0),30000);
+  const pML=ML,pSC=SC,pUN=UN;ML=j.latest||ML;SC=j.scan||SC;if(j.unified!==undefined)UN=j.unified;botErr=null;botEvents(pML,pSC,pUN)}catch(e){botErr=String(e.message||e)}
+ renderBots();setTimeout(botPoll,botErr?10000:250)}
+function botEvents(pML,pSC,pUN){
+ const u=UN&&UN.unified,pu=pUN&&pUN.unified;if(u&&pu&&u.state&&u.state!==pu.state)agentEvent(`UNIFIED changed from ${pu.state} to ${u.state}`,true);
+ if(SC&&SC.signalAt&&(!pSC||SC.signalAt!==pSC.signalAt)&&pSC)agentEvent(`SCAN made a new ${SC.signal} call at ${SC.signalConf!=null?SC.signalConf.toFixed(1)+'%':'?'}`,true);
+ if(ML&&pML&&ML.postedAt!==pML.postedAt&&ML.pUp!=null&&(ML.pUp>=55||ML.pUp<=45))agentEvent(`MODEL ran: ${ML.pUp>=55?'BET UP':'BET DOWN'} ${(ML.pUp>=55?ML.pUp:100-ML.pUp).toFixed(1)}% for the next round`)}
+function renderBots(){renderUnified();renderScan();renderModel()}
+setInterval(renderBots,1000);
+function renderUnified(){const box=$('uniBox'),U=UN&&UN.unified,t=now(),mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+ if(!U||!U.warm||U.probUp==null){box.className='box';set('uCall',U?'WARMING UP':'…');$('uCall').className='call muted';set('uMeta',U?'Connecting to the exchanges':'Waiting for the unified bot’s first post');set('uUp','UP —');set('uDown','DOWN —');$('uBar').style.width='50%';set('uFlow','');set('uAge','');return}
+ const stale=t-UN.postedAt>120000,st=U.state,Lg=st==='LONG',Sh=st==='SHORT',f=(U.flips||[])[0];
+ box.className='box'+(stale?'':Lg?' long':Sh?' short':'');
+ set('uCall',stale?'OFFLINE':Lg?'▲ LONG · LOCKED':Sh?'▼ SHORT · LOCKED':'NEUTRAL');$('uCall').className='call '+(stale?'muted':Lg?'green':Sh?'red':'');
+ set('uMeta',stale?'Last reading '+ago(t-UN.postedAt):(Lg||Sh)&&f?`since ${ct(f.at)} @ ${m0(f.price)} · held ${mmss((t-f.at)/1000)} · flips after 60 s at ProbUP ${Lg?'≤ 30%':'≥ 70%'} for 3 s`:'No lock yet · LONG at ProbUP ≥ 68% + futures $5 over spot, SHORT at ≤ 32% + $5 under');
+ set('uUp','UP '+U.probUp.toFixed(1)+'%');set('uDown','DOWN '+(100-U.probUp).toFixed(1)+'%');$('uBar').style.width=U.probUp+'%';
+ set('uFlow',`${U.venues!=null?U.venues+'/'+(U.venuesOf||33)+' exchanges · ':''}spread ${sgn$(U.spread)} · CVD 30s ${U.cvd30>=0?'+':'−'}${Math.abs(U.cvd30||0).toFixed(1)} BTC · liqs 30s L ${kfmt(U.liqL30||0)} / S ${kfmt(U.liqS30||0)} · forest ${U.learning?'learning':'learns after 5 min'}`);
+ set('uAge','reading '+ago(t-UN.postedAt));
+ const fs=(U.flips||[]).slice(0,4),key=fs.map(x=>x.at).join();
+ if($('uHist').dataset.k!==key){const el=$('uHist');el.dataset.k=key;el.replaceChildren();for(const x of fs){const sp=document.createElement('span');sp.className=x.state==='LONG'?'green':'red';sp.textContent=ct(x.at)+' '+(x.state==='LONG'?'▲ LONG':'▼ SHORT')+' '+m0(x.price);el.append(sp)}}}
+function renderScan(){const S2=SC,t=now(),box=$('scanBox'),W=900000;
+ if(!S2){box.className='box';set('sCall',botErr?'OFFLINE':'…');$('sCall').className='call muted';set('sMeta',botErr?'Can’t reach the bots ('+botErr.slice(0,30)+')':'Waiting for the scan bot’s first post');set('sAge','');set('sUp','UP —');set('sDown','DOWN —');set('sTag','');return}
+ const has=!!(S2.signal&&S2.signalAt),fresh=has&&t-S2.signalAt<W,U=S2.signal==='UP';
+ box.className='box'+(fresh?(U?' long':' short'):'');
+ if(has&&fresh){set('sCall',(U?'▲ ':'▼ ')+(S2.signalKind==='bounce'?'BOUNCE ':'CALL ')+S2.signal+(S2.signalConf!=null?' '+S2.signalConf.toFixed(1)+'%':''));$('sCall').className='call '+(U?'green':'red');set('sMeta','@ '+money(S2.signalPrice)+' · '+ct(S2.signalAt)+' · good for 15 min')}
+ else{set('sCall','SCANNING');$('sCall').className='call';set('sMeta',has?'Last call '+S2.signal+' '+ct(S2.signalAt)+' · window over':'No call yet · calls at 60%+')}
+ const st=(S2.lines||[])[1]||'',tg=((S2.lines||[])[2]||'').match(/\[(Volume Takeoff|Volume Breakdown|Vol Exhaustion Top|Vol Exhaustion Bottom)\]/),training=/training/.test(st);
+ set('sUp',S2.pUp!=null&&!training?'UP '+S2.pUp.toFixed(1)+'%':'UP —');set('sDown',S2.pUp!=null&&!training?'DOWN '+(100-S2.pUp).toFixed(1)+'%':'DOWN —');$('sBar').style.width=(S2.pUp!=null&&!training?S2.pUp:50)+'%';
+ set('sAge',S2.at?'reading '+ago(t-S2.at):'');set('sTag',training?'⏳ training on fresh data (about a minute)':tg?tg[1]:'');
+ const rs=(S2.recent||[]).filter(r=>r.side&&t-r.at<3*3600000).slice(0,3),key=rs.map(r=>r.at).join();
+ if($('sHist').dataset.k!==key){const el=$('sHist');el.dataset.k=key;el.replaceChildren();for(const r of rs){const sp=document.createElement('span');sp.className=r.side==='UP'?'green':'red';sp.textContent=ct(r.at)+' '+(r.side==='UP'?'▲ UP':'▼ DOWN')+(r.pUp!=null?' '+(r.side==='UP'?r.pUp:100-r.pUp).toFixed(1)+'%':'');el.append(sp)}}}
+function renderModel(){const box=$('modelBox'),Lm=ML,t=now(),W=900000,v=p=>p==null?'skip':p>=55?'up':p<=45?'dn':'skip';
+ if(!Lm||!Lm.ok||Lm.pUp==null){box.className='box';set('mCall',Lm&&!Lm.ok?'LAST RUN FAILED':'…');$('mCall').className='call muted';set('mMeta',Lm?'':'Waiting for the model’s first run');set('mAge',Lm&&Lm.at?'run '+ago(t-Lm.at):'');set('mUp','UP —');set('mDown','DOWN —');$('mBar').style.width='50%';set('mAcc','');return}
+ const old=t-Lm.at>5*60000,d=v(Lm.pUp),s=Math.floor(Lm.at/W)*W+W,over=t>=s+W;
+ box.className='box'+(old||over?'':d==='up'?' long':d==='dn'?' short':'');
+ set('mCall',d==='up'?'▲ BET UP '+Lm.pUp.toFixed(1)+'%':d==='dn'?'▼ BET DOWN '+(100-Lm.pUp).toFixed(1)+'%':'NO BET · leans '+(Lm.pUp>=50?'UP '+Lm.pUp.toFixed(1):'DOWN '+(100-Lm.pUp).toFixed(1))+'%');
+ $('mCall').className='call '+(old?'muted':d==='up'?'green':d==='dn'?'red':'');
+ set('mMeta','for the '+ct(s).replace(/:00 /,' ')+'–'+ct(s+W).replace(/:00 /,' ')+' round'+(over?' · round over':t<s?' (next round)':' (this round)')+(old?' · model quiet '+ago(t-Lm.at):''));
+ set('mAge','run '+ago(t-Lm.at));set('mUp','UP '+Lm.pUp.toFixed(1)+'%');set('mDown','DOWN '+(100-Lm.pUp).toFixed(1)+'%');$('mBar').style.width=Lm.pUp+'%';
+ const acc=(Lm.lines||[]).map(x=>String(x).match(/^Out-of-Sample Accuracy.*?:\s*([\d.]+)/)).find(Boolean);set('mAcc','Bets UP at 55%+ · DOWN at 45% or less'+(acc?' · tested accuracy '+(acc[1]*100).toFixed(1)+'%':''));
+ const rs=(Lm.recent||[]).slice(0,4),key=rs.map(r=>r.at).join();
+ if($('mHist').dataset.k!==key){const el=$('mHist');el.dataset.k=key;el.replaceChildren();for(const r of rs){const q=v(r.pUp),sp=document.createElement('span');sp.className=q==='up'?'green':q==='dn'?'red':'muted';sp.textContent=ct(r.at)+' '+(q==='up'?'▲':q==='dn'?'▼':'·')+(r.pUp!=null?r.pUp.toFixed(1):'');el.append(sp)}}}
+
+// ---------------- the header ----------------
+function renderTop(){const t=now(),k=strikeNow(),left=leftNow(),sec=Math.floor(t/1000),tw=twapAt(sec),w=liqW(30);
+ set('px',money(S.px));set('strike',k?money(k):'—');
+ const d=k&&S.px?S.px-k:null;set('diff',d==null?'—':sgn$(d));$('diff').className=d==null?'':d>=0?'green':'red';
+ const td=k&&tw?tw-k:null;set('twapd',td==null?'—':sgn$(td));$('twapd').className=td==null?'':td>=0?'green':'red';
+ set('left',left==null?'—':Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0'));
+ const o=K&&K.odds,ya=o&&o.up&&o.up.ask!=null?Math.round(o.up.ask*100):null,na=o&&o.down&&o.down.ask!=null?Math.round(o.down.ask*100):null;set('odds',ya==null?'—':ya+'¢ / '+na+'¢');
+ set('liq30','L '+kfmt(w.long)+' · S '+kfmt(w.short));
+ const live=Object.keys(VENUES).filter(n=>t-(S.seen[n]||0)<30000).length,lf=Object.keys(S.liqSeen).filter(n=>t-S.liqSeen[n]<3600000);
+ set('feeds',`AGGR ${live}/${Object.keys(VENUES).length} LIVE · LIQ ${lf.length?lf.map(n=>n.replace(' futures','')).join(', '):'waiting'}`);
+ if(left!=null&&left<=60&&roundEvent.min!==roundStart()){roundEvent.min=roundStart();agentEvent('one minute left in the round')}
+ if(left!=null&&left<=880&&left>860&&roundEvent.start!==roundStart()){roundEvent.start=roundStart();agentEvent('a new round just started')}}
+const roundEvent={};
+setInterval(renderTop,250);
+
+// ---------------- the chart: finplot's look (white plot, hollow #26a69a up / solid #ef5350 down candles) ----------------
+const cv=$('cv'),cx=cv.getContext('2d');let TF=+lsGet('deskTF','1')||1;
+document.querySelectorAll('.tfs button').forEach(b=>{b.classList.toggle('on',+b.dataset.tf===TF);b.onclick=()=>{TF=+b.dataset.tf;lsSet('deskTF',String(TF));document.querySelectorAll('.tfs button').forEach(x=>x.classList.toggle('on',x===b))}});
+let frames=0,fpsAt=performance.now();
+function fit(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.round(r.width*d),h=Math.round(r.height*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}return{w:r.width,h:r.height,d}}
+function tag(x,y,txt,bg,fg){cx.font='700 12px ui-monospace,Menlo,monospace';const w=cx.measureText(txt).width+10;cx.fillStyle=bg;cx.fillRect(x,y-9,w,18);cx.fillStyle=fg;cx.fillText(txt,x+5,y+4)}
+function draw(){
+ const {w,h,d}=fit();cx.setTransform(d,0,0,d,0,0);cx.fillStyle='#fff';cx.fillRect(0,0,w,h);
+ const t=now()/1000,sec=Math.floor(t),N=TF===1?180:180,span=N*TF,x1=t+TF*3,x0=x1-span,AX=86,PL=10,PW=w-AX-PL,X=s=>PL+(s-x0)/(x1-x0)*PW;
+ const yBand=6,bandH=10,yP0=yBand+bandH+8,yP1=Math.round(h*0.62),yV0=yP1+10,yV1=Math.round(h*0.79),yL0=yV1+10,yL1=h-26;
+ // candles of the global spot price at this timeframe
+ const cs=[];for(let s=Math.floor(x0/TF)*TF;s<=sec;s+=TF){let c=null;for(let k=0;k<TF;k++){const q=S.c1.get(s+k);if(!q)continue;if(!c)c={t:s,o:q.o,h:q.h,l:q.l,c:q.c};else{c.h=Math.max(c.h,q.h);c.l=Math.min(c.l,q.l);c.c=q.c}}if(c)cs.push(c)}
+ const tw=[];for(let s=Math.floor(x0);s<=sec;s+=TF===1?1:2){const v=twapAt(s);if(v!=null)tw.push([s,v])}
+ const k=strikeNow(),pp=[];for(let s=Math.floor(x0);s<=sec;s++){const v=S.pl.get(s);if(v!=null)pp.push([s,v])}
+ let lo=Infinity,hi=-Infinity;for(const c of cs){lo=Math.min(lo,c.l);hi=Math.max(hi,c.h)}for(const [,v] of tw){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+ if(!isFinite(lo)){cx.fillStyle='#888';cx.font='600 16px system-ui';cx.fillText('Connecting to aggr.trade’s exchanges…',PL+20,yP0+40);return}
+ if(k&&Math.abs(k/((lo+hi)/2)-1)<0.006){lo=Math.min(lo,k);hi=Math.max(hi,k)}
+ for(const [,v] of pp)if(Math.abs(v/((lo+hi)/2)-1)<0.0005){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+ const pad=Math.max((hi-lo)*0.08,4);lo-=pad;hi+=pad;const Y=v=>yP0+(hi-v)/(hi-lo)*(yP1-yP0);
+ // grid + price axis (finplot: light grid, black labels on the right)
+ cx.strokeStyle='#ececec';cx.lineWidth=1;cx.fillStyle='#222';cx.font='12px ui-monospace,Menlo,monospace';
+ const step=[1,2,5,10,20,25,50,100,200,250,500].find(s=>(hi-lo)/s<=8)||1000,tagY=[k,S.px,tw.length?tw[tw.length-1][1]:null].filter(v=>v!=null).map(Y);
+ for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const y=Math.round(Y(v))+.5;cx.beginPath();cx.moveTo(PL,y);cx.lineTo(PL+PW,y);cx.stroke();if(!tagY.some(q=>Math.abs(q-y)<16))cx.fillText(v.toLocaleString('en-US'),PL+PW+8,y+4)}
+ const tstep=TF===1?30:150;cx.textAlign='center';
+ for(let s=Math.ceil(x0/tstep)*tstep;s<=x1;s+=tstep){const x=Math.round(X(s))+.5;cx.beginPath();cx.moveTo(x,yP0);cx.lineTo(x,yL1);cx.stroke();cx.fillText(new Date(s*1000).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:TF===1?'2-digit':undefined}),x,h-8)}
+ cx.textAlign='left';
+ // 15-minute round lines
+ cx.setLineDash([3,4]);cx.strokeStyle='#9aa3af';for(let s=Math.ceil(x0/900)*900;s<=x1;s+=900){const x=X(s);cx.beginPath();cx.moveTo(x,yBand);cx.lineTo(x,yL1);cx.stroke()}cx.setLineDash([]);
+ // UNIFIED's lock along the top: green LONG / red SHORT / gray neutral, from its committed flips
+ const U=UN&&UN.unified,fl=U&&U.flips?[...U.flips].filter(f=>f.at&&f.state).sort((a,b)=>a.at-b.at):[];
+ cx.fillStyle='#e5e7eb';cx.fillRect(PL,yBand,PW,bandH);
+ for(let i=0;i<fl.length;i++){const a=fl[i].at/1000,b=i+1<fl.length?fl[i+1].at/1000:t;if(b<x0)continue;cx.fillStyle=fl[i].state==='LONG'?'#26a69a':'#ef5350';const xa=Math.max(PL,X(a)),xb=Math.min(PL+PW,X(b));if(xb>xa)cx.fillRect(xa,yBand,xb-xa,bandH)}
+ cx.fillStyle='#555';cx.font='700 10px system-ui';cx.fillText('UNIFIED LOCK',PL+4,yBand+bandH+11);
+ cx.save();cx.beginPath();cx.rect(PL,yP0,PW+AX,yP1-yP0);cx.clip();
+ // strike (amber dashed, soft shadow)
+ if(k&&k>lo&&k<hi){const y=Y(k);cx.save();cx.setLineDash([9,6]);cx.lineWidth=2.4;cx.shadowColor='rgba(0,0,0,.25)';cx.shadowBlur=3;cx.strokeStyle='#f5a623';cx.beginPath();cx.moveTo(PL,y);cx.lineTo(PL+PW,y);cx.stroke();cx.restore();tag(PL+PW+2,y,money(k).slice(1),'#f5a623','#111')}
+ // global perp price (thin orange) = where futures lead
+ if(pp.length>1){cx.strokeStyle='rgba(255,152,0,.75)';cx.lineWidth=1.2;cx.beginPath();pp.forEach(([s,v],i)=>{const x=X(s),y=Y(v);i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke()}
+ // candles
+ const slot=PW/N,cw=Math.max(1,slot*0.68);
+ for(const c of cs){const x=X(c.t+TF/2),up=c.c>=c.o,col=up?'#26a69a':'#ef5350';cx.strokeStyle=col;cx.fillStyle=col;cx.lineWidth=1.2;
+  cx.beginPath();cx.moveTo(Math.round(x)+.5,Y(c.h));cx.lineTo(Math.round(x)+.5,Y(c.l));cx.stroke();
+  const y1=Y(Math.max(c.o,c.c)),y2=Y(Math.min(c.o,c.c)),bh=Math.max(1,y2-y1);if(up){cx.fillStyle='#fff';cx.fillRect(x-cw/2,y1,cw,bh);cx.strokeRect(x-cw/2+.5,y1+.5,cw-1,Math.max(0,bh-1))}else cx.fillRect(x-cw/2,y1,cw,bh)}
+ // 60 s TWAP (thick cyan, shadow)
+ if(tw.length>1){cx.save();cx.shadowColor='rgba(0,0,0,.3)';cx.shadowBlur=3;cx.strokeStyle='#00bcd4';cx.lineWidth=3;cx.beginPath();tw.forEach(([s,v],i)=>{const x=X(s+.5),y=Y(v);i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke();cx.restore();const lv=tw[tw.length-1][1];tag(PL+PW+2,Y(lv),'TWAP '+Math.round(lv).toLocaleString('en-US'),'#00bcd4','#fff')}
+ // liquidation bubbles at their price (aggr.trade style): red = longs liquidated (forced sells), green = shorts liquidated
+ for(const q of S.liqs){const s=q.t/1000;if(s<x0||q.px<lo||q.px>hi)continue;const r=Math.min(30,3+Math.sqrt(q.usd/20000)*3),x=X(s),y=Y(q.px);
+  cx.fillStyle=q.long?'rgba(239,83,80,.28)':'rgba(38,166,154,.28)';cx.strokeStyle=q.long?'#ef5350':'#26a69a';cx.lineWidth=1.5;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.stroke();
+  if(q.usd>=250000){cx.fillStyle=q.long?'#c62828':'#00796b';cx.font='700 11px system-ui';cx.fillText((q.long?'LONG LIQ ':'SHORT LIQ ')+kfmt(q.usd),x+r+3,y+4)}}
+ // UNIFIED's committed flips
+ for(const f of fl){const s=f.at/1000;if(s<x0||!f.price)continue;const x=X(s),Lg=f.state==='LONG',y=Y(f.price)+(Lg?16:-16);cx.fillStyle=Lg?'#00897b':'#d32f2f';cx.beginPath();
+  if(Lg){cx.moveTo(x,y-9);cx.lineTo(x-8,y+5);cx.lineTo(x+8,y+5)}else{cx.moveTo(x,y+9);cx.lineTo(x-8,y-5);cx.lineTo(x+8,y-5)}cx.fill();cx.font='800 11px system-ui';cx.textAlign='center';cx.fillText(Lg?'LOCK LONG':'LOCK SHORT',Math.max(PL+36,x),Lg?y+18:y-11);cx.textAlign='left'}
+ // live price tag
+ if(S.px){const last=cs[cs.length-1],up=last&&last.c>=last.o;tag(PL+PW+2,Y(S.px),Math.round(S.px).toLocaleString('en-US'),up?'#26a69a':'#ef5350','#fff')}
+ cx.restore();
+ // volume: buy / sell $ per candle (finplot's volume colors) + whale prints
+ cx.fillStyle='#f4f4f4';cx.fillRect(PL,yV0,PW,yV1-yV0);let vmax=1;const vb=[];
+ for(let s=Math.floor(x0/TF)*TF;s<=sec;s+=TF){let b=0,sl=0;for(let k2=0;k2<TF;k2++){const q=S.vol.get(s+k2);if(q){b+=q.b;sl+=q.s}}vb.push([s,b,sl]);vmax=Math.max(vmax,b,sl)}
+ for(const [s,b,sl] of vb){const x=X(s+TF/2),bw=Math.max(1,slot*0.34),H=yV1-yV0-4;cx.fillStyle='#92d2cc';cx.fillRect(x-bw,yV1-b/vmax*H,bw,b/vmax*H);cx.fillStyle='#f7a9a7';cx.fillRect(x,yV1-sl/vmax*H,bw,sl/vmax*H)}
+ let wlx=-1e9,wly=0;for(const q of WH){const s=q.t/1000;if(s<x0)continue;const x=X(s),r=Math.min(14,3+Math.sqrt(q.usd/100000)*2.2);let y=yV0+10;if(x-wlx<90){y=wly+26}if(y>yV1-30)y=yV0+10;wlx=x;wly=y;cx.strokeStyle=q.buy?'#00897b':'#d32f2f';cx.lineWidth=q.kind==='cluster'?3:2;cx.fillStyle=q.buy?'rgba(38,166,154,.35)':'rgba(239,83,80,.35)';cx.beginPath();cx.arc(x,y+r,r,0,7);cx.fill();cx.stroke();
+  if(q.usd>=250000){cx.fillStyle='#333';cx.font='700 10.5px system-ui';cx.fillText((q.kind==='cluster'?'SWEEP ':'🐋 ')+kfmt(q.usd),x+r+2,y+r+4)}}
+ cx.fillStyle='#555';cx.font='700 10px system-ui';cx.fillText('VOLUME (all exchanges) · 🐋 $100k+ orders · SWEEP $250k+ in 3 s',PL+4,yV0+11);
+ // liquidations per candle: shorts liquidated up (green), longs liquidated down (red)
+ const mid=(yL0+yL1)/2;cx.fillStyle='#f4f4f4';cx.fillRect(PL,yL0,PW,yL1-yL0);cx.strokeStyle='#d6d6d6';cx.beginPath();cx.moveTo(PL,mid+.5);cx.lineTo(PL+PW,mid+.5);cx.stroke();
+ let lmax=1;const lb=[];for(let s=Math.floor(x0/TF)*TF;s<=sec;s+=TF){let a=0,b=0;for(let k2=0;k2<TF;k2++){const q=S.lq.get(s+k2);if(q){a+=q.L;b+=q.S}}lb.push([s,a,b]);lmax=Math.max(lmax,a,b)}
+ lmax=Math.max(lmax,50000);for(const [s,a,b] of lb){const x=X(s+TF/2),bw=Math.max(2,slot*0.7),H=(yL1-yL0)/2-3;if(b){cx.fillStyle='#26a69a';cx.fillRect(x-bw/2,mid-b/lmax*H,bw,b/lmax*H)}if(a){cx.fillStyle='#ef5350';cx.fillRect(x-bw/2,mid,bw,a/lmax*H)}}
+ const l30=liqW(30);cx.fillStyle='#555';cx.font='700 10px system-ui';cx.fillText(`LIQUIDATIONS · ▲ shorts ${kfmt(l30.short)} · ▼ longs ${kfmt(l30.long)} (30 s)`,PL+4,yL0+11);
+ // legend (finplot's grey box)
+ cx.font='12px system-ui';const items=[['#26a69a',TF+'s BTC (all spot exchanges)'],['#00bcd4','60s TWAP'],['#f5a623','Kalshi strike'],['#ff9800','Perp (all futures)'],['#ef5350','Long liq'],['#26a69a','Short liq']];
+ let lw=12;for(const [,n] of items)lw+=cx.measureText(n).width+26;cx.fillStyle='rgba(102,102,102,.66)';cx.fillRect(PL+6,yP0+4,lw,20);let lx=PL+14;
+ for(const [c,n] of items){cx.fillStyle=c;cx.fillRect(lx,yP0+10,10,8);cx.fillStyle='#fff';cx.fillText(n,lx+14,yP0+18);lx+=cx.measureText(n).width+26}
+ frames++;const pn=performance.now();if(pn-fpsAt>1000){set('fps',Math.round(frames*1000/(pn-fpsAt))+' fps');frames=0;fpsAt=pn}}
+function loop(){draw();requestAnimationFrame(loop)}
+
+// ---------------- DESK: the AI agent (Claude) that watches everything and talks ----------------
+const AG={voice:lsGet('deskVoice','1')==='1',auto:lsGet('deskAuto','1')==='1',started:false,busy:false,last:0,hist:[],off:false,lastMsg:0};
+function addMsg(kind,text){const el=document.createElement('div');el.className='msg'+(kind==='me'?' me':kind==='sys'?' sys':'');if(kind!=='sys'){const tm=document.createElement('time');tm.textContent=(kind==='me'?'You · ':'DESK · ')+ct(now());el.append(tm)}el.append(document.createTextNode(text));const log=$('log');log.append(el);while(log.children.length>60)log.firstChild.remove();log.scrollTop=log.scrollHeight}
+function speak(text){if(!AG.voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=1.06;const vs=speechSynthesis.getVoices(),v=vs.find(v=>/en-US/.test(v.lang)&&/Samantha|Ava|Alex|Google US English/.test(v.name))||vs.find(v=>/en-US/.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function snapshot(){const t=now(),sec=Math.floor(t/1000),k=strikeNow(),left=leftNow(),tw=twapAt(sec),v15=volW(15),v60=volW(60),l30=liqW(30),l5=liqW(300),o=K&&K.odds;
+ const p60=S.c1.get(sec-60)||S.c1.get(sec-61),U=UN&&UN.unified;
+ return {timeCentral:new Date(t).toLocaleTimeString('en-US',{timeZone:'America/Chicago'}),
+  round:{strike:k,secondsLeft:left==null?null:Math.round(left),price:r2(S.px),priceMinusStrike:k&&S.px?r2(S.px-k):null,twap60:r2(tw),twapMinusStrike:k&&tw?r2(tw-k):null,
+   kalshiYesAskCents:o&&o.up&&o.up.ask!=null?Math.round(o.up.ask*100):null,kalshiNoAskCents:o&&o.down&&o.down.ask!=null?Math.round(o.down.ask*100):null,strikeKnown:!!k},
+  market:{exchangesLive:Object.keys(VENUES).filter(n=>t-(S.seen[n]||0)<30000).length,priceChange60s:p60&&S.px?r2(S.px-p60.c):null,perpMinusSpot:S.perp&&S.px?r2(S.perp-S.px):null,
+   buyPct15s:Math.round(v15.ratio*100),buyPct60s:Math.round(v60.ratio*100),cvd60sUSD:Math.round(v60.cvd),volume60sUSD:Math.round(v60.vol)},
+  liquidations:{longs30sUSD:Math.round(l30.long),shorts30sUSD:Math.round(l30.short),longs5mUSD:Math.round(l5.long),shorts5mUSD:Math.round(l5.short),
+   biggest5m:S.liqs.filter(q=>t-q.t<300000).sort((a,b)=>b.usd-a.usd).slice(0,3).map(q=>({usd:Math.round(q.usd),side:q.long?'long liquidated':'short liquidated',exchange:q.src,secondsAgo:Math.round((t-q.t)/1000)}))},
+  whales5m:WH.filter(q=>t-q.t<300000).slice(-6).map(q=>({usd:Math.round(q.usd),side:q.buy?'buy':'sell',kind:q.kind,exchange:q.src||'all',secondsAgo:Math.round((t-q.t)/1000)})),
+  unified:U&&U.warm?{state:U.state,probUp:U.probUp,futuresMinusSpot:U.spread,cvd30sBTC:U.cvd30,heldSeconds:U.flips&&U.flips[0]&&U.state!=='NEUTRAL'?Math.round((t-U.flips[0].at)/1000):null,
+   lastFlips:(U.flips||[]).slice(0,3).map(f=>({state:f.state,price:f.price,minutesAgo:Math.round((t-f.at)/60000)})),postedSecondsAgo:Math.round((t-UN.postedAt)/1000)}:'not running yet',
+  scan:SC?{latestCall:SC.signal&&SC.signalAt?{side:SC.signal,conf:SC.signalConf,kind:SC.signalKind||'call',minutesAgo:Math.round((t-SC.signalAt)/60000),price:SC.signalPrice}:null,pUpNow:SC.pUp,readingSecondsAgo:SC.at?Math.round((t-SC.at)/1000):null}:'no data',
+  model:ML&&ML.pUp!=null?{nextRoundPUp:ML.pUp,call:ML.pUp>=55?'BET UP':ML.pUp<=45?'BET DOWN':'NO BET',ranMinutesAgo:Math.round((t-ML.at)/60000)}:'no data'}}
+async function agentAsk(ask,why){
+ if(AG.busy)return;if(AG.off&&!ask)return;AG.busy=true;$('send').disabled=true;
+ try{const r=await fetch('/unified/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snap:{...snapshot(),...(why?{whatJustHappened:why}:{})},ask:ask||'',history:AG.hist.slice(-6)}),signal:AbortSignal.timeout(30000)});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===503&&j.error==='no-key'){if(!AG.off)addMsg('sys','DESK is off: add your Anthropic API key to Cloudflare as the secret ANTHROPIC_API_KEY (Workers & Pages → btc → Settings → Variables and Secrets). The chart and bots keep running.');AG.off=true;return}
+  if(!r.ok||!j.text){addMsg('sys','DESK: '+(j.error||('HTTP '+r.status)));return}
+  AG.off=false;addMsg('ai',j.text);speak(j.text);AG.lastMsg=now();AG.hist.push({role:'user',text:ask||('(update'+(why?': '+why:'')+')')},{role:'ai',text:j.text});if(AG.hist.length>12)AG.hist.splice(0,AG.hist.length-12)}
+ catch(e){addMsg('sys','DESK couldn’t answer ('+String(e.message||e).slice(0,40)+')')}
+ finally{AG.busy=false;$('send').disabled=false}}
+let pendingWhy=null;
+function agentEvent(why,big){if(!AG.started||!AG.auto||AG.off)return;const t=now();if(AG.busy||t-AG.last<(big?12000:25000)){pendingWhy=pendingWhy||why;return}AG.last=t;agentAsk('',why)}
+setInterval(()=>{if(!AG.started||!AG.auto||AG.off||document.hidden||AG.busy)return;const t=now();
+ if(pendingWhy&&t-AG.last>=12000){const w=pendingWhy;pendingWhy=null;AG.last=t;agentAsk('',w);return}
+ if(t-AG.last>=120000&&t-AG.lastMsg>=60000){AG.last=t;agentAsk('','regular check-in')}},2000);
+function paintToggles(){$('voiceT').classList.toggle('on',AG.voice);$('autoT').classList.toggle('on',AG.auto);$('autoT').textContent=AG.auto?'Auto: on':'Auto: off';$('voiceT').textContent=AG.voice?'🔊 Voice':'🔇 Muted'}
+$('voiceT').onclick=()=>{AG.voice=!AG.voice;lsSet('deskVoice',AG.voice?'1':'0');if(!AG.voice&&'speechSynthesis' in window)speechSynthesis.cancel();paintToggles()};
+$('autoT').onclick=()=>{AG.auto=!AG.auto;lsSet('deskAuto',AG.auto?'1':'0');paintToggles()};
+$('start').onclick=()=>{AG.started=true;$('start').remove();try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}addMsg('sys','DESK is watching the chart, the three bots, whales and liquidations. It speaks on big moves and every couple of minutes; ask it anything below.');AG.last=now();agentAsk('','just started: give him the lay of the land')};
+const ask=()=>{const q=$('ask').value.trim();if(!q)return;$('ask').value='';if(!AG.started){AG.started=true;const b=$('start');if(b)b.remove()}addMsg('me',q);agentAsk(q)};
+$('send').onclick=ask;$('ask').addEventListener('keydown',e=>{if(e.key==='Enter')ask()});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)$('mic').style.display='none';else $('mic').onclick=()=>{try{if('speechSynthesis' in window)speechSynthesis.cancel();const r=new SR();r.lang='en-US';r.interimResults=false;r.maxAlternatives=1;$('mic').textContent='●';
+ r.onresult=e=>{const q=e.results[0][0].transcript;if(q){if(!AG.started){AG.started=true;const b=$('start');if(b)b.remove()}addMsg('me',q);agentAsk(q)}};r.onend=()=>{$('mic').textContent='🎙'};r.onerror=()=>{$('mic').textContent='🎙'};r.start()}catch(e){$('mic').textContent='🎙'}};
+paintToggles();
+
+// ---------------- start ----------------
+usdtRate();setInterval(usdtRate,30000);feeds();kalshi();botPoll();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

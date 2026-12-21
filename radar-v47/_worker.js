@@ -22,6 +22,7 @@ import { modelRoute } from "../worker/model.js";
 import { whopGate } from "../worker/whop-auth.js";
 import { novaKalshi } from "../worker/nova-bet.js"; // /nova/kalshi: passes the owner phone's signed Kalshi bets on (no key here)
 import { novaApi } from "../worker/nova-api.js"; // /nova (NOVA15 page): its Kalshi / Coinbase / Bybit data routes
+import { deskAgent } from "../worker/desk-agent.js"; // /unified desk: the AI agent (Claude, key = Cloudflare secret)
 const API = "https://api.elections.kalshi.com/trade-api/v2";
 const H = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Content-Type": "application/json" };
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: H });
@@ -296,9 +297,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
-      if (url.pathname.startsWith("/auth/") || url.pathname === "/model" || url.pathname.startsWith("/model") || url.pathname === "/one" || url.pathname === "/one.html" || url.pathname === "/takeoff" || url.pathname === "/takeoff.html" || url.pathname === "/oracle" || url.pathname === "/oracle.html" || url.pathname === "/btc15" || url.pathname === "/btc15.html" || url.pathname === "/nova" || url.pathname === "/nova.html") { const g = await whopGate(request, env, url); if (g) return g; }
+      if (url.pathname.startsWith("/auth/") || url.pathname === "/model" || url.pathname.startsWith("/model") || url.pathname === "/one" || url.pathname === "/one.html" || url.pathname === "/takeoff" || url.pathname === "/takeoff.html" || url.pathname === "/oracle" || url.pathname === "/oracle.html" || url.pathname === "/btc15" || url.pathname === "/btc15.html" || url.pathname === "/nova" || url.pathname === "/nova.html" || url.pathname === "/unified" || url.pathname === "/unified.html") { const g = await whopGate(request, env, url); if (g) return g; }
       if (url.pathname === "/nova/kalshi") return await novaKalshi(request, env);
       if (url.pathname.startsWith("/nova/api/")) return await novaApi(request, url);
+      if (url.pathname === "/unified/agent") return await deskAgent(request, env);
       if (url.pathname === "/bucko/hook" && request.method === "POST") return await buckoHook(request, env, url);
       if (url.pathname === "/bucko/log") return await buckoLog(env, url);
       if (url.pathname === "/pm/whales") return await whales(url);

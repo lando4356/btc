@@ -9,7 +9,7 @@ his paste mangled). Nothing is added to it: this only reads what it prints every
 ">>> COMMITTED DIRECTION FLIP: LONG <<<", and passes them to the page's UNIFIED box (/model/post?name=unified):
 each committed flip right away, its reading every ~15 s.
 """
-import os, re, subprocess, sys, time
+import json, os, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from runner import BASE, END, HERE, github_token, http  # same site, same signed posts
@@ -20,7 +20,11 @@ CODE_PATH = os.path.join(HERE, "_unified.py")
 READ = re.compile(r"SPOT: \$([\d,.]+) \| PERP: \$([\d,.]+) \(Spread: ([+-]?[\d.]+)\) \| CVD30s: ([+-]?[\d.]+) \| "
                   r"ProbUP: ([\d.]+)% \| STATE: \[(LONG|SHORT|NEUTRAL)\] \(Lock: (\d+)s\)")
 FLIP = re.compile(r">>> COMMITTED DIRECTION FLIP: (LONG|SHORT) <<<")
-EVERY = 15  # seconds between reading posts (each committed flip posts at once)
+EVERY = 5  # seconds between reading posts (each committed flip posts at once)
+AGGR = re.compile(r"^\[AGGR\] (\{.*\})\s*$")
+# Since Dec 21 9:07 AM CT his bot is fed by aggr.trade's 33 exchanges + their liquidation feeds (model/unified_aggr.py:
+# his engine unchanged, only its feed); AGGR_FEED=0 runs his file alone again (Coinbase + Kraken futures, as sent).
+RUN = os.path.join(HERE, "unified_aggr.py") if os.environ.get("AGGR_FEED", "1") != "0" else None
 
 
 def fetch_code():
@@ -47,7 +51,7 @@ def post(state, why):
         u.pop("lock", None)  # his lock timer counts from 0 (1970) until the first flip: not a real hold time
     body = {"at": int(time.time() * 1000), "ok": state["u"] is not None, "why": why,
             "pUp": u.get("probUp"), "price": u.get("spot"),
-            "unified": {**u, "flipAt": state["flipAt"], "flips": state["flips"][:12], "started": state["started"],
+            "unified": {**u, **(state.get("aggr") or {}), "flipAt": state["flipAt"], "flips": state["flips"][:12], "started": state["started"],
                         "warm": state["u"] is not None, "learning": time.time() - state["started"] / 1000 >= 300}}
     try:
         http("/model/post?name=unified", body)
@@ -67,13 +71,22 @@ def main():
     while time.time() < END:
         state = {"u": None, "flipAt": None, "flips": [], "started": int(time.time() * 1000)}
         post(state, "warming up")
-        p = subprocess.Popen([sys.executable, "-u", CODE_PATH], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=HERE,
+        p = subprocess.Popen([sys.executable, "-u", RUN or CODE_PATH], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=HERE,
                              env={**os.environ, "PYTHONWARNINGS": "ignore"})
         last_post, flipped = 0, None
         try:
             for line in p.stdout:
                 if time.time() > END:
                     break
+                a = AGGR.match(line.strip())
+                if a:  # the feed's own line: exchanges live, liquidation feeds, 30 s liquidations
+                    try:
+                        j = json.loads(a.group(1))
+                        state["aggr"] = {"venues": j.get("venues"), "venuesOf": j.get("of"), "liqFeeds": j.get("liqFeeds") or [],
+                                         "liqL30": j.get("liqL30"), "liqS30": j.get("liqS30")}
+                    except Exception:
+                        pass
+                    continue
                 m = FLIP.search(line)
                 if m:  # his commitment lock just flipped: the reading line right after it has the price
                     flipped = m.group(1)
