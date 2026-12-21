@@ -27,6 +27,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4   # the flip learner (flip/learner.mjs) needs Node 22 (built-in WebSocket)
+        with:
+          node-version: "22"
       - name: Install
         run: pip install -q ccxt pandas numpy ta lightgbm scikit-learn scipy websocket-client requests numba river aiohttp websockets rich joblib
       # bot 4's memory (what his Apex Engine learns after every round, ~/kalshi_quant/apex_memory.pkl): kept from run to run
@@ -43,6 +46,7 @@ jobs:
         # bot 1 = the model (runner.py), bot 2 = the terminal scan bot (scan_runner.py), bot 3 = the scalp engine
         # (pre_runner.py), bot 4 = the Apex Engine (apex_runner.py), side by side, each to its own box
         run: |
+          node flip/learner.mjs &   # the radar page's flip learner, learning every second (owner, Dec 20)
           python model/scan_runner.py &
           python model/pre_runner.py &
           python model/apex_runner.py &

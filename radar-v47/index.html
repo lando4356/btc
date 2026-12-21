@@ -459,13 +459,31 @@ function flipWatch(price,useS,left,now,Kf){
  return set('FAR FROM STRIKE',mu,why);
 }
 // ---------- flip learner (online logistic regression) ----------
-const NF=9,HZ=120000,MINN=150;
-const W0=[0,3,0,0,0,0,0,0,0]; // starting belief: trust the plain touch-chance formula
+const NF=15,HZ=120000,MINN=150;
+const W0=[0,3,0,0,0,0,0,0,0,0,0,0,0,0,0]; // starting belief: trust the plain touch-chance formula
+// Dec 20 (owner: "make it learn what it does now with live volume momentum and futures and stuff"): same question, same
+// learning; 6 more live readings at the end: all-source $ volume flow 15s / 1m, volume surge, futures lead 10s,
+// futures move 30s, 3s momentum. They start at 0 weight, so it keeps what it already learned and adds them as it learns.
 let szs=[],MW=W0.slice(),MN=0,RES=[],PEND=[],lastS=0;
-try{const m=JSON.parse(localStorage.getItem('btcModel')||'null');if(m&&m.w&&m.w.length===NF){MW=m.w;MN=m.n||0}RES=JSON.parse(localStorage.getItem('btcRes')||'[]')}catch(e){}
+try{const m=JSON.parse(localStorage.getItem('btcModel')||'null');if(m&&m.w&&m.w.length<=NF){MW=m.w.concat(W0.slice(m.w.length));MN=m.n||0}RES=JSON.parse(localStorage.getItem('btcRes')||'[]')}catch(e){} // an older 9-reading brain keeps its weights
+// Dec 20 (owner: "Let it run nonstop and learn every second"): the same learner runs nonstop on GitHub (flip/learner.mjs),
+// learning every second, and posts its brain to /model/latest?name=flip. When that brain is fresh (posted < 10 min ago),
+// this page uses it (same weights on every phone) and doesn't learn on its own; if it's missing, the page learns locally as before.
+let SHARED=null;
+async function pullShared(){if(document.hidden)return;try{const j=await(await fetch('/model/latest?name=flip',{cache:'no-store'})).json(),L=j&&j.latest,f=L&&L.flip;SHARED=f&&Array.isArray(f.w)&&f.w.length===NF&&Date.now()-L.postedAt<600000?{...f,postedAt:L.postedAt}:null}catch(e){}}
+setInterval(pullShared,30000);setTimeout(pullShared,1500);
 function saveModel(){try{localStorage.setItem('btcModel',JSON.stringify({w:MW,n:MN}));localStorage.setItem('btcRes',JSON.stringify(RES.slice(-300)))}catch(e){}}
 function clearModel(){MW=W0.slice();MN=0;RES=[];PEND=[];try{localStorage.removeItem('btcModel');localStorage.removeItem('btcRes')}catch(e){}}
 const sgm=z=>1/(1+Math.exp(-z)),dotp=(w,x)=>w.reduce((a,b,i)=>a+b*x[i],0),clp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function vbSum(now,ms){const s0=Math.floor((now-ms)/1000);let b=0,s=0;for(let i=VB.length-1;i>=0&&VB[i].s>=s0;i--)for(const k in VB[i].d){b+=VB[i].d[k][0];s+=VB[i].d[k][1]}return{b,s,t:b+s}}
+function liveX(price,dir,now){ // the 6 live readings, all pointing toward the strike (+ = toward a flip)
+ const u=price*0.0001,v15=vbSum(now,15000),v60=vbSum(now,60000),v300=vbSum(now,300000),avg15=v300.t/20;
+ const f15=v15.t?(v15.b-v15.s)/v15.t*dir:0,f60=v60.t?(v60.b-v60.s)/v60.t*dir:0,surge=avg15>0?clp(Math.log((v15.t+1)/(avg15+1)),-2,2)/2:0;
+ const pl=perpLead(now,price),lead=pl==null?0:clp(pl*dir/u,-3,3)/3;
+ const pa=perpOk&&perp.length&&now-perp[perp.length-1].t<10000?perp.find(x=>x.t>=now-30000):null,pm=pa?clp((perp[perp.length-1].p-pa.p)*dir/u,-3,3)/3:0;
+ const p3=hist.find(x=>x.t>=now-3000),m3=p3?clp((price-p3.p)*dir/u,-3,3)/3:0;
+ return{x:[f15,f60,surge,lead,pm,m3],f15,f60,surge,v15:v15.t,lead:pl,pm:pa?(perp[perp.length-1].p-pa.p):null};
+}
 function feats(price,useS,left,now){
  const d0=price-useS,dir=d0<0?1:-1,h=Math.min(left,HZ/1000);
  const sdh=vol()*price*Math.sqrt(Math.max(h,1));
@@ -475,13 +493,15 @@ function feats(price,useS,left,now){
  const med=szs.length>20?[...szs].sort((a,b)=>a-b)[Math.floor(szs.length/2)]:0.05,thr=Math.max(5*med,0.2);
  const w30=trades.filter(t=>t.t>now-30000),tot=w30.reduce((a,t)=>a+t.sz,0)||1;
  const big=w30.filter(t=>t.sz>=thr).reduce((a,t)=>a+(t.buy?1:-1)*t.sz,0)*dir;
- const x=[1,clp(Math.log(pb/(1-pb)),-5,5)/3,clp(Math.abs(d0)/sdh,0,4)/2,left/900,clp(m10,-3,3)/3,clp(m45,-3,3)/3,imbW(now,5000)*dir,imbW(now,50000)*dir,clp(big/tot,-1,1)];
- return{x,pb,dir,h};
+ const L=liveX(price,dir,now);
+ const x=[1,clp(Math.log(pb/(1-pb)),-5,5)/3,clp(Math.abs(d0)/sdh,0,4)/2,left/900,clp(m10,-3,3)/3,clp(m45,-3,3)/3,imbW(now,5000)*dir,imbW(now,50000)*dir,clp(big/tot,-1,1)].concat(L.x);
+ return{x,pb,dir,h,L};
 }
 function learner(price,useS,left,now,gap){
  const set=(h,c,t,t3)=>{$('fl').textContent=h;$('fl').style.color=c;$('fl2').innerHTML=t;if(t3!=null)$('fl3').innerHTML=t3};
  const mu='var(--mu)';
- // 1) score samples whose 2-minute outcome is now known, then learn from them
+ // 1) score samples whose 2-minute outcome is now known, then learn from them (only when the nonstop brain isn't here)
+ if(SHARED)PEND=[];
  for(let i=PEND.length-1;i>=0;i--){
   const q=PEND[i],qh=(q.h||HZ/1000)*1000;if(now-q.t<qh)continue;
   const seen=hist.filter(h=>h.t>=q.t&&h.t<=q.t+qh);
@@ -495,29 +515,34 @@ function learner(price,useS,left,now,gap){
  }
  const R=RES.slice(-200),n=R.length;
  let st='No scored samples yet. It needs the page open with a strike entered (or the relay).';
+ const SH=SHARED;
  if(n){
   const bl=R.reduce((a,r)=>a+(r.pl-r.y)**2,0)/n,bb=R.reduce((a,r)=>a+(r.pb-r.y)**2,0)/n,br=R.reduce((a,r)=>a+r.y,0)/n;
   const hi=R.filter(r=>r.pl>=0.6),hit=hi.length?hi.filter(r=>r.y).length/hi.length:null;
   st=`Scored ${n} samples. Flips happened ${(br*100).toFixed(0)}% of the time.<br>Learned error ${bl.toFixed(3)} vs plain formula ${bb.toFixed(3)} (lower is better; ${(br*(1-br)).toFixed(3)} = guessing the average).<br>`+(hi.length?`When it said 60%+: ${hi.length} times, flip followed ${(hit*100).toFixed(0)}%.`:'It hasn\'t said 60%+ yet.');
   R.beats=bl<bb;
  }
+ if(SH){const pc=x=>x==null?'—':Math.round(x*100)+'%';st=`🧠 Learning nonstop on GitHub, every second: <b>${(SH.n||0).toLocaleString()}</b> answers learned (${(SH.learnedThisRun||0).toLocaleString()} this run, ${SH.feeds||0} feeds${SH.perp?' + futures':''}).<br>`+(SH.res&&SH.res.length?`Last ${SH.res.length.toLocaleString()} scored seconds: flips happened ${pc(SH.flips)}. Learned error ${SH.bl!=null?SH.bl.toFixed(3):'—'} vs plain formula ${SH.bb!=null?SH.bb.toFixed(3):'—'} (${SH.base!=null?SH.base.toFixed(3):'—'} = guessing the average).<br>`+(SH.hiN?`When it said 60%+: ${SH.hiN.toLocaleString()} seconds, flip followed ${pc(SH.hiHit)}.`:"It hasn't said 60%+ yet."):'No scored seconds yet.')+` · updated ${Math.max(0,Math.round((Date.now()-SH.postedAt)/1000))}s ago`}
  if(useS==null)return set('—',mu,'Enter the strike (or connect the relay).',st);
  if(gap)return set('WAIT',mu,'Data feed stalled.',st);
  if(left<30)return set('TOO LATE',mu,'Under 30s left.',st);
- const f=feats(price,useS,left,now);let pl=sgm(dotp(MW,f.x));
+ const f=feats(price,useS,left,now);let pl=sgm(dotp(SH?SH.w:MW,f.x));
  // time running out: the learner can never read higher than what the clock still allows
  const tcap=left<=150?Math.min(1,2*settleFlip(price,useS,left,now)):1;if(pl>tcap)pl=tcap;
  // 2) take a sample every 5s. Its question is "does price cross before min(2 min, the end of THIS window)?"
  //    so it also learns the last 2 minutes, where time is running out, instead of only ever looking 2 minutes ahead
- if(now-lastS>=5000&&left>=35&&Math.abs(price-useS)>0){
+ if(!SH&&now-lastS>=5000&&left>=35&&Math.abs(price-useS)>0){
   lastS=now;PEND.push({t:now,x:f.x,pl,pb:f.pb,dir:f.dir,strike:useS,h:f.h});if(PEND.length>60)PEND.shift();
  }
  const nm=f.dir>0?'UP':'DOWN',side=f.dir>0?'below':'above';
- const line=`Price is $${Math.abs(price-useS).toFixed(0)} ${side} the strike.<br>Learned chance it crosses ${f.h>=HZ/1000?'within 2 min':'before this window ends ('+Math.round(f.h)+'s left)'}: <b>${(pl*100).toFixed(0)}%</b> (plain formula: ${(f.pb*100).toFixed(0)}%)`+(tcap<1?`<br>⏱ Time running out: the clock allows at most ${Math.round(tcap*100)}% now.`:'');
+ const line=`Price is $${Math.abs(price-useS).toFixed(0)} ${side} the strike.<br>Learned chance it crosses ${f.h>=HZ/1000?'within 2 min':'before this window ends ('+Math.round(f.h)+'s left)'}: <b>${(pl*100).toFixed(0)}%</b> (plain formula: ${(f.pb*100).toFixed(0)}%)`+(tcap<1?`<br>⏱ Time running out: the clock allows at most ${Math.round(tcap*100)}% now.`:'')+`<br><span style="color:var(--mu)">Live: volume 15s ${Math.round(50+50*f.L.f15)}% toward the strike · 1m ${Math.round(50+50*f.L.f60)}% · surge ${Math.exp(f.L.surge*2).toFixed(1)}x · futures lead ${f.L.lead==null?'—':(f.L.lead*f.dir>=0?'+':'−')+'$'+Math.abs(f.L.lead).toFixed(0)} · futures 30s ${f.L.pm==null?'—':(f.L.pm*f.dir>=0?'+':'−')+'$'+Math.abs(f.L.pm).toFixed(0)}</span>`;
  const R2=RES.slice(-200),brr=R2.reduce((a,r)=>a+r.y,0)/(R2.length||1),beats=n>=MINN&&(R2.reduce((a,r)=>a+(r.pl-r.y)**2,0)/n<Math.min(R2.reduce((a,r)=>a+(r.pb-r.y)**2,0)/n,brr*(1-brr)));
- flNow={dir:f.dir,pl,ok:n>=MINN&&beats,t:now};
- if(n<MINN)return set('LEARNING '+n+'/'+MINN,mu,line+'<br>Not enough scored samples to trust. Leave the page open.',st);
- if(!beats)return set('NOT PROVEN YET',mu,line+'<br>So far the learning hasn\'t beaten both the plain formula and simply guessing the average flip rate. Don\'t trust it yet.',st);
+ const shOk=!!(SH&&SH.trusted),shN=SH&&SH.res?SH.res.length:0;
+ flNow={dir:f.dir,pl,ok:SH?shOk:n>=MINN&&beats,t:now};
+ if(SH&&!shOk&&shN<1800)return set('LEARNING '+shN+'/1800',mu,line+'<br>Learning nonstop: it needs 30 minutes of scored seconds before it can be trusted.',st);
+ if(SH&&!shOk)return set('NOT PROVEN YET',mu,line+"<br>So far the learning hasn't beaten both the plain formula and simply guessing the average flip rate. Don't trust it yet.",st);
+ if(!SH&&n<MINN)return set('LEARNING '+n+'/'+MINN,mu,line+'<br>Not enough scored samples to trust. Leave the page open.',st);
+ if(!SH&&!beats)return set('NOT PROVEN YET',mu,line+'<br>So far the learning hasn\'t beaten both the plain formula and simply guessing the average flip rate. Don\'t trust it yet.',st);
  if(pl>=0.6)return set('BIG FLIP LIKELY: '+nm,f.dir>0?'var(--g)':'var(--r)',line+'<br>Check the cheap side\'s price before buying, and remember spread and fees.',st);
  return set('NO BIG FLIP SIGNAL',mu,line,st);
 }
