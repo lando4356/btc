@@ -323,6 +323,22 @@ let SC=null,scErr=null;
 // (after4=). Its UP/DOWN %, 4 votes and signal in the strip above the chart, its % over time as a band along the chart's bottom,
 // its round calls (BUY YES / BUY NO) as purple ▲▼. NOTE: APEX runs on Polymarket's 5-minute round (its post says market "pm5").
 let AP=null,APH=[],APC=[],APHUD='';
+// MODEL bot (owner Dec 20 10:06 PM: "Add the bot that scans next round at the top with the others"): his 15-minute model, the
+// "hit-and-run" bot on Sweaty Hands. It runs about every minute and calls the NEXT round (the one after the run). Same rule as
+// Sweaty Hands: BET UP at P(Up) 55%+, BET DOWN at 45% or less, else NO BET (leans). From the same request as the scan bot.
+let ML=null;
+function renderModel(){const box=$('modelBox');if(!box)return;const L=ML,now=Date.now(),W=900000,ago=ms=>ms<60000?Math.max(0,Math.round(ms/1000))+'s ago':Math.round(ms/60000)+'m ago';
+ const v=p=>p==null?'skip':p>=55?'up':p<=45?'dn':'skip';
+ if(!L||!L.ok||L.pUp==null){box.className='panel botbox wide';set('mCall',L&&!L.ok?'LAST RUN FAILED':'…');$('mCall').className='botcall muted';set('mMeta',L?'':scErr?'Can’t reach the model feed':'Waiting for the model’s first run…');set('mAge',L&&L.at?'run '+ago(now-L.at):'');set('mUp','UP —');set('mDown','DOWN —');$('mBar').style.width='50%';set('mAcc','');$('mHist').replaceChildren();return}
+ const old=now-L.at>5*60000,d=v(L.pUp),s=Math.floor(L.at/W)*W+W,over=now>=s+W;
+ box.className='panel botbox wide'+(old||over?'':d==='up'?' long':d==='dn'?' short':'');
+ set('mCall',d==='up'?'▲ BET UP '+L.pUp.toFixed(1)+'%':d==='dn'?'▼ BET DOWN '+(100-L.pUp).toFixed(1)+'%':'NO BET · leans '+(L.pUp>=50?'UP '+L.pUp.toFixed(1):'DOWN '+(100-L.pUp).toFixed(1))+'%');
+ $('mCall').className='botcall '+(old?'muted':d==='up'?'green':d==='dn'?'red':'');
+ set('mMeta','for the '+utc(s/1000).slice(0,5)+'–'+utc((s+W)/1000).slice(0,5)+' UTC round'+(over?' · round over':now<s?' (next round)':' (this round)')+(old?' · model quiet '+ago(now-L.at):''));
+ set('mAge','run '+ago(now-L.at));set('mUp','UP '+L.pUp.toFixed(1)+'%');set('mDown','DOWN '+(100-L.pUp).toFixed(1)+'%');$('mBar').style.width=L.pUp+'%';
+ const acc=(L.lines||[]).map(x=>String(x).match(/^Out-of-Sample Accuracy.*?:\s*([\d.]+)/)).find(Boolean);set('mAcc','Bets UP at 55%+ · DOWN at 45% or less'+(acc?' · tested accuracy '+(acc[1]*100).toFixed(1)+'%':''));
+ const rs=(L.recent||[]).slice(0,4),key=rs.map(r=>r.at).join();
+ if($('mHist').dataset.k!==key){const el=$('mHist');el.dataset.k=key;el.replaceChildren();for(const r of rs){const q=v(r.pUp),sp=document.createElement('span');sp.className=q==='up'?'green':q==='dn'?'red':'muted';sp.textContent=utc(r.at/1000).slice(0,5)+' '+(q==='up'?'▲':q==='dn'?'▼':'·')+(r.pUp!=null?r.pUp.toFixed(1):'');el.append(sp)}}}
 function apexTake(L){const a=L&&L.apex;if(!a||!Number.isFinite(a.pApex))return;AP={...a,postedAt:L.postedAt};
  const t=(a.at||L.postedAt)/1000;if(!APH.length||t>APH[APH.length-1].t+.5){APH.push({t,p:a.pApex,y:a.votesYes,n:a.votesNo});if(APH.length>4000)APH.shift()}
  const rc=a.roundCall;if(rc&&rc.at&&/^BUY (YES|NO)$/.test(rc.type)&&!APC.some(c=>Math.abs(c.at-rc.at)<60000&&c.side===(rc.type==='BUY YES'?'UP':'DOWN'))){const k=spotKeys.includes(selected)?selected:'coinbase',h=hist[k]||[],sec=rc.at/1000;let px=null;for(let i=h.length-1;i>=0;i--)if(h[i][0]<=sec){px=h[i][1];break}
@@ -337,8 +353,8 @@ function renderApex(){const el=$('apexStrip');if(!el)return;const a=AP,now=Date.
 async function scanPoll(){
  if(document.hidden){setTimeout(scanPoll,2000);return}
  let gotApex=false;
- try{const j=await api('/model/latest?name=both&after=9e15&after2='+(SC&&SC.postedAt||0)+'&after4='+(AP&&AP.postedAt||0)+'&wait='+(SC?20:0),30000);SC=j.scan||null;if(j.apex&&(!AP||j.apex.postedAt>AP.postedAt)){apexTake(j.apex);gotApex=true}scErr=null}catch(e){scErr=String(e.message||e)}
- renderScan();renderApex();setTimeout(scanPoll,scErr?10000:gotApex?3000:250); // APEX posts every few seconds: at most one request per 3 s for it (site request limit)
+ try{const j=await api('/model/latest?name=both&after=9e15&after2='+(SC&&SC.postedAt||0)+'&after4='+(AP&&AP.postedAt||0)+'&wait='+(SC?20:0),30000);SC=j.scan||null;ML=j.latest||ML;if(j.apex&&(!AP||j.apex.postedAt>AP.postedAt)){apexTake(j.apex);gotApex=true}scErr=null}catch(e){scErr=String(e.message||e)}
+ renderScan();renderApex();renderModel();setTimeout(scanPoll,scErr?10000:gotApex?3000:250); // APEX posts every few seconds: at most one request per 3 s for it (site request limit)
 }
 function renderScan(){
  const S=SC,now=Date.now(),box=$('scanBox'),W=900000,ago=ms=>ms<60000?Math.max(0,Math.round(ms/1000))+'s ago':Math.round(ms/60000)+'m ago';
