@@ -36,7 +36,8 @@ await page.route("**/*", (r) => {
   }
   if (u.pathname === "/model/latest") {
     const at = fakeNow() - 120000;
-    return j({ apex: { postedAt: fakeNow() - 2000, apex: { engine: "macro", market: "pm5", pApex: 0.83, votesYes: 3, votesNo: 1, signal: "MACRO CALL: BUY YES (test)", at: fakeNow() - 2000, idx: 46020, roundCall: { type: "BUY YES", reason: "test", at: fakeNow() - 30000 } } },
+    return j({ latest: { ok: true, at: fakeNow() - 20000, postedAt: fakeNow() - 19000, side: "UP", pUp: 57.4, lines: ["Out-of-Sample Accuracy (All Bars): 0.5303", "Next 15m Prediction: UP (P(Up) = 57.40%)"], recent: [{ at: fakeNow() - 20000, side: "UP", pUp: 57.4 }, { at: fakeNow() - 80000, side: "DOWN", pUp: 48.2 }] },
+      apex: { postedAt: fakeNow() - 2000, apex: { engine: "macro", market: "pm5", pApex: 0.83, votesYes: 3, votesNo: 1, signal: "MACRO CALL: BUY YES (test)", at: fakeNow() - 2000, idx: 46020, roundCall: { type: "BUY YES", reason: "test", at: fakeNow() - 30000 } } },
       scan: { postedAt: fakeNow() - 8000, at: fakeNow() - 8000, pUp: 63.4, signal: "UP", signalAt: at, signalConf: 63.4, signalPrice: 46031.2, lines: ["acc", "scanning", "[Volume Takeoff]"], recent: [{ at, side: "UP", pUp: 63.4 }] } });
   }
   if (u.host === "api.exchange.coinbase.com" && u.pathname.endsWith("/trades")) { // Coinbase history: a trade every 0.5 s, newest first
@@ -80,7 +81,7 @@ const R = await page.evaluate(async () => {
   const before = __WS.length; cb.readyState = 3; document.dispatchEvent(new Event("visibilitychange"));
   out.reopened = __WS.slice(before).some((w) => w.url.includes("ws-feed.exchange.coinbase.com")); out.workerWake = __W.some((m) => m && m.type === "wake");
   out.scrollW = document.documentElement.scrollWidth; out.vw = innerWidth;
-  out.apex = document.getElementById("apexStrip").textContent; out.apexHud = APHUD; out.apexCalls = APC.length; out.apexBand = APH.length;
+  out.apex = document.getElementById("apexStrip").textContent; { const m = document.getElementById("modelBox"); const r = m.getBoundingClientRect(), o = document.getElementById("oracleBox").getBoundingClientRect(); out.model = { call: document.getElementById("mCall").textContent, meta: document.getElementById("mMeta").textContent, acc: document.getElementById("mAcc").textContent, hist: document.getElementById("mHist").children.length, cls: m.className, below: r.top >= o.bottom - 1, wide: r.width > o.width * 1.5 }; } out.apexHud = APHUD; out.apexCalls = APC.length; out.apexBand = APH.length;
   out.plotH = document.getElementById("plot").clientHeight; out.mode = document.querySelector("[data-mode].active").dataset.mode; out.bar = document.querySelector("[data-bar].active").dataset.bar;
   return out;
 });
@@ -98,6 +99,7 @@ ok(R.reopened && R.workerWake, `back from background: Coinbase socket reopened a
 ok(R.scrollW <= R.vw, `nothing scrolls sideways (${R.scrollW} ≤ ${R.vw})`);
 ok(/APEX ▲ UP 83% ▼ DOWN 17% ■■■□ ■□□□ 🎯 BUY UP/.test(R.apex) && /Polymarket 5-min round/.test(R.apex) && R.apexCalls === 1 && R.apexBand >= 1, `APEX on the chart: strip "${R.apex}", ${R.apexCalls} call arrow, band from ${R.apexBand} reading(s)`);
 ok(R.apexHud === "▲ UP 83% 3/4 · ▼ DOWN 17% 1/4", `APEX consensus drawn on the chart: "${R.apexHud}"`);
+ok(R.model.call === "▲ BET UP 57.4%" && /UTC round/.test(R.model.meta) && /53\.0%/.test(R.model.acc) && R.model.hist === 2 && /long/.test(R.model.cls) && R.model.below && R.model.wide, `MODEL next-round box at the top: "${R.model.call}" · ${R.model.meta} · ${R.model.acc} · ${R.model.hist} past runs · full width under Oracle/Scan`);
 ok(R.plotH >= 440 && R.mode === "both" && R.bar === "1", `big chart: ${R.plotH} pt tall, candles on (${R.mode}), ${R.bar}s candles`);
 await page.click("#fsOpen"); await page.waitForTimeout(250);
 const FS = await page.evaluate(() => { const r = document.getElementById("canvas").getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), vw: innerWidth, vh: innerHeight }; });
