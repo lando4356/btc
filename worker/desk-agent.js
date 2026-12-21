@@ -3,7 +3,12 @@
 // snapshot (round, price vs strike, TWAP, flow, liquidations, whales, the UNIFIED / SCAN / MODEL bots); Claude Haiku 5.5
 // answers in a few spoken sentences. The owner's Anthropic key is a Cloudflare secret (ANTHROPIC_API_KEY): never in the
 // repo or the page. The site is open (Whop sign-in is off), so the agent has caps: 12 a minute, 1,500 a day (~$0.50/day max).
-export const AGENT_MODEL = "claude-haiku-5-5";
+// Checked against Claude API docs via Context7 (Dec 21 2026): keys go in `Authorization: Bearer` (x-api-key is the legacy
+// fallback); a key that belongs to one workspace needs no anthropic-workspace-id; anthropic-version 2023-06-01 is still
+// accepted (2026-10-21 has breaking changes this simple request doesn't need). The newer models think by default and thinking
+// counts toward max_tokens, so max_tokens has room (only what is written is billed). If the account doesn't have Haiku 5.5
+// (model not found), DESK falls back once to Haiku 4.5.
+export const AGENT_MODEL = "claude-haiku-5-5", FALLBACK_MODEL = "claude-haiku-4-5", MAX_TOKENS = 1024;
 export const CAP_MIN = 12, CAP_DAY = 1500;
 
 export const SYSTEM = `You are DESK, the live market monitor on the owner's BTC trading screen. He trades Kalshi's 15-minute Bitcoin rounds (KXBTC15M): YES wins if Bitcoin's 60-second average price at the round's end is above the round's strike, NO wins if it's below. Each time you get a JSON snapshot of his screen: the round (strike, seconds left, price, the 60-second TWAP, Kalshi YES/NO asks), the whole market's flow from about 33 exchanges (buy %, CVD), liquidations, whale trades, and his three bots: UNIFIED (his commitment-lock bot: LONG / SHORT / NEUTRAL, ProbUP, futures-minus-spot spread), SCAN (calls UP/DOWN at 60%+ for the current round) and MODEL (calls the NEXT round: BET UP at 55%+, BET DOWN at 45% or less).
@@ -34,16 +39,18 @@ export async function deskAgent(request, env, { fetchFn = fetch, now = Date.now(
   if (!(await bump(kv, `desk-agent-day-${day}`, CAP_DAY, 2 * 86400))) return J({ error: "daily cap reached", text: "" }, 429);
   const user = (hist ? `Recent conversation:\n${hist}\n\n` : "") + `Live snapshot (JSON):\n${snap}\n\n` +
     (ask ? `He asks: ${ask}` : `Give him your update on what matters right now.`);
-  let r;
+  const call = (model) => fetchFn("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "authorization": `Bearer ${env.ANTHROPIC_API_KEY}`, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model, max_tokens: MAX_TOKENS, system: SYSTEM, messages: [{ role: "user", content: user }] }),
+  });
+  let r, j, model = AGENT_MODEL;
   try {
-    r = await fetchFn("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: AGENT_MODEL, max_tokens: 300, system: SYSTEM, messages: [{ role: "user", content: user }] }),
-    });
+    r = await call(model); j = await r.json().catch(() => ({}));
+    if (r.status === 404 || (j.error && j.error.type === "not_found_error")) { model = FALLBACK_MODEL; r = await call(model); j = await r.json().catch(() => ({})); }
   } catch (e) { return J({ error: "Claude unreachable" }, 502); }
-  const j = await r.json().catch(() => ({}));
   if (!r.ok) return J({ error: (j.error && j.error.message) || `Claude HTTP ${r.status}` }, 502);
   const text = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join(" ").trim();
-  return J({ text, usage: j.usage || null });
+  if (!text) return J({ error: `no answer (${j.stop_reason || "empty"})` }, 502);
+  return J({ text, model, usage: j.usage || null });
 }

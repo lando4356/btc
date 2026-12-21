@@ -348,7 +348,7 @@ async function agentAsk(ask,why){
  if(AG.busy)return;if(AG.off&&!ask)return;AG.busy=true;$('send').disabled=true;
  try{const r=await fetch('/unified/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snap:{...snapshot(),...(why?{whatJustHappened:why}:{})},ask:ask||'',history:AG.hist.slice(-6)}),signal:AbortSignal.timeout(30000)});
   const j=await r.json().catch(()=>({}));
-  if(r.status===503&&j.error==='no-key'){if(!AG.off)addMsg('sys','DESK is off: add your Anthropic API key to Cloudflare as the secret ANTHROPIC_API_KEY (Workers & Pages → btc → Settings → Variables and Secrets). The chart and bots keep running.');AG.off=true;return}
+  if(r.status===503&&j.error==='no-key'){if(!AG.off)addMsg('sys','DESK is off: add your Anthropic API key to Cloudflare as the secret ANTHROPIC_API_KEY (Workers & Pages → btc → Settings → Variables and Secrets → Add → type Secret → Deploy). The chart and bots keep running.');AG.off=true;return}
   if(!r.ok||!j.text){addMsg('sys','DESK: '+(j.error||('HTTP '+r.status)));return}
   AG.off=false;addMsg('ai',j.text);speak(j.text);AG.lastMsg=now();AG.hist.push({role:'user',text:ask||('(update'+(why?': '+why:'')+')')},{role:'ai',text:j.text});if(AG.hist.length>12)AG.hist.splice(0,AG.hist.length-12)}
  catch(e){addMsg('sys','DESK couldn’t answer ('+String(e.message||e).slice(0,40)+')')}
