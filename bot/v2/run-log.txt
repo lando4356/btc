@@ -1,11 +1,9 @@
-couldn't download V2 yet: HTTP Error 429: Too Many Requests
-couldn't download V2 yet: HTTP Error 429: Too Many Requests
-couldn't download V2 yet: HTTP Error 429: Too Many Requests
-couldn't download V2 yet: HTTP Error 429: Too Many Requests
-couldn't download V2 yet: HTTP Error 429: Too Many Requests
-couldn't download V2 yet: HTTP Error 429: Too Many Requests
-couldn't download V2 yet: HTTP Error 429: Too Many Requests
-couldn't download V2 yet: HTTP Error 429: Too Many Requests
-couldn't download V2 yet: HTTP Error 429: Too Many Requests
-couldn't download V2 yet: HTTP Error 429: Too Many Requests
-no V2 code
+V2 code downloaded: 42790 bytes
+V2 paper bot: balance 348.25 | memory: 44357 samples learned so far
+00:00:17 warmup: WARM (1H VWAP: $46,227)
+02:33:07 BUY NO x94 @ 53c (712s left) consensus DOWN 80% + MODEL P(Up) 42.3% · ask 53c
+02:34:25 SELL NO x94 @ 69c (+11.99) +30% PROFIT: paid 53c, bid 69c (target 69c)
+03:45:31 BUY NO x96 @ 52c (868s left) consensus DOWN 81% + MODEL P(Up) 43.6% · ask 52c
+03:52:02 SELL NO x96 @ 68c (+12.21) +30% PROFIT: paid 52c, bid 68c (target 68c)
+04:15:32 BUY NO x104 @ 48c (867s left) consensus DOWN 85% + MODEL P(Up) 43.6% · ask 48c
+04:31:09 settled KXBTC15M-26DEC202330-30 NO lost
