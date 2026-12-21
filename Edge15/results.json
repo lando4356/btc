@@ -1,0 +1,77 @@
+{
+  "first": 1796931900,
+  "test_start": 1797381900,
+  "last": 1797838200,
+  "rounds": 1000,
+  "scores": {
+    "1": {
+      "correction_enabled": false,
+      "all": {
+        "n": 500,
+        "accuracy": 0.618,
+        "brier": 0.232236485
+      },
+      "market": {
+        "n": 500,
+        "accuracy": 0.618,
+        "brier": 0.232236485
+      },
+      "calls": {
+        "n": 124,
+        "accuracy": 0.6854838709677419,
+        "brier": 0.21154066532258065
+      },
+      "market_on_calls": {
+        "n": 124,
+        "accuracy": 0.6854838709677419,
+        "brier": 0.21154066532258065
+      }
+    },
+    "5": {
+      "correction_enabled": false,
+      "all": {
+        "n": 500,
+        "accuracy": 0.708,
+        "brier": 0.1863949815
+      },
+      "market": {
+        "n": 500,
+        "accuracy": 0.708,
+        "brier": 0.1863949815
+      },
+      "calls": {
+        "n": 273,
+        "accuracy": 0.8095238095238095,
+        "brier": 0.1445092152014652
+      },
+      "market_on_calls": {
+        "n": 273,
+        "accuracy": 0.8095238095238095,
+        "brier": 0.1445092152014652
+      }
+    },
+    "10": {
+      "correction_enabled": false,
+      "all": {
+        "n": 500,
+        "accuracy": 0.81,
+        "brier": 0.1247777315
+      },
+      "market": {
+        "n": 500,
+        "accuracy": 0.81,
+        "brier": 0.1247777315
+      },
+      "calls": {
+        "n": 398,
+        "accuracy": 0.8844221105527639,
+        "brier": 0.09063094409547738
+      },
+      "market_on_calls": {
+        "n": 398,
+        "accuracy": 0.8844221105527639,
+        "brier": 0.09063094409547738
+      }
+    }
+  }
+}
