@@ -8,6 +8,7 @@ export function predict(m,book,received,now,spotTime) {
  const bid=best('yes'),ask=1-best('no');
  if(!(bid>0&&ask<1&&ask>=bid-1e-9&&ask-bid<=.1000001))return wait('Missing, crossed or wide book');
  const p=(bid+ask)/2,elapsed=now-m.start;
- const side=elapsed<60||elapsed>=840?'WAIT':p>=.8-1e-9?'LONG':p<=.2+1e-9?'SHORT':'WAIT';
- return {side,p,bid,ask,reason:elapsed<60?'Collecting first minute':elapsed>=840?'Settlement minute':side==='WAIT'?'Below 80% threshold':'Market-implied direction'}
+ const side=elapsed<600||elapsed>=840?'WAIT':p>=.8-1e-9?'LONG':p<=.2+1e-9?'SHORT':'WAIT';
+ return {side,p,bid,ask,reason:elapsed<600?'Wait for five minutes remaining':elapsed>=840?'Settlement minute':side==='WAIT'?'Below 80% threshold':'Market-implied direction'}
 }
+
