@@ -33,3 +33,21 @@ test('price, contract and daily loss caps',()=>{
  assert.equal(dailyOK({a:{mode:'real',status:'reserved'}},40,1000,.04),false);
  assert.equal(dailyOK({a:{mode:'real',at:999,result:'no',won:false,cost:.9}},40,1000,.04),false);
 });
+
+import {edgeLimits} from '../src/lastminute-rule.mjs';
+test('EDGE15 account with $10 and no prior exposure',()=>{
+ const caps=edgeLimits(limits);
+ assert.equal(caps.floorDollars,9);
+ assert.equal(caps.maxBetFraction,.1);
+ for(const [yes,no] of [[81,17],[17,81]]){
+  const d=run(300,yes,no,{limits:caps,cash:10});
+  assert.equal(d.act,'buy');assert.equal(d.count,1);assert.ok(d.cost<=1);
+  assert.equal(run(300,yes,no,{limits:caps,cash:9.99}).act,'none');
+ }
+ assert.equal(run(300,94,4,{limits:caps,cash:10}).act,'none');
+ assert.equal(dailyOK({},10,5000,.1),true);
+ assert.equal(dailyOK({a:{mode:'real',at:0,result:'no',won:false,cost:.83}},100,5000,.1),false);
+ assert.equal(dailyOK({a:{mode:'real',at:0,result:'no',won:false,cost:.83}},10,86400001,.1),true);
+ assert.equal(edgeLimits({...limits,maxBetFraction:.02}).maxBetFraction,.02);
+ assert.equal(edgeLimits({...limits,floorDollars:30}).floorDollars,30);
+});
