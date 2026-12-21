@@ -22,7 +22,7 @@ CODE_PATH = os.path.join(HERE, "_model.py")
 
 
 def fetch_code():
-    req = urllib.request.Request(BASE + "/model/code", headers={"Authorization": "Bearer " + github_token(), "User-Agent": "btc-model-runner"})
+    req = urllib.request.Request(BASE + "/model/code", headers={"Authorization": auth(), "User-Agent": "btc-model-runner"})
     with urllib.request.urlopen(req, timeout=30) as r:
         code = r.read().decode()
     with open(CODE_PATH, "w") as f:
@@ -61,10 +61,17 @@ def github_token():
         return json.load(r)["value"]
 
 
+def auth():
+    """The Authorization header for the site: on Render, its RUNNER_KEY (the same value is a secret on the site's worker);
+    on GitHub (no RUNNER_KEY), GitHub's own signed token as before."""
+    k = os.environ.get("RUNNER_KEY")
+    return ("Key " + k) if k else ("Bearer " + github_token())
+
+
 def http(path, body=None):
     headers = {"Content-Type": "application/json", "User-Agent": "btc-model-runner"}
     if body is not None:
-        headers["Authorization"] = "Bearer " + github_token()
+        headers["Authorization"] = auth()
     req = urllib.request.Request(BASE + path, data=None if body is None else json.dumps(body).encode(), headers=headers, method="POST" if body is not None else "GET")
     with urllib.request.urlopen(req, timeout=35) as r:  # /model/ask can wait up to 20 s for a tap
         return json.load(r)

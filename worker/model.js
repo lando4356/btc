@@ -58,6 +58,17 @@ const dec = (s) => JSON.parse(new TextDecoder().decode(b64u(s)));
 let JWKS = null; // { at, keys }
 
 // GitHub's OIDC token -> its claims if (and only if) it's genuine and from our workflow
+// Render (owner, Dec 20 2026: "Use Render for this"): the four /model bots can run on a Render background worker, which has
+// no GitHub sign-in. It sends "Authorization: Key <RUNNER_KEY>" instead; RUNNER_KEY is a Cloudflare secret on this worker
+// (same value as the Render service's generated RUNNER_KEY, copied by the owner). It counts as the model-runner workflow
+// only: it can post to the boxes and download the 4 bots' code, never the paper bot's. No secret set = off.
+export async function runnerKeyOk(request, env) {
+  const want = env && env.RUNNER_KEY, h = request.headers.get("Authorization") || "";
+  if (!want || !/^Key \S{20,}$/.test(h)) return false;
+  const e = new TextEncoder(), [a, b] = await Promise.all([crypto.subtle.digest("SHA-256", e.encode(h.slice(4))), crypto.subtle.digest("SHA-256", e.encode(String(want)))]);
+  const x = new Uint8Array(a), y = new Uint8Array(b); let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
+  return d === 0;
+}
 export async function verifyGithubToken(jwt, { fetchFn = fetch, now = Date.now(), workflows = [WORKFLOW] } = {}) {
   const parts = String(jwt || "").split(".");
   if (parts.length !== 3) throw new Error("not a token");
@@ -135,7 +146,7 @@ let MEMO = { at: 0, data: null };
 export async function modelRoute(request, env, url, J, opts = {}) {
   const p = url.pathname, kv = env.BUCKO_KV, now = Date.now();
   if (p === "/model/post" && request.method === "POST") {
-    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), opts); }
+    if (!(await runnerKeyOk(request, env))) try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), opts); }
     catch (e) { return J({ error: "not allowed: " + e.message }, 403); }
     let b; try { b = await request.json(); } catch { return J({ error: "bad json" }, 400); }
     const lkey = LATEST_KEYS[url.searchParams.get("name") || ""];
@@ -147,7 +158,7 @@ export async function modelRoute(request, env, url, J, opts = {}) {
   if (p === "/model/code") { // only for our signed GitHub workflows: ?name=ensemble = the paper bot's model
     const name = url.searchParams.get("name") || "", ckey = CODE_KEYS[name];
     if (!ckey) return J({ error: "no such model" }, 404);
-    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), { ...opts, workflows: CODE_WHO[name] }); }
+    if (!(CODE_WHO[name].includes(WORKFLOW) && await runnerKeyOk(request, env))) try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), { ...opts, workflows: CODE_WHO[name] }); }
     catch (e) { return J({ error: "not allowed: " + e.message }, 403); }
     const code = await kv.get(ckey);
     return code ? new Response(code, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }) : J({ error: "no code uploaded" }, 404);

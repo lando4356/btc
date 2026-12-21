@@ -9,7 +9,7 @@ on to the page's SCAN box.
 import os, re, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from runner import BASE, END, HERE, github_token, http  # same site, same signed posts
+from runner import BASE, END, HERE, auth, http  # same site, same signed posts
 
 import urllib.request
 
@@ -26,7 +26,7 @@ ACC = re.compile(r"Validation Accuracy: ([\d.]+)%")
 
 
 def fetch_code():
-    req = urllib.request.Request(BASE + "/model/code?name=scan", headers={"Authorization": "Bearer " + github_token(), "User-Agent": "btc-scan-runner"})
+    req = urllib.request.Request(BASE + "/model/code?name=scan", headers={"Authorization": auth(), "User-Agent": "btc-scan-runner"})
     with urllib.request.urlopen(req, timeout=30) as r:
         code = r.read().decode()
     with open(CODE_PATH, "w") as f:
