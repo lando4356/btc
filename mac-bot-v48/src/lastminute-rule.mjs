@@ -38,5 +38,18 @@ export function dailyOK(bets,cash,now,fraction){
     if(!b.result)loss+=1;
     else if(!b.won && now-b.at<86400000)loss+=b.cost;
   }
-  return Number.isFinite(cash)&&loss+1<=cash*cap;
+  return Number.isFinite(cash)&&loss+1<=Math.min(1,cash*cap);
+}
+
+// EDGE15 alone migrates the stock v48 settings. Retain stricter custom caps.
+export function edgeLimits(limits) {
+  const floor=Number(limits.floorDollars),fraction=Number(limits.maxBetFraction);
+  if(!Number.isFinite(floor)||!Number.isFinite(fraction))throw Error('Invalid account settings');
+  return {...limits,
+    floorDollars:floor===15?9:Math.max(9,floor),
+    maxBetFraction:fraction === 0.03 ? 0.10 :Math.min(.10,fraction),
+    maxContracts:Math.min(1,limits.maxContracts??1),
+    maxPriceCents:Math.min(90,limits.maxPriceCents??90),
+    maxDailyLossFraction:Math.min(.1,limits.maxDailyLossFraction??.1)
+  };
 }
