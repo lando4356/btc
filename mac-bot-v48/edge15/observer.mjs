@@ -1,6 +1,6 @@
 // Run node observer.mjs with Node 22+. Read-only, no access to trading configuration.
 import {predict} from './signal.mjs'
-const get=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(4500),cache:'no-store'});if(!r.ok)throw Error('Feed unavailable');return r.json()}
+const get=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(10000),cache:'no-store'});if(!r.ok)throw Error('Feed unavailable');return r.json()}
 const base='https://api.elections.kalshi.com/trade-api/v2/markets',time=()=>Date.now()/1000
 async function poll(){
  const {markets}=await get(base+'?series_ticker=KXBTC15M&status=open&limit=100')
