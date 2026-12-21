@@ -15,7 +15,7 @@ function tick(k,p,t,mode='stream',hasEventTime=true,ohlc=null){
  if(k==='coinbase'){let minute=Math.floor(t/60)*60+60;minutes.set(minute,p);minuteAt.set(minute,t);if(minutes.size>250)for(let key of minutes.keys())if(key<n-10800)minutes.delete(key)}
  if(typeof recordCandle==='function')recordCandle(k,t,p,ohlc);dirty=true
 }
-const minuteAt=new Map(), candles={}, historicalCandles=new Map(), intervals=[5,15,60];let candleInterval=5,scaleKey='',scaleMin=null,scaleMax=null;
+const minuteAt=new Map(), candles={}, historicalCandles=new Map(), intervals=[5,15,60];let candleInterval=15,scaleKey='',scaleMin=null,scaleMax=null;
 function recordCandle(k,t,p,ohlc){for(const step of intervals){const key=k+':'+step,m=candles[key]??(candles[key]=new Map()),bin=Math.floor(t/step)*step,prev=m.get(bin),o=ohlc?.o??p,h=ohlc?.h??p,l=ohlc?.l??p;if(prev){prev.h=Math.max(prev.h,h);prev.l=Math.min(prev.l,l);prev.c=p;prev.lt=t}else m.set(bin,{t:bin,o,h,l,c:p,ft:t,lt:t});if(m.size>800)m.delete(m.keys().next().value)}}
 document.querySelectorAll('[data-bar]').forEach(b=>b.onclick=()=>{candleInterval=+b.dataset.bar;document.querySelectorAll('[data-bar]').forEach(x=>x.classList.toggle('active',x===b));scaleKey='';dirty=true});
 let markers=[];try{markers=JSON.parse(localStorage.getItem('nova-chart-signals-v1')||'[]').filter(m=>m.round===round).slice(-100)}catch{}
@@ -148,7 +148,8 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d');new ResizeObserver(()=>dirt
 const FP={bg:'#fff',fg:'#000',odd:'#eaeaea',grid:'rgba(0,0,0,.2)',bull:'#26a69a',bear:'#ef5350',vbull:'#92d2cc',vbear:'#f7a9a7',cross:'rgba(0,0,0,.44)',legBg:'rgba(102,102,102,.67)',legTx:'#ddd'};
 // Chart renderer adapted from the owner's Claude Code PR #108 (one-finplot).
 // Data comes from NOVA's selected exchange, not the old Claude bot or its endpoints.
-const cv=canvas,cx=ctx;let XH=null,chartMode='both';
+const cv=canvas,cx=ctx;let XH=null,chartMode='both';const FN='600 12.5px -apple-system,sans-serif',FB='bold 12.5px -apple-system,sans-serif';
+{const plot=$('plot'),open=()=>{plot.classList.add('full');document.body.classList.add('chartfull');dirty=true},close=()=>{plot.classList.remove('full');document.body.classList.remove('chartfull');dirty=true};$('fsOpen').onclick=open;$('fsClose').onclick=close;addEventListener('resize',()=>{dirty=true})}
 cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();XH={x:e.clientX-r.left,y:e.clientY-r.top};dirty=true});
 cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'&&!e.buttons)return;const r=cv.getBoundingClientRect();XH={x:e.clientX-r.left,y:e.clientY-r.top};dirty=true});
 cv.addEventListener('pointerleave',()=>{XH=null;dirty=true});
@@ -168,7 +169,7 @@ function draw(){ // Claude's finplot renderer with NOVA mobile data adapter
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
   const tms=Date.now(),t=tms/1000,r=market.end?market.end-900:round,P=900,FINAL=60,CS=candleInterval;
-  const windowSeconds=CS===60?900:CS===15?300:180,x0=Math.max(r,t-windowSeconds),x1=Math.max(x0+Math.min(60,windowSeconds),Math.min(r+P,t+8)),axW=W<450?78:86,pw=W-axW,ph=Math.round(H*.76),vTop=ph+3,vH=H-vTop-21,X=s=>(s-x0)/(x1-x0)*pw,Xi=x=>x0+x/pw*(x1-x0);
+  const windowSeconds=CS===60?900:CS===15?300:180,x0=Math.max(r,t-windowSeconds),x1=Math.max(x0+Math.min(60,windowSeconds),Math.min(r+P,t+8)),axW=W<450?92:100,pw=W-axW,ph=Math.round(H*.76),vTop=ph+3,vH=H-vTop-21,X=s=>(s-x0)/(x1-x0)*pw,Xi=x=>x0+x/pw*(x1-x0);
   const OB=new Map();if(selected==='coinbase'&&CS===60)for(const [k,c] of historicalCandles)if(k+CS>=x0&&k<=x1)OB.set(k*1000,c);
   for(const [k,c] of candles[selected+':'+CS]||[])if(k+CS>=x0&&k<=x1)OB.set(k*1000,c);
   const px=prices[selected],raw=(fastHist[selected]||[]).filter(q=>q[0]>=x0-3&&q[0]<=x1),leadPts=raw.map(q=>({t:q[0]*1000,v:q[1]}));
@@ -182,39 +183,39 @@ function draw(){ // Claude's finplot renderer with NOVA mobile data adapter
   const cs=[];for(const [k,c] of OB){const s=k/1000;if(s+CS>=x0&&s<=x1)cs.push([s,c])}
   const lp=S.leadPts.filter(q=>q.t/1000>=x0-3),tw=S.secs.filter(q=>q.t>=x0&&q.tw!=null);
   const vals=lp.map(q=>q.v).concat(tw.map(q=>q.tw));for(const [,c] of cs)vals.push(c.h,c.l);if(E.K!=null)vals.push(E.K);
-  cx.font='10px -apple-system,sans-serif';
+  cx.font=FN;
   if(!vals.length){cx.fillStyle='#555';cx.font='13px -apple-system';cx.fillText('Connecting…',10,20);return}
   let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*0.12,6),sk=selected+':'+CS+':'+round;if(sk!==scaleKey||scaleMin==null){scaleKey=sk;scaleMin=Math.floor((lo-pad)/10)*10;scaleMax=Math.ceil((hi+pad)/10)*10}else{if(lo<scaleMin+1)scaleMin=Math.floor((lo-pad)/10)*10;if(hi>scaleMax-1)scaleMax=Math.ceil((hi+pad)/10)*10}lo=scaleMin;hi=scaleMax;
   const Y=p=>ph-(p-lo)/(hi-lo)*ph,Yi=y=>lo+(ph-y)/ph*(hi-lo);
   // grid + axes (finplot: thin black grid at 20%, numbers on the right, times at the bottom)
   cx.strokeStyle=FP.grid;cx.lineWidth=1;cx.fillStyle=FP.fg;
   const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4)));const st=[1,2,5,10].map(k=>k*step).find(k=>(hi-lo)/k<=5)||step*10;
-  for(let p=Math.ceil(lo/st)*st;p<hi;p+=st){const yy=Math.round(Y(p))+.5;cx.globalAlpha=.25;cx.beginPath();cx.moveTo(0,yy);cx.lineTo(pw,yy);cx.stroke();cx.globalAlpha=1;cx.fillText(f0(p),pw+5,yy+3.5)}
+  for(let p=Math.ceil(lo/st)*st;p<hi;p+=st){const yy=Math.round(Y(p))+.5;cx.globalAlpha=.25;cx.beginPath();cx.moveTo(0,yy);cx.lineTo(pw,yy);cx.stroke();cx.globalAlpha=1;if(![E.K,S.lead,E.tw].some(v=>v!=null&&Math.abs(Y(v)-yy)<16))cx.fillText(f0(p),pw+5,yy+4.5)}
   for(let s=Math.ceil(x0/(x1-x0<120?15:60))*(x1-x0<120?15:60);s<=x1;s+=(x1-x0<120?15:60)){const xx=Math.round(X(s))+.5;cx.globalAlpha=s===r?.6:.25;cx.strokeStyle=s===r?'#b08800':FP.grid;cx.beginPath();cx.moveTo(xx,0);cx.lineTo(xx,vTop+vH);cx.stroke();cx.globalAlpha=1;
-    const d=new Date(s*1000);cx.fillStyle='#333';cx.fillText(`${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}`,xx-12,H-4)}
+    const d=new Date(s*1000);cx.fillStyle='#333';cx.fillText(`${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}`,xx-15,H-4)}
   cx.strokeStyle=FP.fg;cx.globalAlpha=.6;cx.beginPath();cx.moveTo(pw+.5,0);cx.lineTo(pw+.5,vTop+vH);cx.moveTo(0,vTop+vH+.5);cx.lineTo(pw,vTop+vH+.5);cx.stroke();cx.globalAlpha=1;
   {const xx=Math.round(X(r+P-FINAL))+.5;cx.strokeStyle='rgba(176,136,0,.35)';cx.setLineDash([2,3]);cx.beginPath();cx.moveTo(xx,0);cx.lineTo(xx,ph);cx.stroke();cx.setLineDash([])} // the last 45 s
   // candles: hollow up, solid down, 1px wicks (finplot)
-  const bw=Math.max(1,X(CS)-X(0)-1.5);
-  if(chartMode==='both')for(const [s,c] of cs){const xl=X(s)+0.75,xm=Math.round(xl+bw/2)+.5,up=c.c>=c.o,col=up?FP.bull:FP.bear;
-    cx.strokeStyle=col;cx.beginPath();cx.moveTo(xm,Y(c.h));cx.lineTo(xm,Y(c.l));cx.stroke();
+  const bw=Math.max(2,(X(CS)-X(0))*0.78);
+  if(chartMode==='both')for(const [s,c] of cs){const xl=X(s)+(X(CS)-X(0)-bw)/2,xm=Math.round(xl+bw/2)+.5,up=c.c>=c.o,col=up?FP.bull:FP.bear;
+    cx.strokeStyle=col;cx.lineWidth=Math.max(1.5,Math.min(3,bw/5));cx.beginPath();cx.moveTo(xm,Y(c.h));cx.lineTo(xm,Y(c.l));cx.stroke();cx.lineWidth=1;
     const yt=Y(Math.max(c.o,c.c)),yb=Y(Math.min(c.o,c.c)),hh=Math.max(1,yb-yt);
-    if(up){cx.fillStyle=FP.bg;cx.fillRect(xl,yt,bw,hh);cx.strokeRect(Math.round(xl)+.5,Math.round(yt)+.5,Math.max(1,Math.round(bw)-1),Math.max(1,Math.round(hh)-1))}else{cx.fillStyle=col;cx.fillRect(xl,yt,bw,hh)}}
+    cx.fillStyle=col;cx.fillRect(xl,yt,bw,Math.max(2,hh))}
   // price to beat (gold), 60s TWAP (cyan dashed), Fast Lead (green / black line)
   if(E.K!=null){const yy=Math.round(Y(E.K))+.5;cx.strokeStyle='#c99a00';cx.setLineDash([7,4]);cx.lineWidth=1.6;cx.beginPath();cx.moveTo(Math.max(0,X(r)),yy);cx.lineTo(pw,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1}
   cx.strokeStyle='#00a6c7';cx.lineWidth=1.6;cx.setLineDash([5,3]);cx.beginPath();tw.forEach((q,i)=>{const xx=X(q.t+0.5),yy=Y(q.tw);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});cx.stroke();cx.setLineDash([]);
-  if(lp.length){const above=E.K!=null&&S.lead>=E.K;cx.strokeStyle=above?'#0a8f4e':'#111';cx.lineWidth=2.8;cx.lineJoin='round';cx.lineCap='round';cx.beginPath();
-    lp.forEach((q,i)=>{const xx=X(q.t/1000),yy=Y(q.v);if(i&&q.t-lp[i-1].t<=5000)cx.lineTo(xx,yy);else cx.moveTo(xx,yy)});cx.stroke();cx.lineWidth=1;
-    cx.fillStyle=cx.strokeStyle;cx.beginPath();cx.arc(X(lp.at(-1).t/1000),Y(S.lead),3.5,0,7);cx.fill()}
+  if(lp.length){const above=E.K!=null&&S.lead>=E.K;cx.strokeStyle=above?'#0a8f4e':'#111';cx.lineWidth=chartMode==='both'?2.2:2.8;cx.globalAlpha=chartMode==='both'?.85:1;cx.lineJoin='round';cx.lineCap='round';cx.beginPath();
+    lp.forEach((q,i)=>{const xx=X(q.t/1000),yy=Y(q.v);if(i&&q.t-lp[i-1].t<=5000)cx.lineTo(xx,yy);else cx.moveTo(xx,yy)});cx.stroke();cx.lineWidth=1;cx.globalAlpha=1;
+    cx.fillStyle=cx.strokeStyle;cx.beginPath();cx.arc(X(lp.at(-1).t/1000),Y(S.lead),4.5,0,7);cx.fill()}
   if(S.lead!=null&&E.tw!=null){const xx=X(lp.at(-1).t/1000)+6,a=Y(S.lead),b=Y(E.tw),g=S.lead-E.tw;cx.strokeStyle='rgba(0,0,0,.35)';cx.beginPath();cx.moveTo(xx,a);cx.lineTo(xx,b);cx.stroke();
-    cx.fillStyle=g>=0?'#0a8f4e':'#c62828';cx.font='bold 10px -apple-system';cx.fillText('gap '+sg(g,0),Math.min(xx+3,pw-52),(a+b)/2+3);cx.font='10px -apple-system,sans-serif'}
+    cx.fillStyle=g>=0?'#0a8f4e':'#c62828';cx.font=FB;cx.fillText('gap '+sg(g,0),Math.min(xx+3,pw-64),(a+b)/2+4);cx.font=FN}
   // right-axis value tags
   const tags=[];if(S.lead!=null)tags.push([Y(S.lead),f2(S.lead),E.K!=null&&S.lead>=E.K?'#0a8f4e':'#c62828','#fff']);if(E.tw!=null)tags.push([Y(E.tw),f0(E.tw),'#00a6c7','#fff']);if(E.K!=null)tags.push([Y(E.K),f0(E.K),'#e3b341','#1a1400']);
-  tags.sort((a,b)=>a[0]-b[0]);for(let i=1;i<tags.length;i++)if(tags[i][0]-tags[i-1][0]<15)tags[i][0]=tags[i-1][0]+15;for(const g of tags)tag(g[1],Math.min(ph-7,Math.max(7,g[0])),g[2],g[3],pw);
+  tags.sort((a,b)=>a[0]-b[0]);for(let i=1;i<tags.length;i++)if(tags[i][0]-tags[i-1][0]<19)tags[i][0]=tags[i-1][0]+19;for(const g of tags)tag(g[1],Math.min(ph-9,Math.max(9,g[0])),g[2],g[3],pw);
   // the engine's calls
   for(const c of S.calls){const s=c.at/1000;if(s<x0||s>x1)continue;const xx=X(s),yy=Math.max(21,Math.min(ph-30,Y(c.px))),U=c.side==='UP';
     cx.fillStyle=U?FP.bull:FP.bear;cx.beginPath();if(U){cx.moveTo(xx,yy+6);cx.lineTo(xx-7,yy+18);cx.lineTo(xx+7,yy+18)}else{cx.moveTo(xx,yy-6);cx.lineTo(xx-7,yy-18);cx.lineTo(xx+7,yy-18)}cx.fill();
-    cx.font='bold 9px -apple-system';cx.textAlign='center';cx.fillText(U?'LONG':'SHORT',xx,U?yy+28:yy-22);cx.textAlign='start';cx.font='10px -apple-system,sans-serif'}
+    cx.font=FB;cx.textAlign='center';cx.fillText(U?'LONG':'SHORT',xx,U?yy+31:yy-23);cx.textAlign='start';cx.font=FN}
   // volume panel: buy (green) / sell (red) per 5 s in finplot's volume colors, the round's CVD, whale prints
   const bk=[];for(const [k,b] of S.buckets){const s=k/1000;if(s>=x0&&s<=t)bk.push([s,b])}bk.sort((a,b)=>a[0]-b[0]);
   const mv=Math.max(1,...bk.map(([,b])=>Math.max(b.b,b.s))),mid=vTop+vH/2,vw=Math.max(1,X(5)-X(0)-1);
@@ -224,16 +225,16 @@ function draw(){ // Claude's finplot renderer with NOVA mobile data adapter
   if(cp.length>1){const m=Math.max(1,...cp.map(x=>Math.abs(x[1])));cx.strokeStyle='#6a1b9a';cx.lineWidth=1.4;cx.beginPath();cp.forEach(([s,v],i)=>{const xx=X(s),yy=mid-v/m*(vH/2-1);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});cx.stroke();cx.lineWidth=1}
   cx.fillStyle='#333';cx.fillText('CVD',pw+5,mid-3);cx.fillText((cum>=0?'+':'−')+usdK(cum),pw+5,mid+9);
   // legend (finplot's grey box, top-left)
-  {const items=[[CS+'s BTC','#333'],['Price','#0a8f4e'],['Spot avg','#00a6c7'],['Strike','#c99a00']];cx.font='bold 10px -apple-system';let w=8;for(const [n] of items)w+=cx.measureText(n).width+16;
-    cx.fillStyle=FP.legBg;cx.fillRect(4,4,w,16);let xx=10;for(const [n,c] of items){cx.fillStyle=c==='#333'?FP.legTx:c;cx.fillRect(xx,10,7,4);cx.fillStyle=FP.legTx;cx.fillText(n,xx+10,15.5);xx+=cx.measureText(n).width+16}cx.font='10px -apple-system,sans-serif'}
+  {const items=[[CS+'s BTC','#333'],['Price','#0a8f4e'],['Spot avg','#00a6c7'],['Strike','#c99a00']];cx.font=FB;let w=8;for(const [n] of items)w+=cx.measureText(n).width+16;
+    cx.fillStyle=FP.legBg;cx.fillRect(4,4,w,20);let xx=10;for(const [n,c] of items){cx.fillStyle=c==='#333'?FP.legTx:c;cx.fillRect(xx,12,8,5);cx.fillStyle=FP.legTx;cx.fillText(n,xx+11,19);xx+=cx.measureText(n).width+16}cx.font=FN}
   
   // crosshair (finplot): dashed lines + price on the right axis + time at the bottom
   if(XH&&XH.x>=0&&XH.x<=pw&&XH.y>=0&&XH.y<=vTop+vH){cx.strokeStyle=FP.cross;cx.setLineDash([4,3]);cx.beginPath();cx.moveTo(XH.x+.5,0);cx.lineTo(XH.x+.5,vTop+vH);if(XH.y<=ph){cx.moveTo(0,XH.y+.5);cx.lineTo(pw,XH.y+.5)}cx.stroke();cx.setLineDash([]);
     if(XH.y<=ph)tag(f2(Yi(XH.y)),XH.y,'#333','#fff',pw);const d=new Date(Xi(XH.x)*1000),ts=`${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
-    cx.font='bold 10px -apple-system';const w=cx.measureText(ts).width+8;cx.fillStyle='#333';cx.fillRect(Math.min(pw-w,Math.max(0,XH.x-w/2)),H-15,w,14);cx.fillStyle='#fff';cx.fillText(ts,Math.min(pw-w,Math.max(0,XH.x-w/2))+4,H-4.5);cx.font='10px -apple-system,sans-serif';
-    const c=cs.find(([s])=>Xi(XH.x)>=s&&Xi(XH.x)<s+CS);if(c){const [,o]=c;cx.fillStyle='#222';cx.font='10px ui-monospace,Menlo,monospace';cx.fillText(`O ${f0(o.o)} H ${f0(o.h)} L ${f0(o.l)} C ${f0(o.c)}`,6,32+(S.cd?14:0));cx.font='10px -apple-system,sans-serif'}}
+    cx.font=FB;const w=cx.measureText(ts).width+8;cx.fillStyle='#333';cx.fillRect(Math.min(pw-w,Math.max(0,XH.x-w/2)),H-18,w,17);cx.fillStyle='#fff';cx.fillText(ts,Math.min(pw-w,Math.max(0,XH.x-w/2))+4,H-5);cx.font=FN;
+    const c=cs.find(([s])=>Xi(XH.x)>=s&&Xi(XH.x)<s+CS);if(c){const [,o]=c;cx.fillStyle='#222';cx.font='600 12px ui-monospace,Menlo,monospace';cx.fillText(`O ${f0(o.o)} H ${f0(o.h)} L ${f0(o.l)} C ${f0(o.c)}`,6,40+(S.cd?14:0));cx.font=FN}}
 }
-function tag(txt,y,bg,fg,x){const axWTag=Math.max(50,cv.clientWidth-x-1);cx.font='bold 10px -apple-system,sans-serif';const w=cx.measureText(txt).width+8;cx.fillStyle=bg;cx.fillRect(x+1,y-7,Math.min(w,axWTag),14);cx.fillStyle=fg;cx.fillText(txt,x+4,y+3.5);cx.font='10px -apple-system,sans-serif'}
+function tag(txt,y,bg,fg,x){const axWTag=Math.max(50,cv.clientWidth-x-1);cx.font=FB;const w=cx.measureText(txt).width+8;cx.fillStyle=bg;cx.fillRect(x+1,y-9,Math.min(w,axWTag),18);cx.fillStyle=fg;cx.fillText(txt,x+4,y+4.5);cx.font=FN}
 
 
 
