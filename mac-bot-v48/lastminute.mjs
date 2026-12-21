@@ -11,8 +11,7 @@ import { nodeSigner } from "./src/platform-node.mjs";
 import { createIndex } from "./src/index.mjs";
 import { createKalshi } from "./src/kalshi.mjs";
 import { createLogger } from "./src/logger.mjs";
-import { createNotifier } from "./src/notify.mjs";
-import { dailyOK, decide, orderBody, kalshiFeeDollars } from "./src/lastminute-rule.mjs";
+import { edgeLimits, dailyOK, decide, orderBody, kalshiFeeDollars } from "./src/lastminute-rule.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -20,6 +19,7 @@ const CHECK = argv.includes("check"), ASK = argv.includes("ask") && !CHECK;
 let REAL = argv.includes("real") && !CHECK, MODE = REAL ? "real" : "paper";
 const example = JSON.parse(fs.readFileSync(path.join(DIR,"config.example.json"),"utf8"));
 const cfg=buildConfig(example,fs.existsSync(path.join(DIR,'config.json'))?JSON.parse(fs.readFileSync(path.join(DIR,'config.json'),'utf8')):{});
+cfg.limits=edgeLimits(cfg.limits);
 
 const STATE_F=path.join(DIR,'logs-lastminute','edge15-'+(CHECK?'check':'ledger')+'.json'), STOP_F=path.join(DIR,'STOP');
 const st=fs.existsSync(STATE_F)?JSON.parse(fs.readFileSync(STATE_F,'utf8')):
@@ -32,7 +32,7 @@ function save(){
 }
 const logger = createLogger(path.join(DIR, "logs-lastminute"));
 const ev = (o) => { logger.write("events", { mode: MODE, ...o }); };
-const notifier = createNotifier(DIR, cfg);
+const notifier = {notify() {}}; // Local logs only. No external notifications.
 const say = (...a) => console.log(new Date().toLocaleTimeString(), ...a);
 const money = (x) => "$" + Number(x).toFixed(2);
 
@@ -114,7 +114,7 @@ async function settle(ticker,closeMs){
   settling.delete(ticker);
 }
 async function confirmReal(ask=false){
- console.log('EDGE15 · one contract per round, held to settlement. Repeats until stopped. Real money can be lost. STOP or Ctrl+C to stop.');
+ console.log('EDGE15 · one contract per round, held to settlement. Rechecks every round. Live reserves $1 per attempt, keeps $9 in cash and pauses after a loss for 24 hours or longer if cash falls below $10. Real money can be lost. STOP or Ctrl+C to stop.');
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const a = await new Promise((r) => rl.question(ask ? "\nPress Enter for PAPER (no real money), or type REAL for real money: " : "\nType REAL to start with real money (anything else quits): ", r)); rl.close();
   if (a.trim() === "REAL") { REAL = true; MODE = "real"; return; }
