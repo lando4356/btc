@@ -38,13 +38,14 @@ let workerStarted=false;
 function applyTradeBatch(x){if(!hist[x.k]||!Number.isFinite(x.t))return;tick(x.k,x.p,x.t,'stream',true,x);
  for(const [side,n] of [['Buy',x.buy],['Sell',x.sell]])if(n>0)flow.push({k:x.k,t:x.t,n,side,count:side==='Buy'?x.buyCount:x.sellCount})
 }
-let feedWorker=null;try{const w=new Worker('/nova-feeds.js?v=2');feedWorker=w;workerStarted=true;w.onmessage=e=>{const d=e.data;if(d.type==='status')status[d.name]=d.s;else if(d.type==='batch')for(const x of d.a||[])applyTradeBatch(x)};w.onerror=()=>{status.worker='unavailable';w.terminate();workerStarted=false;feedWorker=null}}catch{status.worker='unavailable'}
+let feedWorker=null;try{const w=new Worker('/nova-feeds.js?v=3');feedWorker=w;workerStarted=true;w.onmessage=e=>{const d=e.data;if(d.type==='status')status[d.name]=d.s;else if(d.type==='batch')for(const x of d.a||[])applyTradeBatch(x);else if(d.type==='flip')for(const r of d.a||[])fFlip(r)};w.onerror=()=>{status.worker='unavailable';w.terminate();workerStarted=false;feedWorker=null}}catch{status.worker='unavailable'}
 // Coinbase BTC-USD on the page itself: Coinbase Exchange "matches", one message per trade the moment it prints (no 100 ms
 // batching), plus a heartbeat every second so a quiet tape isn't mistaken for a dead socket. Coinbase reports the maker's
 // side, so a "sell" maker is a taker buy. Trade ids are remembered so the gap filler below never counts a trade twice.
 const cbSeen=new Set();function cbSeenAdd(id){cbSeen.add(id);if(cbSeen.size>8000)cbSeen.delete(cbSeen.values().next().value)}
 socket('coinbase','wss://ws-feed.exchange.coinbase.com',{type:'subscribe',product_ids:['BTC-USD'],channels:['matches','heartbeat']},d=>{
  if((d.type==='match'||d.type==='last_match')&&d.product_id==='BTC-USD'){if(d.trade_id!=null){if(cbSeen.has(d.trade_id))return;cbSeenAdd(d.trade_id)}
+  if(d.type==='match')fTrade('Coinbase',+d.price,+d.size,d.side==='sell',true);else fTrade('Coinbase',+d.price,0,false,false); // flip box: as the learner reads it
   const side=d.side==='sell'?'Buy':'Sell';trade('coinbase',d.price,d.size,side,Date.parse(d.time)/1000);if(d.type==='match')oracleTrade(parseFloat(d.price),parseFloat(d.size),side==='Buy'?'buy':'sell')}});
 socket('bybit','wss://stream.bybit.com/v5/public/linear',{op:'subscribe',args:['orderbook.50.BTCUSDT','tickers.BTCUSDT']},d=>{if(d.topic==='publicTrade.BTCUSDT'){for(let a of d.data||[])trade('bybit',a.p,a.v,a.S,+a.T/1000)}else if(d.topic==='orderbook.50.BTCUSDT'){if(d.type==='snapshot')book={b:new Map(),a:new Map(),ts:+d.ts/1000};if(!book.ts)return;for(let k of ['a','b'])for(let [p,q] of d.data?.[k]||[]){if(+q===0)book[k].delete(+p);else book[k].set(+p,+q)}book.ts=+d.ts/1000}else if(d.topic==='tickers.BTCUSDT'){if(d.data?.fundingRate!=null){position.funding=finite(d.data.fundingRate);position.fundingAt=N()}if(d.data?.openInterest!=null){position.openInterest=finite(d.data.openInterest);position.oiAt=N()}}},{op:'ping'});
 socket('kraken','wss://futures.kraken.com/ws/v1',{event:'subscribe',feed:'ticker',product_ids:['PF_XBTUSD']},d=>{if(d.feed==='ticker'&&d.last)oPerp=parseFloat(d.last);if(d.feed==='ticker'&&d.product_id==='PF_XBTUSD'&&d.time){let t=+d.time;tick('kraken',d.last,t>1e11?t/1000:t)}});
@@ -417,5 +418,75 @@ function wake(){for(const s of SOCKS)s.wake();if(feedWorker)feedWorker.postMessa
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 window.addEventListener('pageshow',e=>{if(e.persisted)wake()});
 
+// ---- FLIP · BIG FLIP (owner, Dec 20 2026 10:46 PM CT: "Add big flip and flip in the same box and put it on the page with
+// the chart I'm using"): the radar page's two flip readings, side by side in one box.
+// FLIP WATCH = the radar's flipWatch(), same rules: chance price touches the strike again (settlement-aware) >= 40% AND
+// momentum (10 s toward the strike after a flat / away 45 s) or flow (5 s takers toward it while 50 s lags) turning;
+// each alert is scored 2 minutes later (did price cross?), record kept on this phone.
+// BIG FLIP = the radar's flip learner with the brain that learns nonstop on GitHub every second (/model/latest?name=flip,
+// fresh < 10 min); if it's missing, this phone learns on its own with the same math. The reading is flip/core.mjs
+// (served as /flip-core.mjs, byte-identical, parity-checked) on the inputs the learner itself reads: Coinbase, Kraken,
+// Bitstamp and Gemini spot trades = the price, OKX BTC futures (Kraken futures as backup) for the futures lead, $ volume
+// from all of them, Coinbase 1-minute candles for volatility. Strike + clock = Kalshi's round only. Display only.
+let FC=null;import('/flip-core.mjs?v=1').then(m=>{FC=m}).catch(()=>{});
+const FS={hist:[],trades:[],szs:[],VB:[],perp:[],perpOk:false,candleVol:null},fEx={};let fLastPush=0,fLastOkx=0;
+function fAddVol(name,usd,buy,now){if(!(usd>0)||!isFinite(usd))return;const sec=Math.floor(now/1000);let b=FS.VB[FS.VB.length-1];if(!b||b.s!==sec){b={s:sec,d:{}};FS.VB.push(b);if(FS.VB.length>320)FS.VB.splice(0,FS.VB.length-300)}const x=b.d[name]||(b.d[name]=[0,0]);x[buy?0:1]+=usd}
+function fComposite(now){const v=Object.values(fEx).filter(e=>now-e.t<30000).map(e=>e.p);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function fTrade(name,price,sz,buy,isTrade,now=Date.now()){if(!(price>0))return;fEx[name]={p:price,t:now};if(isTrade){FS.szs.push(sz);if(FS.szs.length>400)FS.szs.shift();FS.trades.push({t:now,sz,buy,ex:name});fAddVol(name,sz*price,buy,now)}const c=fComposite(now);if(c!=null&&now-fLastPush>200){FS.hist.push({t:now,p:c});fLastPush=now}}
+function fFlip(r){const [name,p,q,buy,kind,t]=r;if(kind==='spot')fTrade(name,p,q,!!buy,q>0,t);else if(kind==='okx'){FS.perpOk=true;fLastOkx=t;FS.perp.push({t,p});fAddVol('OKX futures',q*0.01*p,!!buy,t)}else if(kind==='krf'){fAddVol('Kraken futures',q*p,!!buy,t);if(t-fLastOkx>10000){FS.perpOk=true;FS.perp.push({t,p})}}}
+setInterval(()=>{const now=Date.now();while(FS.hist.length&&FS.hist[0].t<now-1200000)FS.hist.shift();while(FS.trades.length&&FS.trades[0].t<now-120000)FS.trades.shift();while(FS.perp.length&&FS.perp[0].t<now-120000)FS.perp.shift()},5000);
+async function fCandles(){if(document.hidden)return;try{const k=(await(await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store'})).json()).slice(1,61).reverse();const cl=k.map(c=>c[4]),rs=[];for(let i=1;i<cl.length;i++)rs.push(Math.log(cl[i]/cl[i-1]));if(!rs.length)return;const mu=rs.reduce((a,b)=>a+b,0)/rs.length;FS.candleVol=Math.sqrt(rs.reduce((a,b)=>a+(b-mu)**2,0)/rs.length)/Math.sqrt(60)}catch(e){}}
+fCandles();setInterval(fCandles,60000);
+let FSH=null; // the GitHub brain (learning nonstop every second), when fresh
+async function fPull(){if(document.hidden)return;try{const j=await api('/model/latest?name=flip',15000),L=j&&j.latest,f=L&&L.flip;FSH=f&&Array.isArray(f.w)&&f.w.length===15&&Date.now()-L.postedAt<600000?{...f,postedAt:L.postedAt}:null}catch(e){}}
+setInterval(fPull,30000);setTimeout(fPull,1500);
+let FLB=null,fSaved=0,FLW=[],fwPend=null,fwLast=0;try{FLB=JSON.parse(localStorage.getItem('novaFlipBrain')||'null');FLW=JSON.parse(localStorage.getItem('novaFlipAlerts')||'[]')}catch(e){}
+function setH(id,h){const e=$(id);if(e&&e.innerHTML!==h)e.innerHTML=h}
+function fRead(w,price,useS,left,now){const f=FC.feats(FS,price,useS,left,now);let pl=FC.sgm(FC.dotp(w,f.x));const tcap=left<=150?Math.min(1,2*FC.settleFlip(FS,price,useS,left,now)):1;if(pl>tcap)pl=tcap;return{...f,pl,tcap}}
+function flipUpdate(){
+ const box=$('flipBox');if(!box||!FC)return;
+ if(!FLB||!Array.isArray(FLB.pend))FLB=FC.newBrain(FLB);
+ const now=Date.now(),price=fComposite(now),start=Math.floor(now/900000)*900,strike=market.strike&&market.start===start?market.strike:null,left=strike&&market.end?market.end-now/1000:null;
+ const nf=Object.values(fEx).filter(e=>now-e.t<30000).length,fut=FS.perpOk&&FS.perp.length&&now-FS.perp[FS.perp.length-1].t<10000;
+ set('fAge',nf+' spot feeds'+(fut?' · futures ✓':' · no futures'));
+ // FLIP WATCH (the radar's flipWatch)
+ if(fwPend){const seen=FS.hist.filter(h=>h.t>=fwPend.t),crossed=fwPend.side==='up'?seen.some(h=>h.p>=fwPend.strike):seen.some(h=>h.p<=fwPend.strike);
+  if(crossed||now-fwPend.t>120000||fwPend.win!==start){FLW.push({t:fwPend.t,side:fwPend.side,hit:crossed?1:0});try{localStorage.setItem('novaFlipAlerts',JSON.stringify(FLW.slice(-200)))}catch(e){}fwPend=null}}
+ const n0=FLW.length,hh=FLW.filter(x=>x.hit).length;set('fwRec',n0?`Alerts: price crossed within 2 min after ${hh} of ${n0}`:'Each alert is scored 2 min later');
+ let fw={h:'WAIT',side:null,sub:''};
+ if(price==null)fw.sub='Waiting for spot prices';
+ else if(strike==null)fw.sub='No Kalshi strike yet';
+ else if(left<45)fw={h:'TOO LATE',side:null,sub:'Under 45s left'};
+ else{const d0=price-strike,touch=Math.min(1,2*FC.settleFlip(FS,price,strike,left,now)),tp=Math.round(touch*100),side=d0<0?'up':'down',dir=side==='up'?1:-1;
+  const p10=FS.hist.find(x=>x.t>=now-10000),p45=FS.hist.find(x=>x.t>=now-45000),m10=p10?price-p10.p:0,m45=p45?price-p45.p:0,th=price*0.00002;
+  const a=m10*dir>th&&m45*dir<=th*2,b=FC.imbW(FS,now,5000)*dir>0.2&&FC.imbW(FS,now,50000)*dir<0.1,c=touch>=0.4,nm=side==='up'?'UP':'DOWN';
+  const why=`$${Math.abs(d0).toFixed(0)} ${side==='up'?'below':'above'} the strike · touch again ${tp}%<br>Momentum turning ${a?'<b>✓</b>':'✗'} · Flow turning ${b?'<b>✓</b>':'✗'}`;
+  if(c&&(a||b)){const o=market.odds&&market.odds[side],ask=o&&o.ask!=null&&Date.now()-o.at<20000?Math.round(o.ask*100):null;
+   if(!fwPend&&now-fwLast>90000){fwPend={t:now,side,strike,win:start};fwLast=now}
+   fw={h:'FLIP WATCH: '+nm,side,sub:why+(ask!=null?`<br>${side==='up'?'Up':'Down'} is the cheap side, asking ${ask}¢`:'')}}
+  else fw={h:c?'CLOSE TO STRIKE':'FAR FROM STRIKE',side:null,sub:why}}
+ set('fwCall',fw.h);$('fwCall').className='botcall flipcall '+(fw.side==='up'?'green':fw.side==='down'?'red':'muted');setH('fwSub',fw.sub);
+ // BIG FLIP (the radar's flip learner, the GitHub brain's weights)
+ const SH=FSH;if(!SH)FC.step(FLB,FS,{price,useS:strike,left:left??0,now});
+ if(!SH&&now-fSaved>60000){fSaved=now;try{localStorage.setItem('novaFlipBrain',JSON.stringify({w:FLB.w,n:FLB.n,res:FLB.res.slice(-3000)}))}catch(e){}}
+ const pc=x=>x==null?'—':Math.round(x*100)+'%',ST=SH?{n:SH.res?SH.res.length:0,trusted:!!SH.trusted,hiN:SH.hiN,hiHit:SH.hiHit}:FC.stats(FLB);
+ setH('bfBrain',SH?`🧠 GitHub brain: ${(SH.n||0).toLocaleString()} answers learned · `+(SH.hiN?`said 60%+ ${SH.hiN.toLocaleString()}s, flip followed ${pc(SH.hiHit)}`:"hasn't said 60%+ yet")+` · ${Math.max(0,Math.round((Date.now()-SH.postedAt)/1000))}s ago`
+  :`Learning on this phone (GitHub brain offline): ${ST.n} scored seconds`+(ST.hiN?` · 60%+ → flip ${pc(ST.hiHit)}`:''));
+ let bf={h:'WAIT',side:null,sub:''};
+ if(price==null)bf.sub='Waiting for spot prices';
+ else if(strike==null)bf.sub='No Kalshi strike yet';
+ else if(left<30)bf={h:'TOO LATE',side:null,sub:'Under 30s left'};
+ else{const r=fRead(SH?SH.w:FLB.w,price,strike,left,now),side=r.dir>0?'up':'down',nm=r.dir>0?'UP':'DOWN',L=r.L;
+  const sgn=v=>v==null?'—':(v*r.dir>=0?'+':'−')+'$'+Math.abs(v).toFixed(0);
+  const line=`Learned <b>${pc(r.pl)}</b> it crosses ${r.h>=120?'within 2 min':'before the round ends'} · formula ${pc(r.pb)}`+(r.tcap<1?`<br>⏱ The clock allows at most ${pc(r.tcap)} now`:'')+
+   `<br><span class="muted">Vol 15s ${Math.round(50+50*L.f15)}% toward · 1m ${Math.round(50+50*L.f60)}% · surge ${Math.exp(L.surge*2).toFixed(1)}x · futures lead ${sgn(L.lead)} · 30s ${sgn(L.pm)}</span>`;
+  if(!ST.trusted&&ST.n<1800)bf={h:'LEARNING '+ST.n+'/1800',side:null,sub:line};
+  else if(!ST.trusted)bf={h:'NOT PROVEN YET',side:null,sub:line+"<br>Hasn't beaten the plain formula yet: don't trust it"};
+  else if(r.pl>=0.6)bf={h:'BIG FLIP LIKELY: '+nm,side,sub:line};
+  else bf={h:'NO BIG FLIP SIGNAL',side:null,sub:line}}
+ set('bfCall',bf.h);$('bfCall').className='botcall flipcall '+(bf.side==='up'?'green':bf.side==='down'?'red':'muted');setH('bfSub',bf.sub);
+ const sd=bf.side||fw.side;box.className='panel botbox wide'+(sd==='up'?' long':sd==='down'?' short':'');
+}
+
 // every screen frame (60 Hz, or 120 Hz where Safari allows): the chart scrolls and the price updates each frame
-function animate(ts){dirty=true;draw();showPrice();requestAnimationFrame(animate)}requestAnimationFrame(animate);setInterval(refresh,250);refresh();setInterval(oracleUpdate,250);oracleUpdate();setTimeout(backfillCoinbase,1500);scanPoll();
+function animate(ts){dirty=true;draw();showPrice();requestAnimationFrame(animate)}requestAnimationFrame(animate);setInterval(refresh,250);refresh();setInterval(oracleUpdate,250);oracleUpdate();setInterval(flipUpdate,1000);setTimeout(backfillCoinbase,1500);scanPoll();

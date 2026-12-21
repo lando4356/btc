@@ -34,6 +34,10 @@ await page.route("**/*", (r) => {
     return j({ start: s, end: s + 900, ticker: "KXBTC15M-TEST-15", eventTicker: "KXBTC15M-TEST", strike: STRIKE, strikeSource: "Kalshi published floor strike", volume: 1234, openInterest: 567, at: Date.now(),
       odds: { up: { bid: 0.73, ask: 0.74, at: fakeNow() }, down: { bid: 0.26, ask: 0.27, at: fakeNow() } } });
   }
+  if (u.pathname === "/flip-core.mjs") return r.fulfill({ status: 200, contentType: "text/javascript", body: file("flip-core.mjs") });
+  if (u.pathname === "/model/latest" && u.searchParams.get("name") === "flip") // the GitHub flip brain: trusted, leaning toward a flip
+    return j({ latest: { postedAt: fakeNow() - 20000, flip: { w: [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], n: 123456, res: [], trusted: true, hiN: 4321, hiHit: 0.71 } } });
+  if (u.host === "api.exchange.coinbase.com" && u.pathname.endsWith("/candles")) { const t = Math.floor(fakeNow() / 60000) * 60; return j(Array.from({ length: 62 }, (_, i) => [t - i * 60, 0, 0, 0, 46000 * (1 + (i % 2 ? 0.0005 : -0.0005)), 1])); }
   if (u.pathname === "/model/latest") {
     const at = fakeNow() - 120000;
     return j({ latest: { ok: true, at: fakeNow() - 20000, postedAt: fakeNow() - 19000, side: "UP", pUp: 57.4, lines: ["Out-of-Sample Accuracy (All Bars): 0.5303", "Next 15m Prediction: UP (P(Up) = 57.40%)"], recent: [{ at: fakeNow() - 20000, side: "UP", pUp: 57.4 }, { at: fakeNow() - 80000, side: "DOWN", pUp: 48.2 }] },
@@ -108,6 +112,23 @@ await page.click("#fsClose"); await page.waitForTimeout(150);
 const back = await page.evaluate(() => !document.getElementById("plot").classList.contains("full"));
 ok(FS.w >= FS.vw - 2 && FS.h >= FS.vh - 40 && back, `full screen: chart fills the screen (${FS.w}×${FS.h} of ${FS.vw}×${FS.vh}), ✕ closes it`);
 if (process.env.SHOT) { await page.locator("#plot").scrollIntoViewIfNeeded(); await page.locator("#plot").screenshot({ path: process.env.SHOT.replace(/\.png$/, "-chart.png") }); }
+// FLIP · BIG FLIP box: spot trades from 2 exchanges drifting up then turning down toward Kalshi's strike
+const F = await page.evaluate(async () => {
+  for (const k of Object.keys(fEx)) delete fEx[k]; FS.hist.length = FS.trades.length = FS.szs.length = FS.VB.length = 0; fLastPush = 0;
+  const now = Date.now(), px = (s) => s > 45 ? 46006 : s > 10 ? 46006 + (45 - s) * 6 / 35 : 46012 - (10 - s) * 0.4; // flat, up $6 (away), then back down $4 toward the strike
+  for (let s = 60; s >= 0; s -= 0.25) { const t = now - s * 1000; fTrade("Bitstamp", px(s), 0.05, s < 10 ? false : true, true, t); fTrade("Kraken", px(s) + 0.5, 0.05, s < 10 ? false : true, true, t + 5); }
+  feedWorker.onmessage({ data: { type: "flip", a: [["Gemini", 46008.2, 0.02, 0, "spot", Date.now()], ["OKX futures", 46001, 30, 0, "okx", Date.now()]] } }); // worker raw trades reach the box
+  flipUpdate();
+  const g = (id) => document.getElementById(id).textContent, out = { fw: g("fwCall"), fwSub: g("fwSub"), bf: g("bfCall"), bfSub: g("bfSub"), brain: g("bfBrain"), age: g("fAge"), cls: document.getElementById("flipBox").className, gem: !!fEx.Gemini, perp: FS.perp.length };
+  const keep = market; market = { ...keep, strike: undefined }; flipUpdate(); out.noStrike = g("fwCall") + " / " + g("bfCall") + " / " + g("bfSub"); market = keep; flipUpdate();
+  const r = document.getElementById("flipBox").getBoundingClientRect(), m = document.getElementById("modelBox").getBoundingClientRect(); out.below = r.top >= m.bottom - 1; out.wide = r.width >= m.width - 2;
+  return out;
+});
+ok(file("flip-core.mjs") === fs.readFileSync(path.resolve(HERE, "../../flip/core.mjs"), "utf8"), "the box's /flip-core.mjs is byte-identical to the nonstop learner's flip/core.mjs");
+ok(F.fw === "FLIP WATCH: DOWN" && /above the strike/.test(F.fwSub) && /Momentum turning ✓/.test(F.fwSub), `FLIP WATCH: "${F.fw}" · ${F.fwSub}`);
+ok(F.bf === "BIG FLIP LIKELY: DOWN" && /Learned 88%/.test(F.bfSub) && /123,456 answers learned/.test(F.brain) && /flip followed 71%/.test(F.brain), `BIG FLIP with the GitHub brain: "${F.bf}" · ${F.bfSub.slice(0, 60)}… · ${F.brain}`);
+ok(/short/.test(F.cls) && F.below && F.wide && F.gem && F.perp >= 1, `one box, full width under the Model box, red for DOWN; worker trades (Gemini, OKX futures) reach it · ${F.age}`);
+ok(F.noStrike.startsWith("WAIT / WAIT / No Kalshi strike"), `no Kalshi strike = no flip readings: ${F.noStrike}`);
 ok(errors.length === 0, `no script errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 if (process.env.SHOT) { await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: process.env.SHOT }); }
 await browser.close();
