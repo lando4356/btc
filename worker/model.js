@@ -49,7 +49,7 @@ async function waitFor(env, secs, check, opts) {
 // The model's Python code is NOT in the repo (the repo is public). It lives in KV and is handed only to our signed
 // GitHub runner (/model/code). It goes in once through /model/code-upload with a one-time key; only the key's sha-256 is
 // here, and it's emptied after the upload ("" = uploads off).
-export const UPLOAD_SHA = "c8f5b3643751e8c02d5557de53b38ec9bc8976276f3d778b0b65119905f1b265"; // one-time key for his UNIFIED bot file (Dec 21), emptied after the upload
+export const UPLOAD_SHA = ""; // uploads off (his UNIFIED bot file went in Dec 21, 1:43 AM CT)
 // and only until this time (ms): the key stops working on its own a few hours after it's added
 export const UPLOAD_UNTIL = 1797865986787; // 2026-12-21, ~8 h after it was added, then uploads switch off on their own
 const sha256hex = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, "0")).join("");
