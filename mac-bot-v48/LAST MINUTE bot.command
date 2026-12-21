@@ -1,10 +1,11 @@
 #!/bin/bash
-# Double-click: starts the LAST MINUTE long-shot bot (Kalshi BTC 15-min).
-# It asks first: press Enter for PAPER (no real money), or type REAL for real money.
-# Stop: close this window or press Ctrl+C. Or make a file named STOP in the v48 folder (no new bets).
-cd "$(dirname "$0")/v48" || { echo "v48 folder not found next to this file"; read -r; exit 1; }
-clear
+# Legacy filename. EDGE15 only.
+cd "$(dirname "$0")" || exit 1
+if [ ! -f lastminute.mjs ]; then cd v48 || exit 1; fi
+if [ ! -f edge15/signal.mjs ] || ! grep -q 'EDGE15 only' lastminute.mjs; then
+  echo 'Incomplete EDGE15 installation. No orders.'
+  exit 1
+fi
 node lastminute.mjs ask
-echo
-echo "Bot stopped. Press Enter to close."
+echo 'EDGE15 stopped. Press Enter to close.'
 read -r
