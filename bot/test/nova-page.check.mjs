@@ -94,7 +94,7 @@ ok(R.frames >= 50, `chart redraws every frame: ${R.frames} frames in ${Math.roun
 ok(R.cw === R.ccw * 3 && R.colored > 5000, `chart at full 3x sharpness (${R.cw} px for ${R.ccw} pt) and drawn (${R.colored} colored samples)`);
 ok(R.reopened && R.workerWake, `back from background: Coinbase socket reopened at once, feed worker woken`);
 ok(R.scrollW <= R.vw, `nothing scrolls sideways (${R.scrollW} ≤ ${R.vw})`);
-ok(R.plotH >= 440 && R.mode === "both" && R.bar === "15", `big chart: ${R.plotH} pt tall, candles on (${R.mode}), ${R.bar}s candles`);
+ok(R.plotH >= 440 && R.mode === "both" && R.bar === "1", `big chart: ${R.plotH} pt tall, candles on (${R.mode}), ${R.bar}s candles`);
 await page.click("#fsOpen"); await page.waitForTimeout(250);
 const FS = await page.evaluate(() => { const r = document.getElementById("canvas").getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), vw: innerWidth, vh: innerHeight }; });
 if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(/\.png$/, "-full.png") });
