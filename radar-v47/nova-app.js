@@ -220,7 +220,7 @@ function draw(){ // the TV chart (ORACLE finplot look, owner Dec 20 7:49 PM: "ma
   if(APH.length){const by=padT+priceH-9,bh=8;cx.fillStyle='rgba(0,0,0,.05)';cx.fillRect(0,by,plotW,bh);
    for(let i=0;i<APH.length;i++){const a=APH[i],b=APH[i+1],s0=Math.max(a.t,x0),s1=Math.min(b?b.t:t,t);if(s1<=x0||s0>=x1||s1<=s0)continue;const d=Math.min(1,Math.abs(a.p-.5)*2);
     cx.fillStyle=a.p>=.5?`rgba(16,185,129,${.25+.75*d})`:`rgba(239,68,68,${.25+.75*d})`;cx.fillRect(X(s0),by,Math.max(1,X(s1)-X(s0)),bh)}
-   cx.fillStyle='#6d28d9';cx.font='bold 10px -apple-system,sans-serif';cx.textBaseline='bottom';cx.fillText('APEX '+Math.round(APH[APH.length-1].p*100)+'% UP',4,by-1);cx.textBaseline='middle'}
+   cx.fillStyle='#6d28d9';cx.font='bold 10px -apple-system,sans-serif';cx.textBaseline='bottom';cx.fillText('APEX % over time',4,by-1);cx.textBaseline='middle'}
   for(const c of APC){if(c.t<x0||c.price==null)continue;const x=X(c.t),y=Math.max(padT+22,Math.min(padT+priceH-30,Y(c.price))),U=c.side==='UP';
    cx.fillStyle='#7c3aed';shadow(true);cx.beginPath();if(U){cx.moveTo(x,y+6);cx.lineTo(x-10,y+23);cx.lineTo(x+10,y+23)}else{cx.moveTo(x,y-6);cx.lineTo(x-10,y-23);cx.lineTo(x+10,y-23)}cx.closePath();cx.fill();shadow(false);
    cx.font='bold 11px -apple-system,sans-serif';cx.textAlign='center';cx.fillText('APEX',x,U?y+35:y-29);cx.textAlign='start'}
@@ -232,6 +232,20 @@ function draw(){ // the TV chart (ORACLE finplot look, owner Dec 20 7:49 PM: "ma
   cx.font=FB;cx.textBaseline='middle';{const items=[[CS+'s candles','#333'],['TWAP 60s','#06b6d4'],['Strike','#f59e0b']].concat(APH.length?[['APEX','#a78bfa']]:[]);let w=10;for(const [n] of items)w+=cx.measureText(n).width+20;
     cx.fillStyle='rgba(102,102,102,.75)';cx.fillRect(4,4,w,21);let x=10;for(const [n,c] of items){cx.fillStyle=c==='#333'?'#ddd':c;cx.fillRect(x,11,10,6);cx.fillStyle='#eee';cx.fillText(n,x+13,14.5);x+=cx.measureText(n).width+20}
     cx.fillStyle='#888';const fs=FPSV?FPSV.toFixed(0)+' fps':'',fw=cx.measureText(fs).width;cx.fillText(fs,plotW-fw-6,4+w+fw+12>plotW?36:14.5)} // on a phone the legend is wide: fps goes under it
+  // APEX consensus ON the chart (owner Dec 20 10:02 PM: "add the apex consensus percents for up and down ... on the chart"):
+  // the same consensus as Sweaty Hands' model page: UP % = pApex with its x/4 YES votes, DOWN % = 1 − pApex with its x/4 NO votes.
+  // Drawn into the chart so it also shows in full screen. Grey when APEX hasn't posted for 20 s.
+  {const now=Date.now(),A=AP,stale=!A||now-A.postedAt>20000,hx=6,hy=31,rows=[['▲ UP',A?A.pApex:null,A?A.votesYes:null,'#059669'],['▼ DOWN',A?1-A.pApex:null,A?A.votesNo:null,'#dc2626']];
+   const pct=p=>p==null?'—':Math.round(p*100)+'%',F1='800 17px -apple-system,sans-serif',F2='bold 11px -apple-system,sans-serif';
+   cx.font=F1;let lw=0;for(const r of rows)lw=Math.max(lw,cx.measureText(r[0]+' 100%').width);cx.font=F2;const vw=cx.measureText('4/4').width;
+   const bw=10+lw+8+4*14+6+vw+10,bh=18+2*24+4;
+   cx.fillStyle='rgba(255,255,255,.9)';cx.strokeStyle=stale?'#bbb':'#7c3aed';cx.lineWidth=1.5;cx.beginPath();cx.roundRect?cx.roundRect(hx,hy,bw,bh,7):cx.rect(hx,hy,bw,bh);cx.fill();cx.stroke();
+   cx.textBaseline='middle';cx.fillStyle=stale?'#999':'#6d28d9';cx.fillText(stale?(A?'APEX CONSENSUS · silent':'APEX CONSENSUS · waiting…'):'APEX CONSENSUS',hx+10,hy+11);
+   let txt=[];rows.forEach(([lab,p,v,c],k)=>{const y=hy+18+k*24+12,col=stale?'#9ca3af':c,n=v==null?0:Math.max(0,Math.min(4,v));
+    cx.font=F1;cx.fillStyle=col;cx.fillText(lab+' '+pct(stale?null:p),hx+10,y);
+    for(let q=0;q<4;q++){const sx=hx+10+lw+8+q*14;cx.fillStyle=q<n&&!stale?col:'rgba(0,0,0,.08)';cx.fillRect(sx,y-5,10,10);cx.strokeStyle=col;cx.lineWidth=1;cx.strokeRect(sx+.5,y-4.5,9,9)}
+    cx.font=F2;cx.fillStyle=col;cx.fillText((v==null||stale?'–':v)+'/4',hx+10+lw+8+4*14+6,y);txt.push(lab+' '+pct(stale?null:p)+' '+(v==null||stale?'–':v)+'/4')});
+   APHUD=txt.join(' · ')}
   // crosshair on touch: dashed lines, price on the axis, time at the bottom, the candle's OHLC
   if(XH&&XH.x>=0&&XH.x<=plotW&&XH.y>=padT&&XH.y<=H-timeH){cx.strokeStyle=FP.cross;cx.setLineDash([4,3]);cx.beginPath();cx.moveTo(XH.x+.5,padT);cx.lineTo(XH.x+.5,H-timeH);if(XH.y<=padT+priceH){cx.moveTo(0,XH.y+.5);cx.lineTo(plotW,XH.y+.5)}cx.stroke();cx.setLineDash([]);
     cx.font='bold 13px Menlo,ui-monospace,monospace';if(XH.y<=padT+priceH){cx.fillStyle='#333';cx.fillRect(plotW,XH.y-10,AX,20);cx.fillStyle='#fff';cx.fillText(f2(Yi(XH.y)),plotW+5,XH.y+.5)}
@@ -308,7 +322,7 @@ let SC=null,scErr=null;
 // APEX (owner Dec 20 9:51 PM: "Put apex on the chart please"): his MACRO-TREND APEX V2 from the same feed as Sweaty Hands' APEX box
 // (after4=). Its UP/DOWN %, 4 votes and signal in the strip above the chart, its % over time as a band along the chart's bottom,
 // its round calls (BUY YES / BUY NO) as purple ▲▼. NOTE: APEX runs on Polymarket's 5-minute round (its post says market "pm5").
-let AP=null,APH=[],APC=[];
+let AP=null,APH=[],APC=[],APHUD='';
 function apexTake(L){const a=L&&L.apex;if(!a||!Number.isFinite(a.pApex))return;AP={...a,postedAt:L.postedAt};
  const t=(a.at||L.postedAt)/1000;if(!APH.length||t>APH[APH.length-1].t+.5){APH.push({t,p:a.pApex,y:a.votesYes,n:a.votesNo});if(APH.length>4000)APH.shift()}
  const rc=a.roundCall;if(rc&&rc.at&&/^BUY (YES|NO)$/.test(rc.type)&&!APC.some(c=>Math.abs(c.at-rc.at)<60000&&c.side===(rc.type==='BUY YES'?'UP':'DOWN'))){const k=spotKeys.includes(selected)?selected:'coinbase',h=hist[k]||[],sec=rc.at/1000;let px=null;for(let i=h.length-1;i>=0;i--)if(h[i][0]<=sec){px=h[i][1];break}
