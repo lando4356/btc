@@ -25,3 +25,9 @@ model/_pre.py
 __pycache__/
 model/_apex.py
 model/_paper_v2.py
+
+logs-lastminute/
+lastminute.lock
+lastminute-state.json
+lastminute.json
+KILL
