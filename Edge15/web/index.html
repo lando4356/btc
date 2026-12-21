@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Edge 15</title><link rel="stylesheet" href="style.css"><script defer src="vendor/lightweight-charts.js"></script><script defer src="app.js"></script></head>
+<body><main>
+<header><div><div class="identity"><span class="coin">₿</span><span>Edge 15</span></div><div class="sub">BTC/USD · Composite spot · Paper research</div></div><div id="connection" class="status">Connecting</div></header>
+<section class="summary"><div><span class="label">COMPOSITE SPOT</span><strong id="price">$—</strong><span id="feedline" class="sub">Waiting for market data</span></div><div class="decision"><span class="label">LAST CHECKPOINT</span><strong id="call">WAIT</strong><span id="reason" class="sub">Connecting</span></div></section>
+<section class="history"><div class="round"><b id="ticker">KXBTC15M</b><b id="clock">—</b></div>
+<div class="round"><span id="strike">Strike pending</span><span id="quote">—</span></div>
+<div id="checkpoints" class="scores"></div><div id="tracking" class="sub"></div></section>
+<section class="chartcard"><div class="toolbar"><div id="intervals"><button data-sec="1">1s</button><button data-sec="5" class="selected">5s</button><button data-sec="15">15s</button><button data-sec="60">1m</button><button data-sec="300">5m</button></div><button id="follow">Live ⤢</button></div>
+<div id="chart"></div><div id="ohlc" class="sub chartlegend">Real observed candles · Spot BTC volume</div></section>
+
+<div class="sub">MultiBot Master · running alongside Edge 15</div><section class="scores">
+<div><span class="label">FLOW 45%</span><strong id="flow">—</strong><div class="meter"><i id="flowbar"></i></div></div>
+<div><span class="label">ML 30%</span><strong id="ml">—</strong><div class="meter"><i id="mlbar"></i></div></div>
+<div><span class="label">VWAP 25%</span><strong id="regime">—</strong><div class="meter"><i id="regimebar"></i></div></div>
+<div><span class="label">OLD MODEL</span><strong id="master">—</strong><div class="meter"><i id="masterbar"></i></div></div>
+</section>
+<section class="details"><div><span class="label">FUTURES PREMIUM</span><strong id="lead">—</strong></div><div><span class="label">30s CVD</span><strong id="cvd">—</strong></div><div><span class="label">VWAP</span><strong id="vwap">—</strong></div><div><span class="label">ML LABELS</span><strong id="samples">0</strong></div></section>
+<section class="feeds" id="feeds"></section><section class="history"><h2>Edge 15 calls</h2><div id="events">No commitments yet.</div></section>
+<section class="history"><h2>Live comparison · settled rounds</h2><div id="compare"></div><div class="sub">Direction at each checkpoint, including weak forecasts. Only paired observations count.</div></section><footer>Research only · Model scores are not calibrated odds. Chart data begins at launch. <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Chart by TradingView</a> · <a href="vendor/LICENSE.txt">License</a> · <a href="vendor/NOTICE.txt">Notice</a></footer>
+</main></body></html>
