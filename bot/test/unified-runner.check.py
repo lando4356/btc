@@ -13,6 +13,7 @@ fake.write('''print("Warming up live Coinbase Spot + Kraken Futures feeds...")
 print("SPOT: $46,000.00 | PERP: $46,004.00 (Spread: +4.00) | CVD30s: +0.50 | ProbUP: 55.0% | STATE: [NEUTRAL] (Lock: 1800000001s)")
 print("[Kraken Reconnecting] timed out")
 print("")
+print('[AGGR] {"venues": 27, "of": 33, "live": ["Coinbase"], "liqFeeds": ["Bybit futures", "OKX futures"], "liqL30": 125000, "liqS30": 4000, "spot": 46000, "perp": 46004}')
 print(">>> COMMITTED DIRECTION FLIP: LONG <<<")
 print("")
 print("SPOT: $46,010.25 | PERP: $46,018.00 (Spread: +7.75) | CVD30s: +3.10 | ProbUP: 69.2% | STATE: [LONG] (Lock: 0s)")
@@ -21,6 +22,7 @@ print("SPOT: $46,011.00 | PERP: $46,016.00 (Spread: +5.00) | CVD30s: -1.20 | Pro
 fake.close()
 posts = []
 R.CODE_PATH = fake.name
+R.RUN = None  # the stand-in plays his bot + the 33-exchange feed's [AGGR] line
 R.fetch_code = lambda: None
 R.http = lambda path, body: posts.append((path, body))
 R.END = time.time() + 1.5
@@ -39,5 +41,6 @@ ok(fl and fl[0]["unified"]["state"] == "LONG" and fl[0]["unified"]["flips"][0] =
 rd = [b for _, b in posts if b["why"] == "reading"]
 ok(rd and rd[0]["unified"]["state"] == "NEUTRAL" and "lock" not in rd[0]["unified"] and rd[0]["pUp"] == 55.0, "readings are passed on; his 1970-based lock before any flip is dropped")
 ok(whys.count("warming up") >= 2, "when his bot stops, it is started again")
+ok(fl and fl[0]["unified"].get("venues") == 27 and fl[0]["unified"].get("liqL30") == 125000 and fl[0]["unified"].get("liqFeeds") == ["Bybit futures", "OKX futures"], "the 33-exchange feed's stats (exchanges live, liquidations) ride along")
 os.unlink(fake.name)
 print("\n" + (f"{fails} FAILED" if fails else "all passed")); sys.exit(1 if fails else 0)
