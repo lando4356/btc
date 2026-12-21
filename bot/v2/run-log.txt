@@ -1,10 +1,5 @@
 V2 code downloaded: 42790 bytes
-V2 paper bot: balance 241.3 | memory: 57645 samples learned so far
-11:22:29 warmup: WARM (1H VWAP: $45,118)
-11:27:44 SELL NO x104 @ 64c (+13.14) +30% PROFIT: paid 48c, bid 64c (target 63c)
-11:40:07 BUY NO x104 @ 48c (292s left) consensus DOWN 80% + MODEL P(Up) 44.9% · ask 48c
-11:40:37 SELL NO x104 @ 63c (+12.08) +30% PROFIT: paid 48c, bid 63c (target 63c)
-14:33:00 BUY NO x90 @ 55c (719s left) consensus DOWN 80% + MODEL P(Up) 44.9% · ask 55c
-14:33:57 SELL NO x90 @ 72c (+12.46) +30% PROFIT: paid 55c, bid 72c (target 72c)
-14:49:56 BUY NO x151 @ 33c (603s left) consensus DOWN 81% + MODEL P(Up) 44.0% · ask 33c
-15:01:01 settled KXBTC15M-26DEC211000-00 NO lost
+V2 paper bot: balance 278.55 | memory: 64413 samples learned so far
+17:03:28 warmup: WARM (1H VWAP: $45,122)
+17:18:05 BUY NO x113 @ 44c (714s left) consensus DOWN 80% + MODEL P(Up) 42.5% · ask 44c
+17:20:38 SELL NO x113 @ 58c (+11.94) +30% PROFIT: paid 44c, bid 58c (target 58c)
