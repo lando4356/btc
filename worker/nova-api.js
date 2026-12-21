@@ -14,7 +14,7 @@ async function market(){
  const matches=(data.markets||[]).filter(m=>String(m.ticker).startsWith('KXBTC15M-')&&Date.parse(m.open_time)/1000<=t&&Date.parse(m.close_time)/1000>t).sort((a,b)=>Date.parse(a.close_time)-Date.parse(b.close_time));
  const m=matches[0];if(!m) return {start,end:start+900,at:Date.now(),discoveryError:'No open KXBTC15M market'};
  const end=Date.parse(m.close_time)/1000;
- const out={start:end-900,end,ticker:m.ticker,eventTicker:m.event_ticker,volume:Number(m.volume_fp??m.volume),openInterest:Number(m.open_interest_fp??m.open_interest),rulesPrimary:m.rules_primary,at:Date.now(),odds:{}};
+ const out={start:end-900,end,ticker:m.ticker,eventTicker:m.event_ticker,exchangeIndex:Number.isInteger(Number(m.exchange_index))?Number(m.exchange_index):null,volume:Number(m.volume_fp??m.volume),openInterest:Number(m.open_interest_fp??m.open_interest),rulesPrimary:m.rules_primary,at:Date.now(),odds:{}};
  const strike=Number(m.floor_strike);if(Number.isFinite(strike)&&strike>0){out.strike=strike;out.strikeSource='Kalshi published floor strike'}
  for(const [side,key] of [['up','yes'],['down','no']]){
  const quote=(k)=>m[k+'_dollars']!=null?Number(m[k+'_dollars']):m[k]!=null?Number(m[k])/100:null;

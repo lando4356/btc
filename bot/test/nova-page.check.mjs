@@ -27,7 +27,7 @@ let histCalls = 0;
 await page.route("**/*", (r) => {
   const u = new URL(r.request().url()), j = (x) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(x) });
   if (u.host === "t.test" && u.pathname === "/nova") return r.fulfill({ status: 200, contentType: "text/html", body: file("nova.html") });
-  if (u.pathname === "/nova-app.js") return r.fulfill({ status: 200, contentType: "text/javascript", body: file("nova-app.js") });
+  if (u.pathname === "/nova-app.js" || u.pathname === "/nova-bet.js") return r.fulfill({ status: 200, contentType: "text/javascript", body: file(u.pathname.slice(1)) });
   if (u.pathname === "/nova-model.json") return r.fulfill({ status: 200, contentType: "application/json", body: file("nova-model.json") });
   if (u.pathname === "/nova/api/market") {
     const s = Math.floor(fakeNow() / 900000) * 900;
@@ -79,6 +79,7 @@ const R = await page.evaluate(async () => {
   const before = __WS.length; cb.readyState = 3; document.dispatchEvent(new Event("visibilitychange"));
   out.reopened = __WS.slice(before).some((w) => w.url.includes("ws-feed.exchange.coinbase.com")); out.workerWake = __W.some((m) => m && m.type === "wake");
   out.scrollW = document.documentElement.scrollWidth; out.vw = innerWidth;
+  out.plotH = document.getElementById("plot").clientHeight; out.mode = document.querySelector("[data-mode].active").dataset.mode; out.bar = document.querySelector("[data-bar].active").dataset.bar;
   return out;
 });
 ok(R.cbSub && histCalls > 0, `Coinbase Exchange matches feed on the page; Coinbase history asked ${histCalls}x`);
@@ -93,6 +94,14 @@ ok(R.frames >= 50, `chart redraws every frame: ${R.frames} frames in ${Math.roun
 ok(R.cw === R.ccw * 3 && R.colored > 5000, `chart at full 3x sharpness (${R.cw} px for ${R.ccw} pt) and drawn (${R.colored} colored samples)`);
 ok(R.reopened && R.workerWake, `back from background: Coinbase socket reopened at once, feed worker woken`);
 ok(R.scrollW <= R.vw, `nothing scrolls sideways (${R.scrollW} ≤ ${R.vw})`);
+ok(R.plotH >= 440 && R.mode === "both" && R.bar === "1", `big chart: ${R.plotH} pt tall, candles on (${R.mode}), ${R.bar}s candles`);
+await page.click("#fsOpen"); await page.waitForTimeout(250);
+const FS = await page.evaluate(() => { const r = document.getElementById("canvas").getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), vw: innerWidth, vh: innerHeight }; });
+if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace(/\.png$/, "-full.png") });
+await page.click("#fsClose"); await page.waitForTimeout(150);
+const back = await page.evaluate(() => !document.getElementById("plot").classList.contains("full"));
+ok(FS.w >= FS.vw - 2 && FS.h >= FS.vh - 40 && back, `full screen: chart fills the screen (${FS.w}×${FS.h} of ${FS.vw}×${FS.vh}), ✕ closes it`);
+if (process.env.SHOT) { await page.locator("#plot").scrollIntoViewIfNeeded(); await page.locator("#plot").screenshot({ path: process.env.SHOT.replace(/\.png$/, "-chart.png") }); }
 ok(errors.length === 0, `no script errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 if (process.env.SHOT) { await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: process.env.SHOT }); }
 await browser.close();
