@@ -68,7 +68,11 @@ function yesOrder(side, action, cents) {
   const yesCents = side === "yes" ? cents : 100 - cents;
   return { side: buyYes ? "bid" : "ask", price: (yesCents / 100).toFixed(2) };
 }
+// LOCKED (owner, Dec 20 2026 8:32 PM CT: "make sure it can only bet on that"): this old money bot places NO bets any more.
+// The only bot that bets real money is the LAST MINUTE bot (mac-bot-v48/lastminute.mjs). The page and data relay still work.
+const BETS_LOCKED = "LOCKED: the old money bot no longer places bets. Only the LAST MINUTE bot (v48/lastminute.mjs) bets.";
 async function placeOrder({ ticker, side, action, count, cents, reduceOnly }) {
+  throw new Error(BETS_LOCKED);
   const o = yesOrder(side, action, cents);
   const body = { ticker, client_order_id: crypto.randomUUID(), side: o.side, count: String(count), price: o.price,
     time_in_force: "immediate_or_cancel", self_trade_prevention_type: "taker_at_cross" };

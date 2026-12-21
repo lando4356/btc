@@ -171,7 +171,15 @@ async function confirmReal(ask = false) {
   console.log("Not started."); process.exit(0);
 }
 
+// Only one copy may run (two would bet the same round twice).
+const LOCK_F = path.join(DIR, "lastminute.lock");
+function takeLock() {
+  try { const pid = Number(fs.readFileSync(LOCK_F, "utf8")); if (pid && pid !== process.pid) { try { process.kill(pid, 0); console.error(`The LAST MINUTE bot is already running (process ${pid}). Close that window first.`); process.exit(1); } catch {} } } catch {}
+  fs.writeFileSync(LOCK_F, String(process.pid));
+  process.on("exit", () => { try { if (Number(fs.readFileSync(LOCK_F, "utf8")) === process.pid) fs.unlinkSync(LOCK_F); } catch {} });
+}
 async function main() {
+  if (!CHECK) takeLock();
   if (REAL || ASK) await confirmReal(ASK);
   say(`LAST MINUTE long-shot bot · ${MODE === "real" ? "REAL MONEY" : CHECK ? "CHECK (no orders)" : "PAPER (no real orders)"} · rule: last ${LM.lastSeconds}s, ${LM.minAskCents}-${LM.maxAskCents}¢ side the box shows winning by ${money(LM.marginDollars)}+, ${money(LM.betDollars)} a bet, 1 per round`);
   await kalshi.seriesInfo().catch(() => {});
