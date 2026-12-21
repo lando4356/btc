@@ -11,6 +11,9 @@ export function createBot({ cfg, platform, signer, socket, logger, notifier }) {
   const index = createIndex({ enabled: cfg.feeds, log: evlog, minFeeds: 2, socket });
   const kalshi = createKalshi({ cfg, signer, socket, log: evlog });
   if (cfg.mode === "real" && !kalshi.hasKey) throw new Error("Real mode needs your Kalshi key.");
+  // LOCKED (owner, Dec 20 2026: "make sure it can only bet on that"): the v48 engine never bets real money now.
+  // The only real-money bot is the LAST MINUTE bot (lastminute.mjs), which does not use this file.
+  if (cfg.mode === "real") throw new Error("LOCKED: v48 no longer bets real money. Only the LAST MINUTE bot (lastminute.mjs) bets.");
   const saved = platform.loadState();
   const savedPaper = saved?.mode === "paper" ? saved.paper : null;
   const broker = cfg.mode === "real" ? new RealBroker({ kalshi, log: evlog, feeOpts: {} }) : new PaperBroker({ kalshi, startBalance: cfg.paperStartBalance, delayMs: cfg.paperDelayMs, saved: savedPaper });
