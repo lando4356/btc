@@ -10,7 +10,7 @@ to the page right away (/model/post?name=pre), plus an "it's running" post every
 import os, queue, re, subprocess, sys, threading, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from runner import BASE, END, HERE, github_token, http  # same site, same signed posts
+from runner import BASE, END, HERE, auth, http  # same site, same signed posts
 
 import urllib.request
 
@@ -26,7 +26,7 @@ now_ms = lambda: int(time.time() * 1000)
 
 
 def fetch_code():
-    req = urllib.request.Request(BASE + "/model/code?name=pre", headers={"Authorization": "Bearer " + github_token(), "User-Agent": "btc-pre-runner"})
+    req = urllib.request.Request(BASE + "/model/code?name=pre", headers={"Authorization": auth(), "User-Agent": "btc-pre-runner"})
     with urllib.request.urlopen(req, timeout=30) as r:
         code = r.read().decode()
     with open(CODE_PATH, "w") as f:

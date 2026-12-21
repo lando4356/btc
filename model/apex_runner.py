@@ -31,7 +31,7 @@ so a late post still shows the right second).
 import asyncio, io, os, re, sys, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from runner import BASE, END, HERE, github_token, http  # same site, same signed posts
+from runner import BASE, END, HERE, auth, http  # same site, same signed posts
 
 CODE_PATH = os.path.join(HERE, "_apex.py")
 BEAT = 5.0       # seconds between "here are my numbers" posts when nothing changed
@@ -42,7 +42,7 @@ PM5_URL = BASE + "/pm5"
 
 
 def fetch_code():
-    req = urllib.request.Request(BASE + "/model/code?name=apex", headers={"Authorization": "Bearer " + github_token(), "User-Agent": "btc-apex-runner"})
+    req = urllib.request.Request(BASE + "/model/code?name=apex", headers={"Authorization": auth(), "User-Agent": "btc-apex-runner"})
     with urllib.request.urlopen(req, timeout=30) as r:
         code = r.read().decode()
     with open(CODE_PATH, "w") as f:
