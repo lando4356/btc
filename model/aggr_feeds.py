@@ -272,10 +272,15 @@ def start(on_trade, on_liq=None):
         r = m.get("result") or {}
         if not isinstance(r.get("data"), list):
             return
-        inst = r.get("instrument_name"); perp = inst == "BTCUSD-PERP"
-        if not cdc.get(inst):
-            cdc[inst] = 1; return  # the first push is history
-        for d in r["data"]: A("Crypto.com futures" if perp else "Crypto.com", f(d["p"]), f(d["q"]) * f(d["p"]), d.get("s") == "BUY", d.get("t"))
+        inst = r.get("instrument_name"); perp = inst == "BTCUSD-PERP"; last = cdc.get(inst)
+        nw = lambda a, b: len(a) > len(b) if len(a) != len(b) else a > b
+        # each (re)subscribe starts with the last 50 trades: only trade IDs newer than the newest already seen count
+        for d in r["data"]:
+            i = str(d.get("d") or "")
+            if last is not None and i and nw(i, last):
+                A("Crypto.com futures" if perp else "Crypto.com", f(d["p"]), f(d["q"]) * f(d["p"]), d.get("s") == "BUY", d.get("t"))
+            if i and (cdc.get(inst) is None or nw(i, cdc[inst])):
+                cdc[inst] = i
     feed("Crypto.com", "wss://stream.crypto.com/exchange/v1/market", [{"id": 1, "method": "subscribe", "params": {"channels": ["trade.BTC_USDT", "trade.BTCUSD-PERP"]}}], cdx)
     hl_first = {"v": True}
     def hl(m, ws):

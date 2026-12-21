@@ -58,6 +58,10 @@ const R = await page.evaluate(async () => {
   push(okx, { arg: { channel: "liquidation-orders", instType: "SWAP" }, data: [{ instId: "BTC-USDT-SWAP", details: [{ bkPx: "45990", sz: "800", side: "sell", posSide: "long", ts: String(Date.now()) }] }] }); // a long liquidated ($368k)
   push(der, { params: { data: [{ price: 46011, amount: 50000, direction: "buy", timestamp: Date.now(), liquidation: "T" }] } }); // taker bought + taker liquidated = a short liquidated ($50k)
   push(der, { params: { data: [{ price: 46010, amount: 20000, direction: "buy", timestamp: Date.now(), liquidation: "M" }] } }); // taker bought + MAKER liquidated = the maker sold = a long liquidated ($20k)
+  // Crypto.com: each (re)subscribe replays the last 50 trades; only trade IDs newer than the newest seen may count
+  const cdx = ws("stream.crypto.com"), cmk = (ids, q) => ({ id: -1, method: "subscribe", result: { instrument_name: "BTC_USDT", subscription: "trade.BTC_USDT", channel: "trade", data: ids.map((i) => ({ d: String(i), t: Date.now(), p: "46012", q: String(q), s: "BUY", i: "BTC_USDT" })) } });
+  push(cdx, cmk([901, 902, 903], 25)); push(cdx, cmk([904], 0.01)); push(cdx, cmk([902, 903, 904], 25)); // history (big), 1 new (small), replay after a reconnect (big)
+  const cdcOk = !!S.seen["Crypto.com"] && !WH.some((w) => w.src === "Crypto.com");
   await new Promise((r) => setTimeout(r, 700));
   const g = (id) => document.getElementById(id).textContent, c = document.getElementById("cv"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
   let teal = 0, red = 0, cyan = 0, amber = 0, orange = 0;
@@ -65,13 +69,14 @@ const R = await page.evaluate(async () => {
     if (r < 60 && gg > 140 && gg < 190 && b > 130 && b < 175) teal++; else if (r > 220 && gg < 110 && b < 110) red++; else if (r < 40 && gg > 170 && b > 190) cyan++; else if (r > 230 && gg > 150 && gg < 180 && b < 60) amber++; else if (r > 240 && gg > 165 && gg < 195 && b > 35 && b < 90) orange++; }
   return { feeds: g("feeds"), px: g("px"), strike: g("strike"), diff: g("diff"), twapd: g("twapd"), left: g("left"), odds: g("odds"), liq30: g("liq30"), teal, red, cyan, amber, orange,
     liqs: S.liqs.map((q) => (q.long ? "L" : "S") + Math.round(q.usd / 1000)), whales: WH.map((w) => w.kind + Math.round(w.usd / 1000)), perp: S.perp && S.px ? S.perp - S.px : null,
-    uCall: g("uCall"), uFlow: g("uFlow"), sCall: g("sCall"), mCall: g("mCall"), mMeta: g("mMeta"),
+    cdcOk, uCall: g("uCall"), uFlow: g("uFlow"), sCall: g("sCall"), mCall: g("mCall"), mMeta: g("mMeta"),
     fit: document.documentElement.scrollHeight <= innerHeight && document.querySelector(".agent").getBoundingClientRect().bottom <= innerHeight + 1 };
 });
-ok(/AGGR 5\/33 LIVE/.test(R.feeds) && /Bybit/.test(R.feeds) && /OKX/.test(R.feeds) && /Deribit/.test(R.feeds), `33-exchange feed + liquidation feeds: ${R.feeds}`);
+ok(/AGGR 6\/33 LIVE/.test(R.feeds) && /Bybit/.test(R.feeds) && /OKX/.test(R.feeds) && /Deribit/.test(R.feeds), `33-exchange feed + liquidation feeds: ${R.feeds}`);
 ok(R.px.startsWith("$46,01") && R.strike === "$46,000.50" && R.diff.startsWith("+$1") && R.twapd.startsWith("+$") && /^[78]:\d\d$/.test(R.left) && R.odds === "62¢ / 39¢", `header: ${R.px} · strike ${R.strike} · ${R.diff} · TWAP ${R.twapd} · ${R.left} left · ${R.odds}`);
 ok(R.liqs.join() === "S92,L368,S50,L20" && /L \$388k · S \$142k/.test(R.liq30), `liquidations: ${R.liqs.join(" ")} · header ${R.liq30}`);
 ok(R.whales.some((w) => /^whale2[78]\d$/.test(w)), `whale print picked up: ${R.whales.join(" ")}`);
+ok(R.cdcOk, "Crypto.com: the new trade counts, the 50-trade replay after a reconnect does not (no fake $1M+ whale)");
 ok(R.perp > 6 && R.perp < 12, `global perp line ~$8-10 over spot: ${R.perp && R.perp.toFixed(2)}`);
 ok(R.teal > 400 && R.red > 50 && R.cyan > 300 && R.amber > 200 && R.orange > 40, `chart drawn: candles ${R.teal}/${R.red} px, TWAP ${R.cyan}, strike ${R.amber}, perp ${R.orange}`);
 ok(R.uCall === "▲ LONG · LOCKED" && /27\/33 exchanges/.test(R.uFlow) && /S \$92k/.test(R.uFlow) && R.sCall === "▲ CALL UP 63.4%" && R.mCall === "▲ BET UP 58.2%" && /next round/.test(R.mMeta), `boxes: ${R.uCall} · ${R.sCall} · ${R.mCall} (${R.mMeta})`);
@@ -79,7 +84,7 @@ ok(R.fit, "everything fits one screen (no scrolling)");
 // DESK: start -> snapshot sent, reply shown + spoken; a typed question; no key = says so
 await page.click("#start"); await page.waitForTimeout(500);
 let b0 = agentBodies[0] || {}, sn = b0.snap || {};
-ok(sn.round && sn.round.strike === STRIKE && sn.round.secondsLeft > 400 && sn.liquidations && sn.liquidations.longs30sUSD > 300000 && sn.whales5m && sn.whales5m.length >= 1 && sn.unified && sn.unified.state === "LONG" && sn.scan && sn.model && sn.model.call === "BET UP" && sn.market.exchangesLive === 5,
+ok(sn.round && sn.round.strike === STRIKE && sn.round.secondsLeft > 400 && sn.liquidations && sn.liquidations.longs30sUSD > 300000 && sn.whales5m && sn.whales5m.length >= 1 && sn.unified && sn.unified.state === "LONG" && sn.scan && sn.model && sn.model.call === "BET UP" && sn.market.exchangesLive === 6,
   `DESK gets the live snapshot (strike, ${sn.round && sn.round.secondsLeft}s left, liqs, ${sn.whales5m && sn.whales5m.length} whale, UNIFIED ${sn.unified && sn.unified.state}, SCAN, MODEL ${sn.model && sn.model.call})`);
 let A = await page.evaluate(() => ({ log: [...document.querySelectorAll("#log .msg")].map((m) => m.textContent), spoken: __spoken.filter(Boolean) }));
 ok(A.log.some((x) => /twelve dollars over the strike/.test(x)) && A.spoken.some((x) => /twelve dollars/.test(x)), `DESK's reply shown and spoken: "${A.spoken.filter(Boolean)[0] || ""}"`);

@@ -173,8 +173,9 @@ function feeds(){ // aggr.trade's BTC markets, each straight from the exchange (
   const cdc={};
   vfeed('Crypto.com','wss://stream.crypto.com/exchange/v1/market',[{id:1,method:'subscribe',params:{channels:['trade.BTC_USDT','trade.BTCUSD-PERP']}}],(m,ws)=>{
     if(m.method==='public/heartbeat'){ws.send(JSON.stringify({id:m.id,method:'public/respond-heartbeat'}));return}
-    const r=m.result;if(!r||!Array.isArray(r.data))return;const perp=r.instrument_name==='BTCUSD-PERP';if(!cdc[r.instrument_name]){cdc[r.instrument_name]=1;return} // the first push is history
-    r.data.forEach(d=>A(perp?'Crypto.com futures':'Crypto.com',+d.p,d.q*d.p,d.s==='BUY',+d.t))});
+    const r=m.result;if(!r||!Array.isArray(r.data))return;const perp=r.instrument_name==='BTCUSD-PERP',last=cdc[r.instrument_name],nw=(a,b)=>a.length!==b.length?a.length>b.length:a>b;
+    // each (re)subscribe starts with the last 50 trades: only trade IDs newer than the newest already seen count (the very first push is history)
+    for(const d of r.data){const id=String(d.d||'');if(last!==undefined&&id&&nw(id,last))A(perp?'Crypto.com futures':'Crypto.com',+d.p,d.q*d.p,d.s==='BUY',+d.t);if(id&&(cdc[r.instrument_name]===undefined||nw(id,cdc[r.instrument_name])))cdc[r.instrument_name]=id}});
   let hl=true;
   vfeed('Hyperliquid','wss://api.hyperliquid.xyz/ws',[{method:'subscribe',subscription:{type:'trades',coin:'BTC'}}],m=>{if(m.channel!=='trades'||!Array.isArray(m.data))return;if(hl){hl=false;return}m.data.forEach(d=>A('Hyperliquid',+d.px,d.sz*d.px,d.side==='B',+d.time))},[{method:'ping'},50000]);
   vfeed('dYdX','wss://indexer.dydx.trade/v4/ws',[{type:'subscribe',channel:'v4_trades',id:'BTC-USD'}],m=>{if(m.type==='channel_data'&&m.contents&&Array.isArray(m.contents.trades))m.contents.trades.forEach(d=>A('dYdX',+d.price,d.size*d.price,d.side==='BUY',Date.parse(d.createdAt)))});
