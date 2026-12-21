@@ -18,7 +18,8 @@ const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], s
 // the phone page shows three bots, each with its own latest call: "" = the original model, scan = the terminal scan bot,
 // pre = box 3, the Kalshi KXBTC15M Scalp Engine (since Dec 17; was the Pre-Kalshi engine, the slot kept its name)
 // apex = box 4, the owner's Apex Engine (kalshi_apex_countdown.py, since Dec 18): its 4-model numbers and its buy countdown
-const LATEST_KEYS = { "": "model-latest", scan: "scan-latest", pre: "pre-latest", apex: "apex-latest" };
+// flip = the radar page's flip learner, learning nonstop on GitHub every second (flip/learner.mjs, owner Dec 20 2026); display only
+const LATEST_KEYS = { "": "model-latest", scan: "scan-latest", pre: "pre-latest", apex: "apex-latest", flip: "flip-latest" };
 const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150, MAX_ASKS_D1 = 2000, CODE = "model-code";
 let D1READY = false;
 async function db(env) {
@@ -93,7 +94,17 @@ function clean(b) {
     recent: (Array.isArray(b.recent) ? b.recent : []).slice(0, 12).map((r) => ({ at: Number(r.at) || 0, side: r.side === "UP" || r.side === "DOWN" ? r.side : null, pUp: Number.isFinite(+r.pUp) ? +r.pUp : null })),
     pre: b.pre && typeof b.pre === "object" ? scalpStats(b.pre) : null,
     apex: b.apex && typeof b.apex === "object" ? apexStats(b.apex) : null,
+    flip: b.flip && typeof b.flip === "object" ? flipStats(b.flip) : null,
   };
+}
+// the nonstop flip learner's brain: 15 weights, how many answers it learned, its last 3,000 scored seconds [said, formula, y]
+function flipStats(f) {
+  const n = (x) => (x == null || x === "" || !Number.isFinite(+x) ? null : +x), c = (x, a, b) => Math.max(a, Math.min(b, x));
+  const w = Array.isArray(f.w) && f.w.length === 15 && f.w.every((x) => Number.isFinite(+x)) ? f.w.map((x) => c(+x, -50, 50)) : null;
+  const res = (Array.isArray(f.res) ? f.res : []).slice(-3000).filter((r) => Array.isArray(r) && r.length === 3).map((r) => [c(+r[0] || 0, 0, 1), c(+r[1] || 0, 0, 1), r[2] ? 1 : 0]);
+  const q = f.now && typeof f.now === "object" ? f.now : null;
+  return { w, n: n(f.n), res, trusted: !!f.trusted, flips: n(f.flips), bl: n(f.bl), bb: n(f.bb), base: n(f.base), hiN: n(f.hiN), hiHit: n(f.hiHit), started: n(f.started), learnedThisRun: n(f.learnedThisRun), feeds: n(f.feeds), perp: !!f.perp,
+    now: q ? { dir: n(q.dir), pl: n(q.pl), pb: n(q.pb), price: n(q.price), strike: n(q.strike), left: n(q.left), f15: n(q.f15), f60: n(q.f60), surge: n(q.surge), lead: n(q.lead), pm: n(q.pm) } : null };
 }
 // box 3's scalp: its latest alert (BUY YES / NO @ ¢, target) and how it ended (take profit / CVD stop / time exit, ¢ won or lost)
 function scalpStats(p) {
