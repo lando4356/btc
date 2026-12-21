@@ -39,15 +39,15 @@ export function createKalshi({ cfg, signer = null, socket, log = () => {} }) {
     const j = await req("GET", `/markets?series_ticker=${SERIES}&status=open&limit=10`);
     return (j.markets || []).sort((a, b) => new Date(a.close_time) - new Date(b.close_time));
   }
-  const norm = (m) => ({ ticker: m.ticker, closeMs: Date.parse(m.close_time), openMs: Date.parse(m.open_time), strike: Number(m.floor_strike) || null, exchangeIndex: Number(m.exchange_index) || 0, status: m.status });
+  const norm = (m) => ({ ticker: m.ticker, closeMs: Date.parse(m.close_time), openMs: Date.parse(m.open_time), strike: Number(m.floor_strike) || null, exchangeIndex: Number(m.exchange_index) || 0, status: m.status, strikeType: m.strike_type, checked: Date.now() });
   async function refreshMarket() {
-    const ms = await openMarkets();
+    const requestedAt = Date.now(); const ms = await openMarkets();
     const now = Date.now();
     const cur = ms.find((m) => Date.parse(m.close_time) > now);
-    if (!cur) return state.market;
-    const n = norm(cur);
+    if (!cur) { if(state.market) state.market.checked=0; return state.market; }
+    const n = norm(cur); n.checked=requestedAt;
     if (!state.market || state.market.ticker !== n.ticker) { state.market = n; onNewMarket(n); }
-    else if (!state.market.strike && n.strike) state.market.strike = n.strike;
+    else Object.assign(state.market,n);
     return state.market;
   }
   async function marketResult(ticker) {
@@ -92,7 +92,7 @@ export function createKalshi({ cfg, signer = null, socket, log = () => {} }) {
           const t0 = Date.now();
           const j = await req("GET", `/markets/${m.ticker}/orderbook?depth=10`);
           const ob = j.orderbook_fp || j.orderbook || {};
-          book(m.ticker).applySnapshot(ob, Date.now());
+          book(m.ticker).applySnapshot(ob, t0);
           state.lastBookMsg = Date.now(); state.restRtt = Date.now() - t0;
           api.onBook && api.onBook(m.ticker, Date.now());
         }
@@ -160,3 +160,4 @@ export function createKalshi({ cfg, signer = null, socket, log = () => {} }) {
   };
   return api;
 }
+
