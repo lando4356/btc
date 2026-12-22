@@ -40,7 +40,7 @@ canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;to
 </style></head>
 <body>
 <div class="card" id="card">
-  <div class="row"><span class="lbl">WHALE ENGINE · BTC 15M · <button id="mkt" title="switch market">KALSHI</button></span><span class="lbl" id="slug">—</span></div>
+  <div class="row"><span class="lbl">WHALE + LIQ · BTC 15M · <button id="mkt" title="switch market">KALSHI</button></span><span class="lbl" id="slug">—</span></div>
   <div class="row"><div id="call" class="wait">WAIT</div><div id="timer">15:00</div></div>
   <div id="sub">loading…</div>
   <div class="tug"><b id="tugU" class="g">UP —%</b><div class="bar"><i id="tugB"></i></div><b id="tugD" class="r">—% DOWN</b></div>
@@ -49,7 +49,7 @@ canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;to
     <div><div class="k">FAST LEAD</div><div class="v" id="btc">—</div><div class="d" id="btcD">—</div></div>
     <div><div class="k">60s TWAP</div><div class="v c" id="twap">—</div><div class="d" id="twapD">—</div></div>
   </div>
-  <div class="fair" id="fair">Watching for whale prints &amp; sweeps...</div>
+  <div class="fair" id="fair">Watching for whales, liquidations &amp; sweeps...</div>
   <div class="tl" id="micro">Momentum — | CVD 15s —</div>
   <div class="btns"><button id="bUp">UP</button><button id="bDn">DOWN</button><button id="bCl">CLOSE</button></div>
   <div id="pos">no position · tap UP or DOWN after you buy on Polymarket</div>
@@ -58,13 +58,16 @@ canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;to
   <div class="tl" id="t3">Aggr Vol 15s: —</div>
 </div>
 <div id="chartWrap">
-  <div class="tabs"><span class="st" id="tfl">finplot · 5s candles · ▲▼ = your engine's calls</span><span class="sp"></span><span class="st" id="feeds">feeds…</span></div>
+  <div class="tabs"><span class="st" id="tfl">finplot · 5s candles · ▲▼ calls · ● whale · ◆ liq</span><span class="sp"></span><span class="st" id="feeds">feeds…</span></div>
   <canvas id="cv"></canvas>
 </div>
 <div class="foot"><span id="book">Up —/— · Down —/—</span><span><button id="snd" title="voice">🔇</button> <button id="inf">ⓘ</button></span></div>
 <div id="info">
-<b>WHALE</b> (owner, Dec 21 2026 6:12 PM CT: "Make another one where whale is the engine don't touch the one I use now"): a copy of TAKEOFF where the whale prints are the whole engine. TAKEOFF itself is unchanged.<br><br>
-<b>Calls</b>: a <b>whale print</b> = one exchange's same-side fills within 150 ms adding to <b>$250k+</b> on weekdays / <b>$150k+</b> on weekends (UTC) → buy that side at once (whale BUY = UP / YES, whale SELL = DOWN / NO). A <b>3-second sweep</b> = <b>$550k+</b> / <b>$350k+</b> across all 33 markets with 70%+ on one side → buy that side. <b>No consensus needed</b> and no takeoff-surge calls: the whale decides. Kept from TAKEOFF's engine: price <b>32–78¢</b>, spread ≤ 4¢, <b>20 s</b> between calls, none in the last <b>45 s</b>, a trigger lives 2.5 s. The 4 consensus votes still show, as information only. Smaller prints ($100k+) show as dots on the chart but don't call.<br><br>
+<b>WHALE</b> (owner, Dec 21 2026 6:12 PM CT: "Make another one where whale is the engine don't touch the one I use now"): a copy of TAKEOFF where the whale prints are the whole engine. TAKEOFF itself is unchanged. Then (6:42–6:44 PM CT): "I want it to be whale and liq as engine. Find best liq site" and "Sweep mode with chop engine".<br><br>
+<b>Calls</b>: a <b>whale print</b> = one exchange's same-side fills within 150 ms adding to <b>$250k+</b> on weekdays / <b>$150k+</b> on weekends (UTC) → buy that side at once (whale BUY = UP / YES, whale SELL = DOWN / NO). A <b>3-second sweep</b> = <b>$550k+</b> / <b>$350k+</b> across all 33 markets with 70%+ on one side → buy that side. <b>No consensus needed</b> and no takeoff-surge calls: the whale decides. Kept from TAKEOFF's engine: price <b>32–78¢</b>, spread ≤ 4¢, <b>20 s</b> between calls, none in the last <b>45 s</b>, a trigger lives 2.5 s. The 4 consensus votes still show, as information only. Smaller prints ($100k+) show as dots on the chart but don't call alone.<br><br>
+<b>Liquidations</b> (the other half of the engine): a liquidated long is a forced SELL, a liquidated short a forced BUY. <b>LIQ</b> = one side's liquidations within <b>3 s</b> add to <b>$250k+</b> weekdays / <b>$150k+</b> weekends, 70%+ of all liquidations then → buy the forced side (longs out = DOWN / NO, shorts out = UP / YES). <b>WHALE + LIQ</b> = a $100k+ whale print and liquidations pushing the same way within 3 s add to $250k+ / $150k+ (70%+ one way) → buy that side. Liquidations of $50k+ show as ◆ on the chart (orange edge; top = shorts out, bottom = longs out).<br><br>
+<b>Where the liquidations come from</b> (free, live, no keys): <b>Bybit</b> USDT + inverse (its allLiquidation stream sends <b>every</b> liquidation, every 500 ms: the best free source), <b>OKX</b> USDT + inverse swaps (a sample: OKX says its stream isn't the total), <b>Binance</b> USDT + COIN-M (at most one order per second each), <b>Deribit</b> (liquidation-flagged trades, by who was liquidated) and <b>BitMEX</b>. Hyperliquid has no public feed of everyone's liquidations, and CoinGlass's live feed is a paid plan with a key, so neither is in.<br><br>
+<b>Sweep mode + chop engine</b>: 3-second sweeps call only when the market isn't chopping. <b>CHOP</b> = the price crossed its 60-minute VWAP 4+ times in the last 15 minutes (shown as Regime CHOP / TREND); in chop a sweep is skipped (the line under the call says so), because sweeps flip-flop then. Whale and liquidation calls still go in chop.<br><br>
 <b>Market</b>: tap <b>KALSHI</b> / <b>POLY</b> at the top (saved on this phone, separate from TAKEOFF). Kalshi: the price to beat is Kalshi's strike and the price checks use Kalshi's YES / NO prices from its live order book. <b>Final minute</b>: 1-second candles. Position: tap UP or DOWN after you buy, CLOSE when you sell (kept apart from TAKEOFF's).<br><br>
 <b>The engine it came from</b>: <b>TAKEOFF</b> runs your <b>ApexTakeoffEngine</b> ("Instant Whale Sweep + Takeoff Engine") on Polymarket's <b>15-minute BTC Up or Down</b> market (btc-updown-15m-&lt;start&gt;, :00 / :15 / :30 / :45): LONG = buy <b>Up</b>, SHORT = buy <b>Down</b>, at Polymarket's live ask (its gamma API + order book + live stream, no keys). Its trades come from the same 33 exchange feeds as ONE (USDT converted to dollars), one global price.<br><br>
 <b>Consensus</b> (UP % | DOWN %): your 4 votes on 1-minute candles, live: price over the average close of the last 3, 10 and 30 minutes, and over the 60-minute VWAP; each vote = 25%.<br><br>
@@ -125,7 +128,10 @@ function agg(name,p,amt,buy,tms,usdAmt){ // amt in the pair's quote (USD or USDT
   const v=VENUES[name];if(!v||!(p>0)||!(amt>0)||!isFinite(amt))return;const r=v[1]==='USDT'?S.usdt:1;
   trade(name,p*r,usdAmt?amt:amt*r,buy,tms);
 }
-function aggLiq(name,p,amt,longLiq,tms){const v=VENUES[name];if(!v||!(p>0)||!(amt>0))return;const r=v[1]==='USDT'?S.usdt:1;S.liqs.push({t:tms&&Math.abs(tms-now())<60000?tms:now(),usd:amt*r,side:longLiq?'long':'short',src:name});S.feeds[name]=Date.now()}
+function aggLiq(name,p,amt,longLiq,tms){const v=VENUES[name];if(!v||!(p>0)||!(amt>0)||!isFinite(amt))return;const r=v[1]==='USDT'?S.usdt:1;
+  const x={t:tms&&Math.abs(tms-now())<60000?tms:now(),usd:amt*r,side:longLiq?'long':'short',src:name};S.liqs.push(x);S.feeds[name]=Date.now();
+  if(x.usd>=50000){LQ.push(x);if(LQ.length>300)LQ.shift()} // big liquidations, drawn as diamonds on the chart
+  forced(now())} // WHALE + LIQ: every liquidation is checked the moment it lands
 function globalPx(){ // one global price: the mean of every venue that traded in the last 10 s, outliers (0.3% off the median) left out
   const n=Date.now(),xs=[];for(const k in LAST)if(n-LAST[k].at<10000)xs.push(LAST[k].p);if(!xs.length)return null;
   xs.sort((a,b)=>a-b);const med=xs[xs.length>>1],ok=xs.filter(x=>Math.abs(x/med-1)<0.003);return ok.reduce((a,b)=>a+b,0)/ok.length;
@@ -240,10 +246,31 @@ function whaleTick(src,usd,buy,t){
 }
 function whaleOut(q){if(q.usd>=100000){WH.push({t:q.t0,usd:q.usd,buy:q.buy,src:q.src,kind:'whale'});if(WH.length>200)WH.shift()}
   const wk=new Date().getUTCDay(),whale_min=wk===0||wk===6?150000:250000; // WHALE: a print this big is a call on its side, as soon as it hits
-  if(q.usd>=whale_min)TK.instant_trigger={side:q.buy?'LONG':'SHORT',tag:`WHALE ${q.buy?'BUY':'SELL'} $${(q.usd/1000).toFixed(0)}k · ${q.src}`,price:S.px,ts:now()/1000}}
+  if(q.usd>=whale_min)TK.instant_trigger={side:q.buy?'LONG':'SHORT',tag:`WHALE ${q.buy?'BUY':'SELL'} $${(q.usd/1000).toFixed(0)}k · ${q.src}`,price:S.px,ts:now()/1000};
+  else if(q.usd>=100000)forced(now())}
 setInterval(()=>{const t=now();for(const k in PEND)if(t-PEND[k].t0>=150){whaleOut(PEND[k]);delete PEND[k]}},100);
 function sweepCluster(){const v=aggrVol(3),t=now(),last=WH.filter(w=>w.kind==='cluster').pop();
   for(const [buy,usd] of [[true,v.buy],[false,v.sell]])if(usd>=250000&&!(last&&last.buy===buy&&t-last.t<3000)){WH.push({t,usd,buy,kind:'cluster'});if(WH.length>200)WH.shift()}}
+// LIQUIDATIONS, the other half of the engine. A liquidated long is a forced SELL (DOWN / NO); a liquidated short is a forced BUY (UP / YES).
+// LIQ: one side's liquidations within 3 s add to $250k+ on weekdays / $150k+ on weekends (UTC), and are 70%+ of all liquidations then
+//   -> buy the forced side. WHALE + LIQ: a $100k+ whale print and liquidations pushing the same way within 3 s add to $250k+ / $150k+
+//   (70%+ of the whale + liquidation $ one way) -> buy that side.
+const LQ=[],FX={};
+function forced(t){
+  const wk=new Date().getUTCDay(),min=wk===0||wk===6?150000:250000,t0=t-3000;
+  let fb=0,fs=0;for(const x of S.liqs)if(x.t>=t0)x.side==='short'?fb+=x.usd:fs+=x.usd; // fb: shorts liquidated = forced buys; fs: longs = forced sells
+  let wb=0,ws=0;for(const w of WH)if(w.kind==='whale'&&w.t>=t0)w.buy?wb+=w.usd:ws+=w.usd;
+  for(const [buy,lq,lqO,wh,whO] of [[true,fb,fs,wb,ws],[false,fs,fb,ws,wb]]){
+    const side=buy?'LONG':'SHORT';let tag=null;
+    if(lq>=min&&lq/(lq+lqO)>=0.7)tag=`LIQ ${buy?'SHORTS':'LONGS'} OUT $${(lq/1000).toFixed(0)}k in 3s`;
+    else if(wh>0&&lq>0&&wh+lq>=min&&(wh+lq)/(wh+lq+whO+lqO)>=0.7)tag=`WHALE+LIQ ${buy?'BUY':'SELL'} $${((wh+lq)/1000).toFixed(0)}k (whale $${(wh/1000).toFixed(0)}k + liq $${(lq/1000).toFixed(0)}k)`;
+    if(tag&&!(FX[side]&&t-FX[side]<3000)){FX[side]=t;TK.instant_trigger={side,tag,price:S.px,ts:now()/1000};return}
+  }
+}
+// CHOP: the price crossed its 60-minute VWAP 4+ times in the last 15 one-minute candles (ONE's chop rule). In chop, 3 s sweeps
+// don't call (they flip-flop then); whale and liquidation calls still go.
+let CHP={t:-1e15,v:null};
+function chopState(){const t=now();if(Math.abs(t-CHP.t)>1000){const T=trends();CHP={t,v:T?T.cross>=4:null}}return CHP.v}
 function flow(sec){const t0=now()-sec*1000;let b=0,s=0;for(const x of S.trades)if(x.t>=t0)x.buy?b+=x.usd:s+=x.usd;return{cvd:b-s,vol:b+s,n:(b-s)/((b+s)||1)}}
 function liq30(){const t0=now()-30000;let L=0,Sh=0;for(const x of S.liqs)if(x.t>=t0)x.side==='long'?L+=x.usd:Sh+=x.usd;return{L,S:Sh,n:(Sh-L)/((Sh+L)||1)}}
 
@@ -345,29 +372,33 @@ function feeds(){ // aggr.trade's BTC markets, each straight from the exchange (
     if(!m.arg||!m.data)return;const ch=m.arg.channel;
     if(ch==='trades'){const fut=m.arg.instId==='BTC-USDT-SWAP';m.data.forEach(d=>A(fut?'OKX futures':'OKX spot',+d.px,(fut?d.sz*0.01:+d.sz)*d.px,d.side==='buy',+d.ts))} // 1 swap contract = 0.01 BTC
     else if(ch==='tickers'){const x=m.data[0];if(x&&+x.last>0&&now()-S.okxT>1000){S.okx=+x.last*S.usdt;S.feeds['OKX futures']=Date.now();leadTick()}}
-    else if(ch==='liquidation-orders')m.data.forEach(o=>{if(o.instId==='BTC-USDT-SWAP'||o.instFamily==='BTC-USDT')(o.details||[]).forEach(d=>L('OKX futures',+d.bkPx,d.sz*0.01*d.bkPx,d.posSide==='long'||(d.posSide==='net'&&d.side==='sell'),+d.ts))})},['ping',25000]);
+    else if(ch==='liquidation-orders')m.data.forEach(o=>{const lg=d=>d.posSide==='long'||(d.posSide==='net'&&d.side==='sell'); // a long was liquidated
+      if(o.instId==='BTC-USDT-SWAP'||o.instFamily==='BTC-USDT')(o.details||[]).forEach(d=>L('OKX futures',+d.bkPx,d.sz*0.01*d.bkPx,lg(d),+d.ts));
+      else if(o.instId==='BTC-USD-SWAP'||o.instFamily==='BTC-USD')(o.details||[]).forEach(d=>L('OKX inverse',+d.bkPx,d.sz*100,lg(d),+d.ts))})},['ping',25000]);
   vfeed('Kraken futures','wss://futures.kraken.com/ws/v1',[{event:'subscribe',feed:'trade',product_ids:['PF_XBTUSD']}],m=>{if(m.feed==='trade'&&m.price>0)A('Kraken futures',+m.price,m.qty*m.price,m.side==='buy',+m.time)});
   vfeed('Bitget futures','wss://ws.bitget.com/v2/ws/public',[{op:'subscribe',args:[{instType:'USDT-FUTURES',channel:'trade',instId:'BTCUSDT'}]}],m=>{if(m.arg&&m.arg.channel==='trade'&&Array.isArray(m.data)&&m.action!=='snapshot')m.data.forEach(d=>A('Bitget futures',+d.price,d.size*d.price,d.side==='buy',+d.ts))},['ping',25000]);
   vfeed('Gate futures','wss://fx-ws.gateio.ws/v4/ws/usdt',[{time:Math.floor(Date.now()/1000),channel:'futures.trades',event:'subscribe',payload:['BTC_USDT']}],m=>{if(m.channel==='futures.trades'&&m.event==='update'&&Array.isArray(m.result))m.result.forEach(d=>A('Gate futures',+d.price,Math.abs(d.size)*0.0001*d.price,d.size>0,+d.create_time_ms))},[{time:0,channel:'futures.ping'},20000]); // 1 contract = 0.0001 BTC
-  let mexFirst=true;
-  vfeed('MEXC futures','wss://contract.mexc.com/edge',[{method:'sub.deal',param:{symbol:'BTC_USDT'}}],m=>{if(m.channel!=='push.deal'||!m.data)return;if(mexFirst){mexFirst=false;return}[].concat(m.data).forEach(d=>A('MEXC futures',+d.p,d.v*0.0001*d.p,d.T===1,+d.t))},[{method:'ping'},15000]); // 1 contract = 0.0001 BTC
-  vfeed('Deribit','wss://www.deribit.com/ws/api/v2',[{jsonrpc:'2.0',id:1,method:'public/subscribe',params:{channels:['trades.BTC-PERPETUAL.100ms']}}],m=>{if(m.params&&Array.isArray(m.params.data))m.params.data.forEach(d=>{A('Deribit',+d.price,+d.amount,d.direction==='buy',+d.timestamp,true);if(d.liquidation)L('Deribit',+d.price,+d.amount,d.direction==='sell',+d.timestamp)})}); // amount = dollars; liquidation trades are flagged (.raw needs a logged-in connection, so the public 100ms channel)
+  const mexFirst=new WeakSet(); // per connection
+  vfeed('MEXC futures','wss://contract.mexc.com/edge',[{method:'sub.deal',param:{symbol:'BTC_USDT'}}],(m,ws)=>{if(m.channel!=='push.deal'||!m.data)return;if(!mexFirst.has(ws)){mexFirst.add(ws);return}[].concat(m.data).forEach(d=>A('MEXC futures',+d.p,d.v*0.0001*d.p,d.T===1,+d.t))},[{method:'ping'},15000]); // 1 contract = 0.0001 BTC
+  vfeed('Deribit','wss://www.deribit.com/ws/api/v2',[{jsonrpc:'2.0',id:1,method:'public/subscribe',params:{channels:['trades.BTC-PERPETUAL.100ms']}}],m=>{if(m.params&&Array.isArray(m.params.data))m.params.data.forEach(d=>{A('Deribit',+d.price,+d.amount,d.direction==='buy',+d.timestamp,true);if(d.liquidation)for(const f of String(d.liquidation))if(f==='T'||f==='M')L('Deribit',+d.price,+d.amount,(f==='T')===(d.direction==='sell'),+d.timestamp)})}); // amount = dollars; liquidation: T = the taker was liquidated, M = the maker (on the other side of direction), MT = both (.raw needs a logged-in connection, so the public 100ms channel)
   vfeed('Binance futures','wss://fstream.binance.com/stream?streams=btcusdt@aggTrade/btcusdt@forceOrder',null,m=>{const d=m.data||m;
     if(d.e==='aggTrade')A('Binance futures',+d.p,d.q*d.p,!d.m,+d.T);else if(d.e==='forceOrder'&&d.o&&d.o.s==='BTCUSDT'){const px=+d.o.ap||+d.o.p;L('Binance futures',px,d.o.q*px,d.o.S==='SELL',+d.o.T)}});
   vfeed('Binance COIN-M','wss://dstream.binance.com/stream?streams=btcusd_perp@aggTrade/btcusd_perp@forceOrder',null,m=>{const d=m.data||m; // 1 contract = $100
     if(d.e==='aggTrade')A('Binance COIN-M',+d.p,d.q*100,!d.m,+d.T,true);else if(d.e==='forceOrder'&&d.o)L('Binance COIN-M',+d.o.ap||+d.o.p,d.o.q*100,d.o.S==='SELL',+d.o.T)});
-  vfeed('Bybit inverse','wss://stream.bybit.com/v5/public/inverse',[{op:'subscribe',args:['publicTrade.BTCUSD']}],m=>{if(m.topic==='publicTrade.BTCUSD'&&m.data)m.data.forEach(d=>A('Bybit inverse',+d.p,+d.v,d.S==='Buy',+d.T,true))},[{op:'ping'},20000]);
+  vfeed('Bybit inverse','wss://stream.bybit.com/v5/public/inverse',[{op:'subscribe',args:['publicTrade.BTCUSD','allLiquidation.BTCUSD']}],m=>{if(m.topic==='publicTrade.BTCUSD'&&m.data)m.data.forEach(d=>A('Bybit inverse',+d.p,+d.v,d.S==='Buy',+d.T,true));
+    else if(m.topic==='allLiquidation.BTCUSD'&&m.data)[].concat(m.data).forEach(d=>L('Bybit inverse',+d.p,+d.v,d.S==='Buy',+d.T))},[{op:'ping'},20000]); // 1 contract = $1; Buy = a long was liquidated
   vfeed('OKX inverse','wss://ws.okx.com:8443/ws/v5/public',[{op:'subscribe',args:[{channel:'trades',instId:'BTC-USD-SWAP'}]}],m=>{if(m.arg&&m.arg.channel==='trades'&&m.data)m.data.forEach(d=>A('OKX inverse',+d.px,d.sz*100,d.side==='buy',+d.ts,true))},['ping',25000]);
-  vfeed('BitMEX','wss://ws.bitmex.com/realtime?subscribe=trade:XBTUSD',null,m=>{if(m.table==='trade'&&m.action==='insert'&&m.data)m.data.forEach(d=>A('BitMEX',+d.price,+d.size,d.side==='Buy',Date.parse(d.timestamp),true))});
+  vfeed('BitMEX','wss://ws.bitmex.com/realtime?subscribe=trade:XBTUSD,liquidation:XBTUSD',null,m=>{if(m.table==='trade'&&m.action==='insert'&&m.data)m.data.forEach(d=>A('BitMEX',+d.price,+d.size,d.side==='Buy',Date.parse(d.timestamp),true));
+    else if(m.table==='liquidation'&&m.action==='insert'&&m.data)m.data.forEach(d=>{if(d.symbol==='XBTUSD')L('BitMEX',+d.price,+d.leavesQty,d.side==='Sell',now())})}); // liquidation orders as they enter the book: 1 contract = $1, Sell = a long was liquidated
   vfeed('Bitfinex futures','wss://api-pub.bitfinex.com/ws/2',[{event:'subscribe',channel:'trades',symbol:'tBTCF0:USTF0'}],m=>{if(Array.isArray(m)&&m[1]==='te'&&Array.isArray(m[2])){const a=+m[2][2],px=+m[2][3];A('Bitfinex futures',px,Math.abs(a)*px,a>0,+m[2][1])}});
   vfeed('HTX futures','wss://api.hbdm.com/linear-swap-ws',[{sub:'market.BTC-USDT.trade.detail',id:'t'}],(m,ws)=>{if(m.ping){ws.send(JSON.stringify({pong:m.ping}));return}if(m.tick&&Array.isArray(m.tick.data))m.tick.data.forEach(d=>A('HTX futures',+d.price,+d.trade_turnover||(+d.quantity||d.amount*0.001)*d.price,d.direction==='buy',+d.ts))});
-  const cdc={};
+  const cdc=new WeakMap(); // per connection: Crypto.com replays its last trades on every (re)subscribe
   vfeed('Crypto.com','wss://stream.crypto.com/exchange/v1/market',[{id:1,method:'subscribe',params:{channels:['trade.BTC_USDT','trade.BTCUSD-PERP']}}],(m,ws)=>{
     if(m.method==='public/heartbeat'){ws.send(JSON.stringify({id:m.id,method:'public/respond-heartbeat'}));return}
-    const r=m.result;if(!r||!Array.isArray(r.data))return;const perp=r.instrument_name==='BTCUSD-PERP';if(!cdc[r.instrument_name]){cdc[r.instrument_name]=1;return} // the first push is history
+    const r=m.result;if(!r||!Array.isArray(r.data))return;const perp=r.instrument_name==='BTCUSD-PERP';{let s=cdc.get(ws);if(!s)cdc.set(ws,s=new Set());if(!s.has(r.instrument_name)){s.add(r.instrument_name);return}} // the first push on each connection is history
     r.data.forEach(d=>A(perp?'Crypto.com futures':'Crypto.com',+d.p,d.q*d.p,d.s==='BUY',+d.t))});
-  let hl=true;
-  vfeed('Hyperliquid','wss://api.hyperliquid.xyz/ws',[{method:'subscribe',subscription:{type:'trades',coin:'BTC'}}],m=>{if(m.channel!=='trades'||!Array.isArray(m.data))return;if(hl){hl=false;return}m.data.forEach(d=>A('Hyperliquid',+d.px,d.sz*d.px,d.side==='B',+d.time))},[{method:'ping'},50000]);
+  const hl=new WeakSet(); // per connection: the first push is a snapshot of recent trades
+  vfeed('Hyperliquid','wss://api.hyperliquid.xyz/ws',[{method:'subscribe',subscription:{type:'trades',coin:'BTC'}}],(m,ws)=>{if(m.channel!=='trades'||!Array.isArray(m.data))return;if(!hl.has(ws)){hl.add(ws);return}m.data.forEach(d=>A('Hyperliquid',+d.px,d.sz*d.px,d.side==='B',+d.time))},[{method:'ping'},50000]);
   vfeed('dYdX','wss://indexer.dydx.trade/v4/ws',[{type:'subscribe',channel:'v4_trades',id:'BTC-USD'}],m=>{if(m.type==='channel_data'&&m.contents&&Array.isArray(m.contents.trades))m.contents.trades.forEach(d=>A('dYdX',+d.price,d.size*d.price,d.side==='BUY',Date.parse(d.createdAt)))});
   vfeed('Phemex','wss://ws.phemex.com',[{id:1,method:'trade_p.subscribe',params:['BTCUSDT']}],m=>{if(Array.isArray(m.trades_p)&&m.type==='incremental')m.trades_p.forEach(d=>A('Phemex',+d[2],d[3]*d[2],d[1]==='Buy',d[0]/1e6))},[{id:0,method:'server.ping',params:[]},20000]);
 }
@@ -397,7 +428,7 @@ const TK={
   min_consensus_pct:75.0, min_vol_ratio_pct:62.0, min_momentum_usd_s:1.20, cooldown_sec:20.0, min_seconds_left:45.0,
   trades_3s:[], trades_15s:[], price_ticks:[], candles_1m:[],
   consensus_up_pct:50, consensus_down_pct:50, buy_vol_pct:50, sell_vol_pct:50, net_cvd_15s:0, momentum_usd_s:0,
-  instant_trigger:null, last_call_ts:0, active_signal:'WAIT', signal_reason:'Watching for whale prints & sweeps...', chart_markers:[],
+  instant_trigger:null, last_call_ts:0, active_signal:'WAIT', signal_reason:'Watching for whales, liquidations & sweeps...', chart_markers:[],
   seed_1m_candles(c){this.candles_1m=c.slice(-240).map(x=>({...x}))},
   onTrade(price,size_btc,is_buy,ts){
     const now=ts||Date.now()/1000,usd_vol=price*size_btc,side=is_buy?1:-1;
@@ -412,9 +443,10 @@ const TK={
     const wk=new Date().getUTCDay(),weekend=wk===0||wk===6,whale_min=weekend?150000:250000,sweep_min=weekend?350000:550000;
     // WHALE: single prints come from the page's combined 150 ms prints (whaleOut below), with no consensus gate
     let b=0,sl=0;for(const t of this.trades_3s)t[3]===1?b+=t[2]:sl+=t[2];const tot=b+sl;
-    if(tot>=sweep_min){const bp=b/tot*100;
-      if(bp>=70)this.instant_trigger={side:'LONG',tag:`3S BUY SWEEP $${(b/1000).toFixed(0)}k (${bp.toFixed(0)}%)`,price,ts:now};
-      else if(100-bp>=70)this.instant_trigger={side:'SHORT',tag:`3S SELL SWEEP $${(sl/1000).toFixed(0)}k (${(100-bp).toFixed(0)}%)`,price,ts:now};
+    if(tot>=sweep_min){const bp=b/tot*100,side=bp>=70?'LONG':100-bp>=70?'SHORT':null;
+      if(side&&chopState()===true){S.chopBlock={t:now*1000,side,usd:side==='LONG'?b:sl};return} // CHOP engine: no sweep calls in chop
+      if(side==='LONG')this.instant_trigger={side:'LONG',tag:`3S BUY SWEEP $${(b/1000).toFixed(0)}k (${bp.toFixed(0)}%)`,price,ts:now};
+      else if(side==='SHORT')this.instant_trigger={side:'SHORT',tag:`3S SELL SWEEP $${(sl/1000).toFixed(0)}k (${(100-bp).toFixed(0)}%)`,price,ts:now};
     }
   },
   _consensus(p){ // 4 votes: over the mean close of the last 3 / 10 / 30 one-minute candles, over the 60-minute VWAP
@@ -455,7 +487,7 @@ function engineTick(){
   if(!TK.seeded&&S.c1.length>30){TK.seed_1m_candles(S.c1.map(c=>({t:c.t/1000,o:c.o,h:c.h,l:c.l,c:c.c,v:c.v})));TK.seeded=true}
   if(S.px!=null&&TK.candles_1m.length)TK._metrics(S.px); // consensus follows the price between trades too
   const u=book('up'),d=book('down'),c=v=>v==null?null:Math.round(v*100),sp=u.ask!=null&&u.bid!=null?c(u.ask)-c(u.bid):99;
-  if(TK.active_signal==='WAIT')TK.signal_reason='Watching for whale prints & sweeps...'; // a guard's message only while it holds
+  if(TK.active_signal==='WAIT')TK.signal_reason='Watching for whales, liquidations & sweeps...'; // a guard's message only while it holds
   TK.evaluate_call(S.px,left,c(u.ask),c(d.ask),sp);
   if(TK.active_signal==='WAIT')S.active=null;
   S.last={t,left,K:ptbTick(),tw:twap(),up:u,dn:d,sp};
@@ -485,12 +517,13 @@ function render(){
   $('ptb').textContent=f2(E.K);$('ptbS').innerHTML=S.ptb.src==='polymarket'?'Polymarket':S.ptb.src==='kalshi'?'Kalshi':S.ptb.src?`<span class="y">${S.ptb.src} (est.)</span>`:'—';
   $('btc').textContent=f2(S.lead);const dB=S.lead!=null&&E.K!=null?S.lead-E.K:null;$('btcD').innerHTML=dB==null?'—':`<span class="${dB>=0?'g':'r'}">${dB>=0?'▲':'▼'} ${sg(dB,2)}</span>`;
   $('twap').textContent=f2(E.tw);const dT=E.tw!=null&&E.K!=null?E.tw-E.K:null;$('twapD').innerHTML=dT==null?'—':`<span class="${dT>=0?'g':'r'}">${dT>=0?'▲':'▼'} ${sg(dT,2)}</span>`;
-  $('fair').innerHTML=A?`<b class="${A.side==='UP'?'g':'r'}">${TK.signal_reason}</b>`:`Watching for whale prints ($${new Date().getUTCDay()%6===0?'150':'250'}k+) & 3s sweeps ($${new Date().getUTCDay()%6===0?'350':'550'}k+) · no consensus needed`;
+  $('fair').innerHTML=A?`<b class="${A.side==='UP'?'g':'r'}">${TK.signal_reason}</b>`:(()=>{const we=new Date().getUTCDay()%6===0,ch=chopState()===true;return `Whale $${we?'150':'250'}k+ · Liq $${we?'150':'250'}k+/3s · ${ch?'<b class="y">CHOP: no sweeps</b>':`Sweep $${we?'350':'550'}k+`}`})();
   $('micro').innerHTML=`Momentum <b class="${TK.momentum_usd_s>=0?'g':'r'}">${TK.momentum_usd_s>=0?'+':'−'}$${Math.abs(TK.momentum_usd_s).toFixed(2)}/s</b> | CVD 15s <b class="${TK.net_cvd_15s>=0?'g':'r'}">${TK.net_cvd_15s>=0?'+':'−'}$${usdK(TK.net_cvd_15s)}</b>`;
   $('t1').innerHTML=`Consensus (info only): <b>UP ${up}% | DOWN ${100-up}%</b> | Vol 15s: <b class="g">Buy ${TK.buy_vol_pct.toFixed(0)}%</b> / <b class="r">Sell ${TK.sell_vol_pct.toFixed(0)}%</b>`;
-  const lq=liq30(),basis=basisNow();
-  $('t2').innerHTML=`Liq 30s <b class="r">L $${usdK(lq.L)}</b>/<b class="g">S $${usdK(lq.S)}</b> | Basis <b>${basis==null?'—':sg(basis,0)}</b> | Spread <b>${E.sp>=99?'—':E.sp+'¢'}</b> | Cooldown <b>${Math.max(0,Math.ceil(TK.cooldown_sec-(now()/1000-TK.last_call_ts)))}s</b>`;
-  {const w=WH.filter(x=>x.t>E.t-60000),wl=w[w.length-1];$('t3').innerHTML=wl?`Last big print: 🐋 <b class="${wl.buy?'g':'r'}">${wl.kind==='cluster'?'SWEEP ':''}${wl.buy?'BUY':'SELL'} $${usdK(wl.usd)}</b> ${Math.round((E.t-wl.t)/1000)}s ago`:'Last big print: —'}
+  const lq=liq30(),ch=chopState();
+  $('t2').innerHTML=`Liq 30s <b class="r">L $${usdK(lq.L)}</b>/<b class="g">S $${usdK(lq.S)}</b> | Regime <b class="${ch?'y':''}">${ch==null?'—':ch?'CHOP':'TREND'}</b> | Spread <b>${E.sp>=99?'—':E.sp+'¢'}</b> | Cooldown <b>${Math.max(0,Math.ceil(TK.cooldown_sec-(now()/1000-TK.last_call_ts)))}s</b>`;
+  {const w=WH.filter(x=>x.t>E.t-60000),wl=w[w.length-1],lz=LQ.filter(x=>x.t>E.t-60000),ll=lz[lz.length-1],ago=x=>Math.round((E.t-x.t)/1000)+'s ago',cb=S.chopBlock&&E.t-S.chopBlock.t<15000?S.chopBlock:null;
+   $('t3').innerHTML=`🐋 ${wl?`<b class="${wl.buy?'g':'r'}">${wl.kind==='cluster'?'SWEEP ':''}${wl.buy?'BUY':'SELL'} $${usdK(wl.usd)}</b> ${ago(wl)}`:'—'} · 💥 ${ll?`<b class="${ll.side==='short'?'g':'r'}">${ll.side==='short'?'SHORTS':'LONGS'} OUT $${usdK(ll.usd)}</b> ${ago(ll)}`:'—'}${cb?` · <span class="y">${cb.side==='LONG'?'buy':'sell'} sweep $${usdK(cb.usd)} skipped (chop)</span>`:''}`}
   const pl=posLine();$('pos').textContent=pl||`no position · tap UP or DOWN after you buy on ${MKT==='kalshi'?'Kalshi':'Polymarket'}`;$('pos').className='';
   const u=E.up,d=E.dn,c=v=>v==null?'—':Math.round(v*100);$('book').textContent=MKT==='kalshi'?`Kalshi YES ${c(u.bid)}/${c(u.ask)}¢ · NO ${c(d.bid)}/${c(d.ask)}¢`:`Up ${c(u.bid)}/${c(u.ask)}¢ · Down ${c(d.bid)}/${c(d.ask)}¢`;
   const names=Object.keys(VENUES),live=names.filter(k=>Date.now()-(S.feeds[k]||0)<30000).length;$('feeds').textContent=`AGGR: ${live}/${names.length} LIVE · ${MKT==='kalshi'?'KALSHI '+(kFresh()?'●':'○'):'PM '+(Date.now()-S.feeds.pm<15000?'●':'○')}`;
@@ -518,7 +551,7 @@ function draw(){ // every animation frame (60fps)
   cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
   const E=S.last,tms=now(),t=tms/1000,r=roundOf(tms),fin=r+P-t<=60; // final minute (owner, Dec 21: "1 min logic"): 1-second candles of the round's last 2½ minutes
   const x0=fin?r+P-150:Math.max(r-60,t-420),x1=fin?r+P+5:t+45,CSn=fin?1:CS,OBn=fin?OB1:OB; // else the last 7 minutes, 5-second candles
-  {const l=`finplot · ${CSn}s candles · ${fin?'final minute':"▲▼ = your engine's calls"}`;if($('tfl').textContent!==l)$('tfl').textContent=l}
+  {const l=`finplot · ${CSn}s candles · ${fin?'final minute':"▲▼ calls · ● whale · ◆ liq"}`;if($('tfl').textContent!==l)$('tfl').textContent=l}
   const axW=62,pw=W-axW,ph=Math.round(H*0.70),vTop=ph+3,vH=H-vTop-16,X=s=>(s-x0)/(x1-x0)*pw,Xi=x=>x0+x/pw*(x1-x0);
   // panels: price (white), volume (finplot's odd-plot grey), time axis strip
   cx.fillStyle=FP.bg;cx.fillRect(0,0,W,H);cx.fillStyle=FP.odd;cx.fillRect(0,vTop,pw,vH);
@@ -567,6 +600,8 @@ function draw(){ // every animation frame (60fps)
   if(cp.length>1){const m=Math.max(1,...cp.map(x=>Math.abs(x[1])));cx.strokeStyle='#6a1b9a';cx.lineWidth=1.4;cx.beginPath();cp.forEach(([s,v],i)=>{const xx=X(s),yy=mid-v/m*(vH/2-1);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});cx.stroke();cx.lineWidth=1}
   for(const w of WH){const s=w.t/1000;if(s<x0)continue;const xx=X(s),yy=w.buy?vTop+5:vTop+vH-5,rr=Math.min(7,2+Math.sqrt(w.usd/100000)*1.6);
     cx.fillStyle=w.buy?FP.bull:FP.bear;cx.beginPath();cx.arc(xx,yy,rr,0,7);cx.fill();if(w.kind==='cluster'){cx.strokeStyle='#000';cx.stroke()}}
+  for(const q of LQ){const s=q.t/1000;if(s<x0)continue;const xx=X(s),fb=q.side==='short',yy=fb?vTop+14:vTop+vH-14,rr=Math.min(7,2.5+Math.sqrt(q.usd/100000)*1.6); // ◆ shorts out = forced buy (top), longs out = forced sell (bottom)
+    cx.fillStyle=fb?FP.bull:FP.bear;cx.beginPath();cx.moveTo(xx,yy-rr);cx.lineTo(xx+rr,yy);cx.lineTo(xx,yy+rr);cx.lineTo(xx-rr,yy);cx.closePath();cx.fill();cx.strokeStyle='#ff9800';cx.lineWidth=1.5;cx.stroke();cx.lineWidth=1}
   cx.fillStyle='#333';cx.fillText('CVD',pw+5,mid-3);cx.fillText((cum>=0?'+':'−')+usdK(cum),pw+5,mid+9);
   // legend (finplot's grey box, top-left)
   {const items=[[`BTC ${CSn}s`,'#333'],['Fast Lead','#0a8f4e'],['60s TWAP','#00a6c7'],['Beat','#c99a00']];cx.font='bold 10px -apple-system';let w=8;for(const [n] of items)w+=cx.measureText(n).width+16;
