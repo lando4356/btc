@@ -94,8 +94,8 @@ check(len(s["open"]) == 1 and s["open"][-1]["price"] == 55, "a NO bought at 55¢
 
 # 6b. stop loss at -40% (owner, Dec 21): 50c -> held at 31c, cut at 30c, and no second bet that round
 s3 = P.fresh(); s3["balance"] = 448.25
-s3["open"].append({"at": int(now), "ticker": "T3", "close": now + 500, "strike": 1, "side": "NO", "price": 50, "count": 100, "cost": 50.0, "fee": 1.75})
-st4 = St(); st4.__dict__.update(st.__dict__); st4.__dict__.update(ticker="T3", active_ticker="T3", close_ts=now + 500, p_apex=0.10)
+s3["open"].append({"at": int(now), "ticker": "KXBTC15M-26DEC182330-30", "close": now + 500, "strike": 1, "side": "NO", "price": 50, "count": 100, "cost": 50.0, "fee": 1.75})
+st4 = St(); st4.__dict__.update(st.__dict__); st4.__dict__.update(ticker="KXBTC15M-26DEC182330-30", active_ticker="KXBTC15M-26DEC182330-30", close_ts=now + 500, p_apex=0.10)
 P.MODEL.update(pUp=40.0, at=time.time())
 P.book = lambda t: (68, 31); P.watch_step({"state": st4}, s3, {})
 check(len(s3["open"]) == 1, "a NO bought at 50¢ is held at 31¢ (-38%)")
