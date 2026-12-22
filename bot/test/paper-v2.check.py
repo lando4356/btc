@@ -92,6 +92,19 @@ st3 = St(); st3.__dict__.update(st.__dict__); st3.__dict__.update(ticker="KXBTC1
 P.book = lambda t: (12, 87); P.watch_step({"state": st3}, s, {})
 check(len(s["open"]) == 1 and s["open"][-1]["price"] == 55, "a NO bought at 55¢ (+60% = 88¢) is held while its bid is 87¢")
 
+# 6b. stop loss at -40% (owner, Dec 21): 50c -> held at 31c, cut at 30c, and no second bet that round
+s3 = P.fresh(); s3["balance"] = 448.25
+s3["open"].append({"at": int(now), "ticker": "T3", "close": now + 500, "strike": 1, "side": "NO", "price": 50, "count": 100, "cost": 50.0, "fee": 1.75})
+st4 = St(); st4.__dict__.update(st.__dict__); st4.__dict__.update(ticker="T3", active_ticker="T3", close_ts=now + 500, p_apex=0.10)
+P.MODEL.update(pUp=40.0, at=time.time())
+P.book = lambda t: (68, 31); P.watch_step({"state": st4}, s3, {})
+check(len(s3["open"]) == 1, "a NO bought at 50¢ is held at 31¢ (-38%)")
+P.book = lambda t: (69, 30); P.watch_step({"state": st4}, s3, {})
+d3 = s3["done"][-1] if s3["done"] else {}
+check(not s3["open"] and d3.get("sold") == 30 and d3.get("pnl") == round(30 - P.fee(100, 30) - 51.75, 2) and not d3.get("won"), f"at 30¢ (-40%) the stop loss sells: P&L ${d3.get('pnl')}")
+P.watch_step({"state": st4}, s3, {})
+check(not s3["open"], "no new bet in a round that was stopped out")
+
 # 7. held to the end: scored on Kalshi's result
 P.kalshi = lambda path: {"market": {"result": "no"}}
 b0 = s["balance"]; P.settle(s)
