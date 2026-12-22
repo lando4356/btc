@@ -36,10 +36,10 @@ dialog{border:0;color:var(--ink);background:#0b1219;width:min(640px,100%);max-wi
 <div class="act"><button id="tfB">5s candles</button><button id="mkB">Kalshi</button><button id="voB" aria-pressed="false">Voice off</button><button id="more">Details</button></div></div></div>
 <dialog id="sheet"><header><h2>Details</h2><button class="x">Close</button></header>
 <p>TAKEOFF's engine makes every call. Two checks are added. <b class="u">Buy</b> means the price is at least 3¢ under the real chance; anything else says Skip. Tap UP or DOWN right after you buy, and the watcher says Cash out when you're up 10¢ or more, the price turns on you and it isn't cheap anymore, or at 95¢.</p>
-<h3>Buy calls on this device</h3><p id="rGood"></p><h3>Skipped calls</h3><p id="rSkip"></p>
+<h3>Kalshi price</h3><p id="klS">Connecting.</p><button id="klB" style="margin-top:8px" hidden>Turn on instant prices</button><h3>Buy calls on this device</h3><p id="rGood"></p><h3>Skipped calls</h3><p id="rSkip"></p>
 <h3>Past test</h3><p id="past">On 1,832 recorded Kalshi rounds with calls like TAKEOFF's, after fees: Buy calls made about 0.8¢ a contract with this watcher and lost 0.9¢ with +60% / −40%. Skipped calls lost about 3¢. That is close to break-even, not proven profit. Those recordings had no whale data.</p>
 <div id="orig"><!--TAKEOFF--></div></dialog>
 <script>
 /*ENGINE*/
-</script><script type="module" src="takeoff3d.js"></script>
+</script><script src="kalshi-live.js"></script><script type="module" src="takeoff3d.js"></script>
 </body></html>

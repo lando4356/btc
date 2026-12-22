@@ -108,7 +108,7 @@ let POS=null;try{POS=JSON.parse(localStorage.getItem('takeoff-pos')||'null')}cat
 let MKT='kalshi';try{MKT=localStorage.getItem('takeoff-mkt')==='poly'?'poly':'kalshi'}catch(e){}
 let TF=5;try{TF=localStorage.getItem('takeoff-tf')==='1'?1:5}catch(e){} // chart candles: 5 s or 1 s (owner, Dec 21 7:22 PM CT: "add 1 second chart to it also so I can pic between the 2"); chart only, the engine is the same
 const K={start:0,end:0,ticker:'',strike:null,yb:null,ya:null,nb:null,na:null,at:0}; // the open KXBTC15M market, from this site's /k (live order book)
-async function pollKalshi(){if(MKT!=='kalshi'||document.hidden)return;try{const m=await (await fetch('/k',{cache:'no-store'})).json();if(!m||!m.ticker)return;
+async function pollKalshi(){if(MKT!=='kalshi'||document.hidden||(window.ONE_TEST?false:typeof KL!=='undefined'&&KL.fresh()))return;try{const m=await (await fetch('/k',{cache:'no-store'})).json();if(!m||!m.ticker)return;
   const d=v=>v==null||v===''||!isFinite(+v)?null:+v;Object.assign(K,{start:Math.floor(Date.parse(m.open_time)/1000)||0,end:Math.floor(Date.parse(m.close_time)/1000)||0,ticker:m.ticker,strike:+m.floor_strike>0?+m.floor_strike:null,
     yb:d(m.yes_bid_dollars),ya:d(m.yes_ask_dollars),nb:d(m.no_bid_dollars),na:d(m.no_ask_dollars),at:Date.now()});S.feeds.k=Date.now()}catch(e){}}
 const kFresh=()=>MKT==='kalshi'&&Date.now()-K.at<8000&&K.start===roundOf(now());
@@ -691,4 +691,5 @@ function start(){
 }
 bind();if(!window.ONE_TEST)start();
 </script>
+<script src="kalshi-live.js"></script>
 </body></html>

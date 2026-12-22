@@ -38,6 +38,9 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
   Buying only sides 55-93c priced 8c+ under the estimate, held to settle, after fees: fitted rounds Nov 26-Dec 8: 123 buys, 90 won, +2.3c;
   Dec 8-17: 69 buys, 58 won, +11.4c; Dec 17-21 (1-min quotes, 3 scans a round): 6 buys, 5 won. All: 198, 153 won, +5.8c (se 2.9c).
   The 8c / 55-93c limits were picked after seeing several settings, and a 5c limit LOST 6c on Dec 17-21 (21 buys): not proven. (Dec 22)
+- Is BTC ahead of Kalshi? (Dec 22, 1,897 rounds, one Coinbase price a second vs the order book, frozen prices dropped): buying when BTC's last 3 s were worth 4-7c more than
+  Kalshi had moved: Kalshi then moved +0.1c in 10 s, -3.9c after costs (20,139 times); 12c+: +1.2c, -3.2c (750). A round trip costs about 4c. Not covered: futures leads under 1 s.
+- Kalshi without a login: 429 after about 40 order-book reads in 17 s from one address. Once a second is safe; faster needs the logged-in push feed. (Dec 22)
 - TAKEOFF 3D (/takeoff3d, Dec 22): 15,459 TAKEOFF-like calls (10 s momentum $1.20/s + 3/10/30-min votes, 32-78c, 20 s apart; no whale data) on 1,832 rounds, frozen
   prices dropped, cents a contract after fees: all -2.5 held, -2.8 at +60/-40. Price 3c+ under CANDLE 5's estimate (2,360 calls): held +0.4, +60/-40 -0.9, watcher +0.8
   (halves +1.1 / +0.5, se 1.1). The other 13,099: -3.0 to -3.3 whatever the exit. Watcher = up 10c+, momentum $1.20/s against, bid not cheap (>= chance - 2c), or bid 95c+.
