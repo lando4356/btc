@@ -41,6 +41,9 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
 - The old v48 brain (Nov 28 - Dec 22, live on Cloudflare, fake money): 440 trades, 173 won, $100 -> $49.79 ($28.79 of it fees). 454 rounds, 7 signals tested walk-forward, none beat Kalshi's own
   price. Deleted at the owner's ask; its last state is kept in the bot's storage as `state-old-brain`. Replaced by GREEN FIRST, scored against buying right away. (Dec 22)
 - Whole-chart model (27 readings, boosted trees, walk-forward on 1,895 recorded rounds, BTC feed ~1 s late): all bets -7 to -10% each after fees; the picks the model liked -2 to -3% (sell at +20% or 2x), none ahead. Any-green cash-out: won 88%, still -$4.39 per $50. CHART READER runs live on the fast feed to test it without the delay. (Dec 22)
+- MONEY FLOW hunt (Dec 22): every Binance futures + spot trade Nov 26 - Dec 21 against Kalshi. (1) True head start: Kalshi moves within ~0.2 s of Binance futures (27 rounds of trade tape); after that a fast move is worth
+  ~0.5c against a ~4c round trip, so chasing quick moves cannot pay. (2) All readings in one model: no reliable profit. (3) Betting AGAINST a one-sided 10-minute spot push, held to the end: 522 rounds +3.1% (+-13),
+  then rule locked and tested on 383 unseen rounds Dec 18-21: 112 bets +7.7% (+-32) while every possible bet averaged -4.4%. Picked from ~200 combinations, so not proven; runs live on fake money.
 - THE ENGINES, live test Dec 22 12:55-1:20 PM CT (25 min, ~24 exchanges, tuned on the first half, scored on the second): on the fast lead the strongest fifth was right 87% at 1 s,
   74% at 3 s, 67% at 5 s; order-book front the best engine. The moves are small ($0.50-1.24), Kalshi moved only ~0.7c with them, and a round trip costs ~4c. One session, one mood.
   Grading on the all-exchange average said 91% at 5 s: inflated, slow venues catch up late. First 18 fake trades (right away): 6 won, -2.6c each.

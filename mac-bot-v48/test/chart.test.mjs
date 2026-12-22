@@ -28,8 +28,8 @@ test("chart: a full trade through the engine, own account, others untouched", as
   try {
     const ticker = "KXBTC15M-T", market = { ticker, closeMs: base + 600000, strike: 45060 }, book = new KBook(ticker), kalshi = { state: { market }, book: () => { book.applySnapshot({ yes: [[100 - w.na, 5000]], no: [[100 - w.ya, 5000]] }); return book; }, latency: () => ({}) };
     let move = 0; const index = { value: () => 45000 + move, vol: () => ({ sigma: 0.00005 }), at: (s) => 45000 + (s % 2), avg: () => null, flow: () => 0.6, perpMove: () => 0.002, fresh: () => [["a", { bidQty: 3, askQty: 1 }], ["b", { bidQty: 3, askQty: 1 }]] };
-    const cfg = buildConfig(ex, { paperDelayMs: 0 }, () => {}), acc = () => new PaperBroker({ kalshi, startBalance: 500, delayMs: 0 }), brokers = { straight: acc(), green: acc(), chart: acc() }; let kept = null;
-    const e = createEngine({ cfg, platform: { loadState: () => null, saveState: (o) => { kept = o; }, stopActive: () => false }, kalshi, index, brokers, logger: { write() {} }, notifier: { notify() {} } });
+    const cfg = buildConfig(ex, { paperDelayMs: 0 }, () => {}), acc = () => new PaperBroker({ kalshi, startBalance: 500, delayMs: 0 }), brokers = { straight: acc(), green: acc(), chart: acc(), flow: acc() }; let kept = null;
+    const e = createEngine({ cfg, platform: { loadState: () => null, saveState: (o) => { kept = o; }, stopActive: () => false }, kalshi, index, brokers, logger: { write() {} }, notifier: { notify() {} }, flowGet: async () => ({ ok: false, status: 0 }) });
     e.onSecond(Math.floor(Date.now() / 1000)); await new Promise((r) => setTimeout(r, 20));
     for (let i = 0; i < 40; i++) { off += 250; await e.chart(e.compute()); } assert.equal(e.st.open.chart, undefined);
     move = 35; assert.equal(await e.chart(e.compute()), "bought the move"); const t = e.st.open.chart; assert.equal(t.entry, 40); assert.equal(t.count, 125, "$50 at 40c"); assert.ok(t.saw.lag >= 3); assert.equal(brokers.green.balance(), 500);
