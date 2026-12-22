@@ -87,6 +87,11 @@ const Z = await page2.evaluate(() => {
   if (b) { OB1.set((m0 - 1) * 1000, { o: b.entry, h: b.tp + 1, l: b.entry - .1, c: b.tp }); zcAt = 0; draw(); out.hit = ZC[0].res; }
   return out;
 });
+// PAPER BOT box
+const PBX = await page2.evaluate(() => { const o = {}, t = now() / 1000; PB = null; renderPaper(); o.none = $("pb").textContent; PBAT = Date.now();
+  PB = { paper: { balance: 461.74, start: 500, bets: 3, won: 2, pnl: 11.74, before: { bets: 73, won: 52, pnl: -249.19 }, open: [{ at: t - 60, close: t + 300, side: "NO", price: 50, count: 100, bid: 58, target: 80, stop: 30 }], last: [{ at: t - 900, side: "YES", price: 50, sold: 80, pnl: 27.1, won: true }, { at: t - 1800, side: "NO", price: 48, sold: 28, pnl: -24.3, won: false }, { at: t - 2700, side: "YES", price: 75, pnl: 8.94, won: true }] } };
+  renderPaper(); o.live = $("pb").textContent; o.wide = document.documentElement.scrollWidth; PBAT = Date.now() - 600000; renderPaper(); o.old = $("pbS").textContent; PBAT = Date.now(); renderPaper(); return o; });
+await page2.locator("#pb").screenshot({ path: "/tmp/paper-box.png" });
 fs.writeFileSync("/tmp/takeoff-zones.png", Buffer.from(Z.img.split(",")[1], "base64"));
 await browser.close();
 const onLine = (at) => ["TP", "SL"].every((n) => at.some(([s, y, l]) => s.startsWith(n + " ") && Math.abs(y - l) < 1));
@@ -95,6 +100,7 @@ ok(!Z.none.calls.length && !Z.inside.calls.length, "price between zones or only 
 ok(Z.buy.calls.length === 1 && /^BUY/.test(Z.buy.calls[0]) && Z.sell.calls.length === 1 && /^SELL/.test(Z.sell.calls[0]), `through supply = ${Z.buy.calls}; through demand = ${Z.sell.calls}`);
 ok(onLine(Z.buy.at) && onLine(Z.sell.at) && Math.abs(Z.rr - 1.5) < 1e-6 && Z.hit === "tp", `TP / SL names on their own lines, target 1.5x the stop, hit marked: ${Z.buy.at.map((a) => a[0]).join(" · ")}`);
 ok(Z.same, "the takeoff engine and its calls don't change");
+ok(/WAITING/.test(PBX.none) && /● LIVE/.test(PBX.live) && /\$461\.74/.test(PBX.live) && /OPEN: DOWN 100 @ 50¢ → now 58¢ \+\$8\.00/.test(PBX.live) && /sells at 80¢ · stop 30¢/.test(PBX.live) && /UP 50¢sold 80¢\+\$27\.10/.test(PBX.live) && /10 min ago/.test(PBX.old) && PBX.wide <= 390, `PAPER BOT box: live, waiting and stopped (${PBX.old})`);
 ok(K2.mode === "KALSHI", "Kalshi is the default market");
 ok(K2.ptb === "45,098.25" && K2.ptbS === "Kalshi", `price to beat = Kalshi's strike: ${K2.ptb} (${K2.ptbS})`);
 ok(/Kalshi YES 43\/44¢ · NO 56\/57¢/.test(K2.book) && /KALSHI ●/.test(K2.feeds), `Kalshi's prices: ${K2.book} · ${K2.feeds}`);

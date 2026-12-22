@@ -214,5 +214,11 @@ r = await call("/model/latest?name=both"); ok(!("unified" in r.j), "old pages (n
 r = await call("/model/latest?name=both&after5=0"); ok(r.j.unified && r.j.unified.unified.state === "LONG", "pages with the box (after5) get it in the same request");
 r = await call("/model/post?name=unified", { method: "POST", auth: await token({ job_workflow_ref: PAPER }), body: { at: NOW } }); ok(r.status === 403, "the paper bot can't post to the unified box");
 
+// the paper bot's live box on /takeoff: only its own workflow may post it, and it may post nothing else
+{ const P = "lando4356/btc/.github/workflows/paper-bot.yml@refs/heads/main", paper = { balance: 511.99, start: 500, bets: 1, won: 1, pnl: 11.99, open: [{ at: 1, close: 2, side: "NO", price: 50, count: 100, bid: 55, target: 80, stop: 30, why: "<b>WHALE" }], last: [{ side: "NO", price: 53, sold: 69, pnl: 11.99, won: true }], secret: 1 }, body = { at: NOW, ok: true, paper };
+  const a = await call("/model/post?name=paper", { method: "POST", body, auth: await token({ job_workflow_ref: P }) }), b = await call("/model/post?name=paper", { method: "POST", body, auth: await token() }), c = await call("/model/post?name=apex", { method: "POST", body, auth: await token({ job_workflow_ref: P }) }), d = await call("/model/post?name=paper", { method: "POST", body });
+  ok(a.status === 200 && b.status === 403 && c.status === 403 && d.status === 403, "only the paper bot's workflow posts the paper box, and only that box");
+  const l = (await call("/model/latest?name=paper")).j.latest.paper;
+  ok(l.balance === 511.99 && l.open[0].bid === 55 && !/[<>]/.test(l.open[0].why) && l.last[0].sold === 69 && !("secret" in l), "the page reads the paper bot's balance, open bet and last bets"); }
 console.log(fails ? `\n${fails} check(s) failed` : "\nall checks passed");
 process.exit(fails ? 1 : 0);

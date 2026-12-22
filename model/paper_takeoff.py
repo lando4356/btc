@@ -126,6 +126,41 @@ def step(eng, lock, s, px, rnd, q, now):
     return call
 
 
+def snapshot(s, q, feeds):
+    """what the PAPER BOT box on /takeoff shows (owner, Dec 22: "put it on a bot I can see")"""
+    done, opened = list(s["done"]), list(s["open"])
+    keys = ("at", "close", "side", "price", "count", "pnl", "won", "sold", "why")
+    live = lambda t: {"YES": q.get("yb"), "NO": q.get("nb")}[t["side"]] if q.get("ticker") == t["ticker"] and time.time() - q.get("at", 0) < 15 else None
+    return {"balance": s["balance"], "start": P.START_BALANCE, "bets": len(done), "won": sum(bool(t["won"]) for t in done), "pnl": round(sum(t["pnl"] for t in done), 2),
+            "feeds": feeds, "errors": s["errors"], "until": int(END), "before": s.get("before_v2"),
+            "open": [{**{k: t.get(k) for k in keys}, "bid": live(t), "target": math.ceil(t["price"] * TAKE), "stop": math.floor(t["price"] * STOP + 1e-9)} for t in opened],
+            "last": [{k: t.get(k) for k in keys} for t in reversed(done[-8:])]}
+
+
+def post_loop(s, q, feeds):
+    """sends the snapshot to the site: at once when a bet opens or closes, every 5 s with an open bet, else every 20 s. Never touches the bets."""
+    tok, tok_at, sent, seen, said = None, 0.0, 0.0, None, 0.0
+    while True:
+        time.sleep(1)
+        try:
+            now, key = time.time(), (len(s["open"]), s["calls"], len(s["done"]), s["balance"])
+            if key == seen and now - sent < (5 if s["open"] else 20):
+                continue
+            if not tok or now - tok_at > 240:  # GitHub's sign-in lasts a few minutes
+                tok, tok_at = P.github_token(), now
+            body = json.dumps({"at": int(now * 1000), "ok": True, "paper": snapshot(s, dict(q), feeds())}).encode()
+            req = urllib.request.Request(P.BASE + "/model/post?name=paper", data=body, method="POST",
+                                         headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json", "User-Agent": "btc-paper-bot"})
+            with urllib.request.urlopen(req, timeout=15):
+                pass
+            sent, seen = now, key
+        except Exception as e:
+            tok = None
+            if time.time() - said > 600:
+                said = time.time(); print(P.now_s(), "couldn't send to the site:", str(e)[:120], flush=True)
+            time.sleep(15)
+
+
 def seed(eng, lock):
     req = urllib.request.Request("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60", headers={"User-Agent": "btc-paper-bot"})
     with urllib.request.urlopen(req, timeout=15) as r:
@@ -171,6 +206,7 @@ def main():
             print("candles not loaded yet:", str(e)[:120], flush=True); time.sleep(10)
     A.start(on_trade)
     threading.Thread(target=market, daemon=True).start()
+    threading.Thread(target=post_loop, args=(s, q, lambda: len(A.live())), daemon=True).start()
     chk = settle_at = note = 0.0
     while time.time() < END:
         time.sleep(0.1)

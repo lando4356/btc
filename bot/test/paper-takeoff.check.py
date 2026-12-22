@@ -45,6 +45,23 @@ e, r = engine(), rnd(7); whale(e, 45100, True); T.step(e, lock, s, 45100, r, quo
 T.manage(s, r["ticker"], lambda side: 99); check(len(s["open"]) == 1, "paid 70¢: +60% is over 99¢, so it's held to the result")
 s["open"][-1]["close"] = time.time() - 100; P.kalshi = lambda path: {"market": {"result": "yes"}}; b = s["balance"]; P.settle(s)
 check(not s["open"] and s["done"][-1]["won"] and s["balance"] == round(b + s["done"][-1]["count"], 2), "a held bet is scored on Kalshi's result")
+s["open"].append({"at": 1, "ticker": "KXBTC15M-R9-00", "close": time.time() + 300, "side": "NO", "price": 50, "count": 100, "cost": 50.0, "fee": 1.75, "why": "x", "secs_left": 300})
+z = T.snapshot(s, {"ticker": "KXBTC15M-R9-00", "yb": 40, "nb": 58, "at": time.time()}, 33); zz = T.snapshot(s, {}, 0); s["open"].pop()
+check(z["open"][0]["bid"] == 58 and z["open"][0]["target"] == 80 and z["open"][0]["stop"] == 30 and zz["open"][0]["bid"] is None and z["bets"] == len(s["done"]) and z["last"][0]["pnl"] == s["done"][-1]["pnl"] and json.dumps(z), "the live box gets the balance, the open bet with its bid now, and the last bets")
+sent = []; n0 = [0]
+class R_:
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+P.github_token = lambda: "tok"; uo, sl = T.urllib.request.urlopen, T.time.sleep
+T.urllib.request.urlopen = lambda req, timeout=0: (sent.append(req), R_())[1]
+def fake_sleep(x):
+    n0[0] += 1
+    if n0[0] > 3: raise SystemExit
+T.time.sleep = fake_sleep
+try: T.post_loop(s, {}, lambda: 33)
+except SystemExit: pass
+T.urllib.request.urlopen, T.time.sleep = uo, sl
+check(len(sent) == 1 and sent[0].full_url.endswith("/model/post?name=paper") and json.loads(sent[0].data)["paper"]["balance"] == s["balance"], "sent once, not again until something changes or 20 s pass")
 P.save(s); R = open(P.RESULTS).read(); s2 = T.load()
 check(s2["balance"] == s["balance"] and "TAKEOFF" in R and "sold @ 80¢" in R and "Macro-Trend Apex V2, $500 account: 2 bets" in R, "saved for the next run and shown on the results page")
 print("all checks passed" if not bad else f"{bad} failed"); sys.exit(1 if bad else 0)

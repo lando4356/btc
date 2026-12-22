@@ -33,6 +33,9 @@ body{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-b
 .tabs{display:flex;gap:6px;align-items:center}.tabs button{background:#0e1420;color:var(--mut);border:1px solid var(--line);border-radius:9px;padding:4px 12px;font:700 13px -apple-system,sans-serif}
 .tabs button.on{color:#fff;border-color:#3b82f6;background:#13213a}.tabs .sp{flex:1}.tabs .st{font-size:11px;color:var(--mut)}
 canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;touch-action:pan-y}
+#pb{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-variant-numeric:tabular-nums}
+#pb .bal{font:800 22px ui-monospace,Menlo,monospace}#pb .m{font-size:12px;color:var(--mut);margin-top:2px}#pb .open{margin-top:7px;padding:7px 9px;border-radius:10px;background:#0e1420;border-left:4px solid var(--up);font-size:13px;line-height:1.45}#pb .open.dn{border-color:var(--dn)}
+#pb .bet{display:grid;grid-template-columns:62px 82px 1fr auto;gap:6px;font-size:12.5px;padding:5px 0;border-top:1px solid var(--line)}#pb .bet:first-child{margin-top:7px}#pb .bet span:nth-child(3){color:var(--mut)}
 .foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;color:var(--mut)}
 .foot button{background:none;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:5px 10px;font-size:15px}
 #info{display:none;font-size:12.5px;line-height:1.5;color:#b9c3d3;background:var(--card);border-radius:12px;padding:10px 12px;margin-top:8px}
@@ -61,6 +64,7 @@ canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;to
   <div class="tabs"><button id="tf5" class="on">5s</button><button id="tf1">1s</button><span class="st" id="tfl">5s candles · ▲▼ calls</span><span class="sp"></span><span class="st" id="feeds">feeds…</span></div>
   <canvas id="cv"></canvas>
 </div>
+<div id="pb"><div class="row"><span class="lbl">PAPER BOT · FAKE MONEY</span><span class="lbl" id="pbS">connecting…</span></div><div id="pbB"></div></div>
 <div class="foot"><span id="book">Up —/— · Down —/—</span><span><button id="snd" title="voice">🔇</button> <button id="inf">ⓘ</button></span></div>
 <div id="info">
 <b>Market</b> (owner, Dec 21 5:43 PM: "Put on kalshi price and 1 min logic"): tap <b>KALSHI</b> / <b>POLY</b> at the top to switch; saved on this phone. On <b>Kalshi</b> the price to beat is Kalshi's strike for this KXBTC15M round and your engine's price checks (32–78¢, spread ≤ 4¢) use Kalshi's YES / NO prices from its live order book (every 2 s through this site, no key); LONG = buy YES, SHORT = buy NO. <b>POLY</b> is the page exactly as before. <b>Final minute</b>: the chart switches to 1-second candles of the round's last 2½ minutes, then back to 5-second at the new round. Your engine's rules are unchanged.<br><br>
@@ -654,6 +658,22 @@ function draw(){ // every animation frame (60fps)
 }
 function tag(txt,y,bg,fg,x){cx.font='bold 10px -apple-system,sans-serif';const w=cx.measureText(txt).width+8;cx.fillStyle=bg;cx.fillRect(x+1,y-7,Math.min(w,57),14);cx.fillStyle=fg;cx.fillText(txt,x+4,y+3.5);cx.font='10px -apple-system,sans-serif'}
 
+// ---------------- PAPER BOT box (owner, Dec 22 2026 1:18 AM CT: "put it on a bot I can see") ----------------
+// the paper bot on GitHub (this page's engine, fake $500, $50 a bet on Kalshi, sells at +60% / cuts at -40%) sends its account here; show only
+let PB=null,PBAT=0;
+async function pollPaper(){if(document.hidden)return;try{const j=await(await fetch('/model/latest?name=paper',{cache:'no-store'})).json();if('latest' in j){PB=j.latest;PBAT=j.latest?Date.now()-Math.max(0,j.now-j.latest.postedAt):0}}catch(e){}renderPaper()}
+function renderPaper(){
+  const p=PB&&PB.paper,m=v=>(v<0?'−$':'+$')+Math.abs(v).toFixed(2),cl=v=>v>=0?'g':'r',hm=s=>{const d=new Date(s*1000);return `${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}${d.getHours()<12?'a':'p'}`},sd=b=>b.side==='YES'?'UP':'DOWN';
+  if(!p){$('pbS').textContent='WAITING';$('pbB').innerHTML='<div class="m">Shows up here as soon as the paper bot starts its next run.</div>';return}
+  const age=(Date.now()-PBAT)/1000,on=age<75;$('pbS').innerHTML=on?'<span class="g">● LIVE</span>':`<span class="r">○ last seen ${age<5400?Math.round(age/60)+' min':Math.round(age/3600)+' h'} ago</span>`;
+  const tot=p.pnl||0,t=now()/1000;let h=`<div class="row" style="margin-top:4px"><span class="bal">$${(p.balance||0).toFixed(2)}</span><span class="${cl(tot)}" style="font-weight:800">${m(tot)}</span></div><div class="m">${p.bets?`${p.won} won · ${p.bets-p.won} lost (${Math.round(p.won/p.bets*100)}%)`:'no finished bets yet'} · started with $${p.start}</div>`;
+  for(const b of p.open){const left=Math.max(0,Math.round(b.close-t)),v=on&&b.bid!=null?(b.bid-b.price)*b.count/100:null;
+    h+=`<div class="open ${b.side==='YES'?'':'dn'}"><b class="${b.side==='YES'?'g':'r'}">OPEN: ${sd(b)}</b> ${b.count} @ ${b.price}¢${v==null?'':` → now ${b.bid}¢ <b class="${cl(v)}">${m(v)}</b>`}<br><span class="m">${left?`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left`:'waiting for Kalshi’s result'} · ${b.target<=99?`sells at ${b.target}¢`:'no +60% possible, holds'} · stop ${b.stop}¢</span></div>`}
+  if(!p.open.length)h+=`<div class="m" style="margin-top:6px">${on?'No open bet, watching for the next call.':'No open bet.'}</div>`;
+  h+='<div>'+p.last.slice(0,6).map(b=>`<div class="bet"><span>${hm(b.at)}</span><b class="${b.side==='YES'?'g':'r'}">${sd(b)} ${b.price}¢</b><span>${b.sold!=null?`sold ${b.sold}¢`:b.won?'won at the end':'lost at the end'}</span><b class="${cl(b.pnl)}">${m(b.pnl)}</b></div>`).join('')+'</div>';
+  if(p.before&&p.before.bets)h+=`<div class="m" style="margin-top:6px">Old model before this (Apex V2): ${p.before.won} of ${p.before.bets} won, ${m(p.before.pnl)}</div>`;
+  $('pbB').innerHTML=h;
+}
 // ---------------- loop ----------------
 function tick(){sweepCluster();sample();rollover();engineTick();render()}
 function bind(){
@@ -666,7 +686,7 @@ function bind(){
   $('inf').onclick=()=>{const i=$('info');i.style.display=i.style.display==='block'?'none':'block'};
 }
 function start(){
-  usdtRate();setInterval(usdtRate,30000);warmup();setInterval(warmup,600000);feeds();pollVwap();setInterval(pollVwap,5000);pollMarket();setInterval(pollMarket,1500);pollKalshi();setInterval(pollKalshi,2000);
+  usdtRate();setInterval(usdtRate,30000);warmup();setInterval(warmup,600000);feeds();pollVwap();setInterval(pollVwap,5000);pollMarket();setInterval(pollMarket,1500);pollKalshi();setInterval(pollKalshi,2000);pollPaper();setInterval(pollPaper,5000);
   setInterval(tick,100);(function raf(){draw();requestAnimationFrame(raf)})(); // 60fps chart
 }
 bind();if(!window.ONE_TEST)start();
