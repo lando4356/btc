@@ -1,0 +1,13 @@
+// Checks the Kalshi relay (worker/kalshi-live.js). Run: node bot/test/kalshi-live.check.mjs
+import { kalshiLive, kalshiPush, quote } from "../../worker/kalshi-live.js";
+let fails = 0; const ok = (c, m) => { console.log(`${c ? "✅" : "❌"} ${m}`); if (!c) fails++; }; const U = (p) => new URL("https://x.dev" + p), TK = "KXBTC15M-26DEC221345-45";
+const q = quote({ orderbook_fp: { yes_dollars: [["0.7100", "5"], ["0.7200", "9"], ["0.7300", "0"]], no_dollars: [["0.2700", "3"]] } }); ok(q.yb === 0.72 && q.ya === 0.73 && q.nb === 0.27 && q.na === 0.28, "best prices from the book: " + JSON.stringify(q));
+const e = quote({ orderbook_fp: { yes_dollars: [["0.9900", "5"]], no_dollars: null } }); ok(e.ya === null && e.nb === null && e.na === 0.01, "a one-sided book stays empty on that side (no made-up price)");
+let n = 0; const px = [0.5, 0.5, 0.52, null, 0.55]; const f = async () => { const p = px[n++]; return p == null ? new Response("", { status: 500 }) : Response.json({ orderbook_fp: { yes_dollars: [[String(p), "1"]], no_dollars: [["0.40", "1"]] } }); };
+const realNow = Date.now; let skew = 0; Date.now = () => realNow() + (skew += 800); const r = kalshiLive(new Request("https://x.dev/"), U("/kalshi/live?ticker=" + TK), { fetchFn: f, every: 1, checks: 5 }), t = await r.text(); Date.now = realNow;
+ok(r.headers.get("content-type").startsWith("text/event-stream") && (t.match(/data: \{/g) || []).length === 3 && t.includes("event: same") && t.includes("event: miss") && n === 5, "streams 3 changes, 1 same, 1 miss, then ends");
+ok(kalshiLive(new Request("https://x.dev/"), U("/kalshi/live?ticker=ABC")).status === 400, "only BTC 15-minute rounds");
+const kv = (v) => ({ BUCKO_KV: { get: async () => v } }), W = (h = {}) => new Request("https://x.dev/", { headers: { Upgrade: "websocket", ...h } }), sig = "A".repeat(60), go = (o, env, h) => { let sent = null; return kalshiPush(W(h), env, U("/kalshi/ws?" + new URLSearchParams({ key: "owner-key-1", ts: String(Date.now()), sig, ...o })), { fetchFn: async (u, i) => { sent = { u, i }; return new Response("ok"); } }).then((x) => ({ s: x.status, sent })); };
+const g = await go({}, kv("owner-key-1")); ok(g.s === 200 && g.sent.u.endsWith("/trade-api/ws/v2") && g.sent.i.headers["KALSHI-ACCESS-KEY"] === "owner-key-1", "owner's signed feed is passed on, to that one address");
+ok((await go({}, kv("someone-else"))).s === 403 && (await go({}, kv(null))).s === 403, "any other key is refused"); ok((await go({ ts: "1700000000000" }, kv("owner-key-1"))).s === 400, "an old signature is refused"); ok((await go({}, kv("owner-key-1"), { Origin: "https://evil.com" })).s === 403, "another website is refused");
+console.log(fails ? `${fails} FAILED` : "ALL OK"); process.exit(fails ? 1 : 0);

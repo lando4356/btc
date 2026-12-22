@@ -6,13 +6,14 @@ import fs from "node:fs";
 import path from "node:path";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HTML = fs.readFileSync(path.resolve(HERE, "../../radar-v47/takeoff.html"), "utf8");
+const RELAY = fs.readFileSync(new URL("../../radar-v47/kalshi-live.js", import.meta.url), "utf8");
 let fails = 0; const ok = (c, m) => { console.log(`${c ? "✅" : "❌"} ${m}`); if (!c) fails++; };
 const { chromium } = createRequire(import.meta.url)("playwright");
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome" });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 const errors = []; page.on("pageerror", (e) => errors.push(e.message));
 await page.addInitScript(() => { window.ONE_TEST = true; window.WebSocket = function () { return { send() {}, close() {} }; }; try { localStorage.setItem("takeoff-mkt", "poly"); } catch (e) {} }); // these first checks: the Polymarket market, exactly as before
-await page.route("**/*", (r) => r.request().url().startsWith("http://t.test/") ? r.fulfill({ status: 200, contentType: "text/html", body: HTML }) : r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+await page.route("**/*", (r) => r.request().url().endsWith("/kalshi-live.js") ? r.fulfill({ status: 200, contentType: "text/javascript", body: RELAY }) : r.request().url().startsWith("http://t.test/") ? r.fulfill({ status: 200, contentType: "text/html", body: HTML }) : r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
 await page.goto("http://t.test/takeoff");
 const R = await page.evaluate(() => {
   const out = {}, R0 = Math.floor(Date.now() / 900000) * 900; OFF = (R0 + 300) * 1000 - Date.now(); // 5 min into a 15-min round
@@ -39,7 +40,7 @@ await page.screenshot({ path: "/tmp/takeoff.png" });
 const page2 = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 page2.on("pageerror", (e) => errors.push(e.message));
 await page2.addInitScript(() => { window.ONE_TEST = true; window.WebSocket = function () { return { send() {}, close() {} }; }; try { localStorage.removeItem("takeoff-mkt"); } catch (e) {} });
-await page2.route("**/*", (r) => { const u = r.request().url();
+await page2.route("**/*", (r) => { const u = r.request().url(); if (u.endsWith("/kalshi-live.js")) return r.fulfill({ status: 200, contentType: "text/javascript", body: RELAY });
   if (u.startsWith("http://t.test/takeoff")) return r.fulfill({ status: 200, contentType: "text/html", body: HTML });
   if (u.endsWith("/k")) { const R0 = Math.floor(Date.now() / 900000) * 900; return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ticker: "KXBTC15M-TEST", open_time: new Date(R0 * 1000).toISOString(), close_time: new Date((R0 + 900) * 1000).toISOString(), floor_strike: 45098.25, yes_bid_dollars: "0.4300", yes_ask_dollars: "0.4400", no_bid_dollars: "0.5600", no_ask_dollars: "0.5700", price_source: "order book" }) }); }
   return r.fulfill({ status: 200, contentType: "application/json", body: "{}" }); });

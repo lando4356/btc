@@ -12,11 +12,11 @@ cd mac-bot-v48/cloudflare
 npx wrangler secret put KALSHI_KEY_ID
 openssl pkcs8 -topk8 -nocrypt -in ~/path/kalshi-key.pem -out /tmp/k8.pem   # Kalshi gives PKCS#1; Workers need PKCS#8
 npx wrangler secret put KALSHI_PRIVATE_KEY < /tmp/k8.pem && rm /tmp/k8.pem
-npx wrangler secret put DASHBOARD_TOKEN      # any long random text; needed for STOP/Resume/Explain
+npx wrangler secret put DASHBOARD_TOKEN      # any long random text; needed for the stop button
 npx wrangler secret put NTFY_TOPIC           # optional
 npx wrangler deploy
 ```
-Paper mode unless you set `MODE` = `real` **and** `CONFIRM_REAL_MONEY` = `I understand this uses real money`.
+Fake money only: there is no real mode.
 STOP: dashboard button (token) — blocks new buys, kept in Durable Object storage.
 
 ## What it uses from Cloudflare, and the free-tier limits that matter (checked 28 Nov 2026)
@@ -27,21 +27,17 @@ STOP: dashboard button (token) — blocks new buys, kept in Durable Object stora
 | Cron Trigger (every minute) | restarts streams after deploys/evictions; replaces the GitHub Actions schedule | 5 cron triggers per account | 1,440 wake-ups/day |
 | Static assets | dashboard page | free, unlimited | — |
 | R2 (optional) | per-second ticks in 10-minute files | 10 GB, 1M writes/month | ~4,300 writes/month, ~250 MB/month |
-| Workers AI (optional) | **Explain** button: rewords the dashboard numbers in plain English | 10,000 neurons/day | ~15 neurons per press. Never used to decide trades |
 
 Skipped: **D1** (the Durable Object's built-in SQLite does the same job, next to the code), **KV** (1,000 writes/day,
 eventually consistent: wrong for state), **Queues** (nothing to hand off), **Vectorize** (paid plan only, no use),
-**Analytics Engine** (nice charts, but a second store for the same data), **Workers AI in decisions** (an LLM has no
-tested edge on 15-minute BTC direction; it would only add latency and noise).
+**Analytics Engine** (nice charts, but a second store for the same data).
 
 ## Things to know
 
 - **Outbound WebSockets keep the Durable Object awake** (hibernation only works for sockets it *accepts*), so it is
   billed for duration the whole time. Each open connection keeps it alive up to 15 minutes; the bot's own timers and
   the 1-minute cron keep it going. One bot fits inside the free duration allowance, with little room for a second.
-- **CPU**: the Workers Free plan allows 10 ms of CPU per invocation. A brain refit measured 48-56 ms at 162 windows and
-  grows with history (up to ~1,500 windows). Expect to need **Workers Paid ($5/month)** for the brain to keep learning;
-  there you can also raise `limits.cpu_ms`.
+- **CPU**: the Workers Free plan allows 10 ms of CPU per invocation. The green-first engine has no refits, so it stays small.
 - Placement: the object is created with `locationHint: "enam"` (eastern North America, near Kalshi's API).
 - Kalshi 403s: you've confirmed authenticated calls from your Cloudflare account work. Public, unauthenticated calls
   from Cloudflare have been refused before; with a key the bot uses the Kalshi WebSocket for the book.

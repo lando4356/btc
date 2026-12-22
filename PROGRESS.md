@@ -38,6 +38,23 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
   Buying only sides 55-93c priced 8c+ under the estimate, held to settle, after fees: fitted rounds Nov 26-Dec 8: 123 buys, 90 won, +2.3c;
   Dec 8-17: 69 buys, 58 won, +11.4c; Dec 17-21 (1-min quotes, 3 scans a round): 6 buys, 5 won. All: 198, 153 won, +5.8c (se 2.9c).
   The 8c / 55-93c limits were picked after seeing several settings, and a 5c limit LOST 6c on Dec 17-21 (21 buys): not proven. (Dec 22)
+- The old v48 brain (Nov 28 - Dec 22, live on Cloudflare, fake money): 440 trades, 173 won, $100 -> $49.79 ($28.79 of it fees). 454 rounds, 7 signals tested walk-forward, none beat Kalshi's own
+  price. Deleted at the owner's ask; its last state is kept in the bot's storage as `state-old-brain`. Replaced by GREEN FIRST, scored against buying right away. (Dec 22)
+- Whole-chart model (27 readings, boosted trees, walk-forward on 1,895 recorded rounds, BTC feed ~1 s late): all bets -7 to -10% each after fees; the picks the model liked -2 to -3% (sell at +20% or 2x), none ahead. Any-green cash-out: won 88%, still -$4.39 per $50. CHART READER runs live on the fast feed to test it without the delay. (Dec 22)
+- THE ENGINES, live test Dec 22 12:55-1:20 PM CT (25 min, ~24 exchanges, tuned on the first half, scored on the second): on the fast lead the strongest fifth was right 87% at 1 s,
+  74% at 3 s, 67% at 5 s; order-book front the best engine. The moves are small ($0.50-1.24), Kalshi moved only ~0.7c with them, and a round trip costs ~4c. One session, one mood.
+  Grading on the all-exchange average said 91% at 5 s: inflated, slow venues catch up late. First 18 fake trades (right away): 6 won, -2.6c each.
+- Green first (paper trade, buy once green after fees) on 1,897 rounds: -3.95c vs -3.90c buying right away (24,345 / 40,839 trades, old 1-s Coinbase data). By the time it is green the
+  price has moved, so the real buy pays more. Both are scored live on /engines.
+- The old recorder's BTC price runs ~1 s BEHIND Kalshi's (Kalshi has made 73% of a jump a second before the saved BTC shows it), so tests of "fast chart" ideas on bot/live ticks are too harsh.
+  Shifting BTC earlier: 2 s = still a loss, 3 s = +2.4c to +6.5c a trade. So about 2 s ahead of Kalshi (1 s to fill) is what quick trades need. (Dec 22)
+- Is BTC ahead of Kalshi? (Dec 22, 1,897 rounds, one Coinbase price a second vs the order book, frozen prices dropped): buying when BTC's last 3 s were worth 4-7c more than
+  Kalshi had moved: Kalshi then moved +0.1c in 10 s, -3.9c after costs (20,139 times); 12c+: +1.2c, -3.2c (750). A round trip costs about 4c. Not covered: futures leads under 1 s.
+- Kalshi without a login: 429 after about 40 order-book reads in 17 s from one address. Once a second is safe; faster needs the logged-in push feed. (Dec 22)
+- TAKEOFF 3D (/takeoff3d, Dec 22): 15,459 TAKEOFF-like calls (10 s momentum $1.20/s + 3/10/30-min votes, 32-78c, 20 s apart; no whale data) on 1,832 rounds, frozen
+  prices dropped, cents a contract after fees: all -2.5 held, -2.8 at +60/-40. Price 3c+ under CANDLE 5's estimate (2,360 calls): held +0.4, +60/-40 -0.9, watcher +0.8
+  (halves +1.1 / +0.5, se 1.1). The other 13,099: -3.0 to -3.3 whatever the exit. Watcher = up 10c+, momentum $1.20/s against, bid not cheap (>= chance - 2c), or bid 95c+.
+  About break-even: the gain is in skipping, not a proven profit. An 8c limit did worse (-2.3), so don't tighten it. (Dec 22)
 - FROZEN PRICES in bot/live/ticks-*.csv (Dec 22): when a round is nearly decided the order book has no price on one side and the old recorder fell back to
   Kalshi's stale list price for ~10-25 s (5.8% of ticks). It faked a "95% wins at 72c" final-minute strategy. Drop runs of 8 s+ with the same bid and ask
   between 3c and 97c, and jumps back from 94c+/6c-, before any backtest on these files.

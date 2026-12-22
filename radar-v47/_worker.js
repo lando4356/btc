@@ -22,6 +22,7 @@ import { modelRoute } from "../worker/model.js";
 import { whopGate } from "../worker/whop-auth.js";
 import { novaKalshi } from "../worker/nova-bet.js"; // /nova/kalshi: passes the owner phone's signed Kalshi bets on (no key here)
 import { novaApi } from "../worker/nova-api.js"; // /nova (NOVA15 page): its Kalshi / Coinbase / Bybit data routes
+import { kalshiLive, kalshiPush } from "../worker/kalshi-live.js"; // Kalshi relay for /takeoff + /takeoff3d: pushes every price change to the page
 import { deskAgent } from "../worker/desk-agent.js"; // /unified desk: the AI agent (Claude, key = Cloudflare secret)
 const API = "https://api.elections.kalshi.com/trade-api/v2";
 const H = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Content-Type": "application/json" };
@@ -297,7 +298,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
-      if (url.pathname.startsWith("/auth/") || url.pathname === "/model" || url.pathname.startsWith("/model") || url.pathname === "/one" || url.pathname === "/one.html" || url.pathname === "/takeoff" || url.pathname === "/takeoff.html" || url.pathname === "/whale" || url.pathname === "/whale.html" || url.pathname === "/oracle" || url.pathname === "/oracle.html" || url.pathname === "/btc15" || url.pathname === "/btc15.html" || url.pathname === "/nova" || url.pathname === "/nova.html" || url.pathname === "/unified" || url.pathname === "/unified.html" || url.pathname === "/candle5" || url.pathname === "/candle5.html") { const g = await whopGate(request, env, url); if (g) return g; }
+      if (url.pathname.startsWith("/auth/") || url.pathname === "/model" || url.pathname.startsWith("/model") || url.pathname === "/one" || url.pathname === "/one.html" || url.pathname === "/takeoff" || url.pathname === "/takeoff.html" || url.pathname === "/engines" || url.pathname === "/engines.html" || url.pathname === "/takeoff3d" || url.pathname === "/takeoff3d.html" || url.pathname === "/whale" || url.pathname === "/whale.html" || url.pathname === "/oracle" || url.pathname === "/oracle.html" || url.pathname === "/btc15" || url.pathname === "/btc15.html" || url.pathname === "/nova" || url.pathname === "/nova.html" || url.pathname === "/unified" || url.pathname === "/unified.html" || url.pathname === "/candle5" || url.pathname === "/candle5.html") { const g = await whopGate(request, env, url); if (g) return g; }
+      if (url.pathname === "/kalshi/live") return kalshiLive(request, url);
+      if (url.pathname === "/kalshi/ws") return await kalshiPush(request, env, url);
       if (url.pathname === "/nova/kalshi") return await novaKalshi(request, env);
       if (url.pathname.startsWith("/nova/api/")) return await novaApi(request, url);
       if (url.pathname === "/unified/agent") return await deskAgent(request, env);
