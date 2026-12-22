@@ -1,417 +1,485 @@
-TAKEOFF paper bot: balance 505.25 | open bets: 0
-07:26:15 350 one-minute candles loaded
-07:26:15 alive: 0/33 feeds, px None, round KXBTC15M-26DEC220230-30, YES bid None NO bid None, consensus UP 50%, balance 505.25
-07:30:13 BUY YES x70 @ 71c (886s left) 3S BUY SWEEP $398k (71%) -> BUY LONG @ 71c | Cons 100%
-07:31:14 call YES skipped: already a bet this round
-07:31:55 call YES skipped: already a bet this round
-07:32:16 call YES skipped: already a bet this round
-07:33:37 call YES skipped: already a bet this round
-07:33:57 call YES skipped: already a bet this round
-07:36:15 alive: 29/33 feeds, px 44893.48, round KXBTC15M-26DEC220245-45, YES bid 82 NO bid 17, consensus UP 50%, balance 454.54
-07:38:06 call NO skipped: already a bet this round
-07:38:26 call NO skipped: already a bet this round
-07:45:28 BUY NO x92 @ 54c (871s left) 3S SELL SWEEP $696k (74%) -> BUY SHORT @ 51c | Cons 75%
-07:46:03 call NO skipped: already a bet this round
-07:46:15 alive: 29/33 feeds, px 44829.1, round KXBTC15M-26DEC220300-00, YES bid 39 NO bid 60, consensus UP 0%, balance 403.26
-07:46:18 settled KXBTC15M-26DEC220245-45 YES won
-07:46:23 call NO skipped: already a bet this round
-07:46:43 call NO skipped: already a bet this round
-07:47:18 call NO skipped: already a bet this round
-07:49:05 call NO skipped: already a bet this round
-07:49:26 call NO skipped: already a bet this round
-07:49:46 call NO skipped: already a bet this round
-07:50:32 call NO skipped: already a bet this round
-07:50:55 call YES skipped: already a bet this round
-07:50:56 SELL NO x92 @ 32c (-23.25) STOP LOSS -40%: paid 54c, bid 32c
-07:51:48 call YES skipped: already a bet this round
-07:53:19 call NO skipped: already a bet this round
-07:54:07 call NO skipped: already a bet this round
-07:56:15 alive: 28/33 feeds, px 44920.0, round KXBTC15M-26DEC220300-00, YES bid 97 NO bid 3, consensus UP 100%, balance 501.29
-07:56:47 call NO skipped: already a bet this round
-07:57:07 call NO skipped: already a bet this round
-07:57:29 call NO skipped: already a bet this round
-07:58:03 call NO skipped: already a bet this round
-08:00:44 BUY YES x106 @ 47c (855s left) 3S BUY SWEEP $541k (77%) -> BUY LONG @ 47c | Cons 75%
-08:01:08 call NO skipped: already a bet this round
-08:01:20 SELL YES x106 @ 28c (-23.49) STOP LOSS -40%: paid 47c, bid 28c
-08:01:28 call NO skipped: already a bet this round
-08:02:22 call NO skipped: already a bet this round
-08:02:51 call NO skipped: already a bet this round
-08:03:44 call NO skipped: already a bet this round
-08:06:15 alive: 29/33 feeds, px 44831.85, round KXBTC15M-26DEC220315-15, YES bid 18 NO bid 81, consensus UP 25%, balance 477.8
-08:15:18 BUY YES x89 @ 56c (881s left) 3S BUY SWEEP $1545k (95%) -> BUY LONG @ 50c | Cons 100%
-08:15:43 call YES skipped: already a bet this round
-08:16:15 alive: 29/33 feeds, px 44996.34, round KXBTC15M-26DEC220330-30, YES bid 86 NO bid 13, consensus UP 75%, balance 426.42
-08:17:21 SELL YES x89 @ 90c (+28.15) +60% PROFIT: paid 56c, bid 90c
-08:26:15 alive: 29/33 feeds, px 45071.25, round KXBTC15M-26DEC220330-30, YES bid 100 NO bid 0, consensus UP 100%, balance 505.95
-08:30:14 BUY NO x83 @ 60c (885s left) 3S SELL SWEEP $1019k (74%) -> BUY SHORT @ 60c | Cons 100%
-08:30:36 call YES skipped: already a bet this round
-08:30:48 SELL NO x83 @ 36c (-22.66) STOP LOSS -40%: paid 60c, bid 36c
-08:30:56 call YES skipped: already a bet this round
-08:31:32 call YES skipped: already a bet this round
-08:31:52 call YES skipped: already a bet this round
-08:32:18 call YES skipped: already a bet this round
-08:33:00 call YES skipped: already a bet this round
-08:33:20 call NO skipped: already a bet this round
-08:33:40 call YES skipped: already a bet this round
-08:34:07 call YES skipped: already a bet this round
-08:34:31 call YES skipped: already a bet this round
-08:36:15 alive: 29/33 feeds, px 45356.39, round KXBTC15M-26DEC220345-45, YES bid 87 NO bid 12, consensus UP 75%, balance 483.29
-08:45:12 BUY YES x87 @ 57c (887s left) 3S BUY SWEEP $1384k (82%) -> BUY LONG @ 52c | Cons 75%
-08:45:35 call NO skipped: already a bet this round
-08:45:55 call NO skipped: already a bet this round
-08:46:15 alive: 28/33 feeds, px 45439.71, round KXBTC15M-26DEC220400-00, YES bid 48 NO bid 51, consensus UP 25%, balance 432.2
-08:46:15 call NO skipped: already a bet this round
-08:46:35 call YES skipped: already a bet this round
-08:46:55 call NO skipped: already a bet this round
-08:47:15 call YES skipped: already a bet this round
-08:47:45 call NO skipped: already a bet this round
-08:48:05 call YES skipped: already a bet this round
-08:48:25 call NO skipped: already a bet this round
-08:48:45 call NO skipped: already a bet this round
-08:49:05 call YES skipped: already a bet this round
-08:49:43 call NO skipped: already a bet this round
-08:50:03 call NO skipped: already a bet this round
-08:50:24 call NO skipped: already a bet this round
-08:50:37 SELL YES x87 @ 33c (-23.73) STOP LOSS -40%: paid 57c, bid 33c
-08:50:44 call NO skipped: already a bet this round
-08:51:04 call NO skipped: already a bet this round
-08:51:24 call NO skipped: already a bet this round
-08:51:44 call NO skipped: already a bet this round
-08:52:04 call YES skipped: already a bet this round
-08:52:24 call YES skipped: already a bet this round
-08:52:44 call YES skipped: already a bet this round
-08:53:04 call YES skipped: already a bet this round
-08:53:24 call YES skipped: already a bet this round
-08:53:49 call YES skipped: already a bet this round
-08:55:19 call YES skipped: already a bet this round
-08:56:15 alive: 28/33 feeds, px 45545.98, round KXBTC15M-26DEC220400-00, YES bid 96 NO bid 4, consensus UP 100%, balance 459.56
-09:00:48 BUY YES x83 @ 60c (851s left) 3S BUY SWEEP $1406k (71%) -> BUY LONG @ 60c | Cons 100%
-09:01:08 call YES skipped: already a bet this round
-09:01:53 call YES skipped: already a bet this round
-09:02:25 call NO skipped: already a bet this round
-09:02:45 call NO skipped: already a bet this round
-09:03:05 call NO skipped: already a bet this round
-09:03:25 call YES skipped: already a bet this round
-09:03:52 call NO skipped: already a bet this round
-09:04:12 call YES skipped: already a bet this round
-09:04:40 call YES skipped: already a bet this round
-09:05:06 call NO skipped: already a bet this round
-09:05:26 call NO skipped: already a bet this round
-09:05:50 call YES skipped: already a bet this round
-09:06:15 alive: 29/33 feeds, px 45512.83, round KXBTC15M-26DEC220415-15, YES bid 63 NO bid 36, consensus UP 50%, balance 408.36
-09:06:26 call NO skipped: already a bet this round
-09:06:46 call NO skipped: already a bet this round
-09:07:06 call NO skipped: already a bet this round
-09:07:33 call YES skipped: already a bet this round
-09:08:01 call YES skipped: already a bet this round
-09:08:21 call NO skipped: already a bet this round
-09:08:41 call YES skipped: already a bet this round
-09:09:01 call YES skipped: already a bet this round
-09:09:28 call YES skipped: already a bet this round
-09:10:37 SELL YES x83 @ 97c (+29.14) +60% PROFIT: paid 60c, bid 97c
-09:12:40 call NO skipped: already a bet this round
-09:14:13 call NO skipped: already a bet this round
-09:15:12 BUY YES x87 @ 57c (887s left) 3S BUY SWEEP $775k (73%) -> BUY LONG @ 57c | Cons 75%
-09:15:32 call YES skipped: already a bet this round
-09:15:56 call NO skipped: already a bet this round
-09:16:15 alive: 28/33 feeds, px 45526.35, round KXBTC15M-26DEC220430-30, YES bid 57 NO bid 42, consensus UP 100%, balance 437.61
-09:16:24 call YES skipped: already a bet this round
-09:16:44 call YES skipped: already a bet this round
-09:17:04 call NO skipped: already a bet this round
-09:17:38 call YES skipped: already a bet this round
-09:17:58 call YES skipped: already a bet this round
-09:18:19 call YES skipped: already a bet this round
-09:20:41 call YES skipped: already a bet this round
-09:22:17 SELL YES x87 @ 92c (+28.50) +60% PROFIT: paid 57c, bid 92c
-09:26:15 alive: 29/33 feeds, px 45615.36, round KXBTC15M-26DEC220430-30, YES bid 98 NO bid 2, consensus UP 100%, balance 517.2
-09:30:03 BUY YES x96 @ 52c (896s left) 3S BUY SWEEP $535k (70%) -> BUY LONG @ 53c | Cons 75%
-09:30:23 call YES skipped: already a bet this round
-09:30:43 call YES skipped: already a bet this round
-09:31:06 call YES skipped: already a bet this round
-09:31:27 call YES skipped: already a bet this round
-09:31:49 call NO skipped: already a bet this round
-09:32:09 call NO skipped: already a bet this round
-09:32:29 call NO skipped: already a bet this round
-09:32:48 SELL YES x96 @ 31c (-23.28) STOP LOSS -40%: paid 52c, bid 30c
-09:32:49 call NO skipped: already a bet this round
-09:33:09 call NO skipped: already a bet this round
-09:36:15 alive: 28/33 feeds, px 45410.24, round KXBTC15M-26DEC220445-45, YES bid 7 NO bid 93, consensus UP 100%, balance 493.92
-09:45:04 BUY YES x81 @ 61c (895s left) 3S BUY SWEEP $791k (80%) -> BUY LONG @ 60c | Cons 100%
-09:45:24 call YES skipped: already a bet this round
-09:45:44 call YES skipped: already a bet this round
-09:46:09 call YES skipped: already a bet this round
-09:46:15 alive: 29/33 feeds, px 45367.0, round KXBTC15M-26DEC220500-00, YES bid 61 NO bid 38, consensus UP 75%, balance 443.16
-09:46:53 call YES skipped: already a bet this round
-09:47:57 call NO skipped: already a bet this round
-09:48:17 call NO skipped: already a bet this round
-09:48:37 call NO skipped: already a bet this round
-09:48:57 call NO skipped: already a bet this round
-09:49:20 call NO skipped: already a bet this round
-09:49:23 SELL YES x81 @ 36c (-22.91) STOP LOSS -40%: paid 61c, bid 36c
-09:49:40 call NO skipped: already a bet this round
-09:50:00 call NO skipped: already a bet this round
-09:50:21 call NO skipped: already a bet this round
-09:51:01 call YES skipped: already a bet this round
-09:51:22 call YES skipped: already a bet this round
-09:51:42 call YES skipped: already a bet this round
-09:52:16 call YES skipped: already a bet this round
-09:52:37 call YES skipped: already a bet this round
-09:52:57 call YES skipped: already a bet this round
-09:53:23 call YES skipped: already a bet this round
-09:54:16 call YES skipped: already a bet this round
-09:55:41 call NO skipped: already a bet this round
-09:56:01 call NO skipped: already a bet this round
-09:56:15 alive: 28/33 feeds, px 45350.18, round KXBTC15M-26DEC220500-00, YES bid 58 NO bid 41, consensus UP 25%, balance 471.01
-09:56:22 call NO skipped: already a bet this round
-09:56:42 call NO skipped: already a bet this round
-09:58:00 call YES skipped: already a bet this round
-09:58:22 call YES skipped: already a bet this round
-10:00:41 BUY NO x94 @ 53c (858s left) 3S SELL SWEEP $449k (70%) -> BUY SHORT @ 51c | Cons 75%
-10:01:15 call NO skipped: already a bet this round
-10:01:51 call NO skipped: already a bet this round
-10:02:38 call YES skipped: already a bet this round
-10:03:01 call YES skipped: already a bet this round
-10:03:07 SELL NO x94 @ 31c (-23.73) STOP LOSS -40%: paid 53c, bid 31c
-10:03:21 call YES skipped: already a bet this round
-10:03:41 call YES skipped: already a bet this round
-10:04:05 call YES skipped: already a bet this round
-10:04:25 call YES skipped: already a bet this round
-10:06:15 alive: 29/33 feeds, px 45325.93, round KXBTC15M-26DEC220515-15, YES bid 52 NO bid 47, consensus UP 50%, balance 447.28
-10:07:00 call YES skipped: already a bet this round
-10:07:20 call NO skipped: already a bet this round
-10:07:40 call NO skipped: already a bet this round
-10:08:03 call NO skipped: already a bet this round
-10:08:24 call YES skipped: already a bet this round
-10:09:11 call YES skipped: already a bet this round
-10:09:37 call NO skipped: already a bet this round
-10:10:24 call NO skipped: already a bet this round
-10:10:56 call NO skipped: already a bet this round
-10:11:16 call NO skipped: already a bet this round
-10:11:59 call YES skipped: already a bet this round
-10:15:35 BUY YES x104 @ 48c (864s left) 3S BUY SWEEP $517k (86%) -> BUY LONG @ 48c | Cons 100%
-10:16:05 call NO skipped: already a bet this round
-10:16:15 alive: 29/33 feeds, px 45318.81, round KXBTC15M-26DEC220530-30, YES bid 38 NO bid 61, consensus UP 0%, balance 395.54
-10:16:25 call NO skipped: already a bet this round
-10:17:05 call NO skipped: already a bet this round
-10:17:30 call YES skipped: already a bet this round
-10:17:52 call YES skipped: already a bet this round
-10:18:12 call NO skipped: already a bet this round
-10:18:29 SELL YES x104 @ 28c (-24.09) STOP LOSS -40%: paid 48c, bid 28c
-10:18:32 call NO skipped: already a bet this round
-10:18:52 call NO skipped: already a bet this round
-10:26:16 alive: 29/33 feeds, px 45316.08, round KXBTC15M-26DEC220530-30, YES bid 22 NO bid 77, consensus UP 50%, balance 423.19
-10:27:24 call YES skipped: already a bet this round
-10:27:44 call YES skipped: already a bet this round
-10:28:29 call YES skipped: already a bet this round
-10:30:03 BUY YES x87 @ 57c (896s left) 3S BUY SWEEP $1413k (70%) -> BUY LONG @ 56c | Cons 75%
-10:30:23 call YES skipped: already a bet this round
-10:30:47 call YES skipped: already a bet this round
-10:31:08 call YES skipped: already a bet this round
-10:31:57 call YES skipped: already a bet this round
-10:32:50 call YES skipped: already a bet this round
-10:33:16 call YES skipped: already a bet this round
-10:34:17 call YES skipped: already a bet this round
-10:34:39 call YES skipped: already a bet this round
-10:35:59 SELL YES x87 @ 92c (+28.50) +60% PROFIT: paid 57c, bid 92c
-10:36:16 alive: 29/33 feeds, px 45510.53, round KXBTC15M-26DEC220545-45, YES bid 92 NO bid 8, consensus UP 25%, balance 451.69
-10:45:14 BUY YES x104 @ 48c (885s left) 3S BUY SWEEP $436k (74%) -> BUY LONG @ 48c | Cons 100%
-10:45:46 call NO skipped: already a bet this round
-10:46:06 call NO skipped: already a bet this round
-10:46:16 alive: 29/33 feeds, px 45522.16, round KXBTC15M-26DEC220600-00, YES bid 37 NO bid 62, consensus UP 25%, balance 399.95
-10:46:26 call NO skipped: already a bet this round
-10:47:00 call YES skipped: already a bet this round
-10:47:20 call YES skipped: already a bet this round
-10:47:46 call YES skipped: already a bet this round
-10:48:06 call YES skipped: already a bet this round
-10:48:31 call YES skipped: already a bet this round
-10:49:00 call YES skipped: already a bet this round
-10:49:21 call YES skipped: already a bet this round
-10:50:01 call YES skipped: already a bet this round
-10:50:41 call YES skipped: already a bet this round
-10:51:01 call YES skipped: already a bet this round
-10:51:42 call YES skipped: already a bet this round
-10:52:05 call YES skipped: already a bet this round
-10:53:24 call YES skipped: already a bet this round
-10:53:44 call NO skipped: already a bet this round
-10:54:04 call YES skipped: already a bet this round
-10:54:53 call NO skipped: already a bet this round
-10:55:41 call YES skipped: already a bet this round
-10:56:01 call NO skipped: already a bet this round
-10:56:16 alive: 27/33 feeds, px 45555.49, round KXBTC15M-26DEC220600-00, YES bid 56 NO bid 43, consensus UP 25%, balance 399.95
-10:56:21 call NO skipped: already a bet this round
-10:56:44 call NO skipped: already a bet this round
-10:56:55 SELL YES x104 @ 26c (-26.11) STOP LOSS -40%: paid 48c, bid 26c
-10:57:06 call NO skipped: already a bet this round
-10:57:26 call NO skipped: already a bet this round
-11:00:51 BUY YES x92 @ 54c (848s left) 3S BUY SWEEP $836k (71%) -> BUY LONG @ 55c | Cons 100%
-11:01:15 call YES skipped: already a bet this round
-11:01:35 call YES skipped: already a bet this round
-11:01:55 call YES skipped: already a bet this round
-11:02:31 call YES skipped: already a bet this round
-11:03:09 call YES skipped: already a bet this round
-11:03:37 call YES skipped: already a bet this round
-11:04:00 call YES skipped: already a bet this round
-11:04:26 call NO skipped: already a bet this round
-11:04:46 call NO skipped: already a bet this round
-11:05:07 call NO skipped: already a bet this round
-11:05:30 call NO skipped: already a bet this round
-11:05:50 call NO skipped: already a bet this round
-11:06:10 call NO skipped: already a bet this round
-11:06:16 alive: 28/33 feeds, px 45547.25, round KXBTC15M-26DEC220615-15, YES bid 44 NO bid 55, consensus UP 25%, balance 374.3
-11:06:35 call NO skipped: already a bet this round
-11:07:09 call YES skipped: already a bet this round
-11:08:55 call YES skipped: already a bet this round
-11:09:28 call NO skipped: already a bet this round
-11:09:53 call NO skipped: already a bet this round
-11:11:01 call NO skipped: already a bet this round
-11:11:33 call NO skipped: already a bet this round
-11:11:33 SELL YES x92 @ 32c (-23.25) STOP LOSS -40%: paid 54c, bid 32c
-11:16:04 BUY NO x100 @ 50c (835s left) 3S SELL SWEEP $988k (94%) -> BUY SHORT @ 51c | Cons 100%
-11:16:16 alive: 28/33 feeds, px 45518.78, round KXBTC15M-26DEC220630-30, YES bid 47 NO bid 52, consensus UP 0%, balance 350.57
-11:17:00 call YES skipped: already a bet this round
-11:17:20 call NO skipped: already a bet this round
-11:17:48 call NO skipped: already a bet this round
-11:18:19 call NO skipped: already a bet this round
-11:19:00 call NO skipped: already a bet this round
-11:19:22 call NO skipped: already a bet this round
-11:19:59 call NO skipped: already a bet this round
-11:20:47 call NO skipped: already a bet this round
-11:21:28 call NO skipped: already a bet this round
-11:21:48 call NO skipped: already a bet this round
-11:21:56 SELL NO x100 @ 81c (+28.16) +60% PROFIT: paid 50c, bid 80c
-11:26:16 alive: 29/33 feeds, px 45453.41, round KXBTC15M-26DEC220630-30, YES bid 5 NO bid 95, consensus UP 25%, balance 430.49
-11:27:37 call YES skipped: already a bet this round
-11:30:51 BUY NO x94 @ 53c (848s left) TAKEOFF DOWN 64% vol $1.33/s -> BUY SHORT @ 50c | Cons 75%
-11:31:24 call YES skipped: already a bet this round
-11:32:00 call YES skipped: already a bet this round
-11:32:20 call NO skipped: already a bet this round
-11:32:40 call NO skipped: already a bet this round
-11:33:00 call NO skipped: already a bet this round
-11:33:24 call NO skipped: already a bet this round
-11:33:44 call NO skipped: already a bet this round
-11:34:39 call NO skipped: already a bet this round
-11:35:08 call NO skipped: already a bet this round
-11:35:38 call NO skipped: already a bet this round
-11:36:16 alive: 29/33 feeds, px 45471.64, round KXBTC15M-26DEC220645-45, YES bid 47 NO bid 52, consensus UP 50%, balance 379.03
-11:37:07 call NO skipped: already a bet this round
-11:37:27 call NO skipped: already a bet this round
-11:38:02 call YES skipped: already a bet this round
-11:38:22 call YES skipped: already a bet this round
-11:38:42 call YES skipped: already a bet this round
-11:39:38 call NO skipped: already a bet this round
-11:39:41 SELL NO x94 @ 32c (-22.82) STOP LOSS -40%: paid 53c, bid 31c
-11:40:00 call NO skipped: already a bet this round
-11:40:21 call NO skipped: already a bet this round
-11:41:20 call NO skipped: already a bet this round
-11:41:55 call NO skipped: already a bet this round
-11:45:03 BUY NO x96 @ 52c (896s left) 3S SELL SWEEP $1034k (73%) -> BUY SHORT @ 52c | Cons 75%
-11:45:23 call NO skipped: already a bet this round
-11:45:43 call NO skipped: already a bet this round
-11:46:03 call NO skipped: already a bet this round
-11:46:16 alive: 27/33 feeds, px 45402.76, round KXBTC15M-26DEC220700-00, YES bid 47 NO bid 52, consensus UP 0%, balance 356.07
-11:46:38 call NO skipped: already a bet this round
-11:47:07 call NO skipped: already a bet this round
-11:47:41 call NO skipped: already a bet this round
-11:48:14 call NO skipped: already a bet this round
-11:48:44 call NO skipped: already a bet this round
-11:49:04 call NO skipped: already a bet this round
-11:49:31 call NO skipped: already a bet this round
-11:50:01 call NO skipped: already a bet this round
-11:51:13 call NO skipped: already a bet this round
-11:51:55 call NO skipped: already a bet this round
-11:52:32 call NO skipped: already a bet this round
-11:52:53 SELL NO x96 @ 84c (+28.13) +60% PROFIT: paid 52c, bid 84c
-11:56:16 alive: 29/33 feeds, px 45324.05, round KXBTC15M-26DEC220700-00, YES bid 2 NO bid 98, consensus UP 50%, balance 435.8
-12:00:49 BUY YES x71 @ 70c (850s left) 3S BUY SWEEP $554k (70%) -> BUY LONG @ 70c | Cons 100%
-12:01:09 call YES skipped: already a bet this round
-12:01:30 call YES skipped: already a bet this round
-12:01:50 call YES skipped: already a bet this round
-12:02:11 call YES skipped: already a bet this round
-12:02:32 call YES skipped: already a bet this round
-12:02:54 call YES skipped: already a bet this round
-12:03:20 call NO skipped: already a bet this round
-12:03:40 call NO skipped: already a bet this round
-12:04:15 call NO skipped: already a bet this round
-12:04:35 call NO skipped: already a bet this round
-12:04:56 call NO skipped: already a bet this round
-12:05:16 call YES skipped: already a bet this round
-12:05:36 call YES skipped: already a bet this round
-12:06:07 call NO skipped: already a bet this round
-12:06:16 alive: 29/33 feeds, px 45209.81, round KXBTC15M-26DEC220715-15, YES bid 49 NO bid 50, consensus UP 0%, balance 385.05
-12:06:34 call NO skipped: already a bet this round
-12:07:02 call NO skipped: already a bet this round
-12:07:22 call YES skipped: already a bet this round
-12:07:42 call YES skipped: already a bet this round
-12:08:02 call NO skipped: already a bet this round
-12:08:26 call YES skipped: already a bet this round
-12:15:06 BUY YES x98 @ 51c (893s left) 3S BUY SWEEP $555k (86%) -> BUY LONG @ 47c | Cons 100%
-12:16:00 call YES skipped: already a bet this round
-12:16:01 settled KXBTC15M-26DEC220715-15 YES won
-12:16:16 alive: 28/33 feeds, px 45338.18, round KXBTC15M-26DEC220730-30, YES bid 45 NO bid 54, consensus UP 75%, balance 404.35
-12:16:25 call YES skipped: already a bet this round
-12:17:07 call YES skipped: already a bet this round
-12:17:49 SELL YES x98 @ 29c (-24.70) STOP LOSS -40%: paid 51c, bid 29c
-12:18:10 call YES skipped: already a bet this round
-12:18:30 call YES skipped: already a bet this round
-12:18:50 call YES skipped: already a bet this round
-12:19:12 call YES skipped: already a bet this round
-12:19:43 call YES skipped: already a bet this round
-12:20:03 call YES skipped: already a bet this round
-12:21:00 call NO skipped: already a bet this round
-12:21:24 call NO skipped: already a bet this round
-12:21:44 call NO skipped: already a bet this round
-12:22:13 call YES skipped: already a bet this round
-12:22:35 call YES skipped: already a bet this round
-12:22:55 call YES skipped: already a bet this round
-12:23:27 call NO skipped: already a bet this round
-12:23:47 call NO skipped: already a bet this round
-12:24:23 call YES skipped: already a bet this round
-12:24:43 call YES skipped: already a bet this round
-12:26:16 alive: 29/33 feeds, px 45452.97, round KXBTC15M-26DEC220730-30, YES bid 97 NO bid 2, consensus UP 100%, balance 431.35
-12:30:26 BUY YES x113 @ 44c (873s left) 3S BUY SWEEP $418k (74%) -> BUY LONG @ 41c | Cons 75%
-12:30:52 call YES skipped: already a bet this round
-12:31:12 call YES skipped: already a bet this round
-12:31:44 call YES skipped: already a bet this round
-12:32:07 call YES skipped: already a bet this round
-12:32:22 SELL YES x113 @ 72c (+28.09) +60% PROFIT: paid 44c, bid 72c
-12:32:27 call YES skipped: already a bet this round
-12:33:12 call YES skipped: already a bet this round
-12:33:32 call YES skipped: already a bet this round
-12:34:00 call YES skipped: already a bet this round
-12:34:45 call YES skipped: already a bet this round
-12:35:27 call YES skipped: already a bet this round
-12:35:47 call YES skipped: already a bet this round
-12:36:11 call YES skipped: already a bet this round
-12:36:16 alive: 29/33 feeds, px 45454.01, round KXBTC15M-26DEC220745-45, YES bid 61 NO bid 38, consensus UP 100%, balance 459.44
-12:37:12 call NO skipped: already a bet this round
-12:37:32 call NO skipped: already a bet this round
-12:37:53 call NO skipped: already a bet this round
-12:38:22 call NO skipped: already a bet this round
-12:45:04 BUY NO x98 @ 51c (895s left) 3S SELL SWEEP $723k (77%) -> BUY SHORT @ 51c | Cons 75%
-12:45:41 call NO skipped: already a bet this round
-12:46:01 call NO skipped: already a bet this round
-12:46:16 alive: 29/33 feeds, px 45212.35, round KXBTC15M-26DEC220800-00, YES bid 32 NO bid 67, consensus UP 0%, balance 407.74
-12:46:39 call NO skipped: already a bet this round
-12:47:03 call NO skipped: already a bet this round
-12:47:23 call NO skipped: already a bet this round
-12:47:43 call NO skipped: already a bet this round
-12:48:04 call NO skipped: already a bet this round
-12:48:34 call NO skipped: already a bet this round
-12:49:00 call NO skipped: already a bet this round
-12:49:26 SELL NO x98 @ 82c (+27.64) +60% PROFIT: paid 51c, bid 82c
-12:49:38 call NO skipped: already a bet this round
-12:50:21 call YES skipped: already a bet this round
-12:50:46 call YES skipped: already a bet this round
-12:56:16 alive: 29/33 feeds, px 45195.65, round KXBTC15M-26DEC220800-00, YES bid 5 NO bid 95, consensus UP 50%, balance 487.08
-13:00:48 BUY NO x86 @ 58c (851s left) 3S SELL SWEEP $855k (77%) -> BUY SHORT @ 58c | Cons 100%
-13:01:11 call NO skipped: already a bet this round
-13:01:31 call NO skipped: already a bet this round
-13:01:51 call NO skipped: already a bet this round
-13:02:21 call NO skipped: already a bet this round
-13:02:41 call NO skipped: already a bet this round
-13:03:10 call NO skipped: already a bet this round
-13:03:30 call NO skipped: already a bet this round
-13:04:17 call NO skipped: already a bet this round
-13:05:15 call YES skipped: already a bet this round
-13:05:47 call YES skipped: already a bet this round
+TAKEOFF paper bot: balance 435.73 | open bets: 1
+13:06:57 350 one-minute candles loaded
+13:06:57 alive: 1/33 feeds, px 45156.12, round KXBTC15M-26DEC220815-15, YES bid None NO bid None, consensus UP 25%, balance 435.73
+13:06:58 call NO skipped: already a bet this round
+13:08:01 call NO skipped: already a bet this round
+13:08:24 call NO skipped: already a bet this round
+13:08:45 call NO skipped: already a bet this round
+13:09:05 call YES skipped: already a bet this round
+13:09:25 call YES skipped: already a bet this round
+13:09:27 SELL NO x86 @ 33c (-24.31) STOP LOSS -40%: paid 58c, bid 34c
+13:09:45 call YES skipped: already a bet this round
+13:10:05 call YES skipped: already a bet this round
+13:10:25 call YES skipped: already a bet this round
+13:10:45 call NO skipped: already a bet this round
+13:11:17 call NO skipped: already a bet this round
+13:11:37 call YES skipped: already a bet this round
+13:12:01 call NO skipped: already a bet this round
+13:12:50 call NO skipped: already a bet this round
+13:13:12 call NO skipped: already a bet this round
+13:13:32 call NO skipped: already a bet this round
+13:15:13 BUY NO x79 @ 63c (886s left) 3S SELL SWEEP $623k (89%) -> BUY SHORT @ 59c | Cons 100%
+13:15:33 call NO skipped: already a bet this round
+13:15:53 call NO skipped: already a bet this round
+13:16:13 call NO skipped: already a bet this round
+13:16:33 call NO skipped: already a bet this round
+13:16:57 alive: 28/33 feeds, px 45165.1, round KXBTC15M-26DEC220830-30, YES bid 53 NO bid 46, consensus UP 50%, balance 411.71
+13:17:04 call YES skipped: already a bet this round
+13:17:25 call YES skipped: already a bet this round
+13:17:47 call YES skipped: already a bet this round
+13:17:47 SELL NO x79 @ 36c (-23.90) STOP LOSS -40%: paid 63c, bid 36c
+13:18:07 call NO skipped: already a bet this round
+13:18:34 call NO skipped: already a bet this round
+13:19:30 call YES skipped: already a bet this round
+13:20:01 call NO skipped: already a bet this round
+13:20:22 call NO skipped: already a bet this round
+13:20:44 call YES skipped: already a bet this round
+13:21:13 call YES skipped: already a bet this round
+13:21:43 call NO skipped: already a bet this round
+13:22:03 call NO skipped: already a bet this round
+13:22:23 call NO skipped: already a bet this round
+13:22:43 call NO skipped: already a bet this round
+13:23:04 call NO skipped: already a bet this round
+13:24:07 call YES skipped: already a bet this round
+13:24:41 call YES skipped: already a bet this round
+13:25:01 call NO skipped: already a bet this round
+13:25:21 call NO skipped: already a bet this round
+13:25:41 call NO skipped: already a bet this round
+13:26:11 call YES skipped: already a bet this round
+13:26:32 call YES skipped: already a bet this round
+13:26:56 call YES skipped: already a bet this round
+13:26:57 alive: 28/33 feeds, px 45171.08, round KXBTC15M-26DEC220830-30, YES bid 56 NO bid 43, consensus UP 100%, balance 438.87
+13:27:22 call YES skipped: already a bet this round
+13:27:42 call YES skipped: already a bet this round
+13:30:12 BUY NO x79 @ 63c (887s left) 3S SELL SWEEP $414k (71%) -> BUY SHORT @ 63c | Cons 75%
+13:30:43 call NO skipped: already a bet this round
+13:31:10 call YES skipped: already a bet this round
+13:31:50 call YES skipped: already a bet this round
+13:32:13 call NO skipped: already a bet this round
+13:32:33 call NO skipped: already a bet this round
+13:32:53 call NO skipped: already a bet this round
+13:33:13 call NO skipped: already a bet this round
+13:33:45 call NO skipped: already a bet this round
+13:34:09 call NO skipped: already a bet this round
+13:34:29 call NO skipped: already a bet this round
+13:35:28 call YES skipped: already a bet this round
+13:36:05 call NO skipped: already a bet this round
+13:36:26 call YES skipped: already a bet this round
+13:36:34 SELL NO x79 @ 37c (-23.12) STOP LOSS -40%: paid 63c, bid 37c
+13:36:52 call YES skipped: already a bet this round
+13:36:57 alive: 29/33 feeds, px 45200.05, round KXBTC15M-26DEC220845-45, YES bid 48 NO bid 51, consensus UP 100%, balance 415.75
+13:37:12 call NO skipped: already a bet this round
+13:37:32 call NO skipped: already a bet this round
+13:37:54 call NO skipped: already a bet this round
+13:38:23 call NO skipped: already a bet this round
+13:38:52 call NO skipped: already a bet this round
+13:45:20 BUY NO x79 @ 63c (879s left) 3S SELL SWEEP $541k (90%) -> BUY SHORT @ 60c | Cons 100%
+13:45:40 call NO skipped: already a bet this round
+13:46:00 call NO skipped: already a bet this round
+13:46:24 call NO skipped: already a bet this round
+13:46:44 call NO skipped: already a bet this round
+13:46:57 alive: 28/33 feeds, px 45100.28, round KXBTC15M-26DEC220900-00, YES bid 34 NO bid 65, consensus UP 25%, balance 364.69
+13:47:04 call NO skipped: already a bet this round
+13:47:35 call NO skipped: already a bet this round
+13:47:56 call NO skipped: already a bet this round
+13:48:16 call NO skipped: already a bet this round
+13:48:59 call YES skipped: already a bet this round
+13:49:33 call NO skipped: already a bet this round
+13:49:57 call NO skipped: already a bet this round
+13:50:24 call YES skipped: already a bet this round
+13:50:55 call NO skipped: already a bet this round
+13:51:15 call NO skipped: already a bet this round
+13:51:35 call YES skipped: already a bet this round
+13:51:55 call NO skipped: already a bet this round
+13:52:15 call NO skipped: already a bet this round
+13:53:14 call YES skipped: already a bet this round
+13:53:38 call NO skipped: already a bet this round
+13:56:57 alive: 28/33 feeds, px 45073.28, round KXBTC15M-26DEC220900-00, YES bid 4 NO bid 96, consensus UP 0%, balance 364.69
+14:00:41 BUY YES x86 @ 58c (858s left) WHALE BUY $337k -> BUY LONG @ 58c | Cons 100%
+14:01:06 settled KXBTC15M-26DEC220900-00 NO won
+14:01:06 call YES skipped: already a bet this round
+14:01:26 call YES skipped: already a bet this round
+14:02:52 SELL YES x86 @ 93c (+28.23) +60% PROFIT: paid 58c, bid 93c
+14:06:57 alive: 29/33 feeds, px 45285.67, round KXBTC15M-26DEC220915-15, YES bid 96 NO bid 4, consensus UP 0%, balance 471.92
+14:15:11 BUY YES x80 @ 62c (888s left) 3S BUY SWEEP $2587k (88%) -> BUY LONG @ 63c | Cons 100%
+14:15:31 call YES skipped: already a bet this round
+14:15:51 call YES skipped: already a bet this round
+14:16:11 call YES skipped: already a bet this round
+14:16:32 call YES skipped: already a bet this round
+14:16:53 call NO skipped: already a bet this round
+14:16:57 alive: 29/33 feeds, px 45347.53, round KXBTC15M-26DEC220930-30, YES bid 63 NO bid 36, consensus UP 0%, balance 421.0
+14:17:13 call NO skipped: already a bet this round
+14:17:33 call NO skipped: already a bet this round
+14:17:54 call NO skipped: already a bet this round
+14:18:17 call YES skipped: already a bet this round
+14:18:45 call YES skipped: already a bet this round
+14:19:05 call NO skipped: already a bet this round
+14:19:25 call YES skipped: already a bet this round
+14:19:56 call YES skipped: already a bet this round
+14:20:16 call YES skipped: already a bet this round
+14:20:36 call NO skipped: already a bet this round
+14:20:58 call NO skipped: already a bet this round
+14:21:13 SELL YES x80 @ 36c (-23.42) STOP LOSS -40%: paid 62c, bid 35c
+14:21:18 call NO skipped: already a bet this round
+14:21:38 call NO skipped: already a bet this round
+14:22:00 call NO skipped: already a bet this round
+14:22:20 call NO skipped: already a bet this round
+14:23:02 call NO skipped: already a bet this round
+14:23:25 call NO skipped: already a bet this round
+14:23:51 call NO skipped: already a bet this round
+14:24:53 call NO skipped: already a bet this round
+14:25:13 call YES skipped: already a bet this round
+14:25:42 call YES skipped: already a bet this round
+14:26:02 call NO skipped: already a bet this round
+14:26:53 call NO skipped: already a bet this round
+14:26:57 alive: 28/33 feeds, px 45283.98, round KXBTC15M-26DEC220930-30, YES bid 22 NO bid 77, consensus UP 0%, balance 448.5
+14:30:15 BUY YES x67 @ 74c (884s left) 3S BUY SWEEP $4055k (87%) -> BUY LONG @ 72c | Cons 75%
+14:30:35 call YES skipped: already a bet this round
+14:31:04 call YES skipped: already a bet this round
+14:32:00 call YES skipped: already a bet this round
+14:32:32 call YES skipped: already a bet this round
+14:33:15 call NO skipped: already a bet this round
+14:34:16 call YES skipped: already a bet this round
+14:34:37 call YES skipped: already a bet this round
+14:36:57 alive: 28/33 feeds, px 45360.8, round KXBTC15M-26DEC220945-45, YES bid 84 NO bid 15, consensus UP 0%, balance 398.01
+14:39:16 call NO skipped: already a bet this round
+14:45:28 BUY YES x89 @ 56c (871s left) 3S BUY SWEEP $950k (78%) -> BUY LONG @ 56c | Cons 75%
+14:45:57 call YES skipped: already a bet this round
+14:46:13 settled KXBTC15M-26DEC220945-45 YES won
+14:46:28 call YES skipped: already a bet this round
+14:46:48 call NO skipped: already a bet this round
+14:46:57 alive: 29/33 feeds, px 45328.17, round KXBTC15M-26DEC221000-00, YES bid 48 NO bid 51, consensus UP 25%, balance 413.63
+14:47:18 call NO skipped: already a bet this round
+14:47:38 call NO skipped: already a bet this round
+14:47:58 call NO skipped: already a bet this round
+14:48:05 SELL YES x89 @ 34c (-22.52) STOP LOSS -40%: paid 56c, bid 33c
+14:48:18 call NO skipped: already a bet this round
+14:48:41 call YES skipped: already a bet this round
+14:49:04 call NO skipped: already a bet this round
+14:49:25 call YES skipped: already a bet this round
+14:49:45 call YES skipped: already a bet this round
+14:50:16 call YES skipped: already a bet this round
+14:50:39 call YES skipped: already a bet this round
+14:50:59 call YES skipped: already a bet this round
+14:52:42 call NO skipped: already a bet this round
+14:53:03 call NO skipped: already a bet this round
+14:53:28 call NO skipped: already a bet this round
+14:53:55 call NO skipped: already a bet this round
+14:54:15 call NO skipped: already a bet this round
+14:54:43 call NO skipped: already a bet this round
+14:55:08 call NO skipped: already a bet this round
+14:55:29 call NO skipped: already a bet this round
+14:56:12 call NO skipped: already a bet this round
+14:56:36 call NO skipped: already a bet this round
+14:56:57 alive: 29/33 feeds, px 45368.48, round KXBTC15M-26DEC221000-00, YES bid 78 NO bid 21, consensus UP 75%, balance 442.49
+15:01:06 BUY NO x90 @ 55c (833s left) 3S SELL SWEEP $669k (80%) -> BUY SHORT @ 53c | Cons 75%
+15:01:26 call NO skipped: already a bet this round
+15:01:46 call NO skipped: already a bet this round
+15:02:11 call YES skipped: already a bet this round
+15:02:47 call YES skipped: already a bet this round
+15:03:13 call NO skipped: already a bet this round
+15:03:33 call NO skipped: already a bet this round
+15:03:53 call NO skipped: already a bet this round
+15:04:13 call YES skipped: already a bet this round
+15:04:33 call NO skipped: already a bet this round
+15:04:53 call NO skipped: already a bet this round
+15:05:13 call NO skipped: already a bet this round
+15:05:48 call YES skipped: already a bet this round
+15:06:15 call YES skipped: already a bet this round
+15:06:35 call YES skipped: already a bet this round
+15:06:50 SELL NO x90 @ 29c (-26.26) STOP LOSS -40%: paid 55c, bid 30c
+15:06:55 call YES skipped: already a bet this round
+15:06:57 alive: 29/33 feeds, px 45504.98, round KXBTC15M-26DEC221015-15, YES bid 72 NO bid 27, consensus UP 100%, balance 416.23
+15:07:19 call NO skipped: already a bet this round
+15:07:39 call NO skipped: already a bet this round
+15:07:59 call NO skipped: already a bet this round
+15:08:31 call NO skipped: already a bet this round
+15:08:52 call NO skipped: already a bet this round
+15:09:12 call YES skipped: already a bet this round
+15:09:34 call NO skipped: already a bet this round
+15:09:54 call NO skipped: already a bet this round
+15:10:39 call NO skipped: already a bet this round
+15:11:01 call YES skipped: already a bet this round
+15:11:21 call YES skipped: already a bet this round
+15:11:48 call YES skipped: already a bet this round
+15:12:10 call NO skipped: already a bet this round
+15:12:30 call NO skipped: already a bet this round
+15:12:51 call NO skipped: already a bet this round
+15:13:11 call NO skipped: already a bet this round
+15:13:45 call NO skipped: already a bet this round
+15:15:11 BUY YES x86 @ 58c (888s left) 3S BUY SWEEP $639k (71%) -> BUY LONG @ 58c | Cons 100%
+15:15:31 call YES skipped: already a bet this round
+15:15:58 call YES skipped: already a bet this round
+15:16:24 call YES skipped: already a bet this round
+15:16:45 call YES skipped: already a bet this round
+15:16:57 alive: 29/33 feeds, px 45489.03, round KXBTC15M-26DEC221030-30, YES bid 62 NO bid 37, consensus UP 100%, balance 364.88
+15:17:05 call YES skipped: already a bet this round
+15:17:25 call YES skipped: already a bet this round
+15:17:48 call NO skipped: already a bet this round
+15:18:09 call NO skipped: already a bet this round
+15:18:29 call NO skipped: already a bet this round
+15:18:41 SELL YES x86 @ 34c (-23.47) STOP LOSS -40%: paid 58c, bid 34c
+15:18:49 call NO skipped: already a bet this round
+15:19:13 call NO skipped: already a bet this round
+15:19:33 call NO skipped: already a bet this round
+15:19:53 call NO skipped: already a bet this round
+15:26:58 alive: 29/33 feeds, px 45351.3, round KXBTC15M-26DEC221030-30, YES bid 12 NO bid 87, consensus UP 100%, balance 392.76
+15:30:11 BUY NO x84 @ 59c (888s left) 3S SELL SWEEP $807k (78%) -> BUY SHORT @ 59c | Cons 100%
+15:30:31 call NO skipped: already a bet this round
+15:30:51 call NO skipped: already a bet this round
+15:31:16 call YES skipped: already a bet this round
+15:31:47 call YES skipped: already a bet this round
+15:32:07 call YES skipped: already a bet this round
+15:32:27 call YES skipped: already a bet this round
+15:32:35 SELL NO x84 @ 35c (-22.93) STOP LOSS -40%: paid 59c, bid 35c
+15:32:47 call YES skipped: already a bet this round
+15:33:07 call YES skipped: already a bet this round
+15:33:27 call YES skipped: already a bet this round
+15:33:55 call YES skipped: already a bet this round
+15:34:27 call NO skipped: already a bet this round
+15:34:47 call NO skipped: already a bet this round
+15:35:07 call NO skipped: already a bet this round
+15:35:29 call NO skipped: already a bet this round
+15:35:50 call NO skipped: already a bet this round
+15:36:10 call YES skipped: already a bet this round
+15:36:58 alive: 29/33 feeds, px 45474.23, round KXBTC15M-26DEC221045-45, YES bid 80 NO bid 19, consensus UP 100%, balance 369.83
+15:45:11 BUY NO x94 @ 53c (888s left) 3S SELL SWEEP $716k (72%) -> BUY SHORT @ 55c | Cons 75%
+15:45:31 call NO skipped: already a bet this round
+15:45:53 call YES skipped: already a bet this round
+15:46:22 call NO skipped: already a bet this round
+15:46:51 call NO skipped: already a bet this round
+15:46:58 alive: 29/33 feeds, px 45495.42, round KXBTC15M-26DEC221100-00, YES bid 40 NO bid 59, consensus UP 0%, balance 318.37
+15:47:12 call NO skipped: already a bet this round
+15:47:47 call YES skipped: already a bet this round
+15:48:16 call NO skipped: already a bet this round
+15:48:46 call NO skipped: already a bet this round
+15:49:06 call NO skipped: already a bet this round
+15:50:03 call YES skipped: already a bet this round
+15:50:25 call YES skipped: already a bet this round
+15:50:56 call YES skipped: already a bet this round
+15:51:18 call YES skipped: already a bet this round
+15:51:38 call YES skipped: already a bet this round
+15:51:58 call NO skipped: already a bet this round
+15:52:38 call NO skipped: already a bet this round
+15:52:58 call NO skipped: already a bet this round
+15:53:18 call NO skipped: already a bet this round
+15:53:48 call NO skipped: already a bet this round
+15:54:08 call NO skipped: already a bet this round
+15:54:28 call YES skipped: already a bet this round
+15:54:48 call NO skipped: already a bet this round
+15:55:07 SELL NO x94 @ 86c (+28.58) +60% PROFIT: paid 53c, bid 85c
+15:56:58 alive: 29/33 feeds, px 45445.33, round KXBTC15M-26DEC221100-00, YES bid 7 NO bid 93, consensus UP 0%, balance 398.41
+15:57:55 call YES skipped: already a bet this round
+15:58:25 call YES skipped: already a bet this round
+15:58:58 call YES skipped: already a bet this round
+16:00:54 BUY NO x87 @ 57c (845s left) 3S SELL SWEEP $431k (76%) -> BUY SHORT @ 57c | Cons 100%
+16:01:15 call NO skipped: already a bet this round
+16:01:35 call NO skipped: already a bet this round
+16:01:56 call NO skipped: already a bet this round
+16:02:28 call NO skipped: already a bet this round
+16:02:55 call NO skipped: already a bet this round
+16:03:15 call YES skipped: already a bet this round
+16:03:35 call YES skipped: already a bet this round
+16:03:48 SELL NO x87 @ 32c (-24.58) STOP LOSS -40%: paid 57c, bid 32c
+16:03:55 call YES skipped: already a bet this round
+16:04:21 call YES skipped: already a bet this round
+16:04:47 call YES skipped: already a bet this round
+16:05:07 call NO skipped: already a bet this round
+16:05:30 call NO skipped: already a bet this round
+16:05:59 call NO skipped: already a bet this round
+16:06:22 call NO skipped: already a bet this round
+16:06:43 call NO skipped: already a bet this round
+16:06:58 alive: 28/33 feeds, px 45479.43, round KXBTC15M-26DEC221115-15, YES bid 29 NO bid 70, consensus UP 0%, balance 373.83
+16:07:07 call NO skipped: already a bet this round
+16:15:15 BUY NO x94 @ 53c (884s left) 3S SELL SWEEP $556k (75%) -> BUY SHORT @ 54c | Cons 100%
+16:15:35 call YES skipped: already a bet this round
+16:15:55 call NO skipped: already a bet this round
+16:16:15 call NO skipped: already a bet this round
+16:16:34 SELL NO x94 @ 30c (-24.65) STOP LOSS -40%: paid 53c, bid 30c
+16:16:35 call YES skipped: already a bet this round
+16:16:57 call YES skipped: already a bet this round
+16:16:58 alive: 29/33 feeds, px 45275.29, round KXBTC15M-26DEC221130-30, YES bid 64 NO bid 35, consensus UP 100%, balance 349.18
+16:17:26 call YES skipped: already a bet this round
+16:17:47 call YES skipped: already a bet this round
+16:18:14 call YES skipped: already a bet this round
+16:18:35 call YES skipped: already a bet this round
+16:18:55 call YES skipped: already a bet this round
+16:19:24 call YES skipped: already a bet this round
+16:20:03 call YES skipped: already a bet this round
+16:20:23 call YES skipped: already a bet this round
+16:21:58 call YES skipped: already a bet this round
+16:23:01 call NO skipped: already a bet this round
+16:23:21 call NO skipped: already a bet this round
+16:23:43 call NO skipped: already a bet this round
+16:24:12 call NO skipped: already a bet this round
+16:24:35 call NO skipped: already a bet this round
+16:24:55 call NO skipped: already a bet this round
+16:25:20 call NO skipped: already a bet this round
+16:26:58 alive: 29/33 feeds, px 45304.81, round KXBTC15M-26DEC221130-30, YES bid 93 NO bid 7, consensus UP 100%, balance 349.18
+16:30:22 BUY NO x89 @ 56c (877s left) 3S SELL SWEEP $425k (76%) -> BUY SHORT @ 55c | Cons 100%
+16:30:54 call NO skipped: already a bet this round
+16:31:14 call NO skipped: already a bet this round
+16:31:37 call YES skipped: already a bet this round
+16:32:04 call NO skipped: already a bet this round
+16:32:33 call YES skipped: already a bet this round
+16:32:50 SELL NO x89 @ 30c (-25.99) STOP LOSS -40%: paid 56c, bid 33c
+16:32:53 call YES skipped: already a bet this round
+16:36:58 alive: 29/33 feeds, px 45455.16, round KXBTC15M-26DEC221145-45, YES bid 93 NO bid 7, consensus UP 50%, balance 323.19
+16:45:11 BUY YES x84 @ 59c (888s left) 3S BUY SWEEP $1009k (70%) -> BUY LONG @ 59c | Cons 75%
+16:45:49 call NO skipped: already a bet this round
+16:46:09 call NO skipped: already a bet this round
+16:46:30 call NO skipped: already a bet this round
+16:46:54 call NO skipped: already a bet this round
+16:46:58 alive: 28/33 feeds, px 45371.82, round KXBTC15M-26DEC221200-00, YES bid 42 NO bid 57, consensus UP 0%, balance 272.2
+16:47:14 call NO skipped: already a bet this round
+16:47:34 call NO skipped: already a bet this round
+16:47:52 SELL YES x84 @ 35c (-22.93) STOP LOSS -40%: paid 59c, bid 35c
+16:47:54 call NO skipped: already a bet this round
+16:48:15 call NO skipped: already a bet this round
+16:49:09 call NO skipped: already a bet this round
+16:49:29 call NO skipped: already a bet this round
+16:49:49 call NO skipped: already a bet this round
+16:50:46 call NO skipped: already a bet this round
+16:51:06 call NO skipped: already a bet this round
+16:51:31 call NO skipped: already a bet this round
+16:51:53 call NO skipped: already a bet this round
+16:52:16 call NO skipped: already a bet this round
+16:52:44 call NO skipped: already a bet this round
+16:53:06 call NO skipped: already a bet this round
+16:54:00 call YES skipped: already a bet this round
+16:54:22 call NO skipped: already a bet this round
+16:55:13 call NO skipped: already a bet this round
+16:56:58 alive: 29/33 feeds, px 45345.73, round KXBTC15M-26DEC221200-00, YES bid 12 NO bid 87, consensus UP 50%, balance 300.26
+17:00:42 BUY NO x89 @ 56c (857s left) 3S SELL SWEEP $688k (71%) -> BUY SHORT @ 56c | Cons 100%
+17:01:14 call NO skipped: already a bet this round
+17:01:34 call NO skipped: already a bet this round
+17:02:14 call NO skipped: already a bet this round
+17:02:57 call NO skipped: already a bet this round
+17:03:17 call NO skipped: already a bet this round
+17:03:42 call NO skipped: already a bet this round
+17:04:02 call NO skipped: already a bet this round
+17:06:30 SELL NO x89 @ 91c (+29.09) +60% PROFIT: paid 56c, bid 91c
+17:06:58 alive: 28/33 feeds, px 45201.23, round KXBTC15M-26DEC221215-15, YES bid 9 NO bid 91, consensus UP 25%, balance 329.35
+17:15:11 BUY YES x100 @ 50c (888s left) 3S BUY SWEEP $601k (82%) -> BUY LONG @ 50c | Cons 75%
+17:15:31 call NO skipped: already a bet this round
+17:15:51 call NO skipped: already a bet this round
+17:16:11 call NO skipped: already a bet this round
+17:16:33 call YES skipped: already a bet this round
+17:16:58 call NO skipped: already a bet this round
+17:16:58 alive: 28/33 feeds, px 45119.39, round KXBTC15M-26DEC221230-30, YES bid 37 NO bid 62, consensus UP 0%, balance 277.59
+17:17:18 call NO skipped: already a bet this round
+17:17:41 call YES skipped: already a bet this round
+17:18:02 call YES skipped: already a bet this round
+17:18:25 call NO skipped: already a bet this round
+17:18:29 SELL YES x100 @ 29c (-24.21) STOP LOSS -40%: paid 50c, bid 29c
+17:18:46 call NO skipped: already a bet this round
+17:19:06 call NO skipped: already a bet this round
+17:19:26 call NO skipped: already a bet this round
+17:19:46 call NO skipped: already a bet this round
+17:20:06 call NO skipped: already a bet this round
+17:20:26 call NO skipped: already a bet this round
+17:26:58 alive: 29/33 feeds, px 45020.0, round KXBTC15M-26DEC221230-30, YES bid 1 NO bid 99, consensus UP 75%, balance 305.14
+17:30:11 BUY YES x86 @ 58c (888s left) 3S BUY SWEEP $1086k (70%) -> BUY LONG @ 58c | Cons 100%
+17:30:31 call YES skipped: already a bet this round
+17:30:51 call YES skipped: already a bet this round
+17:31:13 call YES skipped: already a bet this round
+17:31:33 call YES skipped: already a bet this round
+17:31:59 call YES skipped: already a bet this round
+17:32:19 call YES skipped: already a bet this round
+17:32:46 call YES skipped: already a bet this round
+17:33:07 call NO skipped: already a bet this round
+17:33:27 call YES skipped: already a bet this round
+17:33:47 call YES skipped: already a bet this round
+17:34:12 call NO skipped: already a bet this round
+17:34:32 call YES skipped: already a bet this round
+17:34:52 call NO skipped: already a bet this round
+17:35:14 call NO skipped: already a bet this round
+17:35:43 call NO skipped: already a bet this round
+17:35:53 SELL YES x86 @ 34c (-23.47) STOP LOSS -40%: paid 58c, bid 34c
+17:36:03 call NO skipped: already a bet this round
+17:36:29 call NO skipped: already a bet this round
+17:36:54 call YES skipped: already a bet this round
+17:36:58 alive: 29/33 feeds, px 44954.35, round KXBTC15M-26DEC221245-45, YES bid 58 NO bid 41, consensus UP 100%, balance 281.67
+17:37:14 call YES skipped: already a bet this round
+17:37:58 call YES skipped: already a bet this round
+17:38:24 call YES skipped: already a bet this round
+17:38:44 call YES skipped: already a bet this round
+17:39:04 call YES skipped: already a bet this round
+17:40:01 call YES skipped: already a bet this round
+17:40:42 call YES skipped: already a bet this round
+17:45:15 BUY YES x90 @ 55c (884s left) 3S BUY SWEEP $424k (73%) -> BUY LONG @ 52c | Cons 100%
+17:45:35 call YES skipped: already a bet this round
+17:45:55 call YES skipped: already a bet this round
+17:46:15 call YES skipped: already a bet this round
+17:46:35 call YES skipped: already a bet this round
+17:46:58 call YES skipped: already a bet this round
+17:46:58 alive: 29/33 feeds, px 45088.89, round KXBTC15M-26DEC221300-00, YES bid 74 NO bid 25, consensus UP 100%, balance 230.61
+17:48:14 call NO skipped: already a bet this round
+17:48:48 call YES skipped: already a bet this round
+17:50:36 SELL YES x90 @ 90c (+29.37) +60% PROFIT: paid 55c, bid 89c
+17:55:01 call NO skipped: already a bet this round
+17:55:21 call NO skipped: already a bet this round
+17:56:03 call NO skipped: already a bet this round
+17:56:23 call NO skipped: already a bet this round
+17:56:43 call NO skipped: already a bet this round
+17:56:59 alive: 29/33 feeds, px 45001.15, round KXBTC15M-26DEC221300-00, YES bid 38 NO bid 61, consensus UP 0%, balance 311.04
+17:57:06 call NO skipped: already a bet this round
+17:57:26 call NO skipped: already a bet this round
+17:58:28 call NO skipped: already a bet this round
+18:02:01 BUY NO x121 @ 41c (778s left) 3S SELL SWEEP $2927k (96%) -> BUY SHORT @ 41c | Cons 75%
+18:02:49 call YES skipped: already a bet this round
+18:03:22 call YES skipped: already a bet this round
+18:03:37 SELL NO x121 @ 24c (-24.17) STOP LOSS -40%: paid 41c, bid 24c
+18:03:44 call YES skipped: already a bet this round
+18:04:14 call YES skipped: already a bet this round
+18:05:16 call NO skipped: already a bet this round
+18:05:36 call NO skipped: already a bet this round
+18:05:57 call NO skipped: already a bet this round
+18:06:46 call NO skipped: already a bet this round
+18:06:59 alive: 28/33 feeds, px 45029.39, round KXBTC15M-26DEC221315-15, YES bid 68 NO bid 31, consensus UP 0%, balance 286.87
+18:07:06 call NO skipped: already a bet this round
+18:07:33 call NO skipped: already a bet this round
+18:08:06 call NO skipped: already a bet this round
+18:08:26 call NO skipped: already a bet this round
+18:08:56 call NO skipped: already a bet this round
+18:09:16 call NO skipped: already a bet this round
+18:09:42 call NO skipped: already a bet this round
+18:10:08 call NO skipped: already a bet this round
+18:10:28 call NO skipped: already a bet this round
+18:10:57 call NO skipped: already a bet this round
+18:11:55 call NO skipped: already a bet this round
+18:13:04 call NO skipped: already a bet this round
+18:15:11 BUY NO x98 @ 51c (888s left) 3S SELL SWEEP $689k (97%) -> BUY SHORT @ 47c | Cons 50%
+18:15:50 call YES skipped: already a bet this round
+18:16:23 call NO skipped: already a bet this round
+18:16:59 alive: 29/33 feeds, px 44982.65, round KXBTC15M-26DEC221330-30, YES bid 51 NO bid 48, consensus UP 25%, balance 235.17
+18:17:01 call NO skipped: already a bet this round
+18:17:29 call NO skipped: already a bet this round
+18:17:52 call NO skipped: already a bet this round
+18:18:18 call NO skipped: already a bet this round
+18:18:38 call YES skipped: already a bet this round
+18:19:07 call YES skipped: already a bet this round
+18:19:36 call YES skipped: already a bet this round
+18:20:06 call YES skipped: already a bet this round
+18:20:23 SELL NO x98 @ 28c (-25.65) STOP LOSS -40%: paid 51c, bid 28c
+18:20:26 call YES skipped: already a bet this round
+18:21:08 call YES skipped: already a bet this round
+18:22:01 call YES skipped: already a bet this round
+18:22:24 call YES skipped: already a bet this round
+18:22:44 call YES skipped: already a bet this round
+18:26:59 alive: 29/33 feeds, px 45084.48, round KXBTC15M-26DEC221330-30, YES bid 99 NO bid 1, consensus UP 100%, balance 261.22
+18:30:11 BUY YES x90 @ 55c (888s left) TAKEOFF UP 68% vol $2.69/s -> BUY LONG @ 55c | Cons 100%
+18:30:47 call YES skipped: already a bet this round
+18:31:11 call YES skipped: already a bet this round
+18:31:31 call YES skipped: already a bet this round
+18:31:51 call YES skipped: already a bet this round
+18:32:15 call YES skipped: already a bet this round
+18:32:35 call YES skipped: already a bet this round
+18:32:55 call YES skipped: already a bet this round
+18:34:05 call YES skipped: already a bet this round
+18:36:30 call NO skipped: already a bet this round
+18:36:59 alive: 29/33 feeds, px 45162.52, round KXBTC15M-26DEC221345-45, YES bid 72 NO bid 27, consensus UP 50%, balance 210.16
+18:37:00 call YES skipped: already a bet this round
+18:39:09 SELL YES x90 @ 88c (+27.47) +60% PROFIT: paid 55c, bid 88c
+18:45:26 BUY YES x98 @ 51c (873s left) 3S BUY SWEEP $1474k (84%) -> BUY LONG @ 51c | Cons 75%
+18:45:46 call YES skipped: already a bet this round
