@@ -1,0 +1,66 @@
+# LEARNER: the learn-only AI engine (owner, Dec 21 2026 6:47-6:57 PM CT). It makes NO calls and NO bets: it watches aggr.trade's
+# 33 BTC markets (trades, whale prints, sweeps, liquidations) + Kalshi's KXBTC15M round, and learns (model/learner.py):
+# the whale head (up or down 60 s later), the whale + liquidation equation (one for all hours + one per trading session) and the
+# round head (YES or NO). Its memory (~/learner) is kept from run to run with GitHub's cache; its scoreboard is saved to
+# bot/learner/RESULTS.md at the end of each run. Each run lasts ~5h40m, then starts the next one (the cron is only a backup).
+name: Learner (learn only)
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write   # saves the scoreboard
+  actions: write    # lets a finished run start the next one
+
+concurrency:
+  group: learner
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start from the latest saved scoreboard
+        run: git pull -q --ff-only origin "${{ github.ref_name }}" || true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -q river websocket-client requests
+      - name: Bring back what it learned
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/learner
+          key: learner-memory-${{ github.run_id }}
+          restore-keys: learner-memory-
+      - name: Learn for ~5h40m (no calls, no bets)
+        env:
+          RUN_SECS: "20400"
+          PYTHONWARNINGS: ignore
+        run: |
+          mkdir -p bot/learner
+          set -o pipefail
+          python -u model/learner.py 2>&1 | tee bot/learner/run-log.txt || true
+      - name: Keep what it learned for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/learner
+          key: learner-memory-${{ github.run_id }}
+      - name: Save the scoreboard to the repo
+        if: always()
+        run: |
+          git config user.name "learner"
+          git config user.email "learner@users.noreply.github.com"
+          git add bot/learner/RESULTS.md bot/learner/run-log.txt 2>/dev/null || exit 0
+          git commit -m "Learner scoreboard $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          for i in 1 2 3; do git pull --rebase --autostash -X theirs -q && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
+      - name: Start the next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run learner.yml --ref "${{ github.ref_name }}" -R "${{ github.repository }}"
