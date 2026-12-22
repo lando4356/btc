@@ -24,7 +24,7 @@ export function read(c5, c1, s, left, btc, strike) {
   const T = Math.max(left - 40, 15), gap = btc - strike, m3 = cl[n - 1] - cl[n - 4], body = cl[n - 1] - a[n - 1][1]; // -40: Kalshi settles on the last minute's average
   const x = [gap / (Math.max(sd, 0.5) * Math.sqrt(T)), gap / (atr * 0.62 * Math.sqrt(T / 300)), (e9 - e21) / atr, (rsi - 50) / 20, m3 / atr, body / atr];
   const p = 1 / (1 + Math.exp(-x.reduce((t, v, i) => t + W[i] * clip(v, -5, 5), 0)));
-  return { ok: true, p, gap, atr, e9, e21, rsi, m3 };
+  return { ok: true, p, sigT: Math.max(sd, 0.5) * Math.sqrt(T), gap, atr, e9, e21, rsi, m3 };
 }
 // yesAsk / noAsk in dollars. Returns the better side, its edge after the fee, and the most worth paying.
 export function decide(p, yesAsk, noAsk) {
@@ -44,4 +44,10 @@ export function pattern(c5, s) {
   if (bot > body * 2 && top < body) return { ...o, name: "Hammer", dir: true };
   if (top > body * 2 && bot < body) return { ...o, name: "Shooting star", dir: false };
   return o;
+}
+// Second opinions on a call: do 5 published signals lean the same way? In the past test buys with 4-5 agreeing made +9.7c (103 buys), 0-3 agreeing -0.5c (69).
+// Found after looking, so it only labels a call strong or weak; it never blocks one. flow = (buys - sells) / total over the last minute on Coinbase, -1..1.
+export function checks(c5, c1, s, btc, rsi, flow) {
+  const a = c5.filter((c) => c[0] + 300 <= s).slice(-20).map((c) => c[4]), m = c1.filter((c) => c[0] + 60 <= s), at = (k) => m.at(-1 - k)?.[4] ?? btc, av = a.reduce((x, y) => x + y, 0) / a.length;
+  return [["3-min move", Math.sign(btc - at(3))], ["Order flow", Math.sign(flow)], ["RSI side", Math.sign(rsi - 50)], ["Bollinger side", Math.sign(btc - av)], ["Last 15 min", Math.sign(btc - at(15))]];
 }

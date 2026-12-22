@@ -1,165 +1,61 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#06121c">
 <title>Candle 5 · BTC 15-min</title>
 <style>
-:root{--bg:#10151c;--panel:#18202a;--line:#2a3542;--ink:#eef2f5;--dim:#93a1af;--up:#2fc48d;--down:#f0685c;--mark:#f3c14b}
-*{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-main{display:grid;gap:10px;padding:10px 12px;max-width:1700px;margin:auto}
-.top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.top span,.k{display:block;color:var(--dim);font-size:12.5px}.top b{font-size:20px;font-weight:650;white-space:nowrap}
-#call{border-radius:14px;padding:14px 16px;background:var(--panel);border:2px solid var(--line)}
-#call h1{font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
-#call p{margin-top:5px;font-size:16px}
-#call.yes{background:var(--up);border-color:var(--up);color:#04160e}#call.no{background:var(--down);border-color:var(--down);color:#1d0503}
-#call.hold-yes{border-color:var(--up)}#call.hold-no{border-color:var(--down)}
-#chart{height:46vh;min-height:300px;border-radius:14px;overflow:hidden;background:var(--panel)}
-.box{background:var(--panel);border-radius:14px;padding:12px 14px}
-.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
-.row b{font-weight:600;text-align:right}.up{color:var(--up)}.down{color:var(--down)}.dim{color:var(--dim)}
-h2{font-size:15px;font-weight:650;margin-bottom:4px}
-.bar{height:12px;border-radius:6px;background:var(--down);position:relative;margin:8px 0 6px;overflow:hidden}.bar i{position:absolute;inset:0 auto 0 0;background:var(--up);width:50%}
-.head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-button{font:inherit;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--dim);border-radius:9px;min-height:44px;padding:0 14px}button:focus-visible{outline:3px solid var(--mark)}
-button[aria-pressed=true]{background:var(--mark);border-color:var(--mark);color:#1c1503}
-.side{display:grid;gap:10px;align-content:start}
-#scan{width:100%;min-height:54px;margin-top:12px;font-size:18px;font-weight:750;background:var(--mark);border-color:var(--mark);color:#1c1503}#scan:disabled{opacity:.45}#scan:active{filter:brightness(.9)}
-.st{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:14px}.st i{flex:1;height:7px;border-radius:4px;background:currentColor;opacity:.22}.st i.on{opacity:1}.st span{margin-right:4px}
-.wl{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin:4px 0 8px}.wl b{display:block;font-size:34px;line-height:1.1;font-weight:750}
-@media(min-width:950px){main{grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:auto auto 1fr;min-height:100vh}.top{grid-column:1/-1}#call{grid-column:2}#chart{grid-column:1;grid-row:2/4;height:auto;min-height:calc(100vh - 90px)}.side{grid-column:2}.top b{font-size:26px}}
-</style></head><body><main>
-<section class="top"><div><span>Time left</span><b id="left">–</b></div><div><span>Kalshi target</span><b id="target">–</b></div><div><span>BTC now</span><b id="btc">–</b></div></section>
-<section id="call" aria-live="polite"><h1 id="word">Loading</h1><p id="sub">Getting candles and Kalshi's price</p><div class="st" id="st"><span>Signal strength</span><i></i><i></i><i></i></div></section>
-<section id="chart" aria-label="BTC 5-minute candles"></section>
-<div class="side">
-<section class="box"><div class="head"><h2 id="scanT">Next scan</h2><button id="snd" aria-pressed="false">Sound off</button></div>
-<button id="scan" disabled>Scan now</button><div class="bar"><i id="fill"></i></div>
-<div class="row"><span>YES: est. chance / price</span><b id="yv">–</b></div>
-<div class="row"><span>NO: est. chance / price</span><b id="nv">–</b></div>
-<div class="row"><span>BTC vs target</span><b id="gap">–</b></div>
-<div class="row"><span>Candle trend (9 / 21)</span><b id="tr">–</b></div>
-<div class="row"><span>Last candle</span><b id="lc">–</b></div><div class="row"><span>Pattern</span><b id="pat">–</b></div><div class="row"><span>Last 3 candles</span><b id="m3">–</b></div>
-<div class="row"><span>RSI</span><b id="rsi">–</b></div></section>
-<section class="box"><h2>Live calls on this device</h2><div class="wl"><div><b id="wins" class="up">0</b>Wins</div><div><b id="loss" class="down">0</b>Losses</div></div><p id="score" class="dim">No calls yet. Most rounds are a skip.</p><div id="log"></div></section>
-<section class="box"><h2>Past test</h2><p class="dim">2,247 recorded rounds: 198 buys, 153 won (77%) at about 70¢ each. About +6¢ a contract after fees, held to the end. Most of those rounds helped build the rule. On the newest 376 it made only 6 buys (5 won). Not proven yet.</p></section>
-</div></main>
-<script src="lightweight-charts.js"></script>
-<script type="module">
-import { read, decide, pattern, EDGE, ema, SCANS, FILL_SECONDS } from "./candle5-core.js";
-const $ = (i) => document.getElementById(i), now = () => Date.now() / 1000, L = window.LightweightCharts;
-const usd = (x) => "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), c = (x) => Math.round(x * 100) + "¢", pc = (x) => Math.round(x * 100) + "%";
-const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const time = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-const chart = L.createChart($("chart"), { autoSize: true, layout: { background: { color: css("--panel") }, textColor: css("--dim"), fontSize: 12 }, grid: { vertLines: { visible: false }, horzLines: { color: "#222c37" } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true, rightOffset: 4, barSpacing: 11, tickMarkFormatter: time }, localization: { timeFormatter: time } });
-const line = (color) => chart.addSeries(L.LineSeries, { color, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-const S = chart.addSeries(L.CandlestickSeries, { upColor: css("--up"), downColor: css("--down"), wickUpColor: css("--up"), wickDownColor: css("--down"), borderVisible: false });
-const E9 = line("#6db3f2"), E21 = line("#b7a1ea"), marks = L.createSeriesMarkers(S, []); let tline = null;
-let c5 = new Map(), c1 = new Map(), btc = null, btcAt = 0, mk = null, mkAt = 0, lastScan = null, drawn = false;
-const KEY = "candle5-calls-v1"; let calls = []; try { calls = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(calls.slice(0, 500))); } catch {} };
-const rows = (m) => [...m.values()].sort((a, b) => a[0] - b[0]);
-
-async function hist(g, map) {
-  const iso = (t) => new Date(t * 1000).toISOString(), at = Math.floor(now()); // an exact range: without one Coinbase serves a copy up to 5 minutes old
-  const r = await fetch(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=${g}&start=${iso(Math.floor(at / g) * g - 298 * g)}&end=${iso(at)}`, { cache: "no-store", signal: AbortSignal.timeout(8000) }); if (!r.ok) throw 0;
-  const cur = Math.floor(now() / g) * g;
-  for (const [t, l, h, o, cl] of await r.json()) if (t < cur || !map.has(t)) map.set(t, [t, o, h, l, cl]); else { const b = map.get(t); b[1] = o; b[2] = Math.max(b[2], h); b[3] = Math.min(b[3], l); }
-  for (const t of map.keys()) if (t < cur - 300 * g) map.delete(t);
-}
-async function history() { await Promise.allSettled([hist(300, c5), hist(60, c1)]); draw(true); }
-function trade(p, at) {
-  btc = p; btcAt = now();
-  for (const [g, m] of [[300, c5], [60, c1]]) { const t = Math.floor(at / g) * g, b = m.get(t); if (!b) m.set(t, [t, p, p, p, p]); else { b[2] = Math.max(b[2], p); b[3] = Math.min(b[3], p); b[4] = p; } }
-}
-let ws, wsAt = 0;
-function socket() {
-  try { if (ws) { ws.onclose = null; ws.close(); } } catch {}
-  wsAt = now(); ws = new WebSocket("wss://ws-feed.exchange.coinbase.com");
-  ws.onopen = () => ws.send(JSON.stringify({ type: "subscribe", product_ids: ["BTC-USD"], channels: ["matches", "heartbeat"] }));
-  ws.onmessage = (e) => { const d = JSON.parse(e.data); wsAt = now(); if (d.type === "match") trade(+d.price, Date.parse(d.time) / 1000 || now()); else if (d.type === "heartbeat" && btc) btcAt = now(); };
-  ws.onclose = () => setTimeout(socket, 1500);
-}
-let busy = false;
-async function kalshi() {
-  if (busy) return; busy = true;
-  try {
-    const k = await (await fetch("/k", { cache: "no-store", signal: AbortSignal.timeout(6000) })).json();
-    if (k.ticker) { mk = { ticker: k.ticker, strike: +k.floor_strike || null, end: Date.parse(k.close_time) / 1000, yes: +k.yes_ask_dollars || null, no: +k.no_ask_dollars || null, yb: +k.yes_bid_dollars || null, nb: +k.no_bid_dollars || null, live: k.price_source === "order book" }; mkAt = now(); }
-  } catch {} busy = false;
-}
-async function settle() {
-  for (const x of calls.filter((q) => q.won == null && now() > q.end + 20).slice(0, 3)) try {
-    const r = await (await fetch("/kr?ticker=" + x.ticker, { cache: "no-store" })).json();
-    if (r.result === "yes" || r.result === "no") { x.won = r.result.toUpperCase() === x.side; save(); drawLog(); draw(true); }
-  } catch {}
-}
-let ask4 = false; $("scan").onclick = () => { ask4 = true; tick(); };
-let ac = null;
-$("snd").onclick = () => { const on = !ac; if (on) { ac = new (window.AudioContext || window.webkitAudioContext)(); beep(1); } else { ac.close(); ac = null; } $("snd").textContent = on ? "Sound on" : "Sound off"; $("snd").setAttribute("aria-pressed", on); };
-function beep(n = 3) { if (!ac) return; for (let i = 0; i < n; i++) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.22; o.frequency.value = 880; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.2); } }
-
-function draw(full) {
-  const r = rows(c5); if (r.length < 30) return;
-  const bar = (b) => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] }), cl = r.map((b) => b[4]), a = ema(cl, 9), z = ema(cl, 21), n = r.length - 1;
-  if (full || !drawn) {
-    S.setData(r.map(bar)); E9.setData(r.map((b, i) => ({ time: b[0], value: a[i] }))); E21.setData(r.map((b, i) => ({ time: b[0], value: z[i] })));
-    marks.setMarkers(calls.filter((x) => x.at >= r[0][0]).map((x) => ({ time: Math.floor(x.at / 300) * 300, position: x.side === "YES" ? "belowBar" : "aboveBar", shape: x.side === "YES" ? "arrowUp" : "arrowDown", color: css(x.side === "YES" ? "--up" : "--down"), text: x.side + (x.won == null ? "" : x.won ? " won" : " lost") })).sort((p, q) => p.time - q.time));
-    if (!drawn) chart.timeScale().setVisibleLogicalRange({ from: n - Math.max(24, Math.floor($("chart").clientWidth / 14)), to: n + 4 }); drawn = true;
-  } else { S.update(bar(r[n])); E9.update({ time: r[n][0], value: a[n] }); E21.update({ time: r[n][0], value: z[n] }); }
-}
-function drawLog() {
-  const d = calls.filter((x) => x.won != null), w = d.filter((x) => x.won).length, pnl = d.reduce((s, x) => s + (x.won ? 1 : 0) - x.ask - x.fee, 0);
-  $("wins").textContent = w; $("loss").textContent = d.length - w;
-  if (calls.length) $("score").textContent = d.length ? `${w} won, ${d.length - w} lost. ${pnl >= 0 ? "+" : "−"}$${Math.abs(pnl).toFixed(2)} per 1 contract a call, after fees.` : "First call is waiting for its result.";
-  $("log").replaceChildren(...calls.slice(0, 8).map((x) => { const e = document.createElement("div"), s = document.createElement("span"), b = document.createElement("b"); e.className = "row"; s.textContent = `${time(x.at)} ${x.side} at ${c(x.ask)}`; b.textContent = x.won == null ? "open" : x.won ? "won" : "lost"; b.className = x.won == null ? "dim" : x.won ? "up" : "down"; e.append(s, b); return e; }));
-}
-function strength(n) { [...$("st").querySelectorAll("i")].forEach((e, i) => { e.className = i < n ? "on" : ""; }); }
-function show(cls, w, s) { $("scan").disabled = w === "Wait"; $("call").className = cls; if ($("word").textContent !== w) $("word").textContent = w; if ($("sub").textContent !== s) $("sub").textContent = s; document.title = w + " · Candle 5"; }
-const tint = (id, t, up) => { $(id).textContent = t; $(id).className = up == null ? "" : up ? "up" : "down"; };
-
-function tick() {
-  const t = now(), fresh = mk && t - mkAt < 6 && mk.end > t, left = fresh ? mk.end - t : null;
-  $("btc").textContent = btc ? usd(btc) : "–";
-  $("left").textContent = left != null ? `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}` : "–";
-  $("target").textContent = fresh && mk.strike ? usd(mk.strike) : "–";
-  const sk = fresh ? mk.strike : null;
-  if (tline && tline.options().price !== sk) { S.removePriceLine(tline); tline = null; }
-  if (!tline && sk) tline = S.createPriceLine({ price: sk, color: css("--mark"), lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "target" });
-  draw(false);
-  if (!fresh) return show("", "Wait", mk ? "Waiting for Kalshi's next round" : "Connecting to Kalshi");
-  if (!sk) return show("", "Wait", "Kalshi hasn't posted the target yet");
-  if (t - btcAt > 6) return show("", "Wait", "BTC price feed is reconnecting");
-  const r = read(rows(c5), rows(c1), Math.floor(t), left, btc, sk);
-  if (!r.ok) return show("", "Wait", r.why[0].toUpperCase() + r.why.slice(1));
-  const quote = mk.live && mk.yes && mk.no, d = quote ? decide(r.p, mk.yes, mk.no) : null;
-  $("fill").style.width = r.p * 100 + "%";
-  $("yv").textContent = `${pc(r.p)} / ${mk.yes ? c(mk.yes) : "–"}`; $("nv").textContent = `${pc(1 - r.p)} / ${mk.no ? c(mk.no) : "–"}`;
-  tint("gap", (r.gap >= 0 ? "$" + r.gap.toFixed(0) + " above" : "$" + (-r.gap).toFixed(0) + " below"), r.gap >= 0); tint("tr", r.e9 >= r.e21 ? "Up" : "Down", r.e9 >= r.e21);
-  tint("m3", (r.m3 >= 0 ? "+$" : "−$") + Math.abs(r.m3).toFixed(0), r.m3 >= 0); $("rsi").textContent = r.rsi.toFixed(0);
-  const pt = pattern(rows(c5), Math.floor(t)); if (pt) { tint("lc", pt.candle, pt.up); tint("pat", pt.name, pt.dir); }
-  strength(d ? (d.buy ? 3 : d.edge >= EDGE / 2 ? 2 : d.edge > 0 ? 1 : 0) : 0);
-  const next = SCANS.find((q) => q < left - 0.001), nx = next ? Math.ceil(left - next) : null;
-  $("scanT").textContent = nx ? `Next scan in ${Math.floor(nx / 60)}:${String(nx % 60).padStart(2, "0")}` : "Scans done this round";
-  // a scan: once at each checkpoint, within 5 s of it, on a fresh order-book price; one buy a round
-  const at = SCANS.find((q) => left <= q && left > q - 5), id = at && mk.ticker + at;
-  let call = calls.find((x) => x.ticker === mk.ticker);
-  const tap = ask4; ask4 = false;
-  if (d && left > 58 && (tap || (id && lastScan?.id !== id))) {
-    lastScan = { id: id || lastScan?.id, ticker: mk.ticker, why: d.why };
-    if (d.buy && !call) { call = { ticker: mk.ticker, side: d.side, ask: d.ask, chance: d.chance, max: d.max, fee: +(d.chance - d.ask - d.edge).toFixed(2), at: t, tap: !id, end: mk.end, won: null }; calls.unshift(call); save(); drawLog(); draw(true); beep(); navigator.vibrate?.([200, 100, 200]); }
-  }
-  if (call) {
-    const s = call.side, dir = s === "YES" ? "up" : "down", ask = s === "YES" ? mk.yes : mk.no;
-    if (t - call.at < FILL_SECONDS && ask) return ask <= call.max + 1e-9 ? show(s.toLowerCase(), `BUY ${s} (${dir})`, `Now ${c(ask)}. Pay ${c(call.max)} at most. Hold to the end.`) : show("", "Too late", `${s} ran to ${c(ask)}. Most worth paying was ${c(call.max)}.`);
-    const bid = s === "YES" ? mk.yb : mk.nb, g = bid ? Math.round((bid - call.ask) * 100) : null;
-    return show("hold-" + s.toLowerCase(), "Don't buy now", `${s} was called at ${c(call.ask)}.` + (g == null ? "" : ` It sells for ${c(bid)} now, ${g >= 0 ? "up" : "down"} ${Math.abs(g)}¢.`));
-  }
-  if (!quote) return r.p > 0.95 || r.p < 0.05 ? show("", "Don't buy", "This round looks decided. Nothing worth buying.") : show("", "Wait", "No live Kalshi price right now");
-  if (lastScan?.ticker === mk.ticker) return show("", "Don't buy", `Last scan: ${lastScan.why}.`);
-  show("", "Don't buy", nx ? "Waiting for the next scan." : "Too close to the end. Wait for the next round.");
-}
-drawLog(); socket(); history(); kalshi();
-setInterval(kalshi, 1500); setInterval(history, 20000); setInterval(settle, 10000); setInterval(tick, 250);
-setInterval(() => { if (now() - wsAt > 12) socket(); }, 4000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { history(); kalshi(); if (now() - wsAt > 5) socket(); } });
-</script></body></html>
+@font-face{font-family:"Saira Condensed";font-weight:500;src:url(saira-condensed-latin-500-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Saira Condensed";font-weight:600;src:url(saira-condensed-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Saira Condensed";font-weight:700;src:url(saira-condensed-latin-700-normal.woff2) format("woff2");font-display:swap}
+:root{--ink:#f1f7fa;--dim:#a9bccb;--up:#35e0a1;--down:#ff7a66;--gold:#ffb95e;--deep:#06121c;--glass:rgba(6,20,31,.72);--line:rgba(165,205,230,.2)}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:var(--deep)}
+body{color:var(--ink);font:500 17px/1.35 "Saira Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#sea{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px)}
+.hud button{pointer-events:auto}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.nums{text-align:right;line-height:1.25;text-shadow:0 1px 10px #03101a}.nums b{font-weight:600;font-size:20px}.nums span{color:var(--dim);margin-right:6px}
+#clock{font-weight:600;font-size:46px;line-height:.9;text-shadow:0 2px 16px #03101a}
+#clock i{display:block;height:4px;border-radius:2px;margin-top:9px;width:104px;background:linear-gradient(90deg,var(--gold) calc(var(--f,0)*100%),rgba(255,255,255,.2) 0)}
+.say{margin-top:14px;text-shadow:0 2px 22px #03101a,0 0 5px #03101a}
+.say h1{font-size:clamp(58px,17vw,112px);line-height:.88;font-weight:700;letter-spacing:-.015em}
+.say p{font-size:20px;margin-top:8px;max-width:22em}
+[data-call=yes] .say h1{color:var(--up)}[data-call=no] .say h1{color:var(--down)}
+.dock{display:grid;gap:9px;width:100%;max-width:520px;margin:0 auto}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.side{background:var(--glass);border-radius:14px;padding:9px 13px 12px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);--c:var(--up)}#cn{--c:var(--down)}
+.side div{white-space:nowrap;display:flex;gap:6px;justify-content:space-between;align-items:baseline}.side strong{white-space:nowrap;font-size:27px;font-weight:600;line-height:1.1;color:var(--c)}.side b{font-size:22px;font-weight:600}.side small{font-size:14px;color:var(--dim)}
+.side i{display:block;height:7px;border-radius:4px;margin-top:6px;position:relative;background:linear-gradient(90deg,var(--c) calc(var(--p,0)*100%),rgba(255,255,255,.16) 0)}.side i:after{content:"";position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:#fff;left:calc(var(--a,0)*100% - 1.5px)}
+.act{display:flex;gap:9px;align-items:stretch}
+button{font:600 18px/1 "Saira Condensed",system-ui,sans-serif;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:0 13px;flex:1;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+#scan{position:relative;overflow:hidden;background:var(--gold);border:0;color:#2a1700;min-height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 17px;font-size:25px;font-weight:700}#scan small{font-size:16px;font-weight:600}
+#scan:disabled{background:#8d7753;cursor:default}#scan:not(:disabled):active{transform:scale(.985)}#scan:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%);transform:translateX(-110%)}#scan.go:after{animation:sw .7s ease-out}@keyframes sw{to{transform:translateX(110%)}}
+#st{display:flex;gap:5px}#st i{width:22px;height:8px;border-radius:4px;background:rgba(42,23,0,.25)}#st i.on{background:#2a1700}.r{display:grid;gap:7px;justify-items:end}
+.up{color:var(--up)}.down{color:var(--down)}
+dialog{border:0;color:var(--ink);background:#0a1c2a;width:min(560px,100%);max-height:84dvh;margin:auto auto 0;border-radius:20px 20px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 20px);overflow:auto}dialog::backdrop{background:rgba(2,9,15,.55)}
+dialog header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}dialog h2{font-size:27px;font-weight:700}.x{flex:none}
+dialog p{color:var(--dim);margin-bottom:10px}dialog ul{list-style:none;padding:0}li{display:grid;grid-template-columns:1fr auto 44px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}li span{display:block;color:var(--dim);font-size:16px;line-height:1.25}li b{font-weight:600;font-size:18px}li em{font-style:normal;font-weight:600;font-size:20px}li i{font-style:normal;text-align:right}
+#log li{grid-template-columns:1fr auto}.engine{border-radius:14px;padding:13px 15px;background:rgba(53,224,161,.13);margin-bottom:12px}.engine b{font-size:21px;font-weight:700}.engine p{color:var(--ink);margin:3px 0 0}
+#checks{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-weight:600}.wl{display:flex;gap:34px;margin-bottom:6px}.wl b{font-size:54px;line-height:1;font-weight:700;display:block}
+#flat{height:56dvh}#no3d{position:fixed;top:45%;left:16px;right:16px;text-align:center;color:var(--dim)}
+@media(min-width:900px){.hud{padding:26px 34px}.dock{margin:0;max-width:470px}.say p{font-size:23px}#clock{font-size:66px}#clock i{width:150px}.nums{font-size:20px}.nums b{font-size:28px}dialog{margin:auto;border-radius:20px}}
+@media(max-height:600px){.say h1{font-size:46px}.say{margin-top:4px}#clock{font-size:32px}.hud{padding:10px 20px}.act:last-child{display:none}.dock{max-width:360px;margin:0}}
+@media(prefers-reduced-motion:reduce){#scan.go:after{animation:none}}
+</style></head><body data-call="">
+<canvas id="sea" aria-label="3D view: BTC's 5-minute candles, the water line at Kalshi's target, and possible finishes ahead"></canvas>
+<p id="no3d" hidden>This device can't show the 3D view. The calls still work, and Chart opens the flat one.</p>
+<div class="hud"><div>
+<div class="top"><div id="clock"><span id="left">–:––</span><i></i></div><div class="nums"><div><span>BTC</span><b id="btc">–</b></div><div><span>Target</span><b id="target">–</b></div></div></div>
+<div class="say" aria-live="polite"><h1 id="word">Loading</h1><p id="sub">Getting candles and Kalshi's price</p></div></div>
+<div class="dock">
+<div class="sides"><div class="side" id="cy"><div><strong>YES <span id="yv">–</span></strong><span><small>costs </small><b id="ya">–</b></span></div><i></i></div><div class="side" id="cn"><div><strong>NO <span id="nv">–</span></strong><span><small>costs </small><b id="na">–</b></span></div><i></i></div></div>
+<button id="scan" disabled><span>Scan now</span><span class="r"><span id="st" aria-label="Signal strength"><i></i><i></i><i></i></span><small id="scanT">Auto scan</small></span></button>
+<div class="act"><button id="bStrat">Strategies</button><button id="bChart">Chart</button><button id="bRec">Record</button><button id="snd" aria-pressed="false">Sound</button></div>
+</div></div>
+<dialog id="strat"><header><h2>Strategies tested</h2><button class="x">Close</button></header>
+<div class="engine"><b>Makes the calls: volatility model <span class="up">+5.8¢</span></b><p>Works out the real chance from the target, time left and how fast BTC is moving. Buys only when a side is 8¢ too cheap. 178 buys in the past test, 136 won. Not proven yet.</p></div>
+<div class="engine" style="background:rgba(255,185,94,.13)"><b>Five checks: strong or weak</b><p>When 4 or 5 agreed with a buy it made about +9.7¢ (103 buys). When fewer agreed it lost about 0.5¢ (69 buys).</p><div id="checks"></div></div>
+<p>These came from public bots and studies. None made money reliably on its own, so none can make a call. Results are per contract after fees, with the way each leans now.</p><ul id="strats"></ul><p id="read" style="margin:12px 0 0"></p></dialog>
+<dialog id="chartS"><header><h2>5-minute candles</h2><button class="x">Close</button></header><div id="flat"></div></dialog>
+<dialog id="rec"><header><h2>Live calls</h2><button class="x">Close</button></header><div class="wl"><div><b id="wins" class="up">0</b>Wins</div><div><b id="loss" class="down">0</b>Losses</div></div><p id="score">No calls yet. Most rounds are a skip. Results are kept on this device.</p><ul id="log"></ul></dialog>
+<script type="module" src="candle5-3d.js"></script>
+</body></html>
