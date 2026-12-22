@@ -297,7 +297,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
-      if (url.pathname.startsWith("/auth/") || url.pathname === "/model" || url.pathname.startsWith("/model") || url.pathname === "/one" || url.pathname === "/one.html" || url.pathname === "/takeoff" || url.pathname === "/takeoff.html" || url.pathname === "/oracle" || url.pathname === "/oracle.html" || url.pathname === "/btc15" || url.pathname === "/btc15.html" || url.pathname === "/nova" || url.pathname === "/nova.html" || url.pathname === "/unified" || url.pathname === "/unified.html") { const g = await whopGate(request, env, url); if (g) return g; }
+      if (url.pathname.startsWith("/auth/") || url.pathname === "/model" || url.pathname.startsWith("/model") || url.pathname === "/one" || url.pathname === "/one.html" || url.pathname === "/takeoff" || url.pathname === "/takeoff.html" || url.pathname === "/whale" || url.pathname === "/whale.html" || url.pathname === "/oracle" || url.pathname === "/oracle.html" || url.pathname === "/btc15" || url.pathname === "/btc15.html" || url.pathname === "/nova" || url.pathname === "/nova.html" || url.pathname === "/unified" || url.pathname === "/unified.html") { const g = await whopGate(request, env, url); if (g) return g; }
       if (url.pathname === "/nova/kalshi") return await novaKalshi(request, env);
       if (url.pathname.startsWith("/nova/api/")) return await novaApi(request, url);
       if (url.pathname === "/unified/agent") return await deskAgent(request, env);
