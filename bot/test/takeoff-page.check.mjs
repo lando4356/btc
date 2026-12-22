@@ -55,6 +55,12 @@ const K2 = await page2.evaluate(async () => {
   out.call = { sig: TK.active_signal, banner: $("call").textContent, reason: TK.signal_reason };
   $("bUp").click(); out.pos = $("pos").textContent;
   draw(); out.tf5 = $("tfl").textContent;
+  // the 5s / 1s switch (owner, Dec 21 7:22 PM CT: "add 1 second chart to it also so I can pic between the 2"), saved on the phone; black chart
+  $("tf1").click(); draw(); out.pick1 = { label: $("tfl").textContent, on: $("tf1").className, saved: localStorage.getItem("takeoff-tf") };
+  { const c = $("cv"), d = c.getContext("2d").getImageData(0, Math.round(c.height * 0.3), Math.round(c.width * 0.8), 1).data; let dark = 0, n = 0; for (let i = 0; i < d.length; i += 4) { n++; if (d[i] < 20 && d[i + 1] < 20 && d[i + 2] < 20) dark++; } out.bg = Math.round(dark / n * 100); }
+  out.under = FP.under; out.lead = FP.lead;
+  const calls0 = S.calls.length, sig0 = TK.active_signal;
+  $("tf5").click(); draw(); out.pick5 = { label: $("tfl").textContent, on: $("tf5").className, saved: localStorage.getItem("takeoff-tf"), sameEngine: S.calls.length === calls0 && TK.active_signal === sig0 };
   OFF = (R0 + 860) * 1000 - Date.now(); for (let i = 0; i < 6; i++) { OFF += 1000; agg("Coinbase", 45270 + i, 20000, true, now()); } K.at = Date.now(); tick(); draw(); out.tf1 = $("tfl").textContent;
   $("mkt").click(); out.poly = { mode: $("mkt").textContent, ptbS: $("ptbS").textContent, book: $("book").textContent };
   return out;
@@ -67,6 +73,8 @@ ok(/Kalshi YES 43\/44¢ · NO 56\/57¢/.test(K2.book) && /KALSHI ●/.test(K2.fe
 ok(K2.call.sig === "LONG" && K2.call.banner === "BUY UP @ 44¢" && /@ 44c/.test(K2.call.reason), `same engine on Kalshi's YES ask: ${K2.call.banner}`);
 ok(/holding UP @ 44¢ · bid 43¢/.test(K2.pos), `position on Kalshi's prices: ${K2.pos}`);
 ok(/5s candles/.test(K2.tf5) && /1s candles · final minute/.test(K2.tf1), `chart: ${K2.tf5} → final minute: ${K2.tf1}`);
+ok(/1s candles/.test(K2.pick1.label) && K2.pick1.on === "on" && K2.pick1.saved === "1" && /5s candles/.test(K2.pick5.label) && K2.pick5.on === "on" && K2.pick5.saved === "5" && K2.pick5.sameEngine, `5s / 1s switch: 1s → "${K2.pick1.label}", 5s → "${K2.pick5.label}", saved on the phone, engine untouched`);
+ok(K2.bg >= 70 && K2.under === "#ff5470" && K2.lead === "#2ee67a", `black chart background (${K2.bg}% of a row is black); Fast Lead line green over the price to beat, red under it (not black)`);
 ok(K2.poly.mode === "POLY" && K2.poly.ptbS === "Polymarket" && /^Up 79\/80¢/.test(K2.poly.book), `switch back to Polymarket: ${K2.poly.ptbS} · ${K2.poly.book}`);
 ok(R.slug.startsWith("btc-updown-15m-"), `15-minute market (${R.slug})`);
 ok(R.cons[0] === 100, `consensus from his 4 votes on 1-minute candles: UP ${R.cons[0]}%`);
