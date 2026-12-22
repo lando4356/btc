@@ -227,12 +227,12 @@ def start(on_trade, on_liq=None):
         if m.get("channel") == "futures.trades" and m.get("event") == "update" and isinstance(m.get("result"), list):
             for d in m["result"]: A("Gate futures", f(d["price"]), abs(f(d["size"])) * 0.0001 * f(d["price"]), f(d["size"]) > 0, f(d.get("create_time_ms") or 0))  # 1 contract = 0.0001 BTC
     feed("Gate futures", "wss://fx-ws.gateio.ws/v4/ws/usdt", lambda: [{"time": int(time.time()), "channel": "futures.trades", "event": "subscribe", "payload": ["BTC_USDT"]}], gf, {"time": 0, "channel": "futures.ping"})
-    mexc_first = {"v": True}
+    mexc_seen = set()  # per connection: the first push is history (on every reconnect too)
     def mxf(m, ws):
         if m.get("channel") != "push.deal" or not m.get("data"):
             return
-        if mexc_first["v"]:
-            mexc_first["v"] = False; return
+        if id(ws) not in mexc_seen:
+            mexc_seen.add(id(ws)); return
         for d in (m["data"] if isinstance(m["data"], list) else [m["data"]]): A("MEXC futures", f(d["p"]), f(d["v"]) * 0.0001 * f(d["p"]), d.get("T") == 1, d.get("t"))  # 1 contract = 0.0001 BTC
     feed("MEXC futures", "wss://contract.mexc.com/edge", [{"method": "sub.deal", "param": {"symbol": "BTC_USDT"}}], mxf, {"method": "ping"}, 15)
     def dr(m, ws):
@@ -282,12 +282,12 @@ def start(on_trade, on_liq=None):
             if i and (cdc.get(inst) is None or nw(i, cdc[inst])):
                 cdc[inst] = i
     feed("Crypto.com", "wss://stream.crypto.com/exchange/v1/market", [{"id": 1, "method": "subscribe", "params": {"channels": ["trade.BTC_USDT", "trade.BTCUSD-PERP"]}}], cdx)
-    hl_first = {"v": True}
+    hl_seen = set()  # per connection: the first push is a snapshot of recent trades (on every reconnect too, or it would count twice)
     def hl(m, ws):
         if m.get("channel") != "trades" or not isinstance(m.get("data"), list):
             return
-        if hl_first["v"]:
-            hl_first["v"] = False; return
+        if id(ws) not in hl_seen:
+            hl_seen.add(id(ws)); return
         for d in m["data"]: A("Hyperliquid", f(d["px"]), f(d["sz"]) * f(d["px"]), d.get("side") == "B", d.get("time"))
     feed("Hyperliquid", "wss://api.hyperliquid.xyz/ws", [{"method": "subscribe", "subscription": {"type": "trades", "coin": "BTC"}}], hl, {"method": "ping"}, 50)
     def dy(m, ws):
