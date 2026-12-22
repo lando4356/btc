@@ -144,7 +144,7 @@ function tick() {
     if (t - call.at < FILL_SECONDS && ask) return ask <= call.max + 1e-9 ? show(s.toLowerCase(), `BUY ${s} (${dir})`, `Now ${c(ask)}. Pay ${c(call.max)} at most. Hold to the end.`) : show("", "Too late", `${s} ran to ${c(ask)}. Most worth paying was ${c(call.max)}.`);
     return show("hold-" + s.toLowerCase(), "Don't buy now", `${s} was called at ${c(call.ask)}. If you're in, hold to the end.`);
   }
-  if (!quote) return show("", "Wait", "No live Kalshi price right now");
+  if (!quote) return r.p > 0.95 || r.p < 0.05 ? show("", "Don't buy", "This round looks decided. Nothing worth buying.") : show("", "Wait", "No live Kalshi price right now");
   if (lastScan?.ticker === mk.ticker) return show("", "Don't buy", `Last scan: ${lastScan.why}.`);
   show("", "Don't buy", nx ? "Waiting for the next scan." : "Too close to the end. Wait for the next round.");
 }
