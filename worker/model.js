@@ -19,7 +19,7 @@ const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], s
 // pre = box 3, the Kalshi KXBTC15M Scalp Engine (since Dec 17; was the Pre-Kalshi engine, the slot kept its name)
 // apex = box 4, the owner's Apex Engine (kalshi_apex_countdown.py, since Dec 18): its 4-model numbers and its buy countdown
 // flip = the radar page's flip learner, learning nonstop on GitHub every second (flip/learner.mjs, owner Dec 20 2026); display only
-const LATEST_KEYS = { "": "model-latest", scan: "scan-latest", pre: "pre-latest", apex: "apex-latest", flip: "flip-latest", unified: "unified-latest" };
+const LATEST_KEYS = { "": "model-latest", scan: "scan-latest", pre: "pre-latest", apex: "apex-latest", flip: "flip-latest", unified: "unified-latest", paper: "paper-latest" }; // paper = the paper bot (fake money), live on /takeoff (owner Dec 22: "put it on a bot I can see")
 const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150, MAX_ASKS_D1 = 2000, CODE = "model-code";
 let D1READY = false;
 async function db(env) {
@@ -96,7 +96,17 @@ function clean(b) {
     apex: b.apex && typeof b.apex === "object" ? apexStats(b.apex) : null,
     flip: b.flip && typeof b.flip === "object" ? flipStats(b.flip) : null,
     unified: b.unified && typeof b.unified === "object" ? unifiedStats(b.unified) : null,
+    paper: b.paper && typeof b.paper === "object" ? paperStats(b.paper) : null,
   };
+}
+// the paper bot (fake money): its balance, record, open bets with the live bid, and last bets
+function paperStats(p) {
+  const n = (x) => (x == null || x === "" || !Number.isFinite(+x) ? null : +x), t = (x, k) => String(x == null ? "" : x).replace(/[<>&"]/g, "").slice(0, k);
+  const bet = (b) => ({ at: n(b && b.at), close: n(b && b.close), side: b && (b.side === "YES" || b.side === "NO") ? b.side : null, price: n(b && b.price), count: n(b && b.count), bid: n(b && b.bid), target: n(b && b.target), stop: n(b && b.stop),
+    pnl: n(b && b.pnl), won: !!(b && b.won), sold: n(b && b.sold), why: t(b && b.why, 80) });
+  const list = (a, k) => (Array.isArray(a) ? a : []).slice(0, k).map(bet);
+  return { balance: n(p.balance), start: n(p.start), bets: n(p.bets), won: n(p.won), pnl: n(p.pnl), feeds: n(p.feeds), errors: n(p.errors), until: n(p.until), open: list(p.open, 3), last: list(p.last, 8),
+    before: p.before && typeof p.before === "object" ? { bets: n(p.before.bets), won: n(p.before.won), pnl: n(p.before.pnl) } : null };
 }
 // his UNIFIED bot (Dec 21): what it prints each second (spot, perp, spread, 30 s CVD, ProbUP, its locked STATE) + its flips
 function unifiedStats(u) {
@@ -155,8 +165,8 @@ function apexStats(a) {
 let MEMO = { at: 0, data: null };
 export async function modelRoute(request, env, url, J, opts = {}) {
   const p = url.pathname, kv = env.BUCKO_KV, now = Date.now();
-  if (p === "/model/post" && request.method === "POST") {
-    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), opts); }
+  if (p === "/model/post" && request.method === "POST") { // the paper bot's workflow may post only its own box, the other runner only the others
+    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), { ...opts, workflows: [url.searchParams.get("name") === "paper" ? PAPER_WORKFLOW : WORKFLOW] }); }
     catch (e) { return J({ error: "not allowed: " + e.message }, 403); }
     let b; try { b = await request.json(); } catch { return J({ error: "bad json" }, 400); }
     const lkey = LATEST_KEYS[url.searchParams.get("name") || ""];
