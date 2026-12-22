@@ -33,6 +33,26 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
   83-88% at 80-90%, 95-97% at 90%+, and weak DOWN leans were no worse than weak UP leans (no Down bias; 48% of windows ended Up).
   So the "wrong downs" were coin flips shown as calls. Note: a 75%-right call costs about 75c, so accuracy alone isn't profit.
 
+- CANDLE 5 (/candle5, Dec 22): 5-min candle features ALONE lost 0-7c a contract on later rounds. Price vs target / volatility / time does nearly
+  all the work; the candle weights are close to zero and the estimate is no better than Kalshi's own price overall (Brier 0.129 vs 0.129).
+  Buying only sides 55-93c priced 8c+ under the estimate, held to settle, after fees: fitted rounds Nov 26-Dec 8: 123 buys, 90 won, +2.3c;
+  Dec 8-17: 69 buys, 58 won, +11.4c; Dec 17-21 (1-min quotes, 3 scans a round): 6 buys, 5 won. All: 198, 153 won, +5.8c (se 2.9c).
+  The 8c / 55-93c limits were picked after seeing several settings, and a 5c limit LOST 6c on Dec 17-21 (21 buys): not proven. (Dec 22)
+- FROZEN PRICES in bot/live/ticks-*.csv (Dec 22): when a round is nearly decided the order book has no price on one side and the old recorder fell back to
+  Kalshi's stale list price for ~10-25 s (5.8% of ticks). It faked a "95% wins at 72c" final-minute strategy. Drop runs of 8 s+ with the same bid and ask
+  between 3c and 97c, and jumps back from 94c+/6c-, before any backtest on these files.
+- Public strategies on 1,814 rounds with those prices dropped, buy at the ask 2 s after the signal, taker fee, held to settle, cents a contract:
+  final-minute average +7.9 (113 trades, all from the first third), RSI 30/70 -0.1, final-minute leader 80-99c -0.2, leader at 8 min -0.6, order flow 75/25 -0.9,
+  fade last 15 min -2.1, 1/3/5-min trends 70-90c -2.2, Bollinger bounce -2.4, follow last 15 min -2.9, late favorite 90-97c -3.3, 5-min-left momentum -3.8.
+  CANDLE 5's rule after dropping them: 172 buys, 131 won, +5.6c (se 3.2); first half -2.0c, second half +13.3c: not proven. (Dec 22)
+- CANDLE 5 strong / weak: 4-5 of {3-min move, 60 s flow, RSI side, Bollinger side, last 15 min} agreeing: 103 buys +9.7c; 0-3: 69 buys -0.5c. Found after
+  looking, so it is a label only. Each live call stores its votes. (Dec 22)
+- TAKEOFF exits (Dec 22): 1,778 recorded Kalshi rounds, TAKEOFF-LIKE entries (10 s momentum + 3/10/30-min votes, 32-78c; no whale data, so not
+  his exact engine), $50 a bet after fees: hold -$2.96, +60/-40 -$4.09, sell at +$10 -$4.26, up $10 then sell if back to even -$4.02, up $10 then
+  gives back half -$4.11. 274 of 1,034 stopped-out bets (26%) had been up $10+ first, but locking it in also cuts winners, so no exit helped.
+  Entries whose price also fits the target / time left (CANDLE 5's estimate): hold -$0.12, other exits about -$2.40. (Dec 22)
+- Coinbase's /candles without start + end is a cached copy up to 5 minutes old; always pass an exact range. (Dec 22)
+
 ## Dead ends (don't retry without new evidence)
 - All-in / 50% bet sizes: one loss wipes the account.
 - Hold every bet to 85c / to settlement: lost to early selling in the page's own data.

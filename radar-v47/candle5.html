@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#06121c">
+<title>Candle 5 · BTC 15-min</title>
+<style>
+@font-face{font-family:"Saira Condensed";font-weight:500;src:url(saira-condensed-latin-500-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Saira Condensed";font-weight:600;src:url(saira-condensed-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Saira Condensed";font-weight:700;src:url(saira-condensed-latin-700-normal.woff2) format("woff2");font-display:swap}
+:root{--ink:#f1f7fa;--dim:#a9bccb;--up:#35e0a1;--down:#ff7a66;--gold:#ffb95e;--deep:#06121c;--glass:rgba(6,20,31,.72);--line:rgba(165,205,230,.2)}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:var(--deep)}
+body{color:var(--ink);font:500 17px/1.35 "Saira Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#sea{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px)}
+.hud button{pointer-events:auto}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.nums{text-align:right;line-height:1.25;text-shadow:0 1px 10px #03101a}.nums b{font-weight:600;font-size:20px}.nums span{color:var(--dim);margin-right:6px}
+#clock{font-weight:600;font-size:46px;line-height:.9;text-shadow:0 2px 16px #03101a}
+#clock i{display:block;height:4px;border-radius:2px;margin-top:9px;width:104px;background:linear-gradient(90deg,var(--gold) calc(var(--f,0)*100%),rgba(255,255,255,.2) 0)}
+.say{margin-top:14px;text-shadow:0 2px 22px #03101a,0 0 5px #03101a}
+.say h1{font-size:clamp(58px,17vw,112px);line-height:.88;font-weight:700;letter-spacing:-.015em}
+.say p{font-size:20px;margin-top:8px;max-width:22em}
+[data-call=yes] .say h1{color:var(--up)}[data-call=no] .say h1{color:var(--down)}
+.dock{display:grid;gap:9px;width:100%;max-width:520px;margin:0 auto}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.side{background:var(--glass);border-radius:14px;padding:9px 13px 12px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);--c:var(--up)}#cn{--c:var(--down)}
+.side div{white-space:nowrap;display:flex;gap:6px;justify-content:space-between;align-items:baseline}.side strong{white-space:nowrap;font-size:27px;font-weight:600;line-height:1.1;color:var(--c)}.side b{font-size:22px;font-weight:600}.side small{font-size:14px;color:var(--dim)}
+.side i{display:block;height:7px;border-radius:4px;margin-top:6px;position:relative;background:linear-gradient(90deg,var(--c) calc(var(--p,0)*100%),rgba(255,255,255,.16) 0)}.side i:after{content:"";position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:#fff;left:calc(var(--a,0)*100% - 1.5px)}
+.act{display:flex;gap:9px;align-items:stretch}
+button{font:600 18px/1 "Saira Condensed",system-ui,sans-serif;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:0 13px;flex:1;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+#scan{position:relative;overflow:hidden;background:var(--gold);border:0;color:#2a1700;min-height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 17px;font-size:25px;font-weight:700}#scan small{font-size:16px;font-weight:600}
+#scan:disabled{background:#8d7753;cursor:default}#scan:not(:disabled):active{transform:scale(.985)}#scan:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.85) 50%,transparent 65%);transform:translateX(-110%)}#scan.go:after{animation:sw .7s ease-out}@keyframes sw{to{transform:translateX(110%)}}
+#st{display:flex;gap:5px}#st i{width:22px;height:8px;border-radius:4px;background:rgba(42,23,0,.25)}#st i.on{background:#2a1700}.r{display:grid;gap:7px;justify-items:end}
+.up{color:var(--up)}.down{color:var(--down)}
+dialog{border:0;color:var(--ink);background:#0a1c2a;width:min(560px,100%);max-height:84dvh;margin:auto auto 0;border-radius:20px 20px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 20px);overflow:auto}dialog::backdrop{background:rgba(2,9,15,.55)}
+dialog header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}dialog h2{font-size:27px;font-weight:700}.x{flex:none}
+dialog p{color:var(--dim);margin-bottom:10px}dialog ul{list-style:none;padding:0}li{display:grid;grid-template-columns:1fr auto 44px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}li span{display:block;color:var(--dim);font-size:16px;line-height:1.25}li b{font-weight:600;font-size:18px}li em{font-style:normal;font-weight:600;font-size:20px}li i{font-style:normal;text-align:right}
+#log li{grid-template-columns:1fr auto}.engine{border-radius:14px;padding:13px 15px;background:rgba(53,224,161,.13);margin-bottom:12px}.engine b{font-size:21px;font-weight:700}.engine p{color:var(--ink);margin:3px 0 0}
+#checks{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-weight:600}.wl{display:flex;gap:34px;margin-bottom:6px}.wl b{font-size:54px;line-height:1;font-weight:700;display:block}
+#flat{height:56dvh}#no3d{position:fixed;top:45%;left:16px;right:16px;text-align:center;color:var(--dim)}
+@media(min-width:900px){.hud{padding:26px 34px}.dock{margin:0;max-width:470px}.say p{font-size:23px}#clock{font-size:66px}#clock i{width:150px}.nums{font-size:20px}.nums b{font-size:28px}dialog{margin:auto;border-radius:20px}}
+@media(max-height:600px){.say h1{font-size:46px}.say{margin-top:4px}#clock{font-size:32px}.hud{padding:10px 20px}.act:last-child{display:none}.dock{max-width:360px;margin:0}}
+@media(prefers-reduced-motion:reduce){#scan.go:after{animation:none}}
+</style></head><body data-call="">
+<canvas id="sea" aria-label="3D view: BTC's 5-minute candles, the water line at Kalshi's target, and possible finishes ahead"></canvas>
+<p id="no3d" hidden>This device can't show the 3D view. The calls still work, and Chart opens the flat one.</p>
+<div class="hud"><div>
+<div class="top"><div id="clock"><span id="left">–:––</span><i></i></div><div class="nums"><div><span>BTC</span><b id="btc">–</b></div><div><span>Target</span><b id="target">–</b></div></div></div>
+<div class="say" aria-live="polite"><h1 id="word">Loading</h1><p id="sub">Getting candles and Kalshi's price</p></div></div>
+<div class="dock">
+<div class="sides"><div class="side" id="cy"><div><strong>YES <span id="yv">–</span></strong><span><small>costs </small><b id="ya">–</b></span></div><i></i></div><div class="side" id="cn"><div><strong>NO <span id="nv">–</span></strong><span><small>costs </small><b id="na">–</b></span></div><i></i></div></div>
+<button id="scan" disabled><span>Scan now</span><span class="r"><span id="st" aria-label="Signal strength"><i></i><i></i><i></i></span><small id="scanT">Auto scan</small></span></button>
+<div class="act"><button id="bStrat">Strategies</button><button id="bChart">Chart</button><button id="bRec">Record</button><button id="snd" aria-pressed="false">Sound</button></div>
+</div></div>
+<dialog id="strat"><header><h2>Strategies tested</h2><button class="x">Close</button></header>
+<div class="engine"><b>Makes the calls: volatility model <span class="up">+5.8¢</span></b><p>Works out the real chance from the target, time left and how fast BTC is moving. Buys only when a side is 8¢ too cheap. 178 buys in the past test, 136 won. Not proven yet.</p></div>
+<div class="engine" style="background:rgba(255,185,94,.13)"><b>Five checks: strong or weak</b><p>When 4 or 5 agreed with a buy it made about +9.7¢ (103 buys). When fewer agreed it lost about 0.5¢ (69 buys).</p><div id="checks"></div></div>
+<p>These came from public bots and studies. None made money reliably on its own, so none can make a call. Results are per contract after fees, with the way each leans now.</p><ul id="strats"></ul><p id="read" style="margin:12px 0 0"></p></dialog>
+<dialog id="chartS"><header><h2>5-minute candles</h2><button class="x">Close</button></header><div id="flat"></div></dialog>
+<dialog id="rec"><header><h2>Live calls</h2><button class="x">Close</button></header><div class="wl"><div><b id="wins" class="up">0</b>Wins</div><div><b id="loss" class="down">0</b>Losses</div></div><p id="score">No calls yet. Most rounds are a skip. Results are kept on this device.</p><ul id="log"></ul></dialog>
+<script type="module" src="candle5-3d.js"></script>
+</body></html>
