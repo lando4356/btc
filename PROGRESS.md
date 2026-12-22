@@ -33,6 +33,13 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
   83-88% at 80-90%, 95-97% at 90%+, and weak DOWN leans were no worse than weak UP leans (no Down bias; 48% of windows ended Up).
   So the "wrong downs" were coin flips shown as calls. Note: a 75%-right call costs about 75c, so accuracy alone isn't profit.
 
+- CANDLE 5 (/candle5, Dec 22): 5-min candle features ALONE lost 0-7c a contract on later rounds. Price vs target / volatility / time does nearly
+  all the work; the candle weights are close to zero and the estimate is no better than Kalshi's own price overall (Brier 0.129 vs 0.129).
+  Buying only sides 55-93c priced 8c+ under the estimate, held to settle, after fees: fitted rounds Nov 26-Dec 8: 123 buys, 90 won, +2.3c;
+  Dec 8-17: 69 buys, 58 won, +11.4c; Dec 17-21 (1-min quotes, 3 scans a round): 6 buys, 5 won. All: 198, 153 won, +5.8c (se 2.9c).
+  The 8c / 55-93c limits were picked after seeing several settings, and a 5c limit LOST 6c on Dec 17-21 (21 buys): not proven. (Dec 22)
+- Coinbase's /candles without start + end is a cached copy up to 5 minutes old; always pass an exact range. (Dec 22)
+
 ## Dead ends (don't retry without new evidence)
 - All-in / 50% bet sizes: one loss wipes the account.
 - Hold every bet to 85c / to settlement: lost to early selling in the page's own data.
