@@ -38,6 +38,10 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
   Buying only sides 55-93c priced 8c+ under the estimate, held to settle, after fees: fitted rounds Nov 26-Dec 8: 123 buys, 90 won, +2.3c;
   Dec 8-17: 69 buys, 58 won, +11.4c; Dec 17-21 (1-min quotes, 3 scans a round): 6 buys, 5 won. All: 198, 153 won, +5.8c (se 2.9c).
   The 8c / 55-93c limits were picked after seeing several settings, and a 5c limit LOST 6c on Dec 17-21 (21 buys): not proven. (Dec 22)
+- TAKEOFF exits (Dec 22): 1,778 recorded Kalshi rounds, TAKEOFF-LIKE entries (10 s momentum + 3/10/30-min votes, 32-78c; no whale data, so not
+  his exact engine), $50 a bet after fees: hold -$2.96, +60/-40 -$4.09, sell at +$10 -$4.26, up $10 then sell if back to even -$4.02, up $10 then
+  gives back half -$4.11. 274 of 1,034 stopped-out bets (26%) had been up $10+ first, but locking it in also cuts winners, so no exit helped.
+  Entries whose price also fits the target / time left (CANDLE 5's estimate): hold -$0.12, other exits about -$2.40. (Dec 22)
 - Coinbase's /candles without start + end is a cached copy up to 5 minutes old; always pass an exact range. (Dec 22)
 
 ## Dead ends (don't retry without new evidence)

@@ -34,3 +34,14 @@ export function decide(p, yesAsk, noAsk) {
   b.why = b.buy ? "" : b.edge < EDGE ? "price is fair, nothing cheap" : b.ask < MIN_PRICE ? "long shot, skip" : "costs too much for what it pays";
   return b;
 }
+// Shape of the last closed 5-minute candles. Shown on the page only: patterns alone lost money in the test, so they never make a call.
+export function pattern(c5, s) {
+  const a = c5.filter((c) => c[0] + 300 <= s).slice(-2); if (a.length < 2) return null;
+  const [p, c] = a, up = (k) => k[4] >= k[1], body = Math.abs(c[4] - c[1]), rng = c[2] - c[3] || 1e-9, top = c[2] - Math.max(c[1], c[4]), bot = Math.min(c[1], c[4]) - c[3], pb = Math.abs(p[4] - p[1]);
+  const o = { candle: up(c) ? "Green" : "Red", up: up(c), name: "None", dir: null };
+  if (up(c) !== up(p) && body > pb && (up(c) ? c[4] > p[1] && c[1] <= p[4] : c[4] < p[1] && c[1] >= p[4])) return { ...o, name: up(c) ? "Bullish engulfing" : "Bearish engulfing", dir: up(c) };
+  if (body < rng * 0.1) return { ...o, name: "Doji" };
+  if (bot > body * 2 && top < body) return { ...o, name: "Hammer", dir: true };
+  if (top > body * 2 && bot < body) return { ...o, name: "Shooting star", dir: false };
+  return o;
+}

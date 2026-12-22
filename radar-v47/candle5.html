@@ -23,26 +23,29 @@ h2{font-size:15px;font-weight:650;margin-bottom:4px}
 button{font:inherit;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--dim);border-radius:9px;min-height:44px;padding:0 14px}button:focus-visible{outline:3px solid var(--mark)}
 button[aria-pressed=true]{background:var(--mark);border-color:var(--mark);color:#1c1503}
 .side{display:grid;gap:10px;align-content:start}
+#scan{width:100%;min-height:54px;margin-top:12px;font-size:18px;font-weight:750;background:var(--mark);border-color:var(--mark);color:#1c1503}#scan:disabled{opacity:.45}#scan:active{filter:brightness(.9)}
+.st{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:14px}.st i{flex:1;height:7px;border-radius:4px;background:currentColor;opacity:.22}.st i.on{opacity:1}.st span{margin-right:4px}
+.wl{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin:4px 0 8px}.wl b{display:block;font-size:34px;line-height:1.1;font-weight:750}
 @media(min-width:950px){main{grid-template-columns:minmax(0,1fr) 370px;grid-template-rows:auto auto 1fr;min-height:100vh}.top{grid-column:1/-1}#call{grid-column:2}#chart{grid-column:1;grid-row:2/4;height:auto;min-height:calc(100vh - 90px)}.side{grid-column:2}.top b{font-size:26px}}
 </style></head><body><main>
 <section class="top"><div><span>Time left</span><b id="left">–</b></div><div><span>Kalshi target</span><b id="target">–</b></div><div><span>BTC now</span><b id="btc">–</b></div></section>
-<section id="call" aria-live="polite"><h1 id="word">Loading</h1><p id="sub">Getting candles and Kalshi's price</p></section>
+<section id="call" aria-live="polite"><h1 id="word">Loading</h1><p id="sub">Getting candles and Kalshi's price</p><div class="st" id="st"><span>Signal strength</span><i></i><i></i><i></i></div></section>
 <section id="chart" aria-label="BTC 5-minute candles"></section>
 <div class="side">
 <section class="box"><div class="head"><h2 id="scanT">Next scan</h2><button id="snd" aria-pressed="false">Sound off</button></div>
-<div class="bar"><i id="fill"></i></div>
+<button id="scan" disabled>Scan now</button><div class="bar"><i id="fill"></i></div>
 <div class="row"><span>YES: est. chance / price</span><b id="yv">–</b></div>
 <div class="row"><span>NO: est. chance / price</span><b id="nv">–</b></div>
 <div class="row"><span>BTC vs target</span><b id="gap">–</b></div>
 <div class="row"><span>Candle trend (9 / 21)</span><b id="tr">–</b></div>
-<div class="row"><span>Last 3 candles</span><b id="m3">–</b></div>
+<div class="row"><span>Last candle</span><b id="lc">–</b></div><div class="row"><span>Pattern</span><b id="pat">–</b></div><div class="row"><span>Last 3 candles</span><b id="m3">–</b></div>
 <div class="row"><span>RSI</span><b id="rsi">–</b></div></section>
-<section class="box"><h2>Live calls on this device</h2><p id="score" class="dim">No calls yet. Most rounds are a skip.</p><div id="log"></div></section>
+<section class="box"><h2>Live calls on this device</h2><div class="wl"><div><b id="wins" class="up">0</b>Wins</div><div><b id="loss" class="down">0</b>Losses</div></div><p id="score" class="dim">No calls yet. Most rounds are a skip.</p><div id="log"></div></section>
 <section class="box"><h2>Past test</h2><p class="dim">2,247 recorded rounds: 198 buys, 153 won (77%) at about 70¢ each. About +6¢ a contract after fees, held to the end. Most of those rounds helped build the rule. On the newest 376 it made only 6 buys (5 won). Not proven yet.</p></section>
 </div></main>
 <script src="lightweight-charts.js"></script>
 <script type="module">
-import { read, decide, ema, SCANS, FILL_SECONDS } from "./candle5-core.js";
+import { read, decide, pattern, EDGE, ema, SCANS, FILL_SECONDS } from "./candle5-core.js";
 const $ = (i) => document.getElementById(i), now = () => Date.now() / 1000, L = window.LightweightCharts;
 const usd = (x) => "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), c = (x) => Math.round(x * 100) + "¢", pc = (x) => Math.round(x * 100) + "%";
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -81,7 +84,7 @@ async function kalshi() {
   if (busy) return; busy = true;
   try {
     const k = await (await fetch("/k", { cache: "no-store", signal: AbortSignal.timeout(6000) })).json();
-    if (k.ticker) { mk = { ticker: k.ticker, strike: +k.floor_strike || null, end: Date.parse(k.close_time) / 1000, yes: +k.yes_ask_dollars || null, no: +k.no_ask_dollars || null, live: k.price_source === "order book" }; mkAt = now(); }
+    if (k.ticker) { mk = { ticker: k.ticker, strike: +k.floor_strike || null, end: Date.parse(k.close_time) / 1000, yes: +k.yes_ask_dollars || null, no: +k.no_ask_dollars || null, yb: +k.yes_bid_dollars || null, nb: +k.no_bid_dollars || null, live: k.price_source === "order book" }; mkAt = now(); }
   } catch {} busy = false;
 }
 async function settle() {
@@ -90,6 +93,7 @@ async function settle() {
     if (r.result === "yes" || r.result === "no") { x.won = r.result.toUpperCase() === x.side; save(); drawLog(); draw(true); }
   } catch {}
 }
+let ask4 = false; $("scan").onclick = () => { ask4 = true; tick(); };
 let ac = null;
 $("snd").onclick = () => { const on = !ac; if (on) { ac = new (window.AudioContext || window.webkitAudioContext)(); beep(1); } else { ac.close(); ac = null; } $("snd").textContent = on ? "Sound on" : "Sound off"; $("snd").setAttribute("aria-pressed", on); };
 function beep(n = 3) { if (!ac) return; for (let i = 0; i < n; i++) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.22; o.frequency.value = 880; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.2); } }
@@ -105,10 +109,12 @@ function draw(full) {
 }
 function drawLog() {
   const d = calls.filter((x) => x.won != null), w = d.filter((x) => x.won).length, pnl = d.reduce((s, x) => s + (x.won ? 1 : 0) - x.ask - x.fee, 0);
+  $("wins").textContent = w; $("loss").textContent = d.length - w;
   if (calls.length) $("score").textContent = d.length ? `${w} won, ${d.length - w} lost. ${pnl >= 0 ? "+" : "−"}$${Math.abs(pnl).toFixed(2)} per 1 contract a call, after fees.` : "First call is waiting for its result.";
   $("log").replaceChildren(...calls.slice(0, 8).map((x) => { const e = document.createElement("div"), s = document.createElement("span"), b = document.createElement("b"); e.className = "row"; s.textContent = `${time(x.at)} ${x.side} at ${c(x.ask)}`; b.textContent = x.won == null ? "open" : x.won ? "won" : "lost"; b.className = x.won == null ? "dim" : x.won ? "up" : "down"; e.append(s, b); return e; }));
 }
-function show(cls, w, s) { $("call").className = cls; if ($("word").textContent !== w) $("word").textContent = w; if ($("sub").textContent !== s) $("sub").textContent = s; document.title = w + " · Candle 5"; }
+function strength(n) { [...$("st").querySelectorAll("i")].forEach((e, i) => { e.className = i < n ? "on" : ""; }); }
+function show(cls, w, s) { $("scan").disabled = w === "Wait"; $("call").className = cls; if ($("word").textContent !== w) $("word").textContent = w; if ($("sub").textContent !== s) $("sub").textContent = s; document.title = w + " · Candle 5"; }
 const tint = (id, t, up) => { $(id).textContent = t; $(id).className = up == null ? "" : up ? "up" : "down"; };
 
 function tick() {
@@ -130,19 +136,23 @@ function tick() {
   $("yv").textContent = `${pc(r.p)} / ${mk.yes ? c(mk.yes) : "–"}`; $("nv").textContent = `${pc(1 - r.p)} / ${mk.no ? c(mk.no) : "–"}`;
   tint("gap", (r.gap >= 0 ? "$" + r.gap.toFixed(0) + " above" : "$" + (-r.gap).toFixed(0) + " below"), r.gap >= 0); tint("tr", r.e9 >= r.e21 ? "Up" : "Down", r.e9 >= r.e21);
   tint("m3", (r.m3 >= 0 ? "+$" : "−$") + Math.abs(r.m3).toFixed(0), r.m3 >= 0); $("rsi").textContent = r.rsi.toFixed(0);
+  const pt = pattern(rows(c5), Math.floor(t)); if (pt) { tint("lc", pt.candle, pt.up); tint("pat", pt.name, pt.dir); }
+  strength(d ? (d.buy ? 3 : d.edge >= EDGE / 2 ? 2 : d.edge > 0 ? 1 : 0) : 0);
   const next = SCANS.find((q) => q < left - 0.001), nx = next ? Math.ceil(left - next) : null;
   $("scanT").textContent = nx ? `Next scan in ${Math.floor(nx / 60)}:${String(nx % 60).padStart(2, "0")}` : "Scans done this round";
   // a scan: once at each checkpoint, within 5 s of it, on a fresh order-book price; one buy a round
   const at = SCANS.find((q) => left <= q && left > q - 5), id = at && mk.ticker + at;
   let call = calls.find((x) => x.ticker === mk.ticker);
-  if (id && lastScan?.id !== id && d) {
-    lastScan = { id, ticker: mk.ticker, why: d.why };
-    if (d.buy && !call) { call = { ticker: mk.ticker, side: d.side, ask: d.ask, chance: d.chance, max: d.max, fee: +(d.chance - d.ask - d.edge).toFixed(2), at: t, end: mk.end, won: null }; calls.unshift(call); save(); drawLog(); draw(true); beep(); navigator.vibrate?.([200, 100, 200]); }
+  const tap = ask4; ask4 = false;
+  if (d && left > 58 && (tap || (id && lastScan?.id !== id))) {
+    lastScan = { id: id || lastScan?.id, ticker: mk.ticker, why: d.why };
+    if (d.buy && !call) { call = { ticker: mk.ticker, side: d.side, ask: d.ask, chance: d.chance, max: d.max, fee: +(d.chance - d.ask - d.edge).toFixed(2), at: t, tap: !id, end: mk.end, won: null }; calls.unshift(call); save(); drawLog(); draw(true); beep(); navigator.vibrate?.([200, 100, 200]); }
   }
   if (call) {
     const s = call.side, dir = s === "YES" ? "up" : "down", ask = s === "YES" ? mk.yes : mk.no;
     if (t - call.at < FILL_SECONDS && ask) return ask <= call.max + 1e-9 ? show(s.toLowerCase(), `BUY ${s} (${dir})`, `Now ${c(ask)}. Pay ${c(call.max)} at most. Hold to the end.`) : show("", "Too late", `${s} ran to ${c(ask)}. Most worth paying was ${c(call.max)}.`);
-    return show("hold-" + s.toLowerCase(), "Don't buy now", `${s} was called at ${c(call.ask)}. If you're in, hold to the end.`);
+    const bid = s === "YES" ? mk.yb : mk.nb, g = bid ? Math.round((bid - call.ask) * 100) : null;
+    return show("hold-" + s.toLowerCase(), "Don't buy now", `${s} was called at ${c(call.ask)}.` + (g == null ? "" : ` It sells for ${c(bid)} now, ${g >= 0 ? "up" : "down"} ${Math.abs(g)}¢.`));
   }
   if (!quote) return r.p > 0.95 || r.p < 0.05 ? show("", "Don't buy", "This round looks decided. Nothing worth buying.") : show("", "Wait", "No live Kalshi price right now");
   if (lastScan?.ticker === mk.ticker) return show("", "Don't buy", `Last scan: ${lastScan.why}.`);
