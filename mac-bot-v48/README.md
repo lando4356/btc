@@ -9,7 +9,7 @@ at the owner's ask (they are in git history).
 4. Once the test is green after both fees, the **green-first** account buys at that moment's price.
 5. Both hold while BTC keeps moving their way, and sell once it gives back $8, at 95c, or 20 seconds before the end.
 
-Both accounts start with $500, trade 10 contracts, pay Kalshi's real prices a quarter second late, and pay real fees. The dashboard calls it proven only
+Both accounts start with $500, bet $50 a trade (`betDollars`), pay Kalshi's real prices a quarter second late, and pay real fees. The dashboard calls it proven only
 after 100 trades, ahead in both halves, by more than luck explains.
 
 - Dashboard: https://kalshi-bot-v48.landomando-2020.workers.dev

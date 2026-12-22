@@ -26,7 +26,7 @@ export function createBot({ cfg, platform, signer, socket, logger, notifier }) {
       version: 48, engine: "green first", mode: "paper", now: Date.now(), since: engine.st.since, market: m, left: round(ctx.left, 1), price: round(ctx.price, 2), top: ctx.top, chance: round(ctx.p, 3), plainChance: round(ctx.p0, 3), shift: round(ctx.shift, 2), bookAgeMs: ctx.bookAgeMs,
       doing: engine.st.stopFile ? "stopped from the dashboard" : engine.st.lastDecision?.why, green: { ...engine.score("green"), open: open("green") }, straight: { ...engine.score("straight"), open: open("straight") }, tests: engine.st.tests, missed: engine.st.missed, verdict: engine.verdict(), signals: engine.signals(),
       feeds: index.status(), kalshiFeed: { source: kalshi.state.bookSource, ws: kalshi.wsInfo(), lastBookMsgAgo: Date.now() - kalshi.state.lastBookMsg, error: kalshi.state.lastError }, gap: { mean: round(engine.gap.mean, 3), sd: round(engine.gap.sd, 3), n: engine.gap.e.n },
-      stopFile: engine.st.stopFile, latency: engine.latency(), contracts: cfg.strategy.contracts, alerts: !!notifier.topic, hasKey: kalshi.hasKey, watchers: watchers.size,
+      stopFile: engine.st.stopFile, latency: engine.latency(), betDollars: cfg.strategy.betDollars, alerts: !!notifier.topic, hasKey: kalshi.hasKey, watchers: watchers.size,
     };
   }
 

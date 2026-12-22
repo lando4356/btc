@@ -25,7 +25,7 @@
     "maxBookAgeMs": 2000
   },
   "strategy": {
-    "contracts": 10,
+    "betDollars": 50,
     "minEdgeCents": 3,
     "confirmMs": 500,
     "maxSecondsLeft": 885,
