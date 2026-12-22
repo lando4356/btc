@@ -521,10 +521,41 @@ function crossOn(e){const r=cv.getBoundingClientRect(),pt=e.touches?e.touches[0]
 // Coinbase's rolling 5-minute volume-weighted average price (he wants it running through the candles), one point a minute + live tip. Chart only: the engine never reads it.
 let VC=[]; // Coinbase 1-minute candles {t (s), v, pv}
 async function pollVwap(){try{const j=await(await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60')).json();
-  if(Array.isArray(j)&&j.length)VC=j.map(r=>({t:r[0],v:r[5],pv:r[5]*(r[1]+r[2]+r[4])/3})).sort((a,b)=>a.t-b.t)}catch(e){}}
+  if(Array.isArray(j)&&j.length){zonesTake(j);VC=j.map(r=>({t:r[0],v:r[5],pv:r[5]*(r[1]+r[2]+r[4])/3})).sort((a,b)=>a.t-b.t)}}catch(e){}}
 function vwapPts(){const o=[],t=now()/1000;if(!VC.length||t-VC[VC.length-1].t>150)return o; // stale feed: no line
   for(let i=Math.max(0,VC.length-12);i<VC.length;i++){const e=VC[i].t;let pv=0,v=0,n=0;for(let j=i;j>=0&&VC[j].t>e-300;j--){pv+=VC[j].pv;v+=VC[j].v;n++}if(v>0&&n>=4)o.push([Math.min(e+60,t),pv/v])}
   if(o.length)o.push([t,o[o.length-1][1]]);return o}
+// DEMAND / SUPPLY zones, BUY / SELL through them, TP / SL (owner, Dec 21 2026 11:19-11:24 PM CT: "add supply and demand zones to my chart and sl tp",
+// "Chart has to move through a zone to call the buy or sell", "Tp label would be on the chart", "This is take off chart"). Chart only: his takeoff
+// engine and its calls never read any of this. Zone and TP / SL rules = Sweaty Hands' (his Bucko settings), unchanged: ATR 14, swings 2 / 2; demand =
+// the last red candle (within 4) before a big green candle (body 60%+, range 1.2+ ATR) that closes over the last swing high (supply = the mirror), gone
+// once a 1-minute candle closes through it. BUY = a closed 1-second candle over a supply zone's top (coming from under it), SELL = one under a demand
+// zone's bottom, once per zone. Stop 0.2 ATR past the last swing, kept 0.3-3 ATR away; target 1.5x the stop; set once, to the end of the round.
+let ZN={key:'',zones:[],A:[],SH:[],SL:[],c:[]},ZC=[],zcAt=0,ZHUD={zones:[],calls:[],at:[]};
+function zonesTake(rows){ // Coinbase rows, newest first: [time, low, high, open, close, volume]
+ const tn=now()/1000,c=rows.filter(r=>r[0]+60<=tn&&r[1]>0).map(r=>({t:r[0],l:r[1],h:r[2],o:r[3],c:r[4]})).reverse(),n=c.length,key=n?n+':'+c[n-1].t:'';if(!n||key===ZN.key)return;
+ const A=new Array(n).fill(NaN),SH=new Array(n).fill(NaN),SL=new Array(n).fill(NaN),zones=[];let s=0,lastSH=NaN,lastSL=NaN;
+ for(let i=0;i<n;i++){const b=c[i],tr=i?Math.max(b.h-b.l,Math.abs(b.h-c[i-1].c),Math.abs(b.l-c[i-1].c)):b.h-b.l;
+  if(i<14){s+=tr;if(i===13){s/=14;A[i]=s}}else{s=(s*13+tr)/14;A[i]=s}
+  const p=i-2;if(p-2>=0){let isH=true,isL=true;for(let k=p-2;k<=i;k++){if(k===p)continue;if(k<p){if(!(c[k].h<c[p].h))isH=false;if(!(c[k].l>c[p].l))isL=false}else{if(!(c[k].h<=c[p].h))isH=false;if(!(c[k].l>=c[p].l))isL=false}}if(isH)lastSH=c[p].h;if(isL)lastSL=c[p].l}
+  SH[i]=lastSH;SL[i]=lastSL;
+  for(const z of zones)if(z.end==null&&(z.dir>0?b.c<z.bot:b.c>z.top))z.end=b.t;
+  if(i>0&&A[i]>0){const rng=b.h-b.l,br=rng>0?Math.abs(b.c-b.o)/rng:0,big=br>=0.6&&rng>=1.2*A[i];
+   const up=big&&b.c>b.o&&!isNaN(SH[i])&&b.c>SH[i]&&c[i-1].c<=SH[i],dn=big&&b.c<b.o&&!isNaN(SL[i])&&b.c<SL[i]&&c[i-1].c>=SL[i];
+   if(up||dn){const d=up?1:-1;let k0=i-1;for(let k=i-1;k>=Math.max(0,i-4);k--)if(d>0?c[k].c<c[k].o:c[k].c>c[k].o){k0=k;break}
+    const q=c[k0];zones.push(d>0?{dir:1,top:Math.max(q.o,q.c),bot:q.l,t:q.t,born:b.t+60,end:null}:{dir:-1,top:q.h,bot:Math.min(q.o,q.c),t:q.t,born:b.t+60,end:null})}}
+ }
+ ZN={key,zones,A,SH,SL,c};
+}
+function secBars(){const tn=now();return [...OB1].filter(([k])=>k+1000<=tn).sort((a,b)=>a[0]-b[0]).map(([k,c])=>({t:k/1000,h:c.h,l:c.l,c:c.c}))}
+function levels(t,d,entry){const c=ZN.c;let i=-1;for(let k=c.length-1;k>=0;k--)if(c[k].t+60<=t){i=k;break}if(i<0||!(ZN.A[i]>0))return null;
+  const a=ZN.A[i],sw=d>0?ZN.SL[i]:ZN.SH[i],base=!isNaN(sw)&&(sw-entry)*d<0?sw:d>0?Math.min(c[i].l,entry):Math.max(c[i].h,entry),risk=Math.min(Math.max((entry-(base-d*0.2*a))*d,0.3*a),3*a);
+  return{sl:entry-d*risk,tp:entry+d*1.5*risk}}
+function zoneCalls(){if(Math.abs(now()-zcAt)<500)return;zcAt=now();const q=secBars();
+  for(const z of ZN.zones){const id=z.dir+':'+z.t;if(ZC.some(c=>c.id===id))continue;const until=z.end==null?Infinity:z.end+60;
+    for(let i=1;i<q.length;i++){const c=q[i],p=q[i-1];if(c.t<z.born||c.t>until||c.t-p.t>10)continue;
+      if(z.dir<0?p.c<=z.top&&c.c>z.top:p.c>=z.bot&&c.c<z.bot){const L=levels(c.t+1,-z.dir,c.c);if(!L)break;ZC.push({id,t:c.t+1,d:-z.dir,entry:c.c,...L,res:'open',end:roundOf(c.t*1000)+P});ZC.sort((a,b)=>a.t-b.t);if(ZC.length>50)ZC.shift();break}}}
+  for(const b of ZC)if(b.res==='open')for(const c of q){if(c.t<b.t||c.t>=b.end)continue;const hs=b.d>0?c.l<=b.sl:c.h>=b.sl,ht=b.d>0?c.h>=b.tp:c.l<=b.tp;if(hs||ht){b.res=hs?'sl':'tp';b.end=c.t+1;break}}} // both in one candle = SL
 function draw(){ // every animation frame (60fps)
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
   if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
@@ -544,7 +575,12 @@ function draw(){ // every animation frame (60fps)
   let lo=Math.min(...vals),hi=Math.max(...vals);
   const vp=vwapPts(),vwNow=vp.length?vp[vp.length-1][1]:null; // keep the VWAP in view unless that would squash the candles
   if(vwNow!=null){const l2=Math.min(lo,vwNow),h2=Math.max(hi,vwNow);if(h2-l2<=Math.max((hi-lo)*2,60)){lo=l2;hi=h2}}
+  // zones open the scale only while the candles stay readable (2.5x), past that they're named at the edge; an open call's TP and SL are always on the chart
+  zoneCalls();const zb=ZC.length&&ZC[ZC.length-1].end>x0?ZC[ZC.length-1]:null,zOn=zb&&zb.res==='open'&&zb.end>t,zr=S.lead!=null?S.lead:(lo+hi)/2,zs=[];
+  for(const d of [-1,1])zs.push(...ZN.zones.filter(z=>z.dir===d&&z.end==null).sort((a,b)=>Math.abs((a.top+a.bot)/2-zr)-Math.abs((b.top+b.bot)/2-zr)).slice(0,2));
+  {const m=Math.max(hi-lo,20)*2.5;for(const z of zs){const l=Math.min(lo,z.bot),h=Math.max(hi,z.top);if(h-l<=m){lo=l;hi=h}}if(zOn){lo=Math.min(lo,zb.tp,zb.sl);hi=Math.max(hi,zb.tp,zb.sl)}}
   const pad=Math.max((hi-lo)*0.1,6);lo-=pad;hi+=pad;
+  if(zOn){const u=Math.max(zb.tp,zb.sl),d=Math.min(zb.tp,zb.sl);hi=Math.max(hi,lo+(u-lo)/(1-34/ph));lo=Math.min(lo,hi-(hi-d)/(1-12/ph))} // room for the names under the legend
   const Y=p=>ph-(p-lo)/(hi-lo)*ph,Yi=y=>lo+(ph-y)/ph*(hi-lo);
   // grid + axes (finplot: thin black grid at 20%, numbers on the right, times at the bottom)
   cx.strokeStyle=FP.grid;cx.lineWidth=1;cx.fillStyle=FP.fg;
@@ -554,6 +590,13 @@ function draw(){ // every animation frame (60fps)
     const d=new Date(s*1000);cx.fillStyle=FP.time;cx.fillText(`${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}`,xx-12,H-4)}
   cx.strokeStyle=FP.fg;cx.globalAlpha=.6;cx.beginPath();cx.moveTo(pw+.5,0);cx.lineTo(pw+.5,vTop+vH);cx.moveTo(0,vTop+vH+.5);cx.lineTo(pw,vTop+vH+.5);cx.stroke();cx.globalAlpha=1;
   {const xx=Math.round(X(r+P-FINAL))+.5;cx.strokeStyle='rgba(176,136,0,.35)';cx.setLineDash([2,3]);cx.beginPath();cx.moveTo(xx,0);cx.lineTo(xx,ph);cx.stroke();cx.setLineDash([])} // the last 45 s
+  // supply (red) / demand (green) zones and the newest zone call's TP / SL box, behind the candles
+  cx.save();cx.beginPath();cx.rect(0,0,pw,ph);cx.clip();
+  for(const z of zs){if(!(z.top>lo&&z.bot<hi))continue;const zx=Math.max(-2,X(z.t)),y0=Y(z.top),zh=Math.max(2,Y(z.bot)-y0),c=z.dir>0?'31,209,160':'255,77,94';cx.fillStyle=`rgba(${c},.17)`;cx.fillRect(zx,y0,pw-zx,zh);cx.strokeStyle=`rgba(${c},.8)`;cx.setLineDash([4,3]);cx.strokeRect(zx+.5,y0+.5,pw-zx,zh);cx.setLineDash([])}
+  if(zb){const a=Math.max(0,X(zb.t)),b=zOn?pw:Math.max(a+4,X(zb.end)),ye=Y(zb.entry),yt=Y(zb.tp),ys=Y(zb.sl);cx.globalAlpha=zOn?1:.45;
+    cx.fillStyle='rgba(31,209,160,.16)';cx.fillRect(a,Math.min(ye,yt),b-a,Math.abs(yt-ye));cx.fillStyle='rgba(255,77,94,.16)';cx.fillRect(a,Math.min(ye,ys),b-a,Math.abs(ys-ye));
+    for(const [y,c,ds] of [[yt,FP.bull,[]],[ys,FP.bear,[]],[ye,'#aaa',[3,3]]]){cx.strokeStyle=c;cx.lineWidth=ds.length?1:2;cx.setLineDash(ds);cx.beginPath();cx.moveTo(a,y);cx.lineTo(b,y);cx.stroke()}cx.setLineDash([]);cx.lineWidth=1;cx.globalAlpha=1}
+  cx.restore();
   // candles: hollow up, solid down, 1px wicks (finplot)
   const bw=Math.max(1,X(CSn)-X(0)-1.5);
   for(const [s,c] of cs){const xl=X(s)+0.75,xm=Math.round(xl+bw/2)+.5,up=c.c>=c.o,col=up?FP.bull:FP.bear;
@@ -581,6 +624,14 @@ function draw(){ // every animation frame (60fps)
   for(const c of S.calls){const s=c.at/1000;if(s<x0)continue;const xx=X(s),yy=Y(c.px),U=c.side==='UP';
     cx.fillStyle=U?FP.bull:FP.bear;cx.beginPath();if(U){cx.moveTo(xx,yy+6);cx.lineTo(xx-7,yy+18);cx.lineTo(xx+7,yy+18)}else{cx.moveTo(xx,yy-6);cx.lineTo(xx-7,yy-18);cx.lineTo(xx+7,yy-18)}cx.fill();
     cx.font='bold 9px -apple-system';cx.textAlign='center';cx.fillText(`BUY ${c.side} ${Math.round(c.ask*100)}¢`,xx,U?yy+28:yy-22);cx.textAlign='start';cx.font='10px -apple-system,sans-serif'}
+  // BUY / SELL: price moved all the way through a zone; then the zone and TP / SL names on their own lines
+  for(const c of ZC){if(c.t<x0)continue;const U=c.d>0,k=U?1:-1,xx=Math.min(pw-20,Math.max(20,X(c.t))),yy=Math.max(46,Math.min(ph-46,Y(c.entry)));cx.fillStyle=U?FP.bull:FP.bear;cx.strokeStyle='#fff';cx.beginPath();cx.moveTo(xx,yy+k*5);cx.lineTo(xx-11,yy+k*22);cx.lineTo(xx+11,yy+k*22);cx.closePath();cx.fill();cx.stroke();
+    cx.font='800 13px -apple-system,sans-serif';cx.textAlign='center';cx.fillText(U?'BUY':'SELL',xx,U?yy+35:yy-26);cx.textAlign='start'}
+  {const rows=[],put=[];ZHUD={zones:[],calls:ZC.map(c=>(c.d>0?'BUY ':'SELL ')+f0(c.entry)+' '+c.res),at:[]};
+    if(zb&&(zOn||zb.res==='tp'))rows.push([zb.tp,'TP '+f0(zb.tp)+(zb.res==='tp'?' ✅':''),FP.tagUp]);if(zb&&(zOn||zb.res==='sl'))rows.push([zb.sl,'SL '+f0(zb.sl)+(zb.res==='sl'?' ❌':''),FP.tagDn]);
+    for(const d of [-1,1])zs.filter(z=>z.dir===d).forEach((z,i)=>{const seen=z.top>lo&&z.bot<hi,nm=d>0?'DEMAND':'SUPPLY';ZHUD.zones.push(nm+' '+f0(z.bot)+'–'+f0(z.top));if(seen||i===0)rows.push([(z.top+z.bot)/2,nm+(seen?'':' '+f0(z.bot)+'–'+f0(z.top)),d>0?'#0f5c48':'#7a1f2b'])});
+    cx.font='bold 10px -apple-system,sans-serif';for(const [p,s,bg] of rows){const tx=(p>hi?'↑ ':p<lo?'↓ ':'')+s,w=cx.measureText(tx).width+8;let y=Math.min(ph-9,Math.max(30,Y(p)));const k=y>ph/2?-1:1;for(let q=0;q<12&&put.some(v=>Math.abs(v-y)<15);q++)y+=k*15;put.push(y);ZHUD.at.push([tx,y,Y(p)]);
+      cx.fillStyle=bg;cx.fillRect(pw-w-2,y-7,w,14);cx.fillStyle='#fff';cx.fillText(tx,pw-w+2,y+3.5)}cx.font='10px -apple-system,sans-serif'}
   // volume panel: buy (green) / sell (red) per 5 s in finplot's volume colors, the round's CVD, whale prints
   const bk=[];for(const [k,b] of S.buckets){const s=k/1000;if(s>=x0&&s<=t)bk.push([s,b])}bk.sort((a,b)=>a[0]-b[0]);
   const mv=Math.max(1,...bk.map(([,b])=>Math.max(b.b,b.s))),mid=vTop+vH/2,vw=Math.max(1,X(5)-X(0)-1);
