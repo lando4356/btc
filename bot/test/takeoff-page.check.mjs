@@ -69,7 +69,32 @@ const K2 = await page2.evaluate(async () => {
   return out;
 });
 await page2.screenshot({ path: "/tmp/takeoff-kalshi.png" });
+// zones, BUY / SELL only through a zone, TP / SL on their own lines; his engine never reads them
+const Z = await page2.evaluate(() => {
+  const R0 = Math.floor(Date.now() / 900000) * 900, px = 45120, rows = [], out = {}; OFF = (R0 + 300) * 1000 - Date.now(); TF = 1; VC = []; S.mk && (S.mk.at = Date.now());
+  const m0 = R0 + 300, sig = () => JSON.stringify([S.calls.length, TK.active_signal, TK.last_call_ts]), e0 = sig();
+  for (let k = 40; k >= 1; k--) { let o = px, c = px + (k % 2 ? 1 : -1), h = px + 2, l = px - 2;
+    if (k === 30) l = px - 5; if (k === 20) [o, c, h, l] = [px + 1, px + 2, px + 4, px]; if (k === 19) [o, c, h, l] = [px + 1, px - 12, px + 1, px - 12.5];
+    if (k === 18) [o, c, h, l] = [px - 11, px - 10, px - 9, px - 12]; if (k === 17) [o, c, h, l] = [px - 10, px - 9, px - 8.5, px - 11]; if (k === 16) [o, c, h, l] = [px - 9, px - 8, px - 7, px - 10]; if (k === 15) [o, c, h, l] = [px - 8.5, px - 9.5, px - 8, px - 10.5];
+    if (k === 14) [o, c, h, l] = [px - 9, px - 10, px - 8.5, px - 11]; if (k === 13) [o, c, h, l] = [px - 10, px + 1, px + 1.5, px - 10.5];
+    rows.push([m0 - k * 60, l, h, o, c, 1]); }
+  ZN.key = ""; zonesTake(rows.reverse()); const wob = (k) => Math.sin(k / 3) * 1.2;
+  const tape = (f) => { OB1.clear(); S.leadPts = []; S.secs = []; let pc = f(90); for (let k = 90; k >= 1; k--) { const c = f(k), t = (m0 - k) * 1000; OB1.set(t, { o: pc, c, h: Math.max(pc, c) + .3, l: Math.min(pc, c) - .3 }); S.leadPts.push({ t, v: c }); S.secs.push({ t: m0 - k, tw: px + 1 }); pc = c; }
+    S.lead = S.px = f(1); S.last.tw = px + 1; S.last.K = px - 4; ZC = []; zcAt = 0; draw(); return { calls: ZHUD.calls.slice(), at: ZHUD.at.slice() }; };
+  out.none = tape((k) => px + wob(k)); out.zones = ZHUD.zones.slice(); out.inside = tape((k) => k > 30 ? px + wob(k) : px + 3);
+  out.sell = tape((k) => k > 40 ? px + wob(k) : k > 20 ? px - (40 - k) * .7 : px - 14); out.buy = tape((k) => k > 40 ? px + wob(k) : k > 20 ? px + (40 - k) * .3 : px + 6 + wob(k) / 4);
+  const b = ZC[0]; out.rr = b && (b.tp - b.entry) / (b.entry - b.sl); out.same = e0 === sig(); out.img = $("cv").toDataURL();
+  if (b) { OB1.set((m0 - 1) * 1000, { o: b.entry, h: b.tp + 1, l: b.entry - .1, c: b.tp }); zcAt = 0; draw(); out.hit = ZC[0].res; }
+  return out;
+});
+fs.writeFileSync("/tmp/takeoff-zones.png", Buffer.from(Z.img.split(",")[1], "base64"));
 await browser.close();
+const onLine = (at) => ["TP", "SL"].every((n) => at.some(([s, y, l]) => s.startsWith(n + " ") && Math.abs(y - l) < 1));
+ok(Z.zones.some((z) => z.startsWith("SUPPLY")) && Z.zones.some((z) => z.startsWith("DEMAND")), `supply and demand zones: ${Z.zones.join(" · ")}`);
+ok(!Z.none.calls.length && !Z.inside.calls.length, "price between zones or only inside one: no BUY / SELL");
+ok(Z.buy.calls.length === 1 && /^BUY/.test(Z.buy.calls[0]) && Z.sell.calls.length === 1 && /^SELL/.test(Z.sell.calls[0]), `through supply = ${Z.buy.calls}; through demand = ${Z.sell.calls}`);
+ok(onLine(Z.buy.at) && onLine(Z.sell.at) && Math.abs(Z.rr - 1.5) < 1e-6 && Z.hit === "tp", `TP / SL names on their own lines, target 1.5x the stop, hit marked: ${Z.buy.at.map((a) => a[0]).join(" · ")}`);
+ok(Z.same, "the takeoff engine and its calls don't change");
 ok(K2.mode === "KALSHI", "Kalshi is the default market");
 ok(K2.ptb === "45,098.25" && K2.ptbS === "Kalshi", `price to beat = Kalshi's strike: ${K2.ptb} (${K2.ptbS})`);
 ok(/Kalshi YES 43\/44¢ · NO 56\/57¢/.test(K2.book) && /KALSHI ●/.test(K2.feeds), `Kalshi's prices: ${K2.book} · ${K2.feeds}`);
