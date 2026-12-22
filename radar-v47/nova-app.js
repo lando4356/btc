@@ -225,11 +225,13 @@ function draw(){ // the TV chart (ORACLE finplot look, owner Dec 20 7:49 PM: "ma
   for(const q of tw){lo=Math.min(lo,q.tw);hi=Math.max(hi,q.tw)}if(live){lo=Math.min(lo,live);hi=Math.max(hi,live)}
   if(K&&isFinite(lo)&&Math.abs(K-(lo+hi)/2)<400){lo=Math.min(lo,K);hi=Math.max(hi,K)}
   if(!isFinite(lo)){cx.fillStyle='#888';cx.font=FN;cx.fillText('Waiting for trades…',12,24);return}
-  // zones + TP / SL: the scale opens up for them only while the candles stay readable (at most 2.5x); past that they're named at the edge
+  // the open call's TP and SL are always on the chart (owner, Dec 21 11:22 PM CT: "Tp label would be on the chart"), under the APEX box;
+  // zones open the scale only while the candles stay readable (at most 2.5x), past that they're named at the edge
   const BX=callBoxes().filter(b=>b.endT>x0),ref=live||(lo+hi)/2,zs=[];
   if(spotKeys.includes(selected))for(const d of [-1,1]){const z=ZN.zones.filter(z=>z.dir===d&&z.end==null).sort((a,b)=>Math.abs((a.top+a.bot)/2-ref)-Math.abs((b.top+b.bot)/2-ref));zs.push(...z.slice(0,2))}
   {const max=Math.max(hi-lo,8)*2.5,fit=(a,b)=>{const l=Math.min(lo,a),h=Math.max(hi,b);if(h-l<=max){lo=l;hi=h}};
-   for(const b of BX)if(b.res==='open'&&b.endT>t){fit(Math.min(b.sl,b.entry),Math.max(b.sl,b.entry));fit(Math.min(b.tp,b.entry),Math.max(b.tp,b.entry))}for(const z of zs)fit(z.bot,z.top)}
+   for(const z of zs)fit(z.bot,z.top);
+   for(const b of BX)if(b.res==='open'&&b.endT>t){const u=Math.max(b.tp,b.sl),d=Math.min(b.tp,b.sl),pad=(Math.max(hi,u)-Math.min(lo,d))*.06;lo=Math.min(lo,d-pad);hi=Math.max(hi,u+pad,lo+(u-lo)/(1-Math.min(.35,96/priceH)))}}
   {const span=Math.max(hi-lo,4);lo-=span*.08;hi+=span*.08}
   const X=s=>(s-x0)/SPAN*plotW,Xi=x=>x0+x/plotW*SPAN,Y=p=>padT+(1-(p-lo)/(hi-lo))*priceH,Yi=y=>lo+(1-(y-padT)/priceH)*(hi-lo),cw=plotW*CS/SPAN;
   const shadow=on=>{cx.shadowColor=on?'rgba(0,0,0,.28)':'transparent';cx.shadowBlur=on?6:0;cx.shadowOffsetY=on?2:0};
@@ -281,10 +283,10 @@ function draw(){ // the TV chart (ORACLE finplot look, owner Dec 20 7:49 PM: "ma
    cx.fillStyle=U?'#059669':'#dc2626';shadow(true);cx.beginPath();cx.moveTo(x,y+k*5);cx.lineTo(x-13,y+k*24);cx.lineTo(x+13,y+k*24);cx.closePath();cx.fill();shadow(false);
    cx.font='800 14px -apple-system,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(U?'BUY':'SELL',x,y+k*34);cx.textAlign='start'}
   // zone and TP / SL names over the candles, right side, never on top of each other; off the scale = at the edge with an arrow
-  {const T=padT+Math.min(86,priceH*.3),B=padT+priceH-30,put=[],rows=[];ZHUD={zones:[],boxes:[]};cx.font='bold 11px -apple-system,sans-serif';
+  {const T=padT+Math.min(86,priceH*.3),B=padT+priceH-30,put=[],rows=[];ZHUD={zones:[],boxes:[],at:[]};cx.font='bold 11px -apple-system,sans-serif';
    for(const b of BX){const on=b.res==='open'&&b.endT>t;if(!on&&b.res==='open')continue;if(on||b.res==='tp')rows.push([b.tp,`${b.who} TP ${f0(b.tp)}${b.res==='tp'?' ✅':''}`,'#059669']);if(on||b.res==='sl')rows.push([b.sl,`${b.who} SL ${f0(b.sl)}${b.res==='sl'?' ❌':''}`,'#dc2626']);ZHUD.boxes.push(`${b.who} ${b.d>0?'UP':'DOWN'} TP ${f0(b.tp)} SL ${f0(b.sl)} ${b.res}`)}
    for(const d of [-1,1]){const own=zs.filter(z=>z.dir===d);own.forEach((z,i)=>{const seen=z.top>lo&&z.bot<hi;ZHUD.zones.push((d>0?'DEMAND ':'SUPPLY ')+f0(z.bot)+'–'+f0(z.top));if(seen||i===0)rows.push([(z.top+z.bot)/2,(d>0?'DEMAND':'SUPPLY')+(seen?'':' '+f0(z.bot)+'–'+f0(z.top)),d>0?'#047857':'#b91c1c'])})}
-   for(const [p,s,c] of rows){const up=p>hi,dn=p<lo,txt=(up?'↑ ':dn?'↓ ':'')+s,w=cx.measureText(txt).width+8;let y=Math.min(B,Math.max(T,Y(p)));const dir=y>(T+B)/2?-1:1;for(let k=0;k<12&&put.some(q=>Math.abs(q-y)<16);k++)y+=dir*16;put.push(y);
+   for(const [p,s,c] of rows){const up=p>hi,dn=p<lo,txt=(up?'↑ ':dn?'↓ ':'')+s,w=cx.measureText(txt).width+8;let y=Math.min(B,Math.max(T,Y(p)));const dir=y>(T+B)/2?-1:1;for(let k=0;k<12&&put.some(q=>Math.abs(q-y)<16);k++)y+=dir*16;put.push(y);ZHUD.at.push([txt,y,Y(p)]);
     cx.fillStyle='rgba(255,255,255,.88)';cx.fillRect(plotW-w-3,y-8,w,16);cx.fillStyle=c;cx.textBaseline='middle';cx.fillText(txt,plotW-w+1,y+.5)}}
   // value tags on the price axis: strike (amber), TWAP (cyan), live price (black)
   const tags=[];if(K!=null&&K>=lo&&K<=hi)tags.push([Y(K),f0(K),'#f59e0b','#111']);if(twNow!=null)tags.push([Y(twNow),f0(twNow),'#06b6d4','#fff']);if(live)tags.push([Y(live),f2(live),'#111','#fff']);
