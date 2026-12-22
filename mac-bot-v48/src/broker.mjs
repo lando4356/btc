@@ -1,7 +1,5 @@
-// Two brokers with the same interface. The engine never knows which one it is talking to.
-//  PaperBroker: honest simulation. Waits the measured order delay, then fills against the REAL Kalshi book at that
-//               moment (walking price levels, never better than the book), and charges Kalshi's fee formula.
-//  RealBroker:  sends real orders to Kalshi (immediate-or-cancel by default; resting post-only orders if enabled).
+// Fake-money broker. Waits the order delay, then fills against the REAL Kalshi book at that moment (walking price levels, never better than
+// the book), and charges Kalshi's fee formula. The real-order broker was removed on Dec 22 2026: v48 trades fake money only.
 import { takerFeeDollars, makerFeeDollars } from "./fees.mjs";
 import { sleep } from "./util.mjs";
 
@@ -61,35 +59,4 @@ export class PaperBroker {
     const pay = (result === "yes" ? p.yes : p.no) * 1; this.cash += pay; delete this.open[ticker]; return pay;
   }
   toJSON() { return { cash: this.cash, start: this.start, open: this.open }; }
-}
-
-export class RealBroker {
-  constructor({ kalshi, feeOpts = {}, log = () => {} }) { this.kind = "real"; this.k = kalshi; this.feeOpts = feeOpts; this.log = log; }
-  balance() { return this.k.acct.shardBalance ?? this.k.acct.balance ?? 0; }
-  _fee(avg, n, maker = false) { if (!n || avg == null) return 0; return maker ? makerFeeDollars(avg, n, this.feeOpts) : takerFeeDollars(avg, n, this.feeOpts); }
-  async buy({ ticker, side, count, limitCents }) {
-    const t0 = Date.now();
-    const o = await this.k.placeOrder({ ticker, side, action: "buy", count, cents: limitCents });
-    return { filled: o.filled, avg: o.avg, feeDollars: this._fee(o.avg, o.filled), delayMs: Date.now() - t0, apiMs: o.ms, orderId: o.orderId, raw: o.raw };
-  }
-  async sell({ ticker, side, count, limitCents }) {
-    const t0 = Date.now();
-    const o = await this.k.placeOrder({ ticker, side, action: "sell", count, cents: limitCents, reduceOnly: true });
-    return { filled: o.filled, avg: o.avg, feeDollars: this._fee(o.avg, o.filled), delayMs: Date.now() - t0, apiMs: o.ms, orderId: o.orderId, raw: o.raw };
-  }
-  // EXPERIMENTAL (not tested against the live API): resting post-only limit buy, canceled after timeoutMs or when the
-  // edge is gone. Fills are read back from the order record.
-  async buyMaker({ ticker, side, count, priceCents, timeoutMs, stillWanted }) {
-    const t0 = Date.now();
-    const o = await this.k.placeOrder({ ticker, side, action: "buy", count, cents: priceCents, tif: "good_till_canceled", postOnly: true });
-    let filled = o.filled, avg = o.avg, done = filled >= count;
-    while (!done && Date.now() - t0 < timeoutMs && (!stillWanted || stillWanted())) {
-      await sleep(500);
-      try { const x = await this.k.getOrder(o.orderId); filled = Math.round(Number(x.fill_count ?? x.fill_count_fp ?? filled)); done = filled >= count || x.status === "executed" || x.status === "canceled"; } catch {}
-    }
-    if (!done) { try { await this.k.cancelOrder(o.orderId, ticker); } catch (e) { this.log({ event: "CANCEL_FAILED", orderId: o.orderId, error: e.message }); }
-      try { const x = await this.k.getOrder(o.orderId); filled = Math.round(Number(x.fill_count ?? x.fill_count_fp ?? filled)); } catch {} }
-    return { filled, avg: filled ? priceCents : null, feeDollars: this._fee(priceCents, filled, true), delayMs: Date.now() - t0, orderId: o.orderId, maker: true };
-  }
-  settle() { return 0; } // Kalshi settles real positions itself
 }

@@ -2,7 +2,7 @@
 // only the platform pieces differ (key/signing, sockets, storage, logger, notifier).
 import { createIndex } from "./index.mjs";
 import { createKalshi } from "./kalshi.mjs";
-import { PaperBroker, RealBroker } from "./broker.mjs";
+import { PaperBroker } from "./broker.mjs";
 import { createEngine } from "./engine.mjs";
 import { round } from "./util.mjs";
 
@@ -10,51 +10,38 @@ export function createBot({ cfg, platform, signer, socket, logger, notifier }) {
   const evlog = (o) => logger.write("events", o);
   const index = createIndex({ enabled: cfg.feeds, log: evlog, minFeeds: 2, socket });
   const kalshi = createKalshi({ cfg, signer, socket, log: evlog });
-  if (cfg.mode === "real" && !kalshi.hasKey) throw new Error("Real mode needs your Kalshi key.");
-  const saved = platform.loadState();
-  const savedPaper = saved?.mode === "paper" ? saved.paper : null;
-  const broker = cfg.mode === "real" ? new RealBroker({ kalshi, log: evlog, feeOpts: {} }) : new PaperBroker({ kalshi, startBalance: cfg.paperStartBalance, delayMs: cfg.paperDelayMs, saved: savedPaper });
-  const engine = createEngine({ cfg, platform, kalshi, index, broker, logger, notifier });
-  kalshi.onBook = (ticker, recv) => { if (ticker === kalshi.state.market?.ticker) engine.trigger(recv); };
+  const saved = platform.loadState(), kept = saved?.engine === "green-first" ? saved.brokers : null, account = (n) => new PaperBroker({ kalshi, startBalance: cfg.paperStartBalance, delayMs: cfg.paperDelayMs, saved: kept?.[n] });
+  const brokers = { straight: account("straight"), green: account("green") }, engine = createEngine({ cfg, platform, kalshi, index, brokers, logger, notifier });
+  // Kalshi's live price for the owner's pages (/api/kalshi): sent the moment it changes, at most 10 times a second
+  const watchers = new Set(); let sent = "", sentAt = 0, sendT = null;
+  const quote = () => { const m = kalshi.state.market; if (!m) return null; const t = kalshi.book(m.ticker).top(), d = (v) => (v == null ? null : round(v / 100, 4)); return Date.now() - kalshi.book(m.ticker).updated > 5000 ? null : JSON.stringify({ t: m.ticker, yb: d(t.yesBid), ya: d(t.yesAsk), nb: d(t.noBid), na: d(t.noAsk) }); };
+  const push = () => { if (!watchers.size) return; const w = 100 - (Date.now() - sentAt); if (w > 0) { if (!sendT) sendT = setTimeout(() => { sendT = null; push(); }, w); return; } const q = quote(); if (q && q !== sent) { sent = q; sentAt = Date.now(); for (const f of watchers) f(q); } };
+  kalshi.onBook = (ticker, recv) => { if (ticker === kalshi.state.market?.ticker) { engine.trigger(recv); push(); } };
   index.onUpdate = () => engine.trigger(Date.now());
   index.onSecond = (sec) => { try { engine.onSecond(sec); } catch (e) { evlog({ event: "SECOND_ERROR", error: e.message, stack: e.stack?.split("\n").slice(0, 3).join(" | ") }); } };
 
   function getState() {
-    const ctx = engine.st.lastCtx || {}, m = kalshi.state.market;
+    const ctx = engine.st.lastCtx || {}, m = kalshi.state.market, open = (n) => { const t = engine.st.open[n]; return t ? { side: t.side, count: t.count, entry: round(t.entry, 2), t: t.t, green: !!t.green, bid: ctx.top ? (t.side === "yes" ? ctx.top.yesBid : ctx.top.noBid) : null } : null; };
     return {
-      version: 48, mode: cfg.mode, now: Date.now(), market: m, left: ctx.left, price: ctx.price, sigma: ctx.sigma, top: ctx.top, spread: ctx.spread, bookAgeMs: ctx.bookAgeMs,
-      pK: ctx.pK, p0: ctx.p0, p: ctx.p, pSource: ctx.pSource, preds: ctx.preds, f: ctx.f, why: ctx.why,
-      edges: ctx.ok && ctx.p != null ? { up: ctx.top.yesAsk != null ? round(engine.edgeAt(ctx.p, ctx.top.yesAsk), 2) : null, down: ctx.top.noAsk != null ? round(engine.edgeAt(1 - ctx.p, ctx.top.noAsk), 2) : null } : null,
-      feeds: index.status(), kalshiFeed: { source: kalshi.state.bookSource, ws: kalshi.wsInfo(), lastBookMsgAgo: Date.now() - kalshi.state.lastBookMsg, restRtt: kalshi.state.restRtt, error: kalshi.state.lastError },
-      gap: { mean: round(engine.gap.mean, 3), sd: round(engine.gap.sd, 3), n: engine.gap.e.n, recent: engine.gap.samples.slice(-8) },
-      position: engine.st.position, stopped: engine.st.stopped, stopFile: engine.st.stopFile, lastDecision: engine.st.lastDecision,
-      balance: round(broker.balance(), 2), paperStart: broker.kind === "paper" ? broker.start : null, stats: engine.stats(), latency: engine.latency(), brain: engine.brain.summary(),
-      limits: cfg.limits, strategy: cfg.strategy, notifyTopic: notifier.topic, hasKey: kalshi.hasKey,
+      version: 48, engine: "green first", mode: "paper", now: Date.now(), since: engine.st.since, market: m, left: round(ctx.left, 1), price: round(ctx.price, 2), top: ctx.top, chance: round(ctx.p, 3), plainChance: round(ctx.p0, 3), shift: round(ctx.shift, 2), bookAgeMs: ctx.bookAgeMs,
+      doing: engine.st.stopFile ? "stopped from the dashboard" : engine.st.lastDecision?.why, green: { ...engine.score("green"), open: open("green") }, straight: { ...engine.score("straight"), open: open("straight") }, tests: engine.st.tests, missed: engine.st.missed, verdict: engine.verdict(), signals: engine.signals(),
+      feeds: index.status(), kalshiFeed: { source: kalshi.state.bookSource, ws: kalshi.wsInfo(), lastBookMsgAgo: Date.now() - kalshi.state.lastBookMsg, error: kalshi.state.lastError }, gap: { mean: round(engine.gap.mean, 3), sd: round(engine.gap.sd, 3), n: engine.gap.e.n },
+      stopFile: engine.st.stopFile, latency: engine.latency(), contracts: cfg.strategy.contracts, alerts: !!notifier.topic, hasKey: kalshi.hasKey, watchers: watchers.size,
     };
   }
 
   const timers = [];
   async function start({ log = console.log } = {}) {
-    log(`Kalshi BTC bot v48 · mode: ${cfg.mode === "real" ? "REAL MONEY" : "PAPER (no real orders)"} · Kalshi key: ${kalshi.hasKey ? "loaded" : "none (public data only)"}`);
+    log(`Kalshi BTC bot v48, green first. Fake money only. Kalshi key: ${kalshi.hasKey ? "loaded" : "none (public data only)"}`);
     await kalshi.seriesInfo();
     log(`Series fee type: ${kalshi.state.seriesInfo?.feeType ?? "unknown"} (multiplier ${kalshi.state.seriesInfo?.feeMultiplier ?? "?"})`);
     await index.backfill();
     try { await kalshi.refreshMarket(); } catch (e) { log("Could not read Kalshi markets: " + e.message); }
     const m = kalshi.state.market; if (m) log(`Current market: ${m.ticker} · strike ${m.strike ?? "?"} · closes ${new Date(m.closeMs).toISOString()}`);
-    if (kalshi.hasKey) {
-      try { await kalshi.refreshBalance(); log(`Kalshi balance: $${kalshi.acct.balance.toFixed(2)}`); if (cfg.mode === "real" && m) await kalshi.fundShard(m.exchangeIndex); }
-      catch (e) { log("Kalshi login failed: " + e.message); if (cfg.mode === "real") throw e; }
-    }
     kalshi.startBookStream();
-    engine.replayBrain();
-    log(`Brain: ${engine.brain.windows()} settled windows in memory, accepted signals: ${[...engine.brain.accepted].join(", ") || "none yet"}, trusted: ${engine.brain.trusted()}`);
     timers.push(setInterval(() => kalshi.refreshMarket().catch((e) => { kalshi.state.lastError = e.message; }), 2000));
-    if (cfg.mode === "real") {
-      timers.push(setInterval(() => kalshi.refreshBalance().catch(() => {}), 30000)); // cached balance: never fetched on the order path
-      timers.push(setInterval(() => { const mm = kalshi.state.market; if (mm) kalshi.fundShard(mm.exchangeIndex).catch(() => {}); }, 5 * 60000));
-    }
-    timers.push(setInterval(() => { const s = engine.stats(); notifier.notify("Bot is running", `${cfg.mode} · balance $${broker.balance().toFixed(2)} · ${s.trades} trades, ${s.totalPnl >= 0 ? "+" : ""}$${s.totalPnl} · brain ${engine.brain.trusted() ? "trusted" : "not proven"}`, 2, "robot"); }, 3600000));
+    timers.push(setInterval(() => { const g = engine.score("green"), r = engine.score("straight"); notifier.notify("[fake money] Green first", `${g.trades} trades, $${g.total}. Right away: ${r.trades} trades, $${r.total}`, 2, "robot"); }, 6 * 3600000));
   }
   function stop() { timers.forEach(clearInterval); index.stop(); kalshi.stop(); engine.save(); }
-  return { index, kalshi, broker, engine, getState, start, stop, evlog };
+  return { index, kalshi, brokers, engine, getState, start, stop, evlog, watchers, quote };
 }

@@ -36,7 +36,7 @@ const notifier = createNotifier(DIR, cfg);
 let bot;
 try { bot = createBot({ cfg, platform, signer: nodeSigner(cfg, DIR, (o) => logger.write("events", o)), socket: managedSocket, logger, notifier }); }
 catch (e) { console.error(e.message, "(keyId + privateKeyPath in config.json)"); process.exit(1); }
-const { engine, broker, getState } = bot;
+const { engine, getState } = bot;
 
 async function main() {
   console.log("");
@@ -46,8 +46,7 @@ async function main() {
     const s = getState();
     console.log("\nBTC feeds:"); for (const [n, f] of Object.entries(s.feeds)) console.log(`  ${n.padEnd(10)} ${f.connected ? "connected" : "DOWN"}  mid ${f.mid ?? "-"}  age ${f.ageMs ?? "-"}ms  ${f.lastError ? "(" + f.lastError + ")" : ""}`);
     console.log(`BRTI approximation: ${round(s.price, 2)} · Kalshi book via ${s.kalshiFeed.source}: Up ${s.top?.yesBid}/${s.top?.yesAsk} Down ${s.top?.noBid}/${s.top?.noAsk}`);
-    console.log(`Model ${round(s.p0, 3)} · Kalshi ${round(s.pK, 3)} · decision ${s.why || s.lastDecision?.why || "-"}`);
-    console.log(`Latency: decide p50 ${s.latency.decideUsP50}µs · event→decision p50 ${s.latency.eventToDecisionMsP50}ms · REST GET p50 ${round(s.latency.getMedianMs, 1)}ms`);
+    console.log(`Chance of Up ${round(s.chance, 3)} · doing: ${s.doing || "-"}`);
     console.log("\nCheck done. No orders placed.");
     await logger.close(); process.exit(0);
   }
@@ -56,7 +55,7 @@ async function main() {
   console.log(`Phone alerts (ntfy app): subscribe to ${notifier.topic}`);
   notifier.notify("Bot started", `v48 ${cfg.mode} mode`, 3, "rocket");
   const secs = Number(opt("--seconds"));
-  if (secs > 0) setTimeout(async () => { const s = getState(); console.log(JSON.stringify({ summary: { latency: s.latency, feeds: Object.fromEntries(Object.entries(s.feeds).map(([n, f]) => [n, { connected: f.connected, msgs: f.msgs, ageMs: f.ageMs }])), kalshiFeed: s.kalshiFeed, stats: s.stats, gap: s.gap, brain: { windows: s.brain.windows }, lastWhy: s.why || s.lastDecision?.why } }, null, 1)); engine.save(); await logger.close(); process.exit(0); }, secs * 1000);
+  if (secs > 0) setTimeout(async () => { const s = getState(); console.log(JSON.stringify({ summary: { latency: s.latency, feeds: Object.fromEntries(Object.entries(s.feeds).map(([n, f]) => [n, { connected: f.connected, msgs: f.msgs, ageMs: f.ageMs }])), kalshiFeed: s.kalshiFeed, green: s.green, straight: s.straight, gap: s.gap, doing: s.doing } }, null, 1)); engine.save(); await logger.close(); process.exit(0); }, secs * 1000);
 }
 process.on("SIGINT", async () => { console.log("\nStopping."); engine.save(); await logger.close(); process.exit(0); });
 main().catch((e) => { console.error(e); process.exit(1); });

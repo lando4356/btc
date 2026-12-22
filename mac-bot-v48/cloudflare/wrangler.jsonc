@@ -14,10 +14,7 @@
   "durable_objects": { "bindings": [{ "name": "BOT", "class_name": "KalshiBot" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["KalshiBot"] }],
   "triggers": { "crons": ["* * * * *"] },   // watchdog: replaces the GitHub Actions schedule
-  "vars": { "MODE": "paper", "CONFIRM_REAL_MONEY": "" },
   // Optional extras (uncomment to use):
   // "r2_buckets": [{ "binding": "LOGS", "bucket_name": "kalshi-bot-logs" }],   // per-second ticks in 10-minute files
-  "ai": { "binding": "AI" },   // plain-English /api/explain only (free daily allowance; never used for trading decisions)
   "observability": { "enabled": true }
-  // On Workers Paid you can raise the per-event CPU cap for the brain refit: "limits": { "cpu_ms": 300000 }
 }
