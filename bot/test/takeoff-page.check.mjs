@@ -59,6 +59,9 @@ const K2 = await page2.evaluate(async () => {
   $("tf1").click(); draw(); out.pick1 = { label: $("tfl").textContent, on: $("tf1").className, saved: localStorage.getItem("takeoff-tf") };
   { const c = $("cv"), d = c.getContext("2d").getImageData(0, Math.round(c.height * 0.3), Math.round(c.width * 0.8), 1).data; let dark = 0, n = 0; for (let i = 0; i < d.length; i += 4) { n++; if (d[i] < 20 && d[i + 1] < 20 && d[i + 2] < 20) dark++; } out.bg = Math.round(dark / n * 100); }
   out.under = FP.under; out.lead = FP.lead;
+  // the VWAP line (owner, Dec 21 9:35 PM CT): under the price = PUSHING UP, over it = PUSHING DOWN; hidden without data
+  { const c0 = JSON.stringify([S.calls.length, TK.active_signal]), mk = (p) => { VC = []; for (let i = 90; i >= 0; i--) VC.push({ t: R0 + 300 - i * 60, v: i % 2 ? 1 : 3, pv: (i % 2 ? p : p + 4) * (i % 2 ? 1 : 3) }); }; const v = [];
+    draw(); v.push(S.vw); mk(45240); draw(); v.push(S.vw); mk(45300); draw(); v.push(S.vw); mk(44000); draw(); v.push(S.vw); mk(45225); draw(); out.vw = { v, same: c0 === JSON.stringify([S.calls.length, TK.active_signal]), img: $("cv").toDataURL() }; }
   const calls0 = S.calls.length, sig0 = TK.active_signal;
   $("tf5").click(); draw(); out.pick5 = { label: $("tfl").textContent, on: $("tf5").className, saved: localStorage.getItem("takeoff-tf"), sameEngine: S.calls.length === calls0 && TK.active_signal === sig0 };
   OFF = (R0 + 860) * 1000 - Date.now(); for (let i = 0; i < 6; i++) { OFF += 1000; agg("Coinbase", 45270 + i, 20000, true, now()); } K.at = Date.now(); tick(); draw(); out.tf1 = $("tfl").textContent;
@@ -75,6 +78,8 @@ ok(/holding UP @ 44¢ · bid 43¢/.test(K2.pos), `position on Kalshi's prices: $
 ok(/5s candles/.test(K2.tf5) && /1s candles · final minute/.test(K2.tf1), `chart: ${K2.tf5} → final minute: ${K2.tf1}`);
 ok(/1s candles/.test(K2.pick1.label) && K2.pick1.on === "on" && K2.pick1.saved === "1" && /5s candles/.test(K2.pick5.label) && K2.pick5.on === "on" && K2.pick5.saved === "5" && K2.pick5.sameEngine, `5s / 1s switch: 1s → "${K2.pick1.label}", 5s → "${K2.pick5.label}", saved on the phone, engine untouched`);
 ok(K2.bg >= 70 && K2.under === "#ff5470" && K2.lead === "#2ee67a", `black chart background (${K2.bg}% of a row is black); Fast Lead line green over the price to beat, red under it (not black)`);
+fs.writeFileSync("/tmp/vwap.png", Buffer.from(K2.vw.img.split(",")[1], "base64"));
+ok(K2.vw.v[0] === null && K2.vw.v[1].up === true && Math.abs(K2.vw.v[1].v - 45243.27) < 0.1 && K2.vw.v[2].up === false && K2.vw.v[3].up === true && K2.vw.same, `VWAP line: ${K2.vw.v[1].v.toFixed(2)} under the price = up, ${K2.vw.v[2].v.toFixed(2)} over it = down; no data = no line; engine untouched`);
 ok(K2.poly.mode === "POLY" && K2.poly.ptbS === "Polymarket" && /^Up 79\/80¢/.test(K2.poly.book), `switch back to Polymarket: ${K2.poly.ptbS} · ${K2.poly.book}`);
 ok(R.slug.startsWith("btc-updown-15m-"), `15-minute market (${R.slug})`);
 ok(R.cons[0] === 100, `consensus from his 4 votes on 1-minute candles: UP ${R.cons[0]}%`);
