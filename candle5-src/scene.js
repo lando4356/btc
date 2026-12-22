@@ -61,16 +61,17 @@ export function makeScene(canvas) {
   const dots = new T.InstancedMesh(new T.SphereGeometry(0.1, 8, 6), new T.MeshBasicMaterial({ toneMapped: false }), N), dy = new Float32Array(N), M4 = new T.Matrix4(); dots.frustumCulled = false; dots.renderOrder = 5; for (let i = 0; i < N; i++) dots.setColorAt(i, UP); S.add(dots);
 
   // gate
-  const GR = 7.2, half = (c, a) => { const m = new T.Mesh(new T.TorusGeometry(GR, 0.17, 16, 90, Math.PI), new T.MeshStandardMaterial({ color: "#05090c", emissive: c, emissiveIntensity: 1.5, roughness: 0.4 })); m.rotation.z = a; m.position.z = END; S.add(m); return m; }, gY = half(UP, 0), gN = half(DOWN, Math.PI);
+  const GR = 7.2, half = (c, a) => { const m = new T.Mesh(new T.TorusGeometry(GR, 0.17, 16, 90, Math.PI), new T.MeshStandardMaterial({ color: "#05090c", emissive: c, emissiveIntensity: 1.5, roughness: 0.4 })); m.rotation.z = a; m.position.z = END; m.material.transparent = true; m.renderOrder = 3; S.add(m); return m; }, gY = half(UP, 0), gN = half(DOWN, Math.PI);
   function label(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false, fog: false })); s.renderOrder = 9; S.add(s); let last = ""; return { s, set(txt, color, size) { if (last === txt + color) return; last = txt + color; const x = c.getContext("2d"); x.clearRect(0, 0, w, h); x.font = `600 ${size}px "Saira Condensed",system-ui,sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.shadowColor = "rgba(0,10,18,.9)"; x.shadowBlur = 16; x.fillStyle = color; x.fillText(txt, w / 2, h / 2); x.fillText(txt, w / 2, h / 2); t.needsUpdate = true; } }; }
   const lY = label(512, 160), lN = label(512, 160), lP = label(512, 130); lY.s.position.set(0, GR + 1.6, END); lN.s.position.set(0, -GR - 1.5, END); lY.s.scale.set(7.4, 2.3, 1); lN.s.scale.set(7.4, 2.3, 1); lP.s.scale.set(5.6, 1.42, 1);
 
   // live price: orb + trail
-  const orb = new T.Mesh(new T.SphereGeometry(0.36, 24, 16), new T.MeshBasicMaterial({ color: "#ffffff", toneMapped: false })), lamp = new T.PointLight("#ffffff", 60, 26, 1.8); orb.add(lamp); S.add(orb);
+  const orb = new T.Mesh(new T.SphereGeometry(0.36, 24, 16), new T.MeshBasicMaterial({ color: "#ffffff", toneMapped: false, transparent: true })), lamp = new T.PointLight("#ffffff", 60, 26, 1.8); orb.add(lamp); orb.renderOrder = 7; // drawn after the water, so it stays bright below the line
+  S.add(orb);
   const gc = document.createElement("canvas"); gc.width = gc.height = 128; { const x = gc.getContext("2d"), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(0.25, "rgba(255,255,255,.28)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
-  const halo = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(gc), blending: T.AdditiveBlending, depthWrite: false, transparent: true })); halo.scale.setScalar(4.2); orb.add(halo);
+  const halo = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(gc), blending: T.AdditiveBlending, depthWrite: false, transparent: true })); halo.scale.setScalar(4.2); halo.renderOrder = 7; orb.add(halo);
   const drop = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 1, 6), new T.MeshBasicMaterial({ transparent: true, opacity: 0.75, toneMapped: false })); S.add(drop);
-  const trailM = new T.MeshBasicMaterial({ color: "#d8f3ff", toneMapped: false }); let trail = null, trailAt = 0;
+  const trailM = new T.MeshBasicMaterial({ color: "#d8f3ff", toneMapped: false, transparent: true }); let trail = null, trailAt = 0;
   // burst for a BUY call
   const BN = 700, bp = new Float32Array(BN * 3), bv = Array.from({ length: BN }, () => { const a = rnd() * 6.283, u = rnd() * 2 - 1, s = 3 + rnd() * 9; return [Math.cos(a) * Math.sqrt(1 - u * u) * s, u * s, Math.sin(a) * Math.sqrt(1 - u * u) * s]; }), bg = new T.BufferGeometry(); bg.setAttribute("position", new T.BufferAttribute(bp, 3)); const burst = new T.Points(bg, new T.PointsMaterial({ size: 0.34, map: halo.material.map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); burst.visible = false; burst.frustumCulled = false; S.add(burst); let bt = 9;
 
@@ -98,7 +99,7 @@ export function makeScene(canvas) {
   function rebuildTrail(now) {
     const a = D.trail.concat(live.filter((q) => q[0] > (D.trail.at(-1)?.[0] ?? 0))).filter((q) => q[0] >= D.start && q[0] < now); if (a.length < 2) { if (trail) trail.visible = false; return; }
     const step = Math.max(1, Math.floor(a.length / 90)), pts = a.filter((_, i) => i % step === 0).map((q) => new T.Vector3(TX, Y(q[1]), (-(q[0] - D.start) / 60) * U)); pts.push(new T.Vector3(TX, yNow, zNow)); if (pts.length < 2) return;
-    const g = new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, "centripetal"), Math.min(240, pts.length * 4), 0.085, 6); if (trail) { trail.geometry.dispose(); trail.geometry = g; trail.visible = true; } else { trail = new T.Mesh(g, trailM); trail.frustumCulled = false; S.add(trail); }
+    const g = new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, "centripetal"), Math.min(240, pts.length * 4), 0.085, 6); if (trail) { trail.geometry.dispose(); trail.geometry = g; trail.visible = true; } else { trail = new T.Mesh(g, trailM); trail.frustumCulled = false; trail.renderOrder = 6; S.add(trail); }
   }
   const api = {
     // {btc, strike, start, left, p, sigT, c5, trail, yes, no}
