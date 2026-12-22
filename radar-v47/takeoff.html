@@ -58,7 +58,7 @@ canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;to
   <div class="tl" id="t3">Aggr Vol 15s: —</div>
 </div>
 <div id="chartWrap">
-  <div class="tabs"><span class="st" id="tfl">finplot · 5s candles · ▲▼ = your engine's calls</span><span class="sp"></span><span class="st" id="feeds">feeds…</span></div>
+  <div class="tabs"><button id="tf5" class="on">5s</button><button id="tf1">1s</button><span class="st" id="tfl">5s candles · ▲▼ calls</span><span class="sp"></span><span class="st" id="feeds">feeds…</span></div>
   <canvas id="cv"></canvas>
 </div>
 <div class="foot"><span id="book">Up —/— · Down —/—</span><span><button id="snd" title="voice">🔇</button> <button id="inf">ⓘ</button></span></div>
@@ -102,6 +102,7 @@ const S={
 let POS=null;try{POS=JSON.parse(localStorage.getItem('takeoff-pos')||'null')}catch(e){}
 // market (owner, Dec 21 2026 5:43 PM CT: "Put on kalshi price and 1 min logic"): Kalshi (default) or Polymarket, saved per phone
 let MKT='kalshi';try{MKT=localStorage.getItem('takeoff-mkt')==='poly'?'poly':'kalshi'}catch(e){}
+let TF=5;try{TF=localStorage.getItem('takeoff-tf')==='1'?1:5}catch(e){} // chart candles: 5 s or 1 s (owner, Dec 21 7:22 PM CT: "add 1 second chart to it also so I can pic between the 2"); chart only, the engine is the same
 const K={start:0,end:0,ticker:'',strike:null,yb:null,ya:null,nb:null,na:null,at:0}; // the open KXBTC15M market, from this site's /k (live order book)
 async function pollKalshi(){if(MKT!=='kalshi'||document.hidden)return;try{const m=await (await fetch('/k',{cache:'no-store'})).json();if(!m||!m.ticker)return;
   const d=v=>v==null||v===''||!isFinite(+v)?null:+v;Object.assign(K,{start:Math.floor(Date.parse(m.open_time)/1000)||0,end:Math.floor(Date.parse(m.close_time)/1000)||0,ticker:m.ticker,strike:+m.floor_strike>0?+m.floor_strike:null,
@@ -504,7 +505,9 @@ const cv=$('cv'),cx=cv.getContext('2d');
 // white plot, faint grid (alpha .2), hollow green up candles (#26a69a), solid red down candles (#ef5350), a separate
 // volume panel on finplot's odd-plot grey (#eaeaea) with its light bull / bear volume colors (#92d2cc / #f7a9a7), the
 // price axis on the right, a legend box top-left (#666a / #ddd), and its crosshair (#0007) with price + time labels.
-const FP={bg:'#fff',fg:'#000',odd:'#eaeaea',grid:'rgba(0,0,0,.2)',bull:'#26a69a',bear:'#ef5350',vbull:'#92d2cc',vbear:'#f7a9a7',cross:'rgba(0,0,0,.44)',legBg:'rgba(102,102,102,.67)',legTx:'#ddd'};
+// black chart (owner, Dec 21 2026 7:23 PM CT: "Make the background of the chart black so colors pop"): same chart, brighter colors
+const FP={bg:'#000',fg:'#c9d1d9',odd:'#0b0f14',grid:'rgba(255,255,255,.45)',bull:'#1fd1a0',bear:'#ff4d5e',vbull:'rgba(31,209,160,.45)',vbear:'rgba(255,77,94,.45)',cross:'rgba(255,255,255,.55)',legBg:'rgba(38,38,38,.9)',legTx:'#e6e6e6',
+  lead:'#2ee67a',under:'#ff5470',tagUp:'#15a34a',tagDn:'#dc2f45',twap:'#22d3ee',tagTw:'#0891b2',beat:'#facc15',cvd:'#c084fc',time:'#9aa3ad'};
 const CS=5; // candle seconds
 const OB=new Map(); // 5-s candle start (ms) -> {o,h,l,c}
 const OB1=new Map(); // 1-s candles, for the final minute
@@ -519,16 +522,17 @@ function draw(){ // every animation frame (60fps)
   if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
   const E=S.last,tms=now(),t=tms/1000,r=roundOf(tms),fin=r+P-t<=60; // final minute (owner, Dec 21: "1 min logic"): 1-second candles of the round's last 2½ minutes
-  const x0=fin?r+P-150:Math.max(r-60,t-420),x1=fin?r+P+5:t+45,CSn=fin?1:CS,OBn=fin?OB1:OB; // else the last 7 minutes, 5-second candles
-  {const l=`finplot · ${CSn}s candles · ${fin?'final minute':"▲▼ = your engine's calls"}`;if($('tfl').textContent!==l)$('tfl').textContent=l}
+  const one=fin||TF===1; // the 1s button: 1-second candles of the last 2 minutes
+  const x0=fin?r+P-150:one?t-120:Math.max(r-60,t-420),x1=fin?r+P+5:one?t+15:t+45,CSn=one?1:CS,OBn=one?OB1:OB; // else the last 7 minutes, 5-second candles
+  {const l=`${CSn}s candles · ${fin?'final minute':'▲▼ calls'}`;if($('tfl').textContent!==l)$('tfl').textContent=l}
   const axW=62,pw=W-axW,ph=Math.round(H*0.70),vTop=ph+3,vH=H-vTop-16,X=s=>(s-x0)/(x1-x0)*pw,Xi=x=>x0+x/pw*(x1-x0);
-  // panels: price (white), volume (finplot's odd-plot grey), time axis strip
+  // panels: price (black), volume (a shade lighter), time axis strip
   cx.fillStyle=FP.bg;cx.fillRect(0,0,W,H);cx.fillStyle=FP.odd;cx.fillRect(0,vTop,pw,vH);
   const cs=[];for(const [k,c] of OBn){const s=k/1000;if(s+CSn>=x0&&s<=x1)cs.push([s,c])}
   const lp=S.leadPts.filter(q=>q.t/1000>=x0),tw=S.secs.filter(q=>q.t>=x0&&q.tw!=null);
   const vals=lp.map(q=>q.v).concat(tw.map(q=>q.tw));for(const [,c] of cs)vals.push(c.h,c.l);if(E.K!=null)vals.push(E.K);
   cx.font='10px -apple-system,sans-serif';
-  if(!vals.length){cx.fillStyle='#555';cx.font='13px -apple-system';cx.fillText('Connecting…',10,20);return}
+  if(!vals.length){cx.fillStyle='#888';cx.font='13px -apple-system';cx.fillText('Connecting…',10,20);return}
   let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*0.1,6);lo-=pad;hi+=pad;
   const Y=p=>ph-(p-lo)/(hi-lo)*ph,Yi=y=>lo+(ph-y)/ph*(hi-lo);
   // grid + axes (finplot: thin black grid at 20%, numbers on the right, times at the bottom)
@@ -536,7 +540,7 @@ function draw(){ // every animation frame (60fps)
   const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4)));const st=[1,2,5,10].map(k=>k*step).find(k=>(hi-lo)/k<=5)||step*10;
   for(let p=Math.ceil(lo/st)*st;p<hi;p+=st){const yy=Math.round(Y(p))+.5;cx.globalAlpha=.25;cx.beginPath();cx.moveTo(0,yy);cx.lineTo(pw,yy);cx.stroke();cx.globalAlpha=1;cx.fillText(f0(p),pw+5,yy+3.5)}
   for(let s=Math.ceil(x0/60)*60;s<=x1;s+=60){const xx=Math.round(X(s))+.5;cx.globalAlpha=s===r?.6:.25;cx.strokeStyle=s===r?'#b08800':FP.grid;cx.beginPath();cx.moveTo(xx,0);cx.lineTo(xx,vTop+vH);cx.stroke();cx.globalAlpha=1;
-    const d=new Date(s*1000);cx.fillStyle='#333';cx.fillText(`${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}`,xx-12,H-4)}
+    const d=new Date(s*1000);cx.fillStyle=FP.time;cx.fillText(`${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}`,xx-12,H-4)}
   cx.strokeStyle=FP.fg;cx.globalAlpha=.6;cx.beginPath();cx.moveTo(pw+.5,0);cx.lineTo(pw+.5,vTop+vH);cx.moveTo(0,vTop+vH+.5);cx.lineTo(pw,vTop+vH+.5);cx.stroke();cx.globalAlpha=1;
   {const xx=Math.round(X(r+P-FINAL))+.5;cx.strokeStyle='rgba(176,136,0,.35)';cx.setLineDash([2,3]);cx.beginPath();cx.moveTo(xx,0);cx.lineTo(xx,ph);cx.stroke();cx.setLineDash([])} // the last 45 s
   // candles: hollow up, solid down, 1px wicks (finplot)
@@ -545,16 +549,16 @@ function draw(){ // every animation frame (60fps)
     cx.strokeStyle=col;cx.beginPath();cx.moveTo(xm,Y(c.h));cx.lineTo(xm,Y(c.l));cx.stroke();
     const yt=Y(Math.max(c.o,c.c)),yb=Y(Math.min(c.o,c.c)),hh=Math.max(1,yb-yt);
     if(up){cx.fillStyle=FP.bg;cx.fillRect(xl,yt,bw,hh);cx.strokeRect(Math.round(xl)+.5,Math.round(yt)+.5,Math.max(1,Math.round(bw)-1),Math.max(1,Math.round(hh)-1))}else{cx.fillStyle=col;cx.fillRect(xl,yt,bw,hh)}}
-  // price to beat (gold), 60s TWAP (cyan dashed), Fast Lead (green / black line)
-  if(E.K!=null){const yy=Math.round(Y(E.K))+.5;cx.strokeStyle='#c99a00';cx.setLineDash([7,4]);cx.lineWidth=1.6;cx.beginPath();cx.moveTo(Math.max(0,X(r)),yy);cx.lineTo(pw,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1}
-  cx.strokeStyle='#00a6c7';cx.lineWidth=1.6;cx.setLineDash([5,3]);cx.beginPath();tw.forEach((q,i)=>{const xx=X(q.t+0.5),yy=Y(q.tw);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});if(tw.length&&E.tw!=null)cx.lineTo(X(t),Y(E.tw));cx.stroke();cx.setLineDash([]);
-  if(lp.length){const above=E.K!=null&&S.lead>=E.K;cx.strokeStyle=above?'#0a8f4e':'#111';cx.lineWidth=1.8;cx.lineJoin='round';cx.beginPath();
+  // price to beat (gold), 60s TWAP (cyan dashed), Fast Lead (green over the price to beat / red under it)
+  if(E.K!=null){const yy=Math.round(Y(E.K))+.5;cx.strokeStyle=FP.beat;cx.setLineDash([7,4]);cx.lineWidth=1.6;cx.beginPath();cx.moveTo(Math.max(0,X(r)),yy);cx.lineTo(pw,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1}
+  cx.strokeStyle=FP.twap;cx.lineWidth=1.6;cx.setLineDash([5,3]);cx.beginPath();tw.forEach((q,i)=>{const xx=X(q.t+0.5),yy=Y(q.tw);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});if(tw.length&&E.tw!=null)cx.lineTo(X(t),Y(E.tw));cx.stroke();cx.setLineDash([]);
+  if(lp.length){const above=E.K!=null&&S.lead>=E.K;cx.strokeStyle=above?FP.lead:FP.under;cx.lineWidth=1.8;cx.lineJoin='round';cx.beginPath();
     lp.forEach((q,i)=>{const xx=X(q.t/1000),yy=Y(q.v);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});cx.lineTo(X(t),Y(S.lead));cx.stroke();cx.lineWidth=1;
     cx.fillStyle=cx.strokeStyle;cx.beginPath();cx.arc(X(t),Y(S.lead),2.5+1.2*Math.abs(Math.sin(tms/250)),0,7);cx.fill()}
-  if(S.lead!=null&&E.tw!=null){const xx=X(t)+6,a=Y(S.lead),b=Y(E.tw),g=S.lead-E.tw;cx.strokeStyle='rgba(0,0,0,.35)';cx.beginPath();cx.moveTo(xx,a);cx.lineTo(xx,b);cx.stroke();
-    cx.fillStyle=g>=0?'#0a8f4e':'#c62828';cx.font='bold 10px -apple-system';cx.fillText('gap '+sg(g,0),Math.min(xx+3,pw-52),(a+b)/2+3);cx.font='10px -apple-system,sans-serif'}
+  if(S.lead!=null&&E.tw!=null){const xx=X(t)+6,a=Y(S.lead),b=Y(E.tw),g=S.lead-E.tw;cx.strokeStyle='rgba(255,255,255,.4)';cx.beginPath();cx.moveTo(xx,a);cx.lineTo(xx,b);cx.stroke();
+    cx.fillStyle=g>=0?FP.lead:FP.under;cx.font='bold 10px -apple-system';cx.fillText('gap '+sg(g,0),Math.min(xx+3,pw-52),(a+b)/2+3);cx.font='10px -apple-system,sans-serif'}
   // right-axis value tags
-  const tags=[];if(S.lead!=null)tags.push([Y(S.lead),f2(S.lead),E.K!=null&&S.lead>=E.K?'#0a8f4e':'#c62828','#fff']);if(E.tw!=null)tags.push([Y(E.tw),f0(E.tw),'#00a6c7','#fff']);if(E.K!=null)tags.push([Y(E.K),f0(E.K),'#e3b341','#1a1400']);
+  const tags=[];if(S.lead!=null)tags.push([Y(S.lead),f2(S.lead),E.K!=null&&S.lead>=E.K?FP.tagUp:FP.tagDn,'#fff']);if(E.tw!=null)tags.push([Y(E.tw),f0(E.tw),FP.tagTw,'#fff']);if(E.K!=null)tags.push([Y(E.K),f0(E.K),'#e3b341','#1a1400']);
   tags.sort((a,b)=>a[0]-b[0]);for(let i=1;i<tags.length;i++)if(tags[i][0]-tags[i-1][0]<15)tags[i][0]=tags[i-1][0]+15;for(const g of tags)tag(g[1],Math.min(ph-7,Math.max(7,g[0])),g[2],g[3],pw);
   // the engine's calls
   for(const c of S.calls){const s=c.at/1000;if(s<x0)continue;const xx=X(s),yy=Y(c.px),U=c.side==='UP';
@@ -566,19 +570,19 @@ function draw(){ // every animation frame (60fps)
   for(const [s,b] of bk){const xx=X(s);const hb=b.b/mv*(vH/2-1),hs=b.s/mv*(vH/2-1);cx.fillStyle=FP.vbull;cx.fillRect(xx,mid-hb,vw,hb);cx.fillStyle=FP.vbear;cx.fillRect(xx,mid,vw,hs);
     cx.strokeStyle=FP.bull;cx.strokeRect(Math.round(xx)+.5,Math.round(mid-hb)+.5,Math.max(1,Math.round(vw)-1),Math.max(0,Math.round(hb)-1));cx.strokeStyle=FP.bear;cx.strokeRect(Math.round(xx)+.5,Math.round(mid)+.5,Math.max(1,Math.round(vw)-1),Math.max(0,Math.round(hs)-1))}
   let cum=0;const cp=[];for(const [s,b] of bk){if(s<r)continue;cum+=b.b-b.s;cp.push([s+5,cum])}
-  if(cp.length>1){const m=Math.max(1,...cp.map(x=>Math.abs(x[1])));cx.strokeStyle='#6a1b9a';cx.lineWidth=1.4;cx.beginPath();cp.forEach(([s,v],i)=>{const xx=X(s),yy=mid-v/m*(vH/2-1);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});cx.stroke();cx.lineWidth=1}
+  if(cp.length>1){const m=Math.max(1,...cp.map(x=>Math.abs(x[1])));cx.strokeStyle=FP.cvd;cx.lineWidth=1.4;cx.beginPath();cp.forEach(([s,v],i)=>{const xx=X(s),yy=mid-v/m*(vH/2-1);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});cx.stroke();cx.lineWidth=1}
   for(const w of WH){const s=w.t/1000;if(s<x0)continue;const xx=X(s),yy=w.buy?vTop+5:vTop+vH-5,rr=Math.min(7,2+Math.sqrt(w.usd/100000)*1.6);
-    cx.fillStyle=w.buy?FP.bull:FP.bear;cx.beginPath();cx.arc(xx,yy,rr,0,7);cx.fill();if(w.kind==='cluster'){cx.strokeStyle='#000';cx.stroke()}}
-  cx.fillStyle='#333';cx.fillText('CVD',pw+5,mid-3);cx.fillText((cum>=0?'+':'−')+usdK(cum),pw+5,mid+9);
+    cx.fillStyle=w.buy?FP.bull:FP.bear;cx.beginPath();cx.arc(xx,yy,rr,0,7);cx.fill();if(w.kind==='cluster'){cx.strokeStyle='#fff';cx.stroke()}}
+  cx.fillStyle=FP.fg;cx.fillText('CVD',pw+5,mid-3);cx.fillText((cum>=0?'+':'−')+usdK(cum),pw+5,mid+9);
   // legend (finplot's grey box, top-left)
-  {const items=[[`BTC ${CSn}s`,'#333'],['Fast Lead','#0a8f4e'],['60s TWAP','#00a6c7'],['Beat','#c99a00']];cx.font='bold 10px -apple-system';let w=8;for(const [n] of items)w+=cx.measureText(n).width+16;
+  {const items=[[`BTC ${CSn}s`,'#333'],['Fast Lead',FP.lead],['60s TWAP',FP.twap],['Beat',FP.beat]];cx.font='bold 10px -apple-system';let w=8;for(const [n] of items)w+=cx.measureText(n).width+16;
     cx.fillStyle=FP.legBg;cx.fillRect(4,4,w,16);let xx=10;for(const [n,c] of items){cx.fillStyle=c==='#333'?FP.legTx:c;cx.fillRect(xx,10,7,4);cx.fillStyle=FP.legTx;cx.fillText(n,xx+10,15.5);xx+=cx.measureText(n).width+16}cx.font='10px -apple-system,sans-serif'}
-  if(S.cd){cx.fillStyle='#b08800';cx.font='bold 12px -apple-system';cx.fillText(`BUY ${S.cd.side} in ${Math.max(1,S.cd.n)}…`,8,34);cx.font='10px -apple-system,sans-serif'}
+  if(S.cd){cx.fillStyle=FP.beat;cx.font='bold 12px -apple-system';cx.fillText(`BUY ${S.cd.side} in ${Math.max(1,S.cd.n)}…`,8,34);cx.font='10px -apple-system,sans-serif'}
   // crosshair (finplot): dashed lines + price on the right axis + time at the bottom
   if(XH&&XH.x>=0&&XH.x<=pw&&XH.y>=0&&XH.y<=vTop+vH){cx.strokeStyle=FP.cross;cx.setLineDash([4,3]);cx.beginPath();cx.moveTo(XH.x+.5,0);cx.lineTo(XH.x+.5,vTop+vH);if(XH.y<=ph){cx.moveTo(0,XH.y+.5);cx.lineTo(pw,XH.y+.5)}cx.stroke();cx.setLineDash([]);
-    if(XH.y<=ph)tag(f2(Yi(XH.y)),XH.y,'#333','#fff',pw);const d=new Date(Xi(XH.x)*1000),ts=`${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
-    cx.font='bold 10px -apple-system';const w=cx.measureText(ts).width+8;cx.fillStyle='#333';cx.fillRect(Math.min(pw-w,Math.max(0,XH.x-w/2)),H-15,w,14);cx.fillStyle='#fff';cx.fillText(ts,Math.min(pw-w,Math.max(0,XH.x-w/2))+4,H-4.5);cx.font='10px -apple-system,sans-serif';
-    const c=cs.find(([s])=>Xi(XH.x)>=s&&Xi(XH.x)<s+CSn);if(c){const [,o]=c;cx.fillStyle='#222';cx.font='10px ui-monospace,Menlo,monospace';cx.fillText(`O ${f0(o.o)} H ${f0(o.h)} L ${f0(o.l)} C ${f0(o.c)}`,6,32+(S.cd?14:0));cx.font='10px -apple-system,sans-serif'}}
+    if(XH.y<=ph)tag(f2(Yi(XH.y)),XH.y,'#555','#fff',pw);const d=new Date(Xi(XH.x)*1000),ts=`${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+    cx.font='bold 10px -apple-system';const w=cx.measureText(ts).width+8;cx.fillStyle='#555';cx.fillRect(Math.min(pw-w,Math.max(0,XH.x-w/2)),H-15,w,14);cx.fillStyle='#fff';cx.fillText(ts,Math.min(pw-w,Math.max(0,XH.x-w/2))+4,H-4.5);cx.font='10px -apple-system,sans-serif';
+    const c=cs.find(([s])=>Xi(XH.x)>=s&&Xi(XH.x)<s+CSn);if(c){const [,o]=c;cx.fillStyle='#e6e6e6';cx.font='10px ui-monospace,Menlo,monospace';cx.fillText(`O ${f0(o.o)} H ${f0(o.h)} L ${f0(o.l)} C ${f0(o.c)}`,6,32+(S.cd?14:0));cx.font='10px -apple-system,sans-serif'}}
 }
 function tag(txt,y,bg,fg,x){cx.font='bold 10px -apple-system,sans-serif';const w=cx.measureText(txt).width+8;cx.fillStyle=bg;cx.fillRect(x+1,y-7,Math.min(w,57),14);cx.fillStyle=fg;cx.fillText(txt,x+4,y+3.5);cx.font='10px -apple-system,sans-serif'}
 
@@ -588,6 +592,8 @@ function bind(){
   cv.addEventListener('pointermove',crossOn);cv.addEventListener('pointerdown',crossOn);cv.addEventListener('touchmove',crossOn,{passive:true});cv.addEventListener('pointerleave',()=>XH=null);cv.addEventListener('touchend',()=>setTimeout(()=>XH=null,1500));
   $('bUp').onclick=()=>take('UP');$('bDn').onclick=()=>take('DOWN');$('bCl').onclick=()=>{POS=null;savePos();render()};
   $('snd').onclick=()=>{S.voice=!S.voice;$('snd').textContent=S.voice?'🔊':'🔇';if(S.voice)say('Voice on')};
+  const tfOn=()=>{$('tf5').className=TF===5?'on':'';$('tf1').className=TF===1?'on':''};tfOn();
+  for(const [id,v] of [['tf5',5],['tf1',1]])$(id).onclick=()=>{TF=v;try{localStorage.setItem('takeoff-tf',String(v))}catch(e){}tfOn()};
   $('mkt').onclick=()=>{MKT=MKT==='kalshi'?'poly':'kalshi';try{localStorage.setItem('takeoff-mkt',MKT)}catch(e){}S.ptb={start:0,v:null,src:null};pollKalshi();tick()};
   $('inf').onclick=()=>{const i=$('info');i.style.display=i.style.display==='block'?'none':'block'};
 }
