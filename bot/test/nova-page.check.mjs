@@ -37,7 +37,7 @@ await page.route("**/*", (r) => {
   if (u.pathname === "/flip-core.mjs") return r.fulfill({ status: 200, contentType: "text/javascript", body: file("flip-core.mjs") });
   if (u.pathname === "/model/latest" && u.searchParams.get("name") === "flip") // the GitHub flip brain: trusted, leaning toward a flip
     return j({ latest: { postedAt: fakeNow() - 20000, flip: { w: [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], n: 123456, res: [], trusted: true, hiN: 4321, hiHit: 0.71 } } });
-  if (u.host === "api.exchange.coinbase.com" && u.pathname.endsWith("/candles")) { const t = Math.floor(fakeNow() / 60000) * 60; return j(Array.from({ length: 62 }, (_, i) => [t - i * 60, 0, 0, 0, 46000 * (1 + (i % 2 ? 0.0005 : -0.0005)), 1])); }
+  if (u.host === "api.exchange.coinbase.com" && u.pathname.endsWith("/candles")) { const t = Math.floor(fakeNow() / 60000) * 60; return j(Array.from({ length: 62 }, (_, i) => [t - i * 60, 45970, 46030, 46000, 46000 * (1 + (i % 2 ? 0.0005 : -0.0005)), 1])); }
   if (u.pathname === "/model/latest") {
     const at = fakeNow() - 120000;
     return j({ latest: { ok: true, at: fakeNow() - 20000, postedAt: fakeNow() - 19000, side: "UP", pUp: 57.4, lines: ["Out-of-Sample Accuracy (All Bars): 0.5303", "Next 15m Prediction: UP (P(Up) = 57.40%)"], recent: [{ at: fakeNow() - 20000, side: "UP", pUp: 57.4 }, { at: fakeNow() - 80000, side: "DOWN", pUp: 48.2 }] },
@@ -113,6 +113,38 @@ await page.click("#fsClose"); await page.waitForTimeout(150);
 const back = await page.evaluate(() => !document.getElementById("plot").classList.contains("full"));
 ok(FS.w >= FS.vw - 2 && FS.h >= FS.vh - 40 && back, `full screen: chart fills the screen (${FS.w}×${FS.h} of ${FS.vw}×${FS.vh}), ✕ closes it`);
 if (process.env.SHOT) { await page.locator("#plot").scrollIntoViewIfNeeded(); await page.locator("#plot").screenshot({ path: process.env.SHOT.replace(/\.png$/, "-chart.png") }); }
+// DEMAND / SUPPLY zones, BUY / SELL only when price moves all the way through one, TP / SL on that call
+const Z = await page.evaluate(() => {
+  const now = Date.now() / 1000, s0 = Math.floor(now), m0 = Math.floor(now / 60) * 60, px = 46020, rows = [];
+  for (let k = 40; k >= 1; k--) { let o = px, c = px + (k % 2 ? 1 : -1), h = px + 2, l = px - 2; // quiet $4 candles
+    if (k === 30) l = px - 5;                                                                    // swing low
+    if (k === 20) [o, c, h, l] = [px + 1, px + 2, px + 4, px];                                   // last green candle = SUPPLY
+    if (k === 19) [o, c, h, l] = [px + 1, px - 12, px + 1, px - 12.5];                           // red break of the swing low
+    if (k === 18) [o, c, h, l] = [px - 11, px - 10, px - 9, px - 12]; if (k === 17) [o, c, h, l] = [px - 10, px - 9, px - 8.5, px - 11];
+    if (k === 16) [o, c, h, l] = [px - 9, px - 8, px - 7, px - 10]; if (k === 15) [o, c, h, l] = [px - 8.5, px - 9.5, px - 8, px - 10.5];
+    if (k === 14) [o, c, h, l] = [px - 9, px - 10, px - 8.5, px - 11];                           // last red candle = DEMAND
+    if (k === 13) [o, c, h, l] = [px - 10, px + 1, px + 1.5, px - 10.5];                         // green break of the swing high
+    rows.push([m0 - k * 60, l, h, o, c, 1]); }
+  const keepC = candles["coinbase:1"], keepH = fastHist.coinbase, keepP = prices.coinbase, tape = (f) => { const m = new Map(), n = 90; fastHist.coinbase = []; for (let i = 0; i < n; i++) { const t = s0 - n + i, c = f(n - i), o = i ? m.get(t - 1).c : c; m.set(t, { t, o, c, h: Math.max(o, c) + .3, l: Math.min(o, c) - .3, ft: t, lt: t }); fastHist.coinbase.push([t, c]); } candles["coinbase:1"] = m; prices.coinbase = { ...keepP, price: f(1) }; ZC = []; TPSL.clear(); zcAt = 0; draw(); return { calls: ZC.map((c) => (c.d > 0 ? "BUY " : "SELL ") + c.price), boxes: ZHUD.boxes.slice(), at: ZHUD.at.slice() }; };
+  ZN.key = ""; zonesTake(rows.reverse());
+  const out = {}, wob = (k) => Math.sin(k / 3) * 1.2;
+  out.none = tape((k) => px + wob(k)); out.zones = ZHUD.zones.slice();
+  out.inside = tape((k) => k > 30 ? px + wob(k) : px + 3);          // goes INTO supply, not through
+  out.sell = tape((k) => k > 40 ? px + wob(k) : k > 20 ? px - (40 - k) * .7 : px - 14);
+  out.buy = tape((k) => k > 40 ? px + wob(k) : k > 20 ? px + (40 - k) * .3 : px + 6 + wob(k) / 4);
+  const b = [...TPSL.values()][0]; out.rr = b && (b.tp - b.entry) / (b.entry - b.sl); out.tp = b && b.tp;
+  candles["coinbase:1"].set(s0, { t: s0, o: b.tp, h: b.tp + .1, l: b.tp - .1, c: b.tp }); window.__k = [keepC, keepH, keepP]; return out;
+});
+if (process.env.SHOT) { await page.evaluate(() => { const m = candles["coinbase:1"]; m.delete([...m.keys()].at(-1)); const b = [...TPSL.values()][0]; b.res = 'open'; b.endT = ZC[0].end; draw(); }); await page.locator("#plot").screenshot({ path: process.env.SHOT.replace(/\.png$/, "-zones.png") }); await page.evaluate((tp) => { const s = Math.floor(Date.now() / 1000); candles["coinbase:1"].set(s, { t: s, o: tp, h: tp + .1, l: tp - .1, c: tp }); }, Z.tp); }
+const Z2 = await page.evaluate(() => { draw(); const hit = [...TPSL.values()][0].res, k = selected; selected = "bybit"; const perp = callBoxes().length; selected = k;
+  [candles["coinbase:1"], fastHist.coinbase, prices.coinbase] = window.__k; ZN = { key: "", zones: [], A: [], SH: [], SL: [], c: [] }; ZC = []; TPSL.clear(); return { hit, perp }; });
+ok(Z.zones.some((z) => z.startsWith("SUPPLY")) && Z.zones.some((z) => z.startsWith("DEMAND")), `supply and demand zones on the chart: ${Z.zones.join(" · ")}`);
+ok(!Z.none.calls.length && !Z.inside.calls.length, "price between the zones or only inside one: no call");
+ok(Z.buy.calls.length === 1 && /^BUY/.test(Z.buy.calls[0]) && Z.sell.calls.length === 1 && /^SELL/.test(Z.sell.calls[0]), `up through supply = ${Z.buy.calls}; down through demand = ${Z.sell.calls} (once per zone)`);
+ok(Math.abs(Z.rr - 1.5) < 1e-6 && Z.buy.boxes.length === 1 && Z.sell.boxes.length === 1, `TP / SL on the call, target 1.5x the stop: ${Z.buy.boxes} / ${Z.sell.boxes}`);
+const onChart = (at) => ["TP", "SL"].every((n) => at.some(([s, y, line]) => s.includes(` ${n} `) && !/[↑↓]/.test(s) && Math.abs(y - line) < 1));
+ok(onChart(Z.buy.at) && onChart(Z.sell.at), `TP and SL names sit on their own lines on the chart: ${Z.buy.at.map((a) => a[0]).join(" · ")} / ${Z.sell.at.map((a) => a[0]).join(" · ")}`);
+ok(Z2.hit === "tp" && Z2.perp === 0, "price reaching the target marks TP hit; no zone calls on the futures feeds (different price)");
 // FLIP · BIG FLIP box: spot trades from 2 exchanges drifting up then turning down toward Kalshi's strike
 const F = await page.evaluate(async () => {
   for (const k of Object.keys(fEx)) delete fEx[k]; FS.hist.length = FS.trades.length = FS.szs.length = FS.VB.length = 0; fLastPush = 0;

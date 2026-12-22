@@ -164,6 +164,45 @@ function plotTwap(samples,from,end){
   if(sec>=from&&q.length===60)out.push({t:sec,tw:sum/60})
  }return out
 }
+// ---- DEMAND / SUPPLY zones and TP / SL boxes (owner, Dec 21 2026 11:19 PM CT: "add supply and demand zones to my chart and sl tp"):
+// the rules of Sweaty Hands and /calls (his Bucko settings), unchanged: ATR 14, swings 2 left / 2 right; demand = the last red candle
+// (within 4) before a big green candle (body 60%+ of its range, range 1.2+ ATR) that closes over the last swing high (supply = the
+// mirror), gone once a candle closes through it. Stop 0.2 ATR past the last swing, kept 0.3-3 ATR away; target 1.5x the stop.
+// From closed Coinbase 1-minute candles (the request the Flip box already makes). Display only: no bets.
+let ZN={key:'',zones:[],A:[],SH:[],SL:[],c:[]};const TPSL=new Map();let ZHUD={zones:[],boxes:[]};
+function zonesTake(rows){ // Coinbase rows, newest first: [time, low, high, open, close, volume]
+ const now=Date.now()/1000,c=rows.filter(r=>r[0]+60<=now&&r[1]>0).map(r=>({t:r[0],l:r[1],h:r[2],o:r[3],c:r[4]})).reverse(),n=c.length,key=n?n+':'+c[n-1].t:'';if(!n||key===ZN.key)return;
+ const A=new Array(n).fill(NaN),SH=new Array(n).fill(NaN),SL=new Array(n).fill(NaN),zones=[];let s=0,lastSH=NaN,lastSL=NaN;
+ for(let i=0;i<n;i++){const b=c[i],tr=i?Math.max(b.h-b.l,Math.abs(b.h-c[i-1].c),Math.abs(b.l-c[i-1].c)):b.h-b.l;
+  if(i<14){s+=tr;if(i===13){s/=14;A[i]=s}}else{s=(s*13+tr)/14;A[i]=s}
+  const p=i-2;if(p-2>=0){let isH=true,isL=true;for(let k=p-2;k<=i;k++){if(k===p)continue;if(k<p){if(!(c[k].h<c[p].h))isH=false;if(!(c[k].l>c[p].l))isL=false}else{if(!(c[k].h<=c[p].h))isH=false;if(!(c[k].l>=c[p].l))isL=false}}if(isH)lastSH=c[p].h;if(isL)lastSL=c[p].l}
+  SH[i]=lastSH;SL[i]=lastSL;
+  for(const z of zones)if(z.end==null&&(z.dir>0?b.c<z.bot:b.c>z.top))z.end=b.t;
+  if(i>0&&A[i]>0){const rng=b.h-b.l,br=rng>0?Math.abs(b.c-b.o)/rng:0,big=br>=0.6&&rng>=1.2*A[i];
+   const up=big&&b.c>b.o&&!isNaN(SH[i])&&b.c>SH[i]&&c[i-1].c<=SH[i],dn=big&&b.c<b.o&&!isNaN(SL[i])&&b.c<SL[i]&&c[i-1].c>=SL[i];
+   if(up||dn){const d=up?1:-1;let k0=i-1;for(let k=i-1;k>=Math.max(0,i-4);k--)if(d>0?c[k].c<c[k].o:c[k].c>c[k].o){k0=k;break}
+    const q=c[k0];zones.push(d>0?{dir:1,top:Math.max(q.o,q.c),bot:q.l,t:q.t,born:b.t+60,end:null}:{dir:-1,top:q.h,bot:Math.min(q.o,q.c),t:q.t,born:b.t+60,end:null})}}
+ }
+ ZN={key,zones,A,SH,SL,c};
+}
+function tpsl(who,t,d,entry,endT){ // d: 1 = UP, -1 = DOWN; the levels are set once per call and don't move after
+ const id=who+t;let b=TPSL.get(id);
+ if(!b){const c=ZN.c;let i=-1;for(let k=c.length-1;k>=0;k--)if(c[k].t+60<=t){i=k;break}
+  if(i<0||!(ZN.A[i]>0)||!(entry>0)||t-c[i].t>300)return null;const a=ZN.A[i],sw=d>0?ZN.SL[i]:ZN.SH[i];
+  const base=!isNaN(sw)&&(sw-entry)*d<0?sw:d>0?Math.min(c[i].l,entry):Math.max(c[i].h,entry),risk=Math.min(Math.max((entry-(base-d*0.2*a))*d,0.3*a),3*a);
+  b={who,t,d,entry,sl:entry-d*risk,tp:entry+d*1.5*risk,res:'open',endT};TPSL.set(id,b);if(TPSL.size>100)TPSL.delete(TPSL.keys().next().value)}
+ if(b.res==='open')for(const [s,q] of candles['coinbase:1']||[]){if(s<=t||s>=b.endT)continue;const hs=d>0?q.l<=b.sl:q.h>=b.sl,ht=d>0?q.h>=b.tp:q.l<=b.tp;if(hs||ht){b.res=hs?'sl':'tp';b.endT=s+1;break}} // both in one candle = SL
+ return b;
+}
+// BUY / SELL (owner, Dec 21 2026 11:20 PM CT: "Chart has to move through a zone to call the buy or sell"): BUY when a 1-second candle closes
+// over the top of a supply zone (price came from under it), SELL when one closes under the bottom of a demand zone; once per zone.
+let ZC=[],zcAt=0;
+function zoneCalls(){const now=Date.now()/1000;if(now-zcAt<.5)return;zcAt=now;
+ const q=[...(candles['coinbase:1']||[]).values()].filter(c=>c.t+1<=now).sort((a,b)=>a.t-b.t);
+ for(const z of ZN.zones){const id=z.dir+':'+z.t;if(ZC.some(c=>c.id===id))continue;const until=z.end==null?Infinity:z.end+60;
+  for(let i=1;i<q.length;i++){const c=q[i],p=q[i-1];if(c.t<z.born||c.t>until||c.t-p.t>10)continue;
+   if(z.dir<0?p.c<=z.top&&c.c>z.top:p.c>=z.bot&&c.c<z.bot){ZC.push({id,t:c.t+1,d:-z.dir,price:c.c,end:Math.floor(c.t/900)*900+900});ZC.sort((a,b)=>a.t-b.t);if(ZC.length>50)ZC.shift();break}}}}
+function callBoxes(){if(!spotKeys.includes(selected))return[];zoneCalls();const c=ZC.at(-1),b=c&&tpsl(c.d>0?'BUY':'SELL',c.t,c.d,c.price,c.end);return b?[b]:[]} // the newest call's TP / SL, to the end of Kalshi's round
 let fpsN=0,fpsT=performance.now(),FPSV=0;
 function draw(){ // the TV chart (ORACLE finplot look, owner Dec 20 7:49 PM: "make the chart the one we used on my tv at 60fps"), redrawn every screen frame
   fpsN++;{const pn=performance.now();if(pn-fpsT>=1000){FPSV=fpsN*1000/(pn-fpsT);fpsN=0;fpsT=pn}}
@@ -186,6 +225,13 @@ function draw(){ // the TV chart (ORACLE finplot look, owner Dec 20 7:49 PM: "ma
   for(const q of tw){lo=Math.min(lo,q.tw);hi=Math.max(hi,q.tw)}if(live){lo=Math.min(lo,live);hi=Math.max(hi,live)}
   if(K&&isFinite(lo)&&Math.abs(K-(lo+hi)/2)<400){lo=Math.min(lo,K);hi=Math.max(hi,K)}
   if(!isFinite(lo)){cx.fillStyle='#888';cx.font=FN;cx.fillText('Waiting for trades…',12,24);return}
+  // the open call's TP and SL are always on the chart (owner, Dec 21 11:22 PM CT: "Tp label would be on the chart"), under the APEX box;
+  // zones open the scale only while the candles stay readable (at most 2.5x), past that they're named at the edge
+  const BX=callBoxes().filter(b=>b.endT>x0),ref=live||(lo+hi)/2,zs=[];
+  if(spotKeys.includes(selected))for(const d of [-1,1]){const z=ZN.zones.filter(z=>z.dir===d&&z.end==null).sort((a,b)=>Math.abs((a.top+a.bot)/2-ref)-Math.abs((b.top+b.bot)/2-ref));zs.push(...z.slice(0,2))}
+  {const max=Math.max(hi-lo,8)*2.5,fit=(a,b)=>{const l=Math.min(lo,a),h=Math.max(hi,b);if(h-l<=max){lo=l;hi=h}};
+   for(const z of zs)fit(z.bot,z.top);
+   for(const b of BX)if(b.res==='open'&&b.endT>t){const u=Math.max(b.tp,b.sl),d=Math.min(b.tp,b.sl),pad=(Math.max(hi,u)-Math.min(lo,d))*.06;lo=Math.min(lo,d-pad);hi=Math.max(hi,u+pad,lo+(u-lo)/(1-Math.min(.35,96/priceH)))}}
   {const span=Math.max(hi-lo,4);lo-=span*.08;hi+=span*.08}
   const X=s=>(s-x0)/SPAN*plotW,Xi=x=>x0+x/plotW*SPAN,Y=p=>padT+(1-(p-lo)/(hi-lo))*priceH,Yi=y=>lo+(1-(y-padT)/priceH)*(hi-lo),cw=plotW*CS/SPAN;
   const shadow=on=>{cx.shadowColor=on?'rgba(0,0,0,.28)':'transparent';cx.shadowBlur=on?6:0;cx.shadowOffsetY=on?2:0};
@@ -199,6 +245,13 @@ function draw(){ // the TV chart (ORACLE finplot look, owner Dec 20 7:49 PM: "ma
     const d=new Date(s*1000),lbl=`${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}`+(CS===1?':'+String(d.getSeconds()).padStart(2,'0'):''),w=cx.measureText(lbl).width,lx=Math.min(x-w/2,plotW-w-2);
     if(lx-lastL>=w+14&&lx>=0){cx.fillStyle='#555';cx.fillText(lbl,lx,H-5);lastL=lx}}
   cx.textBaseline='middle';cx.strokeStyle='rgba(0,0,0,.35)';cx.beginPath();cx.moveTo(plotW+.5,padT);cx.lineTo(plotW+.5,H-timeH);cx.stroke();
+  // demand (green) / supply (red) zones, then the TP (green side) / SL (red side) box of the newest zone call, behind the candles
+  cx.save();cx.beginPath();cx.rect(0,padT,plotW,priceH);cx.clip();
+  for(const z of zs){if(!(z.top>lo&&z.bot<hi))continue;const zx=Math.max(-2,X(z.t)),y0=Y(z.top),zh=Math.max(2,Y(z.bot)-y0),c=z.dir>0?'16,185,129':'239,68,68';cx.fillStyle=`rgba(${c},.13)`;cx.fillRect(zx,y0,plotW-zx,zh);cx.strokeStyle=`rgba(${c},.75)`;cx.setLineDash([4,3]);cx.strokeRect(zx+.5,y0+.5,plotW-zx,zh);cx.setLineDash([])}
+  for(const b of BX){const bx0=Math.max(0,X(b.t)),bx1=b.endT>t?plotW:Math.max(bx0+4,X(b.endT)),w=bx1-bx0,ye=Y(b.entry),yt=Y(b.tp),ys=Y(b.sl);cx.globalAlpha=b.res==='open'&&b.endT>t?1:.45;
+   cx.fillStyle='rgba(16,185,129,.16)';cx.fillRect(bx0,Math.min(ye,yt),w,Math.abs(yt-ye));cx.fillStyle='rgba(239,68,68,.16)';cx.fillRect(bx0,Math.min(ye,ys),w,Math.abs(ys-ye));
+   for(const [y,c,ds] of [[yt,'#059669',[]],[ys,'#dc2626',[]],[ye,'#666',[3,3]]]){cx.strokeStyle=c;cx.lineWidth=ds.length?1:2;cx.setLineDash(ds);cx.beginPath();cx.moveTo(bx0,y);cx.lineTo(bx1,y);cx.stroke()}cx.setLineDash([]);cx.lineWidth=1;cx.globalAlpha=1}
+  cx.restore();
   // Kalshi's strike: amber dashed on a shadow
   if(K!=null&&K>=lo&&K<=hi){const y=Y(K);shadow(true);cx.strokeStyle='#f59e0b';cx.lineWidth=3;cx.setLineDash([8,5]);cx.beginPath();cx.moveTo(0,y);cx.lineTo(plotW,y);cx.stroke();cx.setLineDash([]);shadow(false)}
   // 60 s TWAP: cyan on a shadow
@@ -225,6 +278,16 @@ function draw(){ // the TV chart (ORACLE finplot look, owner Dec 20 7:49 PM: "ma
   for(const c of APC){if(c.t<x0||c.price==null)continue;const x=X(c.t),y=Math.max(padT+22,Math.min(padT+priceH-30,Y(c.price))),U=c.side==='UP';
    cx.fillStyle='#7c3aed';shadow(true);cx.beginPath();if(U){cx.moveTo(x,y+6);cx.lineTo(x-10,y+23);cx.lineTo(x+10,y+23)}else{cx.moveTo(x,y-6);cx.lineTo(x-10,y-23);cx.lineTo(x+10,y-23)}cx.closePath();cx.fill();shadow(false);
    cx.font='bold 11px -apple-system,sans-serif';cx.textAlign='center';cx.fillText('APEX',x,U?y+35:y-29);cx.textAlign='start'}
+  // BUY / SELL: price moved all the way through a zone
+  if(spotKeys.includes(selected))for(const c of ZC){if(c.t<x0)continue;const U=c.d>0,x=Math.min(plotW-24,Math.max(24,X(c.t))),y=Math.max(padT+44,Math.min(padT+priceH-52,Y(c.price))),k=U?1:-1;
+   cx.fillStyle=U?'#059669':'#dc2626';shadow(true);cx.beginPath();cx.moveTo(x,y+k*5);cx.lineTo(x-13,y+k*24);cx.lineTo(x+13,y+k*24);cx.closePath();cx.fill();shadow(false);
+   cx.font='800 14px -apple-system,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(U?'BUY':'SELL',x,y+k*34);cx.textAlign='start'}
+  // zone and TP / SL names over the candles, right side, never on top of each other; off the scale = at the edge with an arrow
+  {const T=padT+Math.min(86,priceH*.3),B=padT+priceH-30,put=[],rows=[];ZHUD={zones:[],boxes:[],at:[]};cx.font='bold 11px -apple-system,sans-serif';
+   for(const b of BX){const on=b.res==='open'&&b.endT>t;if(!on&&b.res==='open')continue;if(on||b.res==='tp')rows.push([b.tp,`${b.who} TP ${f0(b.tp)}${b.res==='tp'?' ✅':''}`,'#059669']);if(on||b.res==='sl')rows.push([b.sl,`${b.who} SL ${f0(b.sl)}${b.res==='sl'?' ❌':''}`,'#dc2626']);ZHUD.boxes.push(`${b.who} ${b.d>0?'UP':'DOWN'} TP ${f0(b.tp)} SL ${f0(b.sl)} ${b.res}`)}
+   for(const d of [-1,1]){const own=zs.filter(z=>z.dir===d);own.forEach((z,i)=>{const seen=z.top>lo&&z.bot<hi;ZHUD.zones.push((d>0?'DEMAND ':'SUPPLY ')+f0(z.bot)+'–'+f0(z.top));if(seen||i===0)rows.push([(z.top+z.bot)/2,(d>0?'DEMAND':'SUPPLY')+(seen?'':' '+f0(z.bot)+'–'+f0(z.top)),d>0?'#047857':'#b91c1c'])})}
+   for(const [p,s,c] of rows){const up=p>hi,dn=p<lo,txt=(up?'↑ ':dn?'↓ ':'')+s,w=cx.measureText(txt).width+8;let y=Math.min(B,Math.max(T,Y(p)));const dir=y>(T+B)/2?-1:1;for(let k=0;k<12&&put.some(q=>Math.abs(q-y)<16);k++)y+=dir*16;put.push(y);ZHUD.at.push([txt,y,Y(p)]);
+    cx.fillStyle='rgba(255,255,255,.88)';cx.fillRect(plotW-w-3,y-8,w,16);cx.fillStyle=c;cx.textBaseline='middle';cx.fillText(txt,plotW-w+1,y+.5)}}
   // value tags on the price axis: strike (amber), TWAP (cyan), live price (black)
   const tags=[];if(K!=null&&K>=lo&&K<=hi)tags.push([Y(K),f0(K),'#f59e0b','#111']);if(twNow!=null)tags.push([Y(twNow),f0(twNow),'#06b6d4','#fff']);if(live)tags.push([Y(live),f2(live),'#111','#fff']);
   tags.sort((a,b)=>a[0]-b[0]);for(let i=1;i<tags.length;i++)if(tags[i][0]-tags[i-1][0]<20)tags[i][0]=tags[i-1][0]+20;
@@ -435,7 +498,7 @@ function fComposite(now){const v=Object.values(fEx).filter(e=>now-e.t<30000).map
 function fTrade(name,price,sz,buy,isTrade,now=Date.now()){if(!(price>0))return;fEx[name]={p:price,t:now};if(isTrade){FS.szs.push(sz);if(FS.szs.length>400)FS.szs.shift();FS.trades.push({t:now,sz,buy,ex:name});fAddVol(name,sz*price,buy,now)}const c=fComposite(now);if(c!=null&&now-fLastPush>200){FS.hist.push({t:now,p:c});fLastPush=now}}
 function fFlip(r){const [name,p,q,buy,kind,t]=r;if(kind==='spot')fTrade(name,p,q,!!buy,q>0,t);else if(kind==='okx'){FS.perpOk=true;fLastOkx=t;FS.perp.push({t,p});fAddVol('OKX futures',q*0.01*p,!!buy,t)}else if(kind==='krf'){fAddVol('Kraken futures',q*p,!!buy,t);if(t-fLastOkx>10000){FS.perpOk=true;FS.perp.push({t,p})}}}
 setInterval(()=>{const now=Date.now();while(FS.hist.length&&FS.hist[0].t<now-1200000)FS.hist.shift();while(FS.trades.length&&FS.trades[0].t<now-120000)FS.trades.shift();while(FS.perp.length&&FS.perp[0].t<now-120000)FS.perp.shift()},5000);
-async function fCandles(){if(document.hidden)return;try{const k=(await(await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store'})).json()).slice(1,61).reverse();const cl=k.map(c=>c[4]),rs=[];for(let i=1;i<cl.length;i++)rs.push(Math.log(cl[i]/cl[i-1]));if(!rs.length)return;const mu=rs.reduce((a,b)=>a+b,0)/rs.length;FS.candleVol=Math.sqrt(rs.reduce((a,b)=>a+(b-mu)**2,0)/rs.length)/Math.sqrt(60)}catch(e){}}
+async function fCandles(){if(document.hidden)return;try{const all=await(await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{cache:'no-store'})).json();zonesTake(all);const k=all.slice(1,61).reverse();const cl=k.map(c=>c[4]),rs=[];for(let i=1;i<cl.length;i++)rs.push(Math.log(cl[i]/cl[i-1]));if(!rs.length)return;const mu=rs.reduce((a,b)=>a+b,0)/rs.length;FS.candleVol=Math.sqrt(rs.reduce((a,b)=>a+(b-mu)**2,0)/rs.length)/Math.sqrt(60)}catch(e){}}
 fCandles();setInterval(fCandles,60000);
 let FSH=null; // the GitHub brain (learning nonstop every second), when fresh
 async function fPull(){if(document.hidden)return;try{const j=await api('/model/latest?name=flip',15000),L=j&&j.latest,f=L&&L.flip;FSH=f&&Array.isArray(f.w)&&f.w.length===15&&Date.now()-L.postedAt<600000?{...f,postedAt:L.postedAt}:null}catch(e){}}
