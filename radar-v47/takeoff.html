@@ -180,7 +180,7 @@ function candle(p,q,t){
   else if(m===c.t){c.h=Math.max(c.h,p);c.l=Math.min(c.l,p);c.c=p;c.v+=q;c.pv+=p*q}
 }
 async function warmup(){ // 300 Coinbase 1-minute candles
-  try{const j=await (await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60')).json();
+  try{const j=await (await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&_='+Date.now())).json();
     if(Array.isArray(j)){const live=S.c1.filter(c=>c.t>=j[0][0]*1000);S.c1=j.slice().reverse().map(r=>({t:r[0]*1000,l:r[1],h:r[2],o:r[3],c:r[4],v:r[5],pv:r[5]*(r[1]+r[2]+r[4])/3})).filter(c=>!live.length||c.t<live[0].t).concat(live);
       if(S.px==null&&S.c1.length)S.px=S.c1[S.c1.length-1].c}}catch(e){}
 }
@@ -548,7 +548,7 @@ function crossOn(e){const r=cv.getBoundingClientRect(),pt=e.touches?e.touches[0]
 // VWAP line (owner, Dec 21 2026 9:35 PM CT: the line where "under it means pushing it up, over it means pushing it down"):
 // Coinbase's rolling 5-minute volume-weighted average price (he wants it running through the candles), one point a minute + live tip. Chart only: the engine never reads it.
 let VC=[]; // Coinbase 1-minute candles {t (s), v, pv}
-async function pollVwap(){try{const j=await(await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60')).json();
+async function pollVwap(){try{const j=await(await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&_='+Date.now())).json();
   if(Array.isArray(j)&&j.length){zonesTake(j);VC=j.map(r=>({t:r[0],v:r[5],pv:r[5]*(r[1]+r[2]+r[4])/3})).sort((a,b)=>a.t-b.t)}}catch(e){}}
 function vwapPts(){const o=[],t=now()/1000;if(!VC.length||t-VC[VC.length-1].t>150)return o; // stale feed: no line
   for(let i=Math.max(0,VC.length-12);i<VC.length;i++){const e=VC[i].t;let pv=0,v=0,n=0;for(let j=i;j>=0&&VC[j].t>e-300;j--){pv+=VC[j].pv;v+=VC[j].v;n++}if(v>0&&n>=4)o.push([Math.min(e+60,t),pv/v])}
