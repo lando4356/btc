@@ -9,8 +9,11 @@ $1.20/s+, the same 32-78c price band), marked FILLED IN.
 Feeds, the global price, Polymarket's 15-minute round (btc-updown-15m-<start>: Up = LONG, Down = SHORT, best ask
 from the site's /one/market?tf=15 + Polymarket's order-book stream) and the price to beat come from one_finplot.py
 (same folder). Every exchange trade goes into his on_trade() at the global price; his evaluate_call() runs 10 times a
-second. Window: HUD + 3 panes (price with Fast Lead / 60s TWAP / price to beat / his LONG-SHORT marks, buy-sell volume
+second. Window: HUD + 3 panes (price with Fast Lead / price to beat / his LONG-SHORT marks, buy-sell volume
 + liquidations, net CVD). Keys: y = bought UP, n = bought DOWN, c = closed. Voice: his speak_fast (macOS `say`).
+No TWAP line on the chart (owner, Dec 22 6:27 PM CT: "take twap off of it"). AI AGENTS box (owner, Dec 22 6:54 PM CT: "Can you add ai
+agents on it"): every 20 s the live numbers go to the site's /takeoff/agents and three agents (WHALE, TREND, EXIT) each answer one line.
+They are commentary from Cloudflare's AI, not a tested signal; the engine's BUY call is unchanged.
 Display only: no keys, no bets.
 """
 import time
@@ -305,6 +308,48 @@ def seed():
         pass
 
 
+AGENT_EVERY = 20  # seconds between AI agent updates (the site caps them at 6 a minute, 1,200 a day)
+AG = {"lines": {}, "at": 0.0, "err": None}
+
+
+def agent_snap(pk):
+    """the live numbers the AI agents read: only what the chart already shows"""
+    now = time.time(); r = int(now // 900) * 900; mk = B.S["mk"]; u = mk.get("up") or {}; d = mk.get("down") or {}
+    c = lambda v: None if v is None else round(v * 100)
+    px = B.S["px"]; K = B.S["ptb"][1] if B.S["ptb"][0] == r else None
+    secs = list(B.S["secs"]); ago = lambda s: next((q for q in reversed(secs) if q[0] <= now - s), None)  # [t, price, twap, cvd, lead]
+    chg = {f"{m}m": round(px - q[1], 1) for m in (1, 5) for q in [ago(m * 60)] if q and q[1] is not None}
+    liq = [q for q in list(B.S["liqs"]) if q[0] >= now - 60]
+    with ELOCK:
+        trig = dict(ENG.instant_trigger) if ENG.instant_trigger else None
+    p = POS["pos"]
+    return {"btc": round(px, 1), "priceToBeat": round(K, 1) if K else None, "btcMinusBeat": round(px - K, 1) if K else None,
+            "secondsLeft": int(r + 900 - now), "upBidAsk": [c(u.get("bid")), c(u.get("ask"))], "downBidAsk": [c(d.get("bid")), c(d.get("ask"))],
+            "engineCall": pk["signal"], "engineReason": pk["reason"], "consensusUpPct": round(pk["up"]), "buyVol15sPct": round(pk["buy"]),
+            "sellVol15sPct": round(pk["sell"]), "cvd15sUsd": round(pk["cvd15"]), "momentumUsdPerSec": round(pk["mom"], 2), "priceChange": chg,
+            "whaleTrigger": {"tag": trig.get("tag"), "side": trig.get("side")} if trig else None,
+            "liquidations60s": {"longsUsd": round(sum(q[1] for q in liq if q[2])), "shortsUsd": round(sum(q[1] for q in liq if not q[2]))},
+            "position": ({"side": p["side"], "entryCents": c(p.get("entry")), "bidNowCents": c((mk.get("up" if p["side"] == "UP" else "down") or {}).get("bid"))}
+                         if p and p.get("slug") == mk.get("slug") else None)}
+
+
+def ask_agents(pk):
+    j = B.requests.post(B.SITE + "/takeoff/agents", json={"snap": agent_snap(pk)}, timeout=15).json()
+    if j.get("agents"):
+        return {"lines": j["agents"], "at": time.time(), "err": None}
+    return {"err": j.get("error") or "no answer"}
+
+
+def agents_html():
+    L = AG["lines"]; age = time.time() - AG["at"] if AG["at"] else None
+    if not L:
+        return f"<span style='color:#777'>AI AGENTS: {AG['err'] or 'warming up…'}</span><br>"
+    row = lambda k, col: f"<b style='color:{col}'>{k.upper()}</b> {L.get(k, '—')}<br>"
+    return ("<div style='border-top:1px solid #ccc;margin-top:3px;padding-top:2px'><b>AI AGENTS</b> <span style='color:#777'>"
+            f"({int(age)}s ago · commentary, not the engine's call){' · ' + AG['err'] if AG['err'] else ''}</span><br>"
+            + row("whale", "#6a1b9a") + row("trend", "#0a5fb4") + row("exit", "#b26a00") + "</div>")
+
+
 def frame(tip=False):
     df = B.frame(tip=tip)
     up = np.full(len(df), np.nan); dn = np.full(len(df), np.nan)
@@ -338,7 +383,6 @@ def main():
     pl = {
         "px": B.candles(df, ax),
         "lead": fplt.plot(df["time"], df["lead"], ax=ax, color="#0a8f4e", width=2, legend="Fast Lead"),
-        "twap": fplt.plot(df["time"], df["twap"], ax=ax, color="#00b8d4", width=2, style="--", legend="60s TWAP"),
         "beat": fplt.plot(df["time"], df["beat"], ax=ax, color="#e3b341", width=3, legend="Price to beat (15m)"),
         "entUp": fplt.plot(df["time"], df["entUp"], ax=ax, color="#26a69a", style="^", width=3, legend="BUY LONG (Up)"),
         "entDn": fplt.plot(df["time"], df["entDn"], ax=ax, color="#ef5350", style="v", width=3, legend="BUY SHORT (Down)"),
@@ -385,6 +429,17 @@ def main():
             time.sleep(max(0.0, 0.1 - (time.time() - now)))
     threading.Thread(target=engine_loop, daemon=True, name="takeoff-engine").start()
 
+    def agents_loop():  # the 3 AI agents: every 20 s, in their own thread so the chart never waits on them
+        while True:
+            try:
+                pk = state["pk"]
+                if pk and B.S["px"] is not None:
+                    AG.update(ask_agents(pk))
+            except Exception as e:
+                AG["err"] = str(e)[:80]
+            time.sleep(AGENT_EVERY)
+    threading.Thread(target=agents_loop, daemon=True, name="takeoff-agents").start()
+
     def update():
         now = time.time()
         mk = B.S["mk"]; u = mk.get("up") or {}; d = mk.get("down") or {}
@@ -415,6 +470,7 @@ def main():
                 f"<b style='color:#0a8f4e'>UP {upb}%</b> {bar} <b style='color:#c62828'>{100 - upb}% DOWN</b> (consensus)<br>"
                 f"Vol 15s: <b style='color:#0a8f4e'>Buy {pk['buy']:.0f}%</b> / <b style='color:#c62828'>Sell {pk['sell']:.0f}%</b> · CVD 15s {pk['cvd15'] / 1000:+,.0f}k · Momentum {pk['mom']:+.2f} $/s<br>"
                 f"Up {c(u.get('bid'))}/{c(u.get('ask'))}¢ · Down {c(d.get('bid'))}/{c(d.get('ask'))}¢<br>{posline}<br>"
+                + agents_html() +
                 f"<span style='color:#777'>AGGR {live}/{len(B.VENUES)} live · {mk.get('title') or mk.get('slug') or ''} · {fps.tick():.0f} fps</span></div>")
         if html != state["html"]:  # HUD text only when it changed
             state["html"] = html; hud.setHtml(html)
