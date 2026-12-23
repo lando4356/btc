@@ -14,7 +14,7 @@ function world({ state = null, result = "yes" } = {}) {
   const index = { value: () => w.px, vol: () => ({ sigma: 0.00005 }), at: () => w.px, avg: () => null, flow: () => 0.5, perpMove: () => 0, fresh: () => [["a", { bidQty: 3, askQty: 1 }], ["b", { bidQty: 1, askQty: 1 }]] };
   const cfg = buildConfig(ex, { paperDelayMs: 0, strategy: { confirmMs: 0 } }, () => {}), saved = state?.engine === "green-first" ? state.brokers : null, acc = (n) => new PaperBroker({ kalshi, startBalance: 500, delayMs: 0, saved: saved?.[n] }), log = [];
   const platform = { loadState: () => store.state, saveState: (o) => { store.state = o; }, stopActive: () => w.stop, put: (k, v) => { store[k] = v; } };
-  const e = createEngine({ cfg, platform, kalshi, index, brokers: { straight: acc("straight"), green: acc("green"), chart: acc("chart") }, logger: { write: (k, o) => log.push(o) }, notifier: { notify() {} } });
+  const e = createEngine({ cfg, platform, kalshi, index, brokers: { straight: acc("straight"), green: acc("green"), chart: acc("chart"), flow: acc("flow") }, logger: { write: (k, o) => log.push(o) }, notifier: { notify() {} }, flowGet: async () => ({ ok: false, status: 0 }) });
   const step = async () => { e.st.wait = 0; return e.decide(e.compute()); };
   return { w, e, store, log, step, market };
 }

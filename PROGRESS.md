@@ -12,6 +12,12 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
 - Outside evidence: real edges in these markets are tiny and get competed away
   (npcnpc09 real-money bot; Astanwa pair tape; mlysophia 23,462-market study).
 
+- Can an AI pick the moment to cash out Blend's bets? (Dec 23, 1,748 recorded bets, $10 each, live prices, both fees.) Holding: 70% green, -$0.03 a bet.
+  Clef 2 (Workers AI) asked at every pause: sold 26 of 30, mostly under $1, total -$15 against +$0.73 held; its own chance of winning missed by 0.149, Kalshi's price by 0.088.
+  A model trained on half the rounds and tested on the other half knows nothing new (R2 -0.02); holding is worth 1.3c a contract more than selling, which is the fee and the spread.
+  Selling only at a real turn (BTC ran 3 normal 30-second moves the bet's way, came back 1.5, still falling): 53% sold for +$2.52, 75% green, -$0.14 a bet (-$0.11 against holding, within luck).
+  At 80 of those turns Clef 2 said sell to 72. So the turn does the work and the AI has the last word. Live on kalshi-bot-v48 as "Blend with AI", graded against holding. (Dec 23)
+
 - Polymarket BTC 15-min (Dec 1-15, 1,337 windows of real taker trades + Kraken 5-s prices, engine/backtest.mjs):
   the contract settles on the 60-s Chainlink average before the close vs before the open (matched the real winner 99.3%;
   "last price" only 92.1%). In the last 90 s the market under-prices the side the math favours (model 80-95% won 96.7%, sold at 91c).
@@ -54,6 +60,9 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
 - CLAUDE box on /takeoff (owner Dec 22 7:17 PM CT): `radar-v47/takeoff-claude.js` sends everything on the chart to /takeoff/claude (`worker/takeoff-claude.js`) every 20 s, or sooner on a new call / big whale, and shows BUY / HOLD / SELL / WAIT. A BUY only shows when the side costs less than its odds after the fee. Real Claude needs the Cloudflare secret ANTHROPIC_API_KEY; until then Cloudflare's free AI answers and the box says so. Keeps an estimated score. Not proven.
 - TAKEOFF finplot (Mac app, owner Dec 22 6:27-6:54 PM CT): TWAP line off the chart; new AI AGENTS box (WHALE / TREND / EXIT, one line each, every 20 s) from the site's /takeoff/agents, which runs Cloudflare's own AI (Gemma 4 26B, no key, capped 6/min and 1,200/day to stay inside the free 10,000 neurons). Commentary only; the engine is unchanged. The Mac app pulls the new file from main on its next launch.
 - /takeoff back to the original (owner Dec 22 6:27 PM CT): Polymarket is the default market again (Kalshi stays on the button, saved as `takeoff-mkt2` so an old saved Kalshi pick no longer sticks), the v48 Kalshi stream is off this page, and the 60s TWAP line, its price tag, its gap marker and its box are off the screen ("take twap off of it"). The engine's own TWAP math is untouched.
+- MONEY FLOW hunt (Dec 22): every Binance futures + spot trade Nov 26 - Dec 21 against Kalshi. (1) True head start: Kalshi moves within ~0.2 s of Binance futures (27 rounds of trade tape); after that a fast move is worth
+  ~0.5c against a ~4c round trip, so chasing quick moves cannot pay. (2) All readings in one model: no reliable profit. (3) Betting AGAINST a one-sided 10-minute spot push, held to the end: 522 rounds +3.1% (+-13),
+  then rule locked and tested on 383 unseen rounds Dec 18-21: 112 bets +7.7% (+-32) while every possible bet averaged -4.4%. Picked from ~200 combinations, so not proven; runs live on fake money.
 - THE ENGINES, live test Dec 22 12:55-1:20 PM CT (25 min, ~24 exchanges, tuned on the first half, scored on the second): on the fast lead the strongest fifth was right 87% at 1 s,
   74% at 3 s, 67% at 5 s; order-book front the best engine. The moves are small ($0.50-1.24), Kalshi moved only ~0.7c with them, and a round trip costs ~4c. One session, one mood.
   Grading on the all-exchange average said 91% at 5 s: inflated, slow venues catch up late. First 18 fake trades (right away): 6 won, -2.6c each.
