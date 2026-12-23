@@ -16,6 +16,8 @@
   // Sweaty Hands (/model): the latest call and Run now taps live in D1 (free: 5M reads + 100k writes a day, and a write
   // is seen everywhere at once; KV took up to a minute). No id on purpose: wrangler creates the database on the first
   // deploy and reuses it after that, like the KV namespace above.
+  // TAKEOFF AI agents (/takeoff/agents): Cloudflare's own AI, no key; free 10,000 neurons a day, the route caps itself under that.
+  "ai": { "binding": "AI" },
   "d1_databases": [{ "binding": "MODEL_DB", "database_name": "sweaty-hands" }],
   // The first try used a Durable Object, but this account's free Durable Object quota is used up, so it's removed again.
   "migrations": [
