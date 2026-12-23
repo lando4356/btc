@@ -34,8 +34,16 @@ B.P = 900  # the 15-minute market (B's market, price-to-beat and MICRO code read
 
 
 def speak_fast(msg: str):
+    t = TR["t"]  # one trade at a time: a repeat of the call he already has is not said again, a call the other way starts with the sell
+    if t and not t["exit"] and "Buy " in msg:
+        if f"Buy {'LONG' if t['side'] == 'UP' else 'SHORT'} " in msg:
+            return
+        msg = f"Sell {t['side']}. " + msg
     if sys.platform == "darwin":
         subprocess.Popen(["say", "-r", "235", msg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+TR = {"t": None, "seen": None, "repeat": set()}  # the trade his last call opened; its rules are below ("one trade at a time")
 
 
 class ApexTakeoffEngine:
@@ -308,6 +316,155 @@ def seed():
         pass
 
 
+# ---- one trade at a time: BUY, then HOLD, then SELL at the line (owner, Dec 22 2026 8:26 PM CT: "Instead of buy no 3 times just now it should of just
+# said hold after the first one and we need the supply and demand lines or we won't know where to sell"). His engine above is unchanged. Same zone and
+# TP / SL rules as the website's TAKEOFF (his Bucko settings: 1-minute candles, ATR 14, swings 2 / 2; stop 0.2 ATR past the last swing, target 1.5x the
+# stop, or the edge of a supply / demand zone when one is in the way first).
+ZN = {"c": [], "zones": [], "atr": None, "hi": None, "lo": None}
+
+
+def zones_take(rows, now):
+    c = [dict(zip("tlhoc", r)) for r in reversed(rows) if r[0] + 60 <= now and r[1] > 0]
+    zones, atr, acc, hi, lo = [], None, 0.0, None, None
+    for i, b in enumerate(c):
+        tr = max(b["h"] - b["l"], abs(b["h"] - c[i - 1]["c"]), abs(b["l"] - c[i - 1]["c"])) if i else b["h"] - b["l"]
+        if i < 14:
+            acc += tr; atr = acc / 14 if i == 13 else None
+        else:
+            atr = (atr * 13 + tr) / 14
+        p = i - 2
+        if p >= 2:
+            q = c[p]
+            if all(k["h"] < q["h"] for k in c[p - 2:p]) and all(k["h"] <= q["h"] for k in c[p + 1:i + 1]): hi = q["h"]
+            if all(k["l"] > q["l"] for k in c[p - 2:p]) and all(k["l"] >= q["l"] for k in c[p + 1:i + 1]): lo = q["l"]
+        zones = [z for z in zones if not (b["c"] < z["bot"] if z["dir"] > 0 else b["c"] > z["top"])]
+        size = b["h"] - b["l"]
+        if not i or not atr or size <= 0 or abs(b["c"] - b["o"]) < 0.6 * size or size < 1.2 * atr:
+            continue
+        up = b["c"] > b["o"] and hi is not None and b["c"] > hi >= c[i - 1]["c"]
+        dn = b["c"] < b["o"] and lo is not None and b["c"] < lo <= c[i - 1]["c"]
+        if up or dn:
+            q = next((k for k in reversed(c[max(0, i - 4):i]) if (k["c"] < k["o"] if up else k["c"] > k["o"])), c[i - 1])
+            zones.append({"dir": 1, "top": max(q["o"], q["c"]), "bot": q["l"]} if up else {"dir": -1, "top": q["h"], "bot": min(q["o"], q["c"])})
+    ZN.update(c=c, zones=zones, atr=atr, hi=hi, lo=lo)
+
+
+def zones_loop():
+    while True:
+        try:
+            zones_take(B.requests.get("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60", timeout=8).json(), time.time())
+        except Exception as e:
+            print("zones:", e, flush=True)
+        time.sleep(10)
+
+
+def lines_for(side, px):
+    a, c, d = ZN["atr"], ZN["c"], 1 if side == "UP" else -1
+    if not a or not c or px is None:
+        return {"tp": None, "sl": None, "nm": ""}
+    sw = ZN["lo"] if d > 0 else ZN["hi"]
+    base = sw if sw is not None and (sw - px) * d < 0 else min(c[-1]["l"], px) if d > 0 else max(c[-1]["h"], px)
+    risk = min(max((px - (base - d * 0.2 * a)) * d, 0.3 * a), 3 * a); tp, nm = px + d * 1.5 * risk, ""
+    for z in ZN["zones"]:
+        e = z["bot"] if d > 0 else z["top"]
+        if z["dir"] == -d and (e - px) * d >= 0.3 * a and (e - tp) * d < 0:
+            tp, nm = e, "supply" if d > 0 else "demand"
+    return {"tp": tp, "sl": px - d * risk, "nm": nm}
+
+
+def trade_open(side, ask, px, now):
+    TR["t"] = {"side": side, "ask": ask, "px": px, "at": now, "round": int(now // 900) * 900, "exit": None, "exit_at": 0, "out": None, "hit": False, "held": False, **lines_for(side, px)}
+
+
+def trade_now(t):
+    """(what it sells for now, cents gained after both fees)"""
+    b = (B.S["mk"].get("up" if t["side"] == "UP" else "down") or {}).get("bid")
+    if b is None or not t["ask"]:
+        return None
+    f = lambda p: 0.05 * p * (1 - p)
+    return b, (b - t["ask"] - f(t["ask"]) - f(b)) * 100
+
+
+def trade_sell(t, why, now):
+    t.update(exit=why, exit_at=now, out=trade_now(t))
+
+
+def trade_step(now, px):
+    t, r = TR["t"], int(now // 900) * 900
+    if t and t["round"] != r:
+        t = TR["t"] = None
+    m = ENG.chart_markers[-1] if ENG.chart_markers else None
+    if m and m[0] != TR["seen"]:
+        TR["seen"] = m[0]; side = "UP" if m[2] == "LONG" else "DOWN"
+        if t and not t["exit"] and t["side"] == side:
+            TR["repeat"].add(m[0])
+        else:
+            trade_open(side, (B.S["mk"].get("up" if side == "UP" else "down") or {}).get("ask"), m[1], now); t = TR["t"]
+    if not t or t["exit"] or px is None:
+        return
+    if t["tp"] is None:
+        t.update(lines_for(t["side"], t["px"]))
+    d, q = 1 if t["side"] == "UP" else -1, trade_now(t)
+    if t["tp"] is not None:
+        t["hit"] = t["hit"] or (px - t["tp"]) * d >= 0
+        if t["hit"] and q and q[1] > 0: trade_sell(t, "tp", now)
+        elif (px - t["sl"]) * d <= 0: trade_sell(t, "sl", now)
+    if t["exit"]:
+        speak_fast(f"Sell {t['side']}. Hit the {'target' if t['exit'] == 'tp' else 'stop'}")
+    elif not t["held"] and now - t["at"] > 20:
+        t["held"] = True; speak_fast(f"Hold {t['side']}." + (f" Sell at {t['tp']:.0f}" if t["tp"] else ""))
+
+
+def trade_banner(now):
+    """(words, color, line under it), or None when there is no trade"""
+    t = TR["t"]
+    if not t or t["round"] != int(now // 900) * 900:
+        return None
+    gain = lambda q: f"{q[1]:+.0f}¢ after fees"
+    where = f"sell at {t['tp']:,.0f}{' (' + t['nm'] + ')' if t['nm'] else ''} · get out {t['sl']:,.0f}" if t["tp"] is not None else "no sell line yet"
+    col, q = "#0a8f4e" if t["side"] == "UP" else "#c62828", trade_now(t)
+    ask = f"{t['ask'] * 100:.0f}¢" if t["ask"] else "—"
+    if t["exit"]:
+        if now - t["exit_at"] > 20 or t["exit"] == "you":
+            return "WAIT", "#555", "Sold. Watching for the next one"
+        return f"SELL {t['side']}" + (f" @ {t['out'][0] * 100:.0f}¢" if t["out"] else ""), "#b26a00", ("Hit the target" if t["exit"] == "tp" else "Hit the stop") + (f" · {gain(t['out'])}" if t["out"] else "")
+    if now - t["at"] < 20:
+        return f"BUY {t['side']} @ {ask}", col, where
+    return f"HOLD {t['side']}", col, f"in {ask}" + (f", now {q[0] * 100:.0f}¢ ({gain(q)})" if q else "") + " · " + ("hit the line, not green yet" if t["hit"] else where)
+
+
+class ZoneArt:
+    """supply (red) / demand (green) bands and the TP / SL lines, behind the candles; they never stretch the price scale"""
+    def __init__(self, ax):
+        self.ax, self.key = ax, None
+        self.bands = []
+        for _ in range(4):
+            z = pg.LinearRegionItem(orientation="horizontal", movable=False); z.setZValue(-20); z.hide(); ax.addItem(z, ignoreBounds=True)
+            lab = pg.TextItem("", anchor=(0, 0.5)); lab.setZValue(40); lab.hide(); ax.addItem(lab, ignoreBounds=True); self.bands.append((z, lab))
+        self.lines = {}
+        for k, c, n in (("tp", "#0a8f4e", "TP sell here"), ("sl", "#c62828", "SL get out")):
+            ln = pg.InfiniteLine(angle=0, pen=pg.mkPen(c, width=2), label=n + " {value:,.0f}", labelOpts={"position": 0.12, "color": "#fff", "fill": c, "movable": False}); ln.hide(); ax.addItem(ln, ignoreBounds=True); self.lines[k] = ln
+
+    def draw(self, px):
+        t = TR["t"]; on = t if t and not t["exit"] and t["tp"] is not None else None
+        zs = [z for d in (-1, 1) for z in sorted((z for z in ZN["zones"] if z["dir"] == d), key=lambda z: abs((z["top"] + z["bot"]) / 2 - (px or 0)))[:2]]
+        key = ([(z["dir"], z["top"], z["bot"]) for z in zs], on and (on["tp"], on["sl"]))
+        if key == self.key:
+            return
+        self.key = key
+        for i, (band, lab) in enumerate(self.bands):
+            if i >= len(zs):
+                band.hide(); lab.hide(); continue
+            z = zs[i]; rgb = (10, 143, 78) if z["dir"] > 0 else (198, 40, 40)
+            band.setBrush(pg.mkBrush(*rgb, 38))
+            for ln in band.lines: ln.setPen(pg.mkPen(*rgb, 170, width=1))
+            band.setRegion((z["bot"], z["top"])); band.show()
+            lab.setText("DEMAND" if z["dir"] > 0 else "SUPPLY", color=rgb); lab.setPos(4, (z["top"] + z["bot"]) / 2); lab.show()
+        for k, ln in self.lines.items():
+            ln.setVisible(bool(on))
+            if on: ln.setValue(on[k])
+
+
 AGENT_EVERY = 20  # seconds between AI agent updates (the site caps them at 6 a minute, 1,200 a day)
 AG = {"lines": {}, "at": 0.0, "err": None}
 
@@ -357,6 +514,8 @@ def frame(tip=False):
     with ELOCK:
         marks = list(ENG.chart_markers)
     for ts, px, side, tag in marks:
+        if ts in TR["repeat"]:
+            continue  # a repeat of the call he already has: HOLD, not another BUY mark
         i = idx.get(int(ts))
         if i is not None:
             (up if side == "LONG" else dn)[i] = px
@@ -367,7 +526,7 @@ def frame(tip=False):
 def main():
     B.HOOKS.append(on_trade)
     B.start_feeds()
-    for f in (B.rest_loop, B.market_loop, B.sample_loop, B.clob_loop):
+    for f in (B.rest_loop, B.market_loop, B.sample_loop, B.clob_loop, zones_loop):
         threading.Thread(target=f, daemon=True).start()
     seed()
     t0 = time.time()
@@ -393,7 +552,7 @@ def main():
     }
     hud = pg.TextItem(anchor=(1, 0)); hud.setParentItem(ax.vb); B.place_hud(hud, ax)
     win = ax.vb.win
-    fps = B.Fps()
+    fps = B.Fps(); art = ZoneArt(ax)
     orig_key = win.keyPressEvent
 
     def key(ev):
@@ -402,8 +561,10 @@ def main():
         if k in ("y", "n"):
             side = "UP" if k == "y" else "DOWN"; bk = mk.get("up" if side == "UP" else "down") or {}
             POS["pos"] = {"side": side, "entry": bk.get("ask"), "slug": mk.get("slug")}; speak_fast(f"holding {side}")
+            if not TR["t"] or TR["t"]["exit"] or TR["t"]["side"] != side: trade_open(side, bk.get("ask"), B.S["px"], time.time())
         elif k == "c":
             POS["pos"] = None; speak_fast("closed")
+            if TR["t"] and not TR["t"]["exit"]: trade_sell(TR["t"], "you", time.time())
         else:
             orig_key(ev)
     win.keyPressEvent = key
@@ -424,6 +585,7 @@ def main():
                         if ENG.active_signal == "WAIT":
                             ENG.signal_reason = "Watching for large buys/sells & takeoff flow..."  # a guard's message only while it holds
                         state["pk"] = ENG.evaluate_call(B.S["px"], left, c(u.get("ask")) or 0, c(d.get("ask")) or 0, sp)
+                    trade_step(time.time(), B.S["px"])
                 except Exception as e:
                     print("engine:", e, flush=True)
             time.sleep(max(0.0, 0.1 - (time.time() - now)))
@@ -451,10 +613,7 @@ def main():
         pk = state["pk"]
         if not pk:
             return
-        sig = pk["signal"]; side_txt = "UP" if sig == "LONG" else "DOWN"
-        cents = pk["ask_long"] if sig == "LONG" else pk["ask_short"]
-        call = "WAIT" if sig == "WAIT" else f"BUY {side_txt} @ {cents}¢"
-        col = "#555" if sig == "WAIT" else ("#0a8f4e" if sig == "LONG" else "#c62828")
+        tb = trade_banner(now); call, col, note = tb or ("WAIT", "#555", pk["reason"]); art.draw(B.S["px"])
         K = B.S["ptb"][1] if B.S["ptb"][0] == r else None
         p = B.S["pos"] if False else POS["pos"]
         if p:
@@ -466,7 +625,7 @@ def main():
         upb = round(pk["up"]); bar = "█" * round(upb / 5) + "░" * (20 - round(upb / 5))
         html = (f"<div style='background:rgba(255,255,255,.92);color:#111;font-family:Menlo,monospace;font-size:12px;padding:4px'>"
                 f"<span style='font-size:22px;font-weight:800;color:{col}'>{call}</span>&nbsp;&nbsp;<b>⏱ {int(left) // 60:02d}:{int(left) % 60:02d}</b>"
-                + (f"&nbsp; beat {K:,.2f}" if K else "") + f"&nbsp; BTC {B.S['px']:,.2f}<br>{pk['reason']}<br>"
+                + (f"&nbsp; beat {K:,.2f}" if K else "") + f"&nbsp; BTC {B.S['px']:,.2f}<br><b>{note}</b><br>{pk['reason'] if tb else ''}<br>"
                 f"<b style='color:#0a8f4e'>UP {upb}%</b> {bar} <b style='color:#c62828'>{100 - upb}% DOWN</b> (consensus)<br>"
                 f"Vol 15s: <b style='color:#0a8f4e'>Buy {pk['buy']:.0f}%</b> / <b style='color:#c62828'>Sell {pk['sell']:.0f}%</b> · CVD 15s {pk['cvd15'] / 1000:+,.0f}k · Momentum {pk['mom']:+.2f} $/s<br>"
                 f"Up {c(u.get('bid'))}/{c(u.get('ask'))}¢ · Down {c(d.get('bid'))}/{c(d.get('ask'))}¢<br>{posline}<br>"

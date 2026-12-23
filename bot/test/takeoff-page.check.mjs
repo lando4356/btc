@@ -29,7 +29,15 @@ const R = await page.evaluate(() => {
   // price band: a whale when Up costs 85c -> no call
   OFF += 21000; S.mk.up = { bid: 0.84, ask: 0.85 }; agg("Coinbase", 45264, 300000, true, now()); S.mk.at = Date.now(); tick(); out.band = S.calls.length;
   // last 45 s -> WAIT
-  OFF = (R0 + 880) * 1000 - Date.now(); S.mk.at = Date.now(); tick(); out.late = { sig: TK.active_signal, sub: $("sub").textContent, banner: $("call").textContent };
+  OFF = (R0 + 880) * 1000 - Date.now(); S.mk.at = Date.now(); tick(); out.late = { sig: TK.active_signal, sub: $("sub").textContent, banner: $("call").textContent, why: TK.signal_reason };
+  { // one trade at a time: the same call again = HOLD, the line = SELL, the other way = SELL + the new BUY; the scale never flattens the candles
+    const h = (out.one = {}), at = (s) => { OFF = (R0 + s) * 1000 - Date.now(); S.mk.at = Date.now(); }, call = (side, c, px) => { S.px = S.lead = px; TK.call(now() / 1000, px, side, "TEST", c); render(); }, look = () => (engineTick(), render(), $("call").textContent), n = () => S.calls.filter((c) => !c.rep).length;
+    ZN = { key: "x", zones: [{ dir: 1, top: 45150, bot: 45120, t: R0 - 600, born: R0 - 500, end: null }], c: [{ t: R0 + 180, l: 45190, h: 45215, o: 45210, c: 45200 }], A: [40], SH: [45260], SL: [45100] };
+    const book2 = (b) => { S.mk.down = { bid: b, ask: b + 0.01 }; S.mk.up = { bid: 0.99 - b, ask: 1 - b }; S.mk.at = Date.now(); };
+    TR = null; S.calls = []; S.sold = []; at(300); book2(0.43); call("SHORT", 44, 45200); h.buy = $("call").textContent; h.sub = $("sub").textContent; h.tp = [TR.tp, TR.nm, Math.round(TR.sl)];
+    at(325); call("SHORT", 47, 45190); h.hold = look(); h.holdSub = $("sub").textContent; at(350); call("SHORT", 50, 45185); h.hold2 = look(); h.marks = n();
+    draw(); h.img = $("cv").toDataURL(); S.px = 45149; book2(0.44); h.notGreen = look(); book2(0.6); h.sell = look(); h.sellSub = $("sub").textContent; at(380); h.after = look();
+    TR = null; at(400); book2(0.43); call("SHORT", 44, 45200); at(430); call("LONG", 55, 45210); h.flip = [$("call").textContent, S.sold.at(-1).side, TR.side]; S.px = TR.sl - 1; h.stop = [look(), $("sub").textContent]; TR = null; }
   draw(); out.wide = document.documentElement.scrollWidth; out.t1 = $("t1").textContent;
   return out;
 });
@@ -117,6 +125,9 @@ ok(R.cons[0] === 100, `consensus from his 4 votes on 1-minute candles: UP ${R.co
 ok(/WHALE BUY \$300k/.test(R.trig || "") && R.call1.sig === "LONG" && R.call1.banner === "BUY UP @ 50¢" && /WHALE BUY \$300k -> BUY LONG @ 50c \| Cons 100%/.test(R.call1.reason), `a $300k taker buy with consensus 100% = instant ${R.call1.banner} (${R.call1.reason})`);
 ok(R.cool === 1, "20 s cooldown");
 ok(R.band === 1, "no call when the side costs over 78¢");
-ok(R.late.sig === "WAIT" && /Round closing guard/.test(R.late.sub), `last 45 s: ${R.late.sub}`);
+ok(R.late.sig === "WAIT" && /Round closing guard/.test(R.late.why) && /^HOLD/.test(R.late.banner), `last 45 s: no new calls, the trade stays on HOLD (${R.late.why})`);
+{ const o = R.one; fs.writeFileSync("/tmp/takeoff-hold.png", Buffer.from(o.img.split(",")[1], "base64")); ok(o.buy === "BUY DOWN @ 44¢" && o.hold === "HOLD DOWN" && o.hold2 === "HOLD DOWN" && o.marks === 1, `three calls the same way = one BUY, then HOLD: ${o.buy} → ${o.hold} (${o.holdSub})`);
+  ok(o.tp[0] === 45150 && o.tp[1] === "demand" && o.notGreen === "HOLD DOWN" && o.sell === "SELL DOWN @ 60¢" && /Hit the target/.test(o.sellSub) && o.after === "WAIT", `sells at the demand zone once green: ${o.sell} · ${o.sellSub}`);
+  ok(/^BUY UP/.test(o.flip[0]) && o.flip[1] === "DOWN" && /^SELL UP/.test(o.stop[0]) && /Hit the stop/.test(o.stop[1]), `the other way = sell + new BUY; stop: ${o.stop.join(" · ")}`); }
 ok(R.wide <= 390 && errors.length === 0, `fits a 390px phone, no script errors ${errors.join(" | ")}`);
 console.log(fails ? `${fails} check(s) failed` : "all checks passed"); process.exit(fails ? 1 : 0);
