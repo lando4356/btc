@@ -408,9 +408,9 @@ class Engine:
         if not self.chart: return wait("Reading the chart")
         go = self.next_call(now, left)
         if go: return f"BUY {go['side']}", go["why"], LOCK
+        if self.skip and now - self.skip[0] < 60: return wait(self.skip[1])
         nxt = 300 - now % 300; clock = f"{int(nxt // 60)}:{int(nxt % 60):02d}"
         if left - nxt < CALL_LEFT: return wait("Sold. No more buys this round" if done else "No setup this round. Next one starts soon")
-        if self.skip and now - self.skip[0] < 60: return wait(self.skip[1])
         if done:
             up = min((z["top"] for z in self.lines() if z["dir"] < 0 and z["top"] > self.spot), default=None); dn = max((z["bot"] for z in self.lines() if z["dir"] > 0 and z["bot"] < self.spot), default=None)
             return wait("Sold. Buys again only if a candle closes " + " or ".join(q for q in (up and f"over {up:,.0f}", dn and f"under {dn:,.0f}") if q))
