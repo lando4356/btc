@@ -29,7 +29,7 @@ import pyqtgraph as pg
 import finplot as fplt
 
 import one_finplot as B
-from pyqtgraph.Qt import QtCore
+from pyqtgraph.Qt import QtCore, QtGui, QtWidgets
 
 B.P = 900  # the 15-minute market (B's market, price-to-beat and MICRO code read this)
 
@@ -298,7 +298,52 @@ class ApexTakeoffEngine:
 
 
 # ---------------- glue: every trade into his engine; the window ----------------
-ENG = ApexTakeoffEngine()
+class QuickEngine(ApexTakeoffEngine):
+    """His engine with the same answers, minus the re-adding: his class adds up every trade of the last 15 seconds and all 240 candles again on each
+    trade, which slowed the chart to a crawl exactly when the market got busy. This keeps running totals instead (added up fresh every second)."""
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k); self.q15, self.q3, self.fresh, self.ck, self.cv = {1: 0.0, -1: 0.0}, {1: 0.0, -1: 0.0}, 0.0, None, None
+
+    def on_trade(self, price, size_btc, is_buy, ts=None):
+        ts = ts or time.time(); s, u = 1 if is_buy else -1, price * size_btc; self.q15[s] += u; self.q3[s] += u
+        super().on_trade(price, size_btc, is_buy, ts)
+
+    def _trim_windows(self, now):
+        for d, q, w in ((self.trades_3s, self.q3, 3.0), (self.trades_15s, self.q15, 15.0)):
+            while d and (now - d[0][0]) > w:
+                t = d.popleft(); q[t[3]] -= t[2]
+            if abs(now - self.fresh) >= 1:
+                for s in (1, -1): q[s] = sum(t[2] for t in d if t[3] == s)
+        if abs(now - self.fresh) >= 1: self.fresh = now
+        while self.price_ticks and (now - self.price_ticks[0][0]) > 10.0:
+            self.price_ticks.popleft()
+
+    def _check_instant_whale_or_sweep(self, now, price, usd_vol, is_buy):
+        if usd_vol >= 150_000.0 or self.q3[1] + self.q3[-1] >= 349_000.0:  # below both of his limits nothing can fire
+            super()._check_instant_whale_or_sweep(now, price, usd_vol, is_buy)
+
+    def _compute_live_consensus(self, px):
+        c = self.candles_1m
+        if len(c) < 15:
+            return 50.0, 50.0
+        k = (len(c), c[-1]["t"], c[-2]["c"])
+        if k != self.ck:  # everything but the live candle only changes once a minute
+            old = list(c)[-60:-1]; self.ck = k
+            self.cv = ([(sum(x["c"] for x in old[-(n - 1):]), n) for n in (3, 10, min(30, len(c)))], sum((x["h"] + x["l"] + x["c"]) / 3 * x["v"] for x in old), sum(x["v"] for x in old))
+        means, pv, v = self.cv; e = c[-1]
+        up = sum(px > (s + e["c"]) / n for s, n in means) + (px > (pv + (e["h"] + e["l"] + e["c"]) / 3 * e["v"]) / max(1e-8, v + e["v"]))
+        return up / 4 * 100.0, 100.0 - up / 4 * 100.0
+
+    def _update_metrics(self, px):
+        self.consensus_up_pct, self.consensus_down_pct = self._compute_live_consensus(px)
+        b, s = max(0.0, self.q15[1]), max(0.0, self.q15[-1]); tot = b + s
+        self.buy_vol_pct, self.sell_vol_pct = (b / tot * 100.0, s / tot * 100.0) if tot > 1e-6 else (50.0, 50.0)
+        self.net_cvd_15s = b - s; p = self.price_ticks
+        self.momentum_usd_s = (p[-1][1] - p[0][1]) / max(0.5, p[-1][0] - p[0][0]) if len(p) >= 2 else 0.0
+
+
+ENG = QuickEngine()
+B.micro_tick = lambda *a: None  # ONE's MICRO engine, not used here: it re-read 3 minutes of trades on every trade
 ELOCK = threading.Lock()
 POS = {"pos": None}
 
@@ -476,7 +521,13 @@ class LiqArt:
     def __init__(self, ax):
         self.ax, self.cols, self.last, self.ref, self.walls, self.n = ax, {}, 0, 0.0, [], 0
         self.img = pg.ImageItem(axisOrder="row-major"); self.img.setZValue(-60); ax.addItem(self.img, ignoreBounds=True)
-        self.dots = pg.ScatterPlotItem(pen=None, pxMode=True); self.dots.setZValue(-15); ax.addItem(self.dots, ignoreBounds=True)
+        self.img.setCacheMode(self.img.CacheMode.DeviceCoordinateCache)  # painted once a second, then only copied
+        self.comet, self.look, self.runs = {}, {}, []  # the running light: 18 small ready-made pictures that only change place
+        for up, c in ((True, (255, 150, 120)), (False, (110, 255, 205))):
+            m = QtGui.QPixmap(60, 8); m.fill(QtCore.Qt.GlobalColor.transparent); q = QtGui.QPainter(m); g = QtGui.QLinearGradient(0, 0, 60, 0)
+            g.setColorAt(0, QtGui.QColor(*c, 0)); g.setColorAt(0.93, QtGui.QColor(*c, 235)); g.setColorAt(1, QtGui.QColor(*c, 0)); q.fillRect(0, 0, 60, 8, g); q.end(); self.comet[up] = m
+        for _ in range(18):
+            it = QtWidgets.QGraphicsPixmapItem(); it.setTransform(QtGui.QTransform().scale(0.5, 0.5)); it.setZValue(-15); it.hide(); ax.addItem(it, ignoreBounds=True); self.runs.append(it)
         self.lab = [pg.TextItem("", anchor=(1, 0.5), color="#bfe3ff", fill=pg.mkBrush(11, 31, 51, 225)) for _ in range(2)]
         for t in self.lab: t.setZValue(45); t.hide(); ax.addItem(t, ignoreBounds=True)
 
@@ -492,7 +543,7 @@ class LiqArt:
         for k, (l, w) in self.cols.items():
             i = (l - base) // 5; a[i:i + 121, B.SHOW - 1 - (sec - k)] = w
         old = max(0, B.SHOW - 1 - (sec - min(self.cols))); i = (lo - base) // 5; a[i:i + 121, :old] = v[:, None]  # before it was recorded: what waits now, faint
-        x = np.clip(np.sqrt(a / self.ref), 0, 1); rgba = np.stack([np.interp(x, self.STOPS, self.RGBA[:, c]) for c in range(4)], axis=-1); rgba[:, :old, 3] *= 0.4; rgba = rgba.astype(np.ubyte)
+        x = np.clip(np.sqrt(a / self.ref), 0, 1); rgba = np.stack([np.interp(x, self.STOPS, self.RGBA[:, c]) for c in range(4)], axis=-1); rgba[:, :old, 3] *= 0.4; rgba = (rgba[..., :3] * rgba[..., 3:] / 255).astype(np.ubyte)  # already mixed with the black: solid pictures draw faster
         self.img.setImage(rgba, autoLevels=False); self.img.setRect(QtCore.QRectF(-0.5, base, B.SHOW, rows * 5))
         mid = lo + 5 * np.arange(121) + 2.5; self.walls = []; y0, y1 = self.ax.vb.viewRange()[1]
         for up in (True, False):
@@ -505,16 +556,16 @@ class LiqArt:
 
     def draw(self, now, px):
         self.column(now, px); self.n += 1
-        if self.n % 3 or not self.walls:  # the running light: about 48 times a second is smooth and leaves the candles the time they need
+        if self.n % 2 or not self.walls:
             return
-        spots = []; span = B.SHOW
-        for p, _, up in self.walls:
-            for i in range(3):
-                x = B.SHOW - span + ((now * 0.05 + i / 3 + p * 0.137) % 1) * span
-                for j in range(9):
-                    if x - j * 2.2 > 0:
-                        spots.append({"pos": (x - j * 2.2, p), "size": 9 - j * 0.7, "brush": pg.mkBrush(*((255, 150, 120) if up else (110, 255, 205)), int(230 * (1 - j / 9) ** 1.6))})
-        self.dots.setData(spots)
+        for k, it in enumerate(self.runs):
+            w, i = divmod(k, 3)
+            if w >= len(self.walls):
+                it.hide(); continue
+            p, _, up = self.walls[w]
+            if self.look.get(k) != up:
+                self.look[k] = up; it.setPixmap(self.comet[up])
+            it.setPos(((now * 0.05 + i / 3 + p * 0.137) % 1) * (B.SHOW + 30) - 30, p - 2); it.show()
 
 
 class ZoneArt:
