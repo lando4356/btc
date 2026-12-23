@@ -8,6 +8,7 @@ each side right now, with how many contracts are for sale at that price. No Bitc
   - Asks come from the order book, never from the market list (its prices run behind). The book only holds bids, so
     the UP (YES) ask = $1 - the best DOWN (NO) bid, and the other way round.
   - The strike is only ever this round's own. Until Kalshi has posted it, it is None, never the last round's.
+  - The next round is looked up before it opens (Kalshi's "open" list shows it 10+ s late); its strike comes about 5 s in.
   - One pull a second. If a pull fails, nothing is handed on: an old price is never passed off as a live one.
 
     python3 model/market.py     prints a line each time something changes, until Ctrl-C
@@ -56,7 +57,7 @@ def asks(book):
 
 class Fetcher:
     def __init__(self, on_quote):
-        self.on_quote, self.web, self.market = on_quote, requests.Session(), None
+        self.on_quote, self.web, self.known = on_quote, requests.Session(), []
 
     def get(self, path, **params):
         r = self.web.get(API + path, params=params, timeout=5)
@@ -65,13 +66,13 @@ class Fetcher:
 
     def pull(self):
         now = time.time()
-        m = self.market
-        if m and now >= seconds(m["close_time"]):
-            m = self.market = None
-        if m is None or m.get("floor_strike") is None:  # a new round, or its strike isn't posted yet
-            m = self.market = pick(self.get("/markets", series_ticker=SERIES, status="open", limit=20)["markets"], now)
-            if m is None:
-                return
+        if not any(seconds(m["open_time"]) > now for m in self.known):  # this round and the next: Kalshi's "open" list shows a new round 10+ s late
+            self.known = self.get("/markets", series_ticker=SERIES, min_close_ts=int(now), max_close_ts=int(now) + 1900, limit=20)["markets"]
+        m = pick(self.known, now)
+        if m is None:
+            return
+        if m.get("floor_strike") is None:
+            m.update(self.get(f"/markets/{m['ticker']}")["market"])
         up, down = asks(self.get(f"/markets/{m['ticker']}/orderbook"))
         strike, now = m.get("floor_strike"), time.time()
         if now < seconds(m["close_time"]):
