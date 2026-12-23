@@ -23,6 +23,7 @@ import { whopGate } from "../worker/whop-auth.js";
 import { novaKalshi } from "../worker/nova-bet.js"; // /nova/kalshi: passes the owner phone's signed Kalshi bets on (no key here)
 import { novaApi } from "../worker/nova-api.js"; // /nova (NOVA15 page): its Kalshi / Coinbase / Bybit data routes
 import { kalshiLive, kalshiPush } from "../worker/kalshi-live.js"; // Kalshi relay for /takeoff + /takeoff3d: pushes every price change to the page
+import { takeoffClaude } from "../worker/takeoff-claude.js"; // /takeoff: Claude reads the chart, says buy / hold / sell
 import { takeoffAgents } from "../worker/takeoff-agents.js"; // TAKEOFF finplot: 3 AI agents (Cloudflare's own AI, no key)
 import { deskAgent } from "../worker/desk-agent.js"; // /unified desk: the AI agent (Claude, key = Cloudflare secret)
 const API = "https://api.elections.kalshi.com/trade-api/v2";
@@ -304,6 +305,7 @@ export default {
       if (url.pathname === "/kalshi/ws") return await kalshiPush(request, env, url);
       if (url.pathname === "/nova/kalshi") return await novaKalshi(request, env);
       if (url.pathname.startsWith("/nova/api/")) return await novaApi(request, url);
+      if (url.pathname === "/takeoff/claude") return await takeoffClaude(request, env);
       if (url.pathname === "/takeoff/agents") return await takeoffAgents(request, env);
       if (url.pathname === "/unified/agent") return await deskAgent(request, env);
       if (url.pathname === "/bucko/hook" && request.method === "POST") return await buckoHook(request, env, url);
