@@ -12,6 +12,12 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
 - Outside evidence: real edges in these markets are tiny and get competed away
   (npcnpc09 real-money bot; Astanwa pair tape; mlysophia 23,462-market study).
 
+- Can an AI pick the moment to cash out Blend's bets? (Dec 23, 1,748 recorded bets, $10 each, live prices, both fees.) Holding: 70% green, -$0.03 a bet.
+  Clef 2 (Workers AI) asked at every pause: sold 26 of 30, mostly under $1, total -$15 against +$0.73 held; its own chance of winning missed by 0.149, Kalshi's price by 0.088.
+  A model trained on half the rounds and tested on the other half knows nothing new (R2 -0.02); holding is worth 1.3c a contract more than selling, which is the fee and the spread.
+  Selling only at a real turn (BTC ran 3 normal 30-second moves the bet's way, came back 1.5, still falling): 53% sold for +$2.52, 75% green, -$0.14 a bet (-$0.11 against holding, within luck).
+  At 80 of those turns Clef 2 said sell to 72. So the turn does the work and the AI has the last word. Live on kalshi-bot-v48 as "Blend with AI", graded against holding. (Dec 23)
+
 - Polymarket BTC 15-min (Dec 1-15, 1,337 windows of real taker trades + Kraken 5-s prices, engine/backtest.mjs):
   the contract settles on the 60-s Chainlink average before the close vs before the open (matched the real winner 99.3%;
   "last price" only 92.1%). In the last 90 s the market under-prices the side the math favours (model 80-95% won 96.7%, sold at 91c).
