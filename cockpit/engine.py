@@ -177,9 +177,11 @@ class Engine:
 
     def on_candles(self, rows, now):
         """Coinbase's own candles replace ours once a minute is closed (ours miss the trades from before the start)"""
-        n = self.zn.c[-1]["t"] if self.zn.c else 0; self.zn.take(rows, now); live = int(now // 60) * 60
+        n = self.zn.c[-1]["t"] if self.zn.c else 0; live = int(now // 60) * 60
+        if not rows or rows[0][0] < max(n, live - 180): raise RuntimeError("Coinbase sent old candles")
+        self.zn.take([r for r in rows if r[0] < rows[0][0] or r[0] == live], now)  # its newest candle may have been copied half-way: wait for the next one
         for t, lo, hi, op, cl, *_ in rows:
-            if t < live or t not in self.c1: self.c1[t] = [op, hi, lo, cl]
+            if t < rows[0][0] or t not in self.c1: self.c1[t] = [op, hi, lo, cl]
             else: k = self.c1[t]; k[0], k[1], k[2] = op, max(k[1], hi), min(k[2], lo)
         for t in [t for t in self.c1 if t < live - 18000]: del self.c1[t]
         if self.zn.c and self.zn.c[-1]["t"] != n: self.c1_full = True
@@ -442,7 +444,8 @@ async def candle_loop():
     async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=8), headers={"User-Agent": "local-cockpit"}) as http:
         while True:
             try:
-                async with http.get(CANDLES, ssl=TLS) as r: r.raise_for_status(); E.on_candles(await r.json(), time.time()); E.errors["Zones"] = None
+                async with http.get(f"{CANDLES}&_={int(time.time() * 1000)}", ssl=TLS) as r:  # a new address each time: Coinbase otherwise hands back copies up to 5 minutes old
+                    r.raise_for_status(); E.on_candles(await r.json(), time.time()); E.errors["Zones"] = None
             except asyncio.CancelledError: raise
             except Exception as e: E.errors["Zones"] = f"{type(e).__name__}: {e}"[:120]
             await asyncio.sleep(10)
