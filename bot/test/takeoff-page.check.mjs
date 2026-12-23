@@ -108,7 +108,7 @@ ok(!Z.none.calls.length && !Z.inside.calls.length, "price between zones or only 
 ok(Z.buy.calls.length === 1 && /^BUY/.test(Z.buy.calls[0]) && Z.sell.calls.length === 1 && /^SELL/.test(Z.sell.calls[0]), `through supply = ${Z.buy.calls}; through demand = ${Z.sell.calls}`);
 ok(onLine(Z.buy.at) && onLine(Z.sell.at) && Math.abs(Z.rr - 1.5) < 1e-6 && Z.hit === "tp", `TP / SL names on their own lines, target 1.5x the stop, hit marked: ${Z.buy.at.map((a) => a[0]).join(" · ")}`);
 ok(Z.same, "the takeoff engine and its calls don't change");
-ok(/WAITING/.test(PBX.none) && /● LIVE/.test(PBX.live) && /\$461\.74/.test(PBX.live) && /OPEN: DOWN 100 @ 50¢ → now 58¢ \+\$8\.00/.test(PBX.live) && /sells at 80¢ · stop 30¢/.test(PBX.live) && /UP 50¢sold 80¢\+\$27\.10/.test(PBX.live) && /10 min ago/.test(PBX.old) && PBX.wide <= 390, `PAPER BOT box: live, waiting and stopped (${PBX.old})`);
+ok(/WAITING/.test(PBX.none) && /● LIVE/.test(PBX.live) && /\$461\.74/.test(PBX.live) && /Down\s*100 contracts at 50¢\s*\+\$8\.00/.test(PBX.live) && /worth \$58\.00 now at 58¢/.test(PBX.live) && /sells at 80¢ · stop 30¢/.test(PBX.live) && /UP 50¢sold 80¢\+\$27\.10/.test(PBX.live) && /10 min ago/.test(PBX.old) && PBX.wide <= 390, `PAPER BOT box: live, waiting and stopped (${PBX.old})`);
 ok(K2.mode === "KALSHI", "Kalshi when picked on the button (Polymarket is the default)");
 ok(K2.ptb === "45,098.25" && K2.ptbS === "Kalshi", `price to beat = Kalshi's strike: ${K2.ptb} (${K2.ptbS})`);
 ok(/Kalshi YES 43\/44¢ · NO 56\/57¢/.test(K2.book) && /KALSHI ●/.test(K2.feeds), `Kalshi's prices: ${K2.book} · ${K2.feeds}`);
