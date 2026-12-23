@@ -15,7 +15,7 @@ body{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-b
 #timer{font:800 26px ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
 #timer.end{color:var(--ylw)}
 #sub{font-size:13px;color:var(--mut);min-height:17px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sub b{color:var(--tx)}
-.px{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 6px}
+.px{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0 6px}
 .px div{background:#0e1420;border-radius:10px;padding:5px 7px;min-width:0}.px .k{font-size:10px;color:var(--mut);font-weight:700;letter-spacing:.06em}
 .px .v{font:700 15px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .px .d{font-size:11px;font-variant-numeric:tabular-nums}.g{color:var(--up)}.r{color:var(--dn)}.y{color:var(--ylw)}.c{color:var(--cy)}
@@ -43,14 +43,13 @@ canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;to
 </style></head>
 <body>
 <div class="card" id="card">
-  <div class="row"><span class="lbl">APEX TAKEOFF · BTC 15M · <button id="mkt" title="switch market">KALSHI</button></span><span class="lbl" id="slug">—</span></div>
+  <div class="row"><span class="lbl">APEX TAKEOFF · BTC 15M · <button id="mkt" title="switch market">POLY</button></span><span class="lbl" id="slug">—</span></div>
   <div class="row"><div id="call" class="wait">WAIT</div><div id="timer">15:00</div></div>
   <div id="sub">loading…</div>
   <div class="tug"><b id="tugU" class="g">UP —%</b><div class="bar"><i id="tugB"></i></div><b id="tugD" class="r">—% DOWN</b></div>
   <div class="px">
     <div><div class="k">PRICE TO BEAT</div><div class="v y" id="ptb">—</div><div class="d" id="ptbS">—</div></div>
     <div><div class="k">FAST LEAD</div><div class="v" id="btc">—</div><div class="d" id="btcD">—</div></div>
-    <div><div class="k">60s TWAP</div><div class="v c" id="twap">—</div><div class="d" id="twapD">—</div></div>
   </div>
   <div class="fair" id="fair">Watching for large buys/sells &amp; takeoff flow...</div>
   <div class="tl" id="micro">Momentum — | CVD 15s —</div>
@@ -74,7 +73,7 @@ canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;to
 <b>Priority 2, takeoff</b>: your file was cut off at this step, so it uses the settings your engine sets up top: consensus 75%+, 15-second volume 62%+ on that side, momentum $1.20/s+ that way (last 10 s), price 32–78¢.<br>
 Not in the last <b>45 s</b>, not with a spread over 4¢, <b>20 s</b> between calls. The call shows until the next one, the 45-s guard or a wide spread. Voice: tap 🔇 → 🔊.<br><br>
 <b>Position</b>: tap UP or DOWN after you buy, CLOSE when you sell; it shows your price, the bid and the gain (your engine has no sell rule, so it adds none).<br><br>
-Chart: finplot look, 5-second candles of the global price, Fast Lead (0.40 OKX + 0.35 Bybit + 0.25 Coinbase), 60s TWAP, the round's price to beat (Polymarket), your engine's calls, buy / sell volume + CVD + whale dots. <b>VWAP</b> (orange): the average price paid on Coinbase over the last 5 minutes, weighted by volume. Line <b>under</b> the price = buyers in control (PUSHING UP); line <b>over</b> the price = sellers in control (PUSHING DOWN). It is a lean, not a call, and the engine does not use this line. Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a>
+Chart: finplot look, 5-second candles of the global price, Fast Lead (0.40 OKX + 0.35 Bybit + 0.25 Coinbase), the round's price to beat (Polymarket), your engine's calls, buy / sell volume + CVD + whale dots. <b>VWAP</b> (orange): the average price paid on Coinbase over the last 5 minutes, weighted by volume. Line <b>under</b> the price = buyers in control (PUSHING UP); line <b>over</b> the price = sellers in control (PUSHING DOWN). It is a lean, not a call, and the engine does not use this line. Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a>
 </div>
 <script>
 "use strict";
@@ -105,10 +104,10 @@ const S={
 };
 let POS=null;try{POS=JSON.parse(localStorage.getItem('takeoff-pos')||'null')}catch(e){}
 // market (owner, Dec 21 2026 5:43 PM CT: "Put on kalshi price and 1 min logic"): Kalshi (default) or Polymarket, saved per phone
-let MKT='kalshi';try{MKT=localStorage.getItem('takeoff-mkt')==='poly'?'poly':'kalshi'}catch(e){}
+let MKT='poly';try{MKT=localStorage.getItem('takeoff-mkt2')==='kalshi'?'kalshi':'poly'}catch(e){}{const b=document.getElementById('mkt');if(b)b.textContent=MKT==='kalshi'?'KALSHI':'POLY'} // Polymarket first, like the original (owner, Dec 22 6:27 PM CT: "Set it like it was originally with the Polymarket"); the button still switches to Kalshi
 let TF=5;try{TF=localStorage.getItem('takeoff-tf')==='1'?1:5}catch(e){} // chart candles: 5 s or 1 s (owner, Dec 21 7:22 PM CT: "add 1 second chart to it also so I can pic between the 2"); chart only, the engine is the same
 const K={start:0,end:0,ticker:'',strike:null,yb:null,ya:null,nb:null,na:null,at:0}; // the open KXBTC15M market, from this site's /k (live order book)
-async function pollKalshi(){if(MKT!=='kalshi'||document.hidden||(window.ONE_TEST?false:typeof KL!=='undefined'&&KL.fresh()))return;try{const m=await (await fetch('/k',{cache:'no-store'})).json();if(!m||!m.ticker)return;
+async function pollKalshi(){if(MKT!=='kalshi'||document.hidden)return;try{const m=await (await fetch('/k',{cache:'no-store'})).json();if(!m||!m.ticker)return;
   const d=v=>v==null||v===''||!isFinite(+v)?null:+v;Object.assign(K,{start:Math.floor(Date.parse(m.open_time)/1000)||0,end:Math.floor(Date.parse(m.close_time)/1000)||0,ticker:m.ticker,strike:+m.floor_strike>0?+m.floor_strike:null,
     yb:d(m.yes_bid_dollars),ya:d(m.yes_ask_dollars),nb:d(m.no_bid_dollars),na:d(m.no_ask_dollars),at:Date.now()});S.feeds.k=Date.now()}catch(e){}}
 const kFresh=()=>MKT==='kalshi'&&Date.now()-K.at<8000&&K.start===roundOf(now());
@@ -491,7 +490,7 @@ function render(){
   const up=Math.round(TK.consensus_up_pct);$('tugU').textContent=`UP ${up}%`;$('tugD').textContent=`${100-up}% DOWN`;$('tugB').style.width=up+'%';
   $('ptb').textContent=f2(E.K);$('ptbS').innerHTML=S.ptb.src==='polymarket'?'Polymarket':S.ptb.src==='kalshi'?'Kalshi':S.ptb.src?`<span class="y">${S.ptb.src} (est.)</span>`:'—';
   $('btc').textContent=f2(S.lead);const dB=S.lead!=null&&E.K!=null?S.lead-E.K:null;$('btcD').innerHTML=dB==null?'—':`<span class="${dB>=0?'g':'r'}">${dB>=0?'▲':'▼'} ${sg(dB,2)}</span>`;
-  $('twap').textContent=f2(E.tw);const dT=E.tw!=null&&E.K!=null?E.tw-E.K:null;$('twapD').innerHTML=dT==null?'—':`<span class="${dT>=0?'g':'r'}">${dT>=0?'▲':'▼'} ${sg(dT,2)}</span>`;
+  
   $('fair').innerHTML=A?`<b class="${A.side==='UP'?'g':'r'}">${TK.signal_reason}</b>`:`Watching for whale prints ($${new Date().getUTCDay()%6===0?'150':'250'}k+) & 3s sweeps · takeoff`;
   $('micro').innerHTML=`Momentum <b class="${TK.momentum_usd_s>=0?'g':'r'}">${TK.momentum_usd_s>=0?'+':'−'}$${Math.abs(TK.momentum_usd_s).toFixed(2)}/s</b> | CVD 15s <b class="${TK.net_cvd_15s>=0?'g':'r'}">${TK.net_cvd_15s>=0?'+':'−'}$${usdK(TK.net_cvd_15s)}</b>`;
   $('t1').innerHTML=`Consensus: <b>UP ${up}% | DOWN ${100-up}%</b> | Vol 15s: <b class="g">Buy ${TK.buy_vol_pct.toFixed(0)}%</b> / <b class="r">Sell ${TK.sell_vol_pct.toFixed(0)}%</b>`;
@@ -573,7 +572,7 @@ function draw(){ // every animation frame (60fps)
   cx.fillStyle=FP.bg;cx.fillRect(0,0,W,H);cx.fillStyle=FP.odd;cx.fillRect(0,vTop,pw,vH);
   const cs=[];for(const [k,c] of OBn){const s=k/1000;if(s+CSn>=x0&&s<=x1)cs.push([s,c])}
   const lp=S.leadPts.filter(q=>q.t/1000>=x0),tw=S.secs.filter(q=>q.t>=x0&&q.tw!=null);
-  const vals=lp.map(q=>q.v).concat(tw.map(q=>q.tw));for(const [,c] of cs)vals.push(c.h,c.l);if(E.K!=null)vals.push(E.K);
+  const vals=lp.map(q=>q.v);for(const [,c] of cs)vals.push(c.h,c.l);if(E.K!=null)vals.push(E.K);
   cx.font='10px -apple-system,sans-serif';
   if(!vals.length){cx.fillStyle='#888';cx.font='13px -apple-system';cx.fillText('Connecting…',10,20);return}
   let lo=Math.min(...vals),hi=Math.max(...vals);
@@ -607,14 +606,11 @@ function draw(){ // every animation frame (60fps)
     cx.strokeStyle=col;cx.beginPath();cx.moveTo(xm,Y(c.h));cx.lineTo(xm,Y(c.l));cx.stroke();
     const yt=Y(Math.max(c.o,c.c)),yb=Y(Math.min(c.o,c.c)),hh=Math.max(1,yb-yt);
     if(up){cx.fillStyle=FP.bg;cx.fillRect(xl,yt,bw,hh);cx.strokeRect(Math.round(xl)+.5,Math.round(yt)+.5,Math.max(1,Math.round(bw)-1),Math.max(1,Math.round(hh)-1))}else{cx.fillStyle=col;cx.fillRect(xl,yt,bw,hh)}}
-  // price to beat (gold), 60s TWAP (cyan dashed), Fast Lead (green over the price to beat / red under it)
+  // price to beat (gold), Fast Lead (green over the price to beat / red under it)
   if(E.K!=null){const yy=Math.round(Y(E.K))+.5;cx.strokeStyle=FP.beat;cx.setLineDash([7,4]);cx.lineWidth=1.6;cx.beginPath();cx.moveTo(Math.max(0,X(r)),yy);cx.lineTo(pw,yy);cx.stroke();cx.setLineDash([]);cx.lineWidth=1}
-  cx.strokeStyle=FP.twap;cx.lineWidth=1.6;cx.setLineDash([5,3]);cx.beginPath();tw.forEach((q,i)=>{const xx=X(q.t+0.5),yy=Y(q.tw);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});if(tw.length&&E.tw!=null)cx.lineTo(X(t),Y(E.tw));cx.stroke();cx.setLineDash([]);
   if(lp.length){const above=E.K!=null&&S.lead>=E.K;cx.strokeStyle=above?FP.lead:FP.under;cx.lineWidth=1.8;cx.lineJoin='round';cx.beginPath();
     lp.forEach((q,i)=>{const xx=X(q.t/1000),yy=Y(q.v);i?cx.lineTo(xx,yy):cx.moveTo(xx,yy)});cx.lineTo(X(t),Y(S.lead));cx.stroke();cx.lineWidth=1;
     cx.fillStyle=cx.strokeStyle;cx.beginPath();cx.arc(X(t),Y(S.lead),2.5+1.2*Math.abs(Math.sin(tms/250)),0,7);cx.fill()}
-  if(S.lead!=null&&E.tw!=null){const xx=X(t)+6,a=Y(S.lead),b=Y(E.tw),g=S.lead-E.tw;cx.strokeStyle='rgba(255,255,255,.4)';cx.beginPath();cx.moveTo(xx,a);cx.lineTo(xx,b);cx.stroke();
-    cx.fillStyle=g>=0?FP.lead:FP.under;cx.font='bold 10px -apple-system';cx.fillText('gap '+sg(g,0),Math.min(xx+3,pw-52),(a+b)/2+3);cx.font='10px -apple-system,sans-serif'}
   // VWAP: orange line; its label says which side it is on
   const vwUp=vwNow!=null&&S.px!=null?S.px>=vwNow:null;
   if(vwUp!=null){cx.save();cx.beginPath();cx.rect(0,0,pw,ph);cx.clip();cx.strokeStyle=FP.vwap;cx.lineWidth=2.4;cx.lineJoin='round';cx.beginPath();vp.forEach(([s,v],i)=>{i?cx.lineTo(X(s),Y(v)):cx.moveTo(X(s),Y(v))});cx.stroke();cx.restore();cx.lineWidth=1;
@@ -622,7 +618,7 @@ function draw(){ // every animation frame (60fps)
     cx.fillStyle=vwUp?FP.tagUp:FP.tagDn;cx.fillRect(4,yy-7,w,14);cx.fillStyle='#fff';cx.fillText(tx,8,yy+3.5);cx.font='10px -apple-system,sans-serif'}
   S.vw=vwUp==null?null:{v:vwNow,up:vwUp};
   // right-axis value tags
-  const tags=[];if(S.lead!=null)tags.push([Y(S.lead),f2(S.lead),E.K!=null&&S.lead>=E.K?FP.tagUp:FP.tagDn,'#fff']);if(E.tw!=null)tags.push([Y(E.tw),f0(E.tw),FP.tagTw,'#fff']);if(E.K!=null)tags.push([Y(E.K),f0(E.K),'#e3b341','#1a1400']);
+  const tags=[];if(S.lead!=null)tags.push([Y(S.lead),f2(S.lead),E.K!=null&&S.lead>=E.K?FP.tagUp:FP.tagDn,'#fff']);if(E.K!=null)tags.push([Y(E.K),f0(E.K),'#e3b341','#1a1400']);
   tags.sort((a,b)=>a[0]-b[0]);for(let i=1;i<tags.length;i++)if(tags[i][0]-tags[i-1][0]<15)tags[i][0]=tags[i-1][0]+15;for(const g of tags)tag(g[1],Math.min(ph-7,Math.max(7,g[0])),g[2],g[3],pw);
   // the engine's calls
   for(const c of S.calls){const s=c.at/1000;if(s<x0)continue;const xx=X(s),yy=Y(c.px),U=c.side==='UP';
@@ -647,7 +643,7 @@ function draw(){ // every animation frame (60fps)
     cx.fillStyle=w.buy?FP.bull:FP.bear;cx.beginPath();cx.arc(xx,yy,rr,0,7);cx.fill();if(w.kind==='cluster'){cx.strokeStyle='#fff';cx.stroke()}}
   cx.fillStyle=FP.fg;cx.fillText('CVD',pw+5,mid-3);cx.fillText((cum>=0?'+':'−')+usdK(cum),pw+5,mid+9);
   // legend (finplot's grey box, top-left)
-  {const items=[[`BTC ${CSn}s`,'#333'],['Fast Lead',FP.lead],['60s TWAP',FP.twap],['Beat',FP.beat],['VWAP 5m',FP.vwap]];cx.font='bold 10px -apple-system';let w=8;for(const [n] of items)w+=cx.measureText(n).width+16;
+  {const items=[[`BTC ${CSn}s`,'#333'],['Fast Lead',FP.lead],['Beat',FP.beat],['VWAP 5m',FP.vwap]];cx.font='bold 10px -apple-system';let w=8;for(const [n] of items)w+=cx.measureText(n).width+16;
     cx.fillStyle=FP.legBg;cx.fillRect(4,4,w,16);let xx=10;for(const [n,c] of items){cx.fillStyle=c==='#333'?FP.legTx:c;cx.fillRect(xx,10,7,4);cx.fillStyle=FP.legTx;cx.fillText(n,xx+10,15.5);xx+=cx.measureText(n).width+16}cx.font='10px -apple-system,sans-serif'}
   if(S.cd){cx.fillStyle=FP.beat;cx.font='bold 12px -apple-system';cx.fillText(`BUY ${S.cd.side} in ${Math.max(1,S.cd.n)}…`,8,34);cx.font='10px -apple-system,sans-serif'}
   // crosshair (finplot): dashed lines + price on the right axis + time at the bottom
@@ -682,7 +678,7 @@ function bind(){
   $('snd').onclick=()=>{S.voice=!S.voice;$('snd').textContent=S.voice?'🔊':'🔇';if(S.voice)say('Voice on')};
   const tfOn=()=>{$('tf5').className=TF===5?'on':'';$('tf1').className=TF===1?'on':''};tfOn();
   for(const [id,v] of [['tf5',5],['tf1',1]])$(id).onclick=()=>{TF=v;try{localStorage.setItem('takeoff-tf',String(v))}catch(e){}tfOn()};
-  $('mkt').onclick=()=>{MKT=MKT==='kalshi'?'poly':'kalshi';try{localStorage.setItem('takeoff-mkt',MKT)}catch(e){}S.ptb={start:0,v:null,src:null};pollKalshi();tick()};
+  $('mkt').onclick=()=>{MKT=MKT==='kalshi'?'poly':'kalshi';try{localStorage.setItem('takeoff-mkt2',MKT)}catch(e){}S.ptb={start:0,v:null,src:null};pollKalshi();tick()};
   $('inf').onclick=()=>{const i=$('info');i.style.display=i.style.display==='block'?'none':'block'};
 }
 function start(){
@@ -691,5 +687,4 @@ function start(){
 }
 bind();if(!window.ONE_TEST)start();
 </script>
-<script src="kalshi-live.js"></script>
 </body></html>
