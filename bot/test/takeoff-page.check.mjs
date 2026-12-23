@@ -37,6 +37,19 @@ const R = await page.evaluate(() => {
     TR = null; S.calls = []; S.sold = []; at(20); book2(0.43); call("SHORT", 44, 45200); h.early = [look(), $("sub").textContent, n()]; at(61); call("SHORT", 44, 45200); h.minute = $("call").textContent; TR = null; S.calls = []; S.sold = []; at(300); book2(0.43); call("SHORT", 44, 45200); h.buy = $("call").textContent; h.sub = $("sub").textContent; h.tp = [TR.tp, TR.nm, Math.round(TR.sl)];
     at(325); call("SHORT", 47, 45190); h.hold = look(); h.holdSub = $("sub").textContent; at(350); call("SHORT", 50, 45185); h.hold2 = look(); h.marks = n();
     draw(); h.img = $("cv").toDataURL(); S.px = 45156; h.notYet = look(); S.px = 45153; book2(0.6); h.sell = look(); h.sellSub = $("sub").textContent; at(380); h.after = look(); h.wait = $("sub").textContent; call("SHORT", 60, 45140); h.blocked = look(); S.px = 45110; call("SHORT", 70, 45110); h.again = $("call").textContent;
+    { // bets the side the TP is on, unless the TP is too far (owner, Dec 23)
+      const w = (out.tp = {}), Z0 = ZN, box = (id, d, tp, sl, end = R0 + 900) => ({ id, t: T() - 5, d, entry: 45200, tp, sl, res: "open", end }), go = (px) => { S.px = S.lead = px; TK.signal_reason = "Watching"; TK.active_signal = "WAIT"; return look(); };
+      ZN = { ...ZN, zones: [], A: [20] }; const reset = (s, px) => { TR = null; S.calls = []; S.sold = []; at(s); S.px = S.lead = px; };
+      reset(300, 45200); book2(0.43); ZC = [box("a", 1, 45230, 45180)]; w.up = go(45200); w.upSub = $("sub").textContent; w.lines = [TR && TR.tp, TR && TR.sl]; w.calls = S.calls.length;
+      at(310); w.sold = go(45231); w.once = (at(340), go(45210), trOn());
+      reset(300, 45200); ZC = [box("b", -1, 45170, 45220)]; w.down = go(45200);
+      reset(300, 45200); ZC = [box("c", 1, 45300, 45150)]; w.far = go(45200); w.farSub = $("sub").textContent;
+      at(320); w.nearer = go(45265);
+      reset(840, 45200); ZC = [box("d", 1, 45230, 45180)]; w.late = go(45200);
+      reset(30, 45200); ZC = [box("e", 1, 45230, 45180)]; w.early = go(45200); at(62); w.minute = go(45200);
+      reset(300, 45200); book2(0.15); ZC = [box("f", 1, 45230, 45180)]; w.dear = go(45200);
+      reset(300, 45200); book2(0.43); ZC = [box("g", 1, 45230, 45180)]; tpUsed.add("g"); call("SHORT", 44, 45200); w.against = trOn();
+      ZC = []; ZN = Z0; reset(400, 45200); }
     TR = null; at(400); book2(0.43); call("SHORT", 44, 45200); at(430); call("LONG", 55, 45210); h.flip = [$("call").textContent, S.sold.at(-1).side, TR.exit]; TR = null; at(440); call("LONG", 55, 45210); S.px = TR.sl - 1; h.stop = [look(), $("sub").textContent]; TR = null; }
   draw(); out.wide = document.documentElement.scrollWidth; out.t1 = $("t1").textContent;
   return out;
@@ -103,6 +116,13 @@ await page2.locator("#pb").screenshot({ path: "/tmp/paper-box.png" });
 fs.writeFileSync("/tmp/takeoff-zones.png", Buffer.from(Z.img.split(",")[1], "base64"));
 await browser.close();
 const onLine = (at) => ["TP", "SL"].every((n) => at.some(([s, y, l]) => s.startsWith(n + " ") && Math.abs(y - l) < 1));
+{ const w = R.tp;
+  ok(w.up.startsWith("BUY UP @ 57") && /TP 45,230 is above/.test(w.upSub) && w.lines[0] === 45230 && w.lines[1] === 45180 && w.calls === 0, `TP above and within reach = the chart bets UP: ${w.up} (${w.upSub}); his engine makes no call`);
+  ok(w.down.startsWith("BUY DOWN @ 44"), `TP below = ${w.down}`);
+  ok(w.sold.startsWith("SELL UP") && !w.once, `sells at the TP (${w.sold}), one bet a box`);
+  ok(w.far === "WAIT" && /too far/.test(w.farSub) && w.nearer.startsWith("BUY UP"), `TP too far = no bet ("${w.farSub}"), bets once the price is close enough: ${w.nearer}`);
+  ok(w.late === "WAIT" && w.early === "WAIT" && w.minute.startsWith("BUY UP") && w.dear === "WAIT", "same TP with 1 minute left = too far; no bet in the first minute, none when the side costs over 78¢");
+  ok(!w.against, "a takeoff call against a TP within reach doesn't buy"); }
 ok(Z.zones.some((z) => z.startsWith("SUPPLY")) && Z.zones.some((z) => z.startsWith("DEMAND")), `supply and demand zones: ${Z.zones.join(" · ")}`);
 ok(!Z.none.calls.length && !Z.inside.calls.length, "price between zones or only inside one: no BUY / SELL");
 ok(Z.buy.calls.length === 1 && /^BUY/.test(Z.buy.calls[0]) && Z.sell.calls.length === 1 && /^SELL/.test(Z.sell.calls[0]), `through supply = ${Z.buy.calls}; through demand = ${Z.sell.calls}`);

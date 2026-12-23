@@ -462,7 +462,7 @@ function engineTick(){
   if(S.px!=null&&TK.candles_1m.length)TK._metrics(S.px); // consensus follows the price between trades too
   const u=book('up'),d=book('down'),c=v=>v==null?null:Math.round(v*100),sp=u.ask!=null&&u.bid!=null?c(u.ask)-c(u.bid):99;
   if(TK.active_signal==='WAIT')TK.signal_reason='Watching for large buys/sells & takeoff flow...'; // a guard's message only while it holds
-  TK.evaluate_call(S.px,left,c(u.ask),c(d.ask),sp);trStep();
+  TK.evaluate_call(S.px,left,c(u.ask),c(d.ask),sp);tpStep(left,sp);trStep();
   if(TK.active_signal==='WAIT')S.active=null;
   S.last={t,left,K:ptbTick(),tw:twap(),up:u,dn:d,sp};
 }
@@ -475,9 +475,9 @@ function engineTick(){
 function posCard(p){const $$=v=>"$"+Math.abs(v).toFixed(2),g=p.gain;return `<div class="pc${g==null?"":g>0?" win":" lose"}"><div class="pc1"><b>${p.side}</b><span>${p.count} contracts at ${p.paid}¢</span><strong>${g==null?"–":(g>=0?"+":"−")+$$(g)}</strong></div><div class="pcb"><i style="width:${Math.max(0,Math.min(100,p.now??0))}%"></i><u style="left:${p.paid}%"></u></div><div class="pc2"><span>Paid ${$$(p.cost)}, ${p.said||(p.now==null?"no buyers right now":`worth ${$$(p.cost+g)} now at ${p.now}¢`)}</span><span>${p.edge==null?"":`${p.edge>=0?"In":"Out of"} the money by $${Math.abs(p.edge).toFixed(0)}`}</span></div></div>`}
 let TR=null;S.sold=[];
 const trFee=p=>(MKT==='kalshi'?.07:.05)*p*(1-p),trOn=()=>!!TR&&!TR.exit&&TR.round===roundOf(now());
-function trLines(side,px){const d=side==='UP'?1:-1,L=ZN.c.length?levels(now()/1000,d,px):null;if(!L)return{};let tp=L.tp,nm='';const a=ZN.A[ZN.A.length-1];
+function trLines(side,px,box){const d=side==='UP'?1:-1,L=box||(ZN.c.length?levels(now()/1000,d,px):null);if(!L)return{};let tp=L.tp,nm='';const a=ZN.A[ZN.A.length-1];
   for(const z of ZN.zones){if(z.end!=null||z.dir!==-d)continue;const e=(d>0?z.bot:z.top)-d*.1*a;if((e-px)*d>=.3*a&&(e-tp)*d<0){tp=e;nm=d>0?'supply':'demand'}}return{tp,sl:L.sl,nm}}
-function trOpen(side,cents,px,tag){TR={side,cents,px,tag,at:now(),round:roundOf(now()),exit:null,held:false,...trLines(side,px)}}
+function trOpen(side,cents,px,tag,box){TR={side,cents,px,tag,at:now(),round:roundOf(now()),exit:null,held:false,...trLines(side,px,box)}}
 function trNow(){const b=TR&&book(TR.side==='UP'?'up':'down').bid;if(b==null||TR.cents==null)return null;const e=TR.cents/100;return{bid:Math.round(b*100),net:(b-e-trFee(e)-trFee(b))*100}}
 // after a sell, a new buy waits until the price crosses a line (owner, Dec 22 9:08 PM CT: "wait for it to cross the line before you buy again")
 function trGate(){const p=S.px,n=ZN.c.length-1,o=ZN.zones.filter(z=>z.end==null),up=o.filter(z=>z.dir<0&&z.top>p).map(z=>z.top),dn=o.filter(z=>z.dir>0&&z.bot<p).map(z=>z.bot);return{up:up.length?Math.min(...up):n>=0&&ZN.SH[n]>p?ZN.SH[n]:p,dn:dn.length?Math.max(...dn):n>=0&&ZN.SL[n]<p?ZN.SL[n]:p}}
@@ -487,7 +487,18 @@ const OPEN_WAIT=60,early=()=>now()/1000-roundOf(now())<OPEN_WAIT;
 function trCall(c,words){const on=trOn();c.rep=on&&TR.side===c.side;if(c.rep)return;
   if(!on&&early()){c.rep=true;return}
   if(!on&&TR&&TR.round===roundOf(now())&&TR.gate&&!(c.side==='UP'?c.px>TR.gate.up:c.px<TR.gate.dn)){c.rep=true;return} // sold, and it has not crossed a line yet
+  if(!on){const q=tpSide();if(q&&!q.far&&q.side!==c.side){c.rep=true;return}} // the TP is within reach on the other side: no buy against it
   if(on){trSell('flip');say(`Sell ${TR.side}. It turned`);c.rep=true;return}trOpen(c.side,c.cents,c.px,c.tag);say(words)}
+// bet the side the chart's TP is on, unless the TP is too far (owner, Dec 23 2026 12:50 AM CT: "Get the chart to bet to the side with tp unless its to far away").
+// The chart's own fake-money trade, never a real order. TP = the newest zone call's open box (through supply = TP above = UP, through demand = TP below = DOWN),
+// or the line in the way first. Too far = more than 0.6 x ATR x square root of the minutes left (on his recorded rounds a TP that close was hit about half the time,
+// farther ones 34% and down). One bet a box; his engine's own price limits: 32-78 cents, spread 4 cents or less, 45+ seconds left. After a sell it takes a newer box.
+const REACH=.6,tpUsed=new Set();
+function tpSide(){const t=now()/1000,b=ZC[ZC.length-1],a=ZN.A[ZN.A.length-1];if(!b||b.res!=='open'||b.end<=t||S.px==null||!(a>0)||(S.px-b.sl)*b.d<=0)return null;
+  const side=b.d>0?'UP':'DOWN',L=trLines(side,S.px,{tp:b.tp,sl:b.sl}),dist=(L.tp-S.px)*b.d;return dist<=0?null:{b,side,tp:L.tp,dist,near:dist<.3*a,far:dist>REACH*a*Math.sqrt(Math.max(0,roundOf(now())+P-t)/60)}}
+function tpStep(left,sp){if(trOn()||early()||left<45||sp>4)return;const q=tpSide();if(!q||q.far||q.near||tpUsed.has(q.b.id)||TR&&TR.exit&&TR.round===roundOf(now())&&q.b.t*1000<=TR.exitAt)return;
+  const k=book(q.side==='UP'?'up':'down').ask,c=k==null?null:Math.round(k*100);if(c==null||c<32||c>78)return;
+  tpUsed.add(q.b.id);trOpen(q.side,c,S.px,`TP ${f0(q.tp)} is ${q.side==='UP'?'above':'below'}, $${Math.round(q.dist)} away`,{tp:q.b.tp,sl:q.b.sl});say(`T P is ${q.side==='UP'?'above':'below'}. Buy ${q.side} at ${c} cents now`)}
 function trStep(){if(!TR||TR.exit)return;if(TR.round!==roundOf(now())){TR=null;return}if(S.px==null)return;const d=TR.side==='UP'?1:-1;
   if(TR.tp==null)Object.assign(TR,trLines(TR.side,TR.px));
   if(TR.tp!=null){if((S.px-TR.tp)*d>=0)trSell('tp');else if((S.px-TR.sl)*d<=0)trSell('sl')}
@@ -519,7 +530,7 @@ function render(){
   const A=S.active;let cls='wait',txt='WAIT';
   const tb=trBanner();if(tb)[cls,txt]=tb;
   $('call').className=cls;$('call').textContent=txt;$('card').className='card'+(cls==='wait'?'':' '+cls);
-  $('sub').textContent=tb?tb[2]:TR&&TR.exit&&TR.round===roundOf(now())?TR.gate?`Sold. Buys again over ${f0(TR.gate.up)} or under ${f0(TR.gate.dn)}`:'Watching for the next one':early()?`New round. No buys for ${Math.ceil(OPEN_WAIT-(now()/1000-roundOf(now())))}s`:TK.signal_reason;
+  const tq=tpSide();$('sub').textContent=tb?tb[2]:TR&&TR.exit&&TR.round===roundOf(now())?TR.gate?`Sold. Buys again over ${f0(TR.gate.up)} or under ${f0(TR.gate.dn)}`:'Watching for the next one':early()?`New round. No buys for ${Math.ceil(OPEN_WAIT-(now()/1000-roundOf(now())))}s`:TK.signal_reason.startsWith('Watching')&&tq&&tq.far?`TP ${f0(tq.tp)} (${tq.side}) is too far for the time left. No bet`:TK.signal_reason;
   const up=Math.round(TK.consensus_up_pct);$('tugU').textContent=`UP ${up}%`;$('tugD').textContent=`${100-up}% DOWN`;$('tugB').style.width=up+'%';
   $('ptb').textContent=f2(E.K);$('ptbS').innerHTML=S.ptb.src==='polymarket'?'Polymarket':S.ptb.src==='kalshi'?'Kalshi':S.ptb.src?`<span class="y">${S.ptb.src} (est.)</span>`:'—';
   $('btc').textContent=f2(S.lead);const dB=S.lead!=null&&E.K!=null?S.lead-E.K:null;$('btcD').innerHTML=dB==null?'—':`<span class="${dB>=0?'g':'r'}">${dB>=0?'▲':'▼'} ${sg(dB,2)}</span>`;
