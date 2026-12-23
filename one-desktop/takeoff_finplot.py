@@ -46,6 +46,7 @@ def speak_fast(msg: str):
         subprocess.Popen(["say", "-r", "235", msg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+OPEN_WAIT = 60  # no buy in the first minute of a round (owner, Dec 22 10:24 PM CT: "Don't call at the start of a round you have to wait a minute")
 TR = {"t": None, "seen": None, "repeat": set()}  # the trade his last call opened; its rules are below ("one trade at a time")
 
 
@@ -446,6 +447,8 @@ def trade_sell(t, why, now):
 
 
 def may_buy(side, px):
+    if time.time() % 900 < OPEN_WAIT:
+        return False
     t = TR["t"]
     return not (t and t["exit"] and t.get("gate") and t["round"] == int(time.time() // 900) * 900) or (px > t["gate"][0] if side == "UP" else px < t["gate"][1])
 
@@ -783,7 +786,7 @@ def main():
         pk = state["pk"]
         if not pk:
             return
-        tb = trade_banner(now); call, col, note = tb or ("WAIT", "#c9d1d9", pk["reason"]); art.draw(B.S["px"]); liq.draw(now, B.S["px"])
+        tb = trade_banner(now); call, col, note = tb or ("WAIT", "#c9d1d9", f"New round. No buys for {OPEN_WAIT - now % 900:.0f}s" if now % 900 < OPEN_WAIT else pk["reason"]); art.draw(B.S["px"]); liq.draw(now, B.S["px"])
         K = B.S["ptb"][1] if B.S["ptb"][0] == r else None
         p = B.S["pos"] if False else POS["pos"]
         if p:
