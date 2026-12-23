@@ -549,7 +549,7 @@ async def kalshi_loop():
                     book = (await get(name + "/orderbook?depth=1")).get("orderbook_fp")
                     if book: E.on_prices(time.time(), book)
                 E.errors["Kalshi"] = None
-            except aiohttp.ClientResponseError as e: wait = 6 if e.status == 429 else 1.5; E.errors["Kalshi"] = f"HTTP {e.status}"
+            except aiohttp.ClientResponseError as e: wait = 2.5 if e.status == 429 else 1.5; E.errors["Kalshi"] = "asked to slow down" if e.status == 429 else f"HTTP {e.status}"
             except asyncio.CancelledError: raise
             except Exception as e: E.errors["Kalshi"] = f"{type(e).__name__}: {e}"[:120]
             await asyncio.sleep(wait)
