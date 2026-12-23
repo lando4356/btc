@@ -81,6 +81,10 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
   Entries whose price also fits the target / time left (CANDLE 5's estimate): hold -$0.12, other exits about -$2.40. (Dec 22)
 - Coinbase's /candles without start + end is a cached copy up to 5 minutes old; always pass an exact range. (Dec 22)
 
+- TP-SIDE BETS on /takeoff (owner Dec 23): replayed on the 1,894 rounds in `bot/live/` (Nov 26-Dec 17, 1 s Coinbase price, real Kalshi asks 1 s later, fees in). TP within 0.6 x ATR x sqrt(min left):
+  86 bets. Older 60% of rounds: 55 bets, TP first 53%, -2.5c a contract (+-4.4). Newer 40%: 31 bets, TP first 32%, -16.6c (+-6.5). Farther limits were no better on the newer rounds. Not a proven edge; built because he asked, fake money only.
+- `takeoff3d-src/build.py` stops on main (the voice line it swaps changed on Dec 22), so /takeoff3d is not in step with /takeoff until that swap is fixed.
+
 ## Dead ends (don't retry without new evidence)
 - All-in / 50% bet sizes: one loss wipes the account.
 - Hold every bet to 85c / to settlement: lost to early selling in the page's own data.
