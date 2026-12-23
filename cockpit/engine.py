@@ -484,6 +484,12 @@ class Engine:
             if f is not None: self.paper["grades"].append([g["p"], g["mid"], int(f >= g["strike"])])
         if done: self.paper["grades"] = self.paper["grades"][-3000:]; self.save_paper()
 
+    def cash_out(self, now):
+        """the Cash out button (owner, Dec 23 2026: "Make a cash out button I can do manually from the page"): sells the open Blend bet at Kalshi's live price. Only he can press it"""
+        a = self.paper["blend"]; t = a["open"]; bid = self.bid(t["side"]) if t and self.mk and t["ticker"] == self.mk["ticker"] and now < t["close"] and now - self.kalshi_at < 5 else None
+        if not bid: return False
+        pnl = self.sold_pnl(t, bid); t.update(sold=bid, exit="you", at_sold=now, official=True, result="won" if pnl > 0 else "lost", pnl=pnl); a["trades"].append(t); a["open"] = None; self.save_paper(); return True
+
     def paper_view(self):
         out, was = {}, self.paper.get("before") or {}; was = was if was.get("rules") == 2 else {}
         for name in ("spec", "lines", "blend"):
@@ -615,7 +621,8 @@ async def stream(ws: WebSocket):
     if ws.headers.get("origin") not in (None, f"http://localhost:{PORT}", f"http://127.0.0.1:{PORT}"): await ws.close(1008); return  # only this Mac's own page
     await ws.accept(); await ws.send_text(json.dumps({"history": list(E.secs), "liq": list(E.liq), "c1": E.candles(), "calls": E.calls(), "v": (HERE / "index.html").stat().st_mtime})); CLIENTS.add(ws)
     try:
-        while True: await ws.receive_text()
+        while True:
+            if await ws.receive_text() == "cash out": E.cash_out(time.time())
     except WebSocketDisconnect: pass
     finally: CLIENTS.discard(ws)
 

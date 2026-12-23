@@ -12,6 +12,8 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
 - Outside evidence: real edges in these markets are tiny and get competed away
   (npcnpc09 real-money bot; Astanwa pair tape; mlysophia 23,462-market study).
 
+- Cockpit: a Cash out button under the Blend bet, pressed by the owner only. It sells the paper bet at Kalshi's live bid with both fees, and that result stays. Blend's rule is unchanged. (Dec 23)
+
 - Polymarket BTC 15-min (Dec 1-15, 1,337 windows of real taker trades + Kraken 5-s prices, engine/backtest.mjs):
   the contract settles on the 60-s Chainlink average before the close vs before the open (matched the real winner 99.3%;
   "last price" only 92.1%). In the last 90 s the market under-prices the side the math favours (model 80-95% won 96.7%, sold at 91c).
