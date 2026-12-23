@@ -469,28 +469,31 @@ function engineTick(){
 // ---------------- one trade at a time: BUY, then HOLD, then SELL at the line ----------------
 // (owner, Dec 22 2026 8:26 PM CT: "Instead of buy no 3 times just now it should of just said hold after the first one and we need the supply and demand
 // lines or we won't know where to sell", then "You didn't fix my takeoff chart I use either"). His engine and its calls are unchanged: a repeat of the
-// call he already has shows as HOLD, a call the other way is SELL plus the new BUY. Sell line = the TP of levels() (his Bucko settings), or the edge of a
-// supply / demand zone when one is in the way first; sold there once the contract is green after fees. Get out = the SL. UP / DOWN / CLOSE set it by hand.
+// call he already has shows as HOLD, a call the other way is SELL. Sell line = the TP of levels() (his Bucko settings), or the edge of a
+// supply / demand zone when one is in the way first; sold just before it, always (his 9:07 PM rule). Get out = the SL. UP / DOWN / CLOSE set it by hand.
 let TR=null;S.sold=[];
 const trFee=p=>(MKT==='kalshi'?.07:.05)*p*(1-p),trOn=()=>!!TR&&!TR.exit&&TR.round===roundOf(now());
 function trLines(side,px){const d=side==='UP'?1:-1,L=ZN.c.length?levels(now()/1000,d,px):null;if(!L)return{};let tp=L.tp,nm='';const a=ZN.A[ZN.A.length-1];
-  for(const z of ZN.zones){if(z.end!=null||z.dir!==-d)continue;const e=d>0?z.bot:z.top;if((e-px)*d>=.3*a&&(e-tp)*d<0){tp=e;nm=d>0?'supply':'demand'}}return{tp,sl:L.sl,nm}}
-function trOpen(side,cents,px,tag){TR={side,cents,px,tag,at:now(),round:roundOf(now()),exit:null,hit:false,held:false,...trLines(side,px)}}
+  for(const z of ZN.zones){if(z.end!=null||z.dir!==-d)continue;const e=(d>0?z.bot:z.top)-d*.1*a;if((e-px)*d>=.3*a&&(e-tp)*d<0){tp=e;nm=d>0?'supply':'demand'}}return{tp,sl:L.sl,nm}}
+function trOpen(side,cents,px,tag){TR={side,cents,px,tag,at:now(),round:roundOf(now()),exit:null,held:false,...trLines(side,px)}}
 function trNow(){const b=TR&&book(TR.side==='UP'?'up':'down').bid;if(b==null||TR.cents==null)return null;const e=TR.cents/100;return{bid:Math.round(b*100),net:(b-e-trFee(e)-trFee(b))*100}}
-function trSell(why){const q=trNow();TR.exit=why;TR.exitAt=now();TR.out=q;S.sold.push({at:now(),px:S.px,side:TR.side,cents:q?q.bid:null});if(S.sold.length>40)S.sold.shift()}
-function trCall(c,words){const on=trOn();c.rep=on&&TR.side===c.side;if(c.rep){TR.again=c;return}
-  let first='';if(on){first=`Sell ${TR.side}. `;trSell('flip')}trOpen(c.side,c.cents,c.px,c.tag);say(first+words)}
+// after a sell, a new buy waits until the price crosses a line (owner, Dec 22 9:08 PM CT: "wait for it to cross the line before you buy again")
+function trGate(){const p=S.px,n=ZN.c.length-1,o=ZN.zones.filter(z=>z.end==null),up=o.filter(z=>z.dir<0&&z.top>p).map(z=>z.top),dn=o.filter(z=>z.dir>0&&z.bot<p).map(z=>z.bot);return{up:up.length?Math.min(...up):n>=0&&ZN.SH[n]>p?ZN.SH[n]:p,dn:dn.length?Math.max(...dn):n>=0&&ZN.SL[n]<p?ZN.SL[n]:p}}
+function trSell(why){const q=trNow();TR.gate=why==='you'?null:trGate();TR.exit=why;TR.exitAt=now();TR.out=q;S.sold.push({at:now(),px:S.px,side:TR.side,cents:q?q.bid:null});if(S.sold.length>40)S.sold.shift()}
+function trCall(c,words){const on=trOn();c.rep=on&&TR.side===c.side;if(c.rep)return;
+  if(!on&&TR&&TR.round===roundOf(now())&&TR.gate&&!(c.side==='UP'?c.px>TR.gate.up:c.px<TR.gate.dn)){c.rep=true;return} // sold, and it has not crossed a line yet
+  if(on){trSell('flip');say(`Sell ${TR.side}. It turned`);c.rep=true;return}trOpen(c.side,c.cents,c.px,c.tag);say(words)}
 function trStep(){if(!TR||TR.exit)return;if(TR.round!==roundOf(now())){TR=null;return}if(S.px==null)return;const d=TR.side==='UP'?1:-1;
-  if(TR.tp==null)Object.assign(TR,trLines(TR.side,TR.px));const q=trNow();
-  if(TR.tp!=null){if((S.px-TR.tp)*d>=0)TR.hit=true;if(TR.hit&&q&&q.net>0)trSell('tp');else if((S.px-TR.sl)*d<=0)trSell('sl')}
-  if(TR.exit)say(`Sell ${TR.side}. ${TR.exit==='tp'?'Hit the target':'Hit the stop'}`);
+  if(TR.tp==null)Object.assign(TR,trLines(TR.side,TR.px));
+  if(TR.tp!=null){if((S.px-TR.tp)*d>=0)trSell('tp');else if((S.px-TR.sl)*d<=0)trSell('sl')}
+  if(TR.exit)say(`Sell ${TR.side}. ${TR.exit==='tp'?'Right before the line':'Hit the stop'}`);
   else if(!TR.held&&now()-TR.at>20000){TR.held=true;say(`Hold ${TR.side}.${TR.tp!=null?' Sell at '+Math.round(TR.tp):''}`)}}
 const trWords=()=>TR.tp==null?'no sell line yet':`sell at ${f0(TR.tp)}${TR.nm?` (${TR.nm})`:''} · get out ${f0(TR.sl)}`,trCents=v=>`${v>=0?'+':'−'}${Math.abs(v).toFixed(0)}¢ after fees`;
 // what the big banner says: [class, words, line under it]
 function trBanner(){if(!TR||TR.round!==roundOf(now()))return null;const t=now(),k=TR.side==='UP'?'up':'dn';
-  if(TR.exit){if(t-TR.exitAt>20000||TR.exit==='you')return null;const q=TR.out;return['sell',`SELL ${TR.side}${q?` @ ${q.bid}¢`:''}`,`${TR.exit==='tp'?'Hit the target':'Hit the stop'}${q?' · '+trCents(q.net):''}`]}
+  if(TR.exit){if(t-TR.exitAt>20000||TR.exit==='you')return null;const q=TR.out;return['sell',`SELL ${TR.side}${q?` @ ${q.bid}¢`:''}`,`${TR.exit==='tp'?'Sold before the line':TR.exit==='flip'?'It turned the other way':'Hit the stop'}${q?' · '+trCents(q.net):''}`]}
   if(t-TR.at<20000)return[k,`BUY ${TR.side} @ ${TR.cents}¢`,`${TR.tag} · ${Math.round((t-TR.at)/1000)}s ago · ${trWords()}`];
-  const q=trNow();return[k,`HOLD ${TR.side}`,`${TR.cents!=null?`in ${TR.cents}¢`:''}${q?`, now ${q.bid}¢ (${trCents(q.net)})`:''} · ${TR.hit?'hit the line, not green yet':trWords()}`]}
+  const q=trNow();return[k,`HOLD ${TR.side}`,`${TR.cents!=null?`in ${TR.cents}¢`:''}${q?`, now ${q.bid}¢ (${trCents(q.net)})`:''} · ${trWords()}`]}
 // ---------------- position (the buttons) ----------------
 function take(side){const a=book(side==='UP'?'up':'down').ask;POS={side,entry:a,slug:curId(),at:now()};savePos();if(!trOn()||TR.side!==side)trOpen(side,a==null?null:Math.round(a*100),S.px,'You bought');render()}
 function posLine(){
@@ -511,7 +514,7 @@ function render(){
   const A=S.active;let cls='wait',txt='WAIT';
   const tb=trBanner();if(tb)[cls,txt]=tb;
   $('call').className=cls;$('call').textContent=txt;$('card').className='card'+(cls==='wait'?'':' '+cls);
-  $('sub').textContent=tb?tb[2]:TR&&TR.exit&&TR.round===roundOf(now())?'Sold. Watching for the next one':TK.signal_reason;
+  $('sub').textContent=tb?tb[2]:TR&&TR.exit&&TR.round===roundOf(now())?TR.gate?`Sold. Buys again over ${f0(TR.gate.up)} or under ${f0(TR.gate.dn)}`:'Watching for the next one':TK.signal_reason;
   const up=Math.round(TK.consensus_up_pct);$('tugU').textContent=`UP ${up}%`;$('tugD').textContent=`${100-up}% DOWN`;$('tugB').style.width=up+'%';
   $('ptb').textContent=f2(E.K);$('ptbS').innerHTML=S.ptb.src==='polymarket'?'Polymarket':S.ptb.src==='kalshi'?'Kalshi':S.ptb.src?`<span class="y">${S.ptb.src} (est.)</span>`:'—';
   $('btc').textContent=f2(S.lead);const dB=S.lead!=null&&E.K!=null?S.lead-E.K:null;$('btcD').innerHTML=dB==null?'—':`<span class="${dB>=0?'g':'r'}">${dB>=0?'▲':'▼'} ${sg(dB,2)}</span>`;

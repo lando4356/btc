@@ -1,0 +1,38 @@
+"""Checks for cockpit/engine.py: the calls match the /calls page's rules, one BUY then HOLD then SELL just before the line, no re-buy until a line is crossed.
+Run: python bot/test/cockpit.check.py (needs node, fastapi, aiohttp, uvicorn, certifi)"""
+import json, os, random, subprocess, sys, tempfile
+os.environ["COCKPIT_PAPER"] = tempfile.mktemp(); ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, ROOT + "/cockpit")
+import engine as M
+# 1. same calls as BK.run in calls.html on made-up candles
+random.seed(3); T0 = 1_800_000_000 // 3600 * 3600; px, five = 47000.0, []
+for i in range(3000):
+    o = px; vol = 40 * (1 + (i // 200) % 3); px += random.gauss(0, vol); five.append({"t": T0 + i * 300, "o": o, "c": px, "h": max(o, px) + abs(random.gauss(0, vol / 2)), "l": min(o, px) - abs(random.gauss(0, vol / 2)), "v": random.uniform(1, 30)})
+hours = [{"t": T0 + k * 3600, "o": g[0]["o"], "c": g[-1]["c"], "h": max(x["h"] for x in g), "l": min(x["l"] for x in g), "v": 1} for k in range(250) for g in [five[k * 12:k * 12 + 12]]]
+r = M.read_chart(five, hours); src = open(ROOT + "/radar-v47/calls.html").read(); src = src[src.index("const BK = (() => {"):src.index("window.BK = BK;")]
+f = tempfile.mktemp(); ms = lambda c: [{**x, "t": x["t"] * 1000} for x in c]; open(f, "w").write(json.dumps({"c": ms(five), "h": ms(hours)}))
+js = json.loads(subprocess.check_output(["node", "-e", src + f";const D=JSON.parse(require('fs').readFileSync('{f}'));const R=BK.run(D.c,D.h,300000,{{minScore:6,minGap:1,whip:1}});console.log(JSON.stringify([R.sig.filter(s=>!s.chop).map(s=>[s.t/1000+300,s.side,s.score,s.sl,s.tp]),R.zones.filter(z=>z.end==null).map(z=>[z.dir,z.top])]))"]))
+mine = {(q["t"], q["d"]): q for q in r["calls"]}; late = [q for q in js[0] if q[0] > T0 + 300 * 130]
+assert len(late) > 40 and all((q[0], q[1]) in mine and mine[q[0], q[1]]["score"] == q[2] and abs(mine[q[0], q[1]]["sl"] - q[3]) < .01 and abs(mine[q[0], q[1]]["tp"] - q[4]) < .01 for q in late) and len([k for k in mine if k[0] > T0 + 300 * 130]) == len(late)
+assert {(a, round(b, 4)) for a, b in js[1]} == {(z["dir"], round(z["top"], 4)) for z in r["zones"]}; print(f"✅ same {len(late)} calls, scores, targets and lines as the Calls page")
+
+
+def rig(call=None, crossed=(), lines=(), ask=(59, 45)):
+    if os.path.exists(os.environ["COCKPIT_PAPER"]): os.remove(os.environ["COCKPIT_PAPER"])
+    M.PAPER = M.Path(os.environ["COCKPIT_PAPER"]); E = M.Engine(); T = 1e9 // 900 * 900; E.mk = {"ticker": "A", "open": T, "close": T + 900, "strike": 47000.0, "yes_bid": ask[0] - 1, "yes_ask": ask[0], "no_bid": ask[1] - 1, "no_ask": ask[1]}
+    E.zn.atr, E.zn.at = 40.0, T; E.sigma = lambda: 5.0; E.c1[int(T)] = [47000, 47030, 46980, 47000]
+    def chart(t, call=None, crossed=()): E.chart = {"last": {"t": t, "stack": -1, "hour": -1, "chop": False, "crossed": list(crossed), "call": call, "atr": 90}, "zones": list(lines), "calls": [], }
+    def go(s, px, yes=None):
+        t = T + s; E.on_trade(t, px, .01, True); E.kalshi_at = t
+        if yes: E.mk.update(yes_bid=yes - 1, yes_ask=yes, no_bid=99 - yes, no_ask=100 - yes)
+        q = E.step(t); json.dumps(q); return q
+    return E, T, chart, go
+short = lambda t: {"t": t, "d": -1, "kind": "break of structure", "score": 8, "grade": "B", "px": 47000, "sl": 47090, "tp": 46800}
+dem = {"dir": 1, "top": 46900, "bot": 46880, "t": 0, "made": 0}; sup = {"dir": -1, "top": 47150, "bot": 47130, "t": 0, "made": 0}
+E, T, chart, go = rig(lines=[dem, sup]); chart(T); go(5, 47000); assert {go(s, 47000 + s % 9)["signal"] for s in range(6, 299)} == {"WAIT"}; print("✅ no setup = no buy, whatever the price costs")
+chart(T + 300, short(T + 300)); q = go(303, 47000); assert q["signal"] == "BUY NO" and q["trade"]["tp"] == 46904 and q["trade"]["tp_name"] == "demand", q["trade"]
+assert {go(s, 46990)["signal"] for s in range(325, 400)} == {"HOLD NO"}; q = go(400, 46903, 40); assert q["signal"] == "SELL NO"; q = go(401, 46903, 38); assert q["trade"]["sold"] == 61 and q["trade"]["result"] == "won"; print("✅ BUY NO, HOLD NO, sold at 46,903: before the demand line at 46,900")
+chart(T + 600, short(T + 600)); q = go(603, 46890); assert q["signal"] == "WAIT" and "Buys again only" in q["why"] or "No more" in q["why"], q["why"]; E.used = 0
+chart(T + 600, None, [dem]); E.chart["zones"] = [sup, {"dir": 1, "top": 46700, "bot": 46690, "t": 0, "made": 0}]; q = go(606, 46870, 35); assert q["signal"] == "BUY NO" and "demand" in q["why"], (q["signal"], q["why"]); print("✅ after a sell: a new setup is not enough, a close past the line is:", q["why"])
+E, T, chart, go = rig(lines=[dem, sup]); chart(T + 300, short(T + 300)); go(303, 47000); assert go(330, 47091)["signal"] == "SELL NO" and go(331, 47095, 70)["trade"]["pnl"] < 0; print("✅ stop")
+E, T, chart, go = rig(lines=[dem], ask=(12, 89)); chart(T + 300, short(T + 300)); q = go(303, 47000); assert q["signal"] == "WAIT" and "costs 89¢" in q["why"]; print("✅", q["why"])
+open(os.environ["COCKPIT_PAPER"], "w").write(json.dumps({"spec": {"open": None, "trades": [{"ticker": "x"}]}, "blend": {"open": None, "trades": []}, "grades": [[.5, .5, 1]]})); p = M.Engine.load_paper(); assert p["spec"]["trades"] == [] and p["before"]["spec"]["trades"] and p["grades"]; print("✅ new score for the new rules, old record kept"); print("all checks passed")

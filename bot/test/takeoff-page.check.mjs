@@ -36,8 +36,8 @@ const R = await page.evaluate(() => {
     const book2 = (b) => { S.mk.down = { bid: b, ask: b + 0.01 }; S.mk.up = { bid: 0.99 - b, ask: 1 - b }; S.mk.at = Date.now(); };
     TR = null; S.calls = []; S.sold = []; at(300); book2(0.43); call("SHORT", 44, 45200); h.buy = $("call").textContent; h.sub = $("sub").textContent; h.tp = [TR.tp, TR.nm, Math.round(TR.sl)];
     at(325); call("SHORT", 47, 45190); h.hold = look(); h.holdSub = $("sub").textContent; at(350); call("SHORT", 50, 45185); h.hold2 = look(); h.marks = n();
-    draw(); h.img = $("cv").toDataURL(); S.px = 45149; book2(0.44); h.notGreen = look(); book2(0.6); h.sell = look(); h.sellSub = $("sub").textContent; at(380); h.after = look();
-    TR = null; at(400); book2(0.43); call("SHORT", 44, 45200); at(430); call("LONG", 55, 45210); h.flip = [$("call").textContent, S.sold.at(-1).side, TR.side]; S.px = TR.sl - 1; h.stop = [look(), $("sub").textContent]; TR = null; }
+    draw(); h.img = $("cv").toDataURL(); S.px = 45156; h.notYet = look(); S.px = 45153; book2(0.6); h.sell = look(); h.sellSub = $("sub").textContent; at(380); h.after = look(); h.wait = $("sub").textContent; call("SHORT", 60, 45140); h.blocked = look(); S.px = 45110; call("SHORT", 70, 45110); h.again = $("call").textContent;
+    TR = null; at(400); book2(0.43); call("SHORT", 44, 45200); at(430); call("LONG", 55, 45210); h.flip = [$("call").textContent, S.sold.at(-1).side, TR.exit]; TR = null; at(440); call("LONG", 55, 45210); S.px = TR.sl - 1; h.stop = [look(), $("sub").textContent]; TR = null; }
   draw(); out.wide = document.documentElement.scrollWidth; out.t1 = $("t1").textContent;
   return out;
 });
@@ -127,7 +127,8 @@ ok(R.cool === 1, "20 s cooldown");
 ok(R.band === 1, "no call when the side costs over 78¢");
 ok(R.late.sig === "WAIT" && /Round closing guard/.test(R.late.why) && /^HOLD/.test(R.late.banner), `last 45 s: no new calls, the trade stays on HOLD (${R.late.why})`);
 { const o = R.one; fs.writeFileSync("/tmp/takeoff-hold.png", Buffer.from(o.img.split(",")[1], "base64")); ok(o.buy === "BUY DOWN @ 44¢" && o.hold === "HOLD DOWN" && o.hold2 === "HOLD DOWN" && o.marks === 1, `three calls the same way = one BUY, then HOLD: ${o.buy} → ${o.hold} (${o.holdSub})`);
-  ok(o.tp[0] === 45150 && o.tp[1] === "demand" && o.notGreen === "HOLD DOWN" && o.sell === "SELL DOWN @ 60¢" && /Hit the target/.test(o.sellSub) && o.after === "WAIT", `sells at the demand zone once green: ${o.sell} · ${o.sellSub}`);
-  ok(/^BUY UP/.test(o.flip[0]) && o.flip[1] === "DOWN" && /^SELL UP/.test(o.stop[0]) && /Hit the stop/.test(o.stop[1]), `the other way = sell + new BUY; stop: ${o.stop.join(" · ")}`); }
+  ok(o.tp[0] === 45154 && o.tp[1] === "demand" && o.notYet === "HOLD DOWN" && o.sell === "SELL DOWN @ 60¢" && /Sold before the line/.test(o.sellSub), `sells just before the demand line at 45,150: ${o.sell} · ${o.sellSub}`);
+  ok(o.after === "WAIT" && o.blocked === "WAIT" && /under 45,120/.test(o.wait) && o.again === "BUY DOWN @ 70¢", `no new buy until it crosses the line: "${o.wait}" → ${o.again}`);
+  ok(/^SELL DOWN/.test(o.flip[0]) && o.flip[2] === "flip" && /^SELL UP/.test(o.stop[0]) && /Hit the stop/.test(o.stop[1]), `a call the other way = sell; stop: ${o.stop.join(" · ")}`); }
 ok(R.wide <= 390 && errors.length === 0, `fits a 390px phone, no script errors ${errors.join(" | ")}`);
 console.log(fails ? `${fails} check(s) failed` : "all checks passed"); process.exit(fails ? 1 : 0);
