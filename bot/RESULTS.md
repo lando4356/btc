@@ -1,19 +1,21 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Wed, 23 Dec 2026 11:49:21 GMT_
+_Updated Wed, 23 Dec 2026 12:26:12 GMT_
 
 **Model (since Dec 22, 2026): TAKEOFF**, the engine that makes the calls at the top of the /takeoff chart, on Kalshi's 15-minute rounds. Its first call of a round = a $50 bet at Kalshi's real ask plus the fee; **sells at +60%, stop loss at -40%**, otherwise held to Kalshi's result. One bet a round.
 
-**Paper balance:** $0.65 (started $500) · **Settled bets:** 120 · **Won:** 47 (39%) · **P&L:** $-499.35
+**Paper balance:** $0.20 (started $500) · **Settled bets:** 122 · **Won:** 47 (39%) · **P&L:** $-499.80
 
-Bets: 120 · sold early: 108 · calls skipped (already a bet that round, or no price): 1821 · errors: 0 · open bets: 0
+Bets: 122 · sold early: 110 · calls skipped (already a bet that round, or no price): 1845 · errors: 0 · open bets: 0
 
 - takeoff surge: 6 bets, 1 won, $-74.97
 - whale: 7 bets, 3 won, $+36.69
-- sweep: 107 bets, 43 won, $-461.07
+- sweep: 109 bets, 43 won, $-461.52
 
 | When (UTC) | Round | Call | Side | Price | Time left | Result | P&L |
 |---|---|---|---|---|---|---|---|
+| 12-23 12:25 | 26DEC230730 | 3S SELL SWEEP $1069k (95%) | NO | 32¢ | 4:10 | sold @ 19¢ | $-0.17 |
+| 12-23 12:00 | 26DEC230715 | 3S SELL SWEEP $559k (79%) | NO | 56¢ | 14:18 | sold @ 32¢ | $-0.28 |
 | 12-23 11:45 | 26DEC230700 | 3S SELL SWEEP $478k (78%) | NO | 60¢ | 14:50 | sold @ 34¢ | $-0.30 |
 | 12-23 11:30 | 26DEC230645 | 3S SELL SWEEP $1057k (77%) | NO | 60¢ | 14:54 | sold @ 36¢ | $-0.56 |
 | 12-23 11:16 | 26DEC230630 | WHALE SELL $301k | NO | 50¢ | 13:58 | sold @ 30¢ | $-0.94 |
@@ -32,8 +34,6 @@ Bets: 120 · sold early: 108 · calls skipped (already a bet that round, or no p
 | 12-23 08:01 | 26DEC230315 | 3S BUY SWEEP $633k (73%) | YES | 47¢ | 13:57 | sold @ 26¢ | $-0.74 |
 | 12-23 07:45 | 26DEC230300 | 3S BUY SWEEP $875k (73%) | YES | 53¢ | 14:12 | sold @ 30¢ | $-1.32 |
 | 12-23 07:30 | 26DEC230245 | 3S SELL SWEEP $1252k (92%) | NO | 52¢ | 14:29 | sold @ 84¢ | $+0.29 |
-| 12-23 07:16 | 26DEC230230 | 3S BUY SWEEP $833k (78%) | YES | 67¢ | 13:46 | won | $+0.62 |
-| 12-23 07:00 | 26DEC230215 | 3S BUY SWEEP $748k (76%) | YES | 64¢ | 14:07 | won | $+0.68 |
 
 ## Before
 - Macro-Trend Apex V2, $500 account: 73 bets · 52 won (71%) · P&L $-249.19

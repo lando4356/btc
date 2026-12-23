@@ -1,6 +1,6 @@
 {
  "engine": "takeoff",
- "balance": 0.65,
+ "balance": 0.2,
  "bet_dollars": 50.0,
  "open": [],
  "done": [
@@ -2139,10 +2139,46 @@
    "sell_why": "STOP LOSS -40%: paid 60c, bid 34c",
    "pnl": -0.3,
    "won": false
+  },
+  {
+   "at": 1798027241,
+   "ticker": "KXBTC15M-26DEC230715-15",
+   "close": 1798028100.0,
+   "strike": 47184.49,
+   "side": "NO",
+   "price": 56,
+   "count": 1,
+   "cost": 0.56,
+   "fee": 0.02,
+   "secs_left": 858,
+   "why": "3S SELL SWEEP $559k (79%) -> BUY SHORT @ 54c | Cons 75%",
+   "sold": 32,
+   "sell_fee": 0.02,
+   "sell_why": "STOP LOSS -40%: paid 56c, bid 32c",
+   "pnl": -0.28,
+   "won": false
+  },
+  {
+   "at": 1798028749,
+   "ticker": "KXBTC15M-26DEC230730-30",
+   "close": 1798029000.0,
+   "strike": 47282.06,
+   "side": "NO",
+   "price": 32,
+   "count": 1,
+   "cost": 0.32,
+   "fee": 0.02,
+   "secs_left": 250,
+   "why": "3S SELL SWEEP $1069k (95%) -> BUY SHORT @ 32c | Cons 75%",
+   "sold": 19,
+   "sell_fee": 0.02,
+   "sell_why": "STOP LOSS -40%: paid 32c, bid 19c",
+   "pnl": -0.17,
+   "won": false
   }
  ],
- "calls": 120,
- "skipped": 1821,
+ "calls": 122,
+ "skipped": 1845,
  "errors": 0,
  "since": 1797919351,
  "before_v2": {
