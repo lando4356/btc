@@ -113,6 +113,7 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
 | Keys could leak into the repo | Harness | `.gitignore` wall + no login code in the paper bot |
 | Paper run started from a stale checkout, began over at $30 and lost its save to a git conflict (Dec 18) | Harness | `paper-bot.yml` pulls the newest results before running; save keeps the run's own files on a clash; lost run rebuilt from its log |
 | Cloudflare's build for #80 failed with no reachable log; the site kept the old page (Dec 18) | Harness | check the "Workers Builds: btc" run after every merge and verify the live page, not just the merge; this line's commit redeploys it |
+| "The fast feed moves before Kalshi" (Dec 23, 5:40 AM CT, 9 min, quiet market, measured from a cloud server) | Evidence | No head start: Coinbase, Binance, Bybit, Bitget and Gate all lined up with Kalshi's push stream within 0.05 s. In 6 moves of $8+ in 1 s, Kalshi had already moved 6.9c of about 7c when the feed showed it; buying then and selling 3-10 s later lost 2-4c after fees. Not measured yet: big moves ($12+ in 1 s) |
 
 ## Next
 1. Run the paper bot on live order-book prices; let evidence checks grade it.
