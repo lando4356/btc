@@ -40,7 +40,7 @@ canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;to
 .foot button{background:none;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:5px 10px;font-size:15px}
 #info{display:none;font-size:12.5px;line-height:1.5;color:#b9c3d3;background:var(--card);border-radius:12px;padding:10px 12px;margin-top:8px}
 #info b{color:var(--tx)}
-</style></head>
+.pc{border:1px solid #33424c;background:#11181d;padding:10px 14px;border-radius:8px;color:#e9f3f7}.pc+.pc{margin-top:8px}.pc.win{background:#0a3a27;border-color:#2fd08c}.pc.lose{background:#32131a;border-color:#a33b4a}.pc1,.pc2{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.pc1 b{font-size:19px}.pc1 span{flex:1;opacity:.85}.pc1 strong{font-size:23px;line-height:1}.pc.win strong{color:#5ff0b0}.pc.lose strong{color:#ff8f9c}.pc2{font-size:.88em;opacity:.85;margin-top:1px}.pcb{position:relative;height:6px;background:#ffffff1c;margin:8px 0 6px;border-radius:3px}.pcb i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#8fa3af;transition:width .3s}.pc.win .pcb i{background:#2fd08c}.pc.lose .pcb i{background:#e0566a}.pcb u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff}</style></head>
 <body>
 <div class="card" id="card">
   <div class="row"><span class="lbl">APEX TAKEOFF · BTC 15M · <button id="mkt" title="switch market">POLY</button></span><span class="lbl" id="slug">—</span></div>
@@ -63,7 +63,7 @@ canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;to
   <div class="tabs"><button id="tf5" class="on">5s</button><button id="tf1">1s</button><span class="st" id="tfl">5s candles · ▲▼ calls</span><span class="sp"></span><span class="st" id="feeds">feeds…</span></div>
   <canvas id="cv"></canvas>
 </div>
-<div id="pb"><div class="row"><span class="lbl">PAPER BOT · FAKE MONEY</span><span class="lbl" id="pbS">connecting…</span></div><div id="pbB"></div></div>
+<div id="trc" style="margin:8px 0"></div><div id="pb"><div class="row"><span class="lbl">PAPER BOT · FAKE MONEY</span><span class="lbl" id="pbS">connecting…</span></div><div id="pbB"></div></div>
 <div class="foot"><span id="book">Up —/— · Down —/—</span><span><button id="snd" title="voice">🔇</button> <button id="inf">ⓘ</button></span></div>
 <div id="info">
 <b>Market</b> (owner, Dec 21 5:43 PM: "Put on kalshi price and 1 min logic"): tap <b>KALSHI</b> / <b>POLY</b> at the top to switch; saved on this phone. On <b>Kalshi</b> the price to beat is Kalshi's strike for this KXBTC15M round and your engine's price checks (32–78¢, spread ≤ 4¢) use Kalshi's YES / NO prices from its live order book (every 2 s through this site, no key); LONG = buy YES, SHORT = buy NO. <b>POLY</b> is the page exactly as before. <b>Final minute</b>: the chart switches to 1-second candles of the round's last 2½ minutes, then back to 5-second at the new round. Your engine's rules are unchanged.<br><br>
@@ -471,6 +471,8 @@ function engineTick(){
 // lines or we won't know where to sell", then "You didn't fix my takeoff chart I use either"). His engine and its calls are unchanged: a repeat of the
 // call he already has shows as HOLD, a call the other way is SELL. Sell line = the TP of levels() (his Bucko settings), or the edge of a
 // supply / demand zone when one is in the way first; sold just before it, always (his 9:07 PM rule). Get out = the SL. UP / DOWN / CLOSE set it by hand.
+// a paper buy drawn like a real position: green the moment it could be sold for a profit after fees, red when not (owner, Dec 22 10:46 PM CT). The bar is the price from 0 to $1, the white mark is what was paid.
+function posCard(p){const $$=v=>"$"+Math.abs(v).toFixed(2),g=p.gain;return `<div class="pc${g==null?"":g>0?" win":" lose"}"><div class="pc1"><b>${p.side}</b><span>${p.count} contracts at ${p.paid}¢</span><strong>${g==null?"–":(g>=0?"+":"−")+$$(g)}</strong></div><div class="pcb"><i style="width:${Math.max(0,Math.min(100,p.now??0))}%"></i><u style="left:${p.paid}%"></u></div><div class="pc2"><span>Paid ${$$(p.cost)}, ${p.said||(p.now==null?"no buyers right now":`worth ${$$(p.cost+g)} now at ${p.now}¢`)}</span><span>${p.edge==null?"":`${p.edge>=0?"In":"Out of"} the money by $${Math.abs(p.edge).toFixed(0)}`}</span></div></div>`}
 let TR=null;S.sold=[];
 const trFee=p=>(MKT==='kalshi'?.07:.05)*p*(1-p),trOn=()=>!!TR&&!TR.exit&&TR.round===roundOf(now());
 function trLines(side,px){const d=side==='UP'?1:-1,L=ZN.c.length?levels(now()/1000,d,px):null;if(!L)return{};let tp=L.tp,nm='';const a=ZN.A[ZN.A.length-1];
@@ -689,6 +691,9 @@ function tag(txt,y,bg,fg,x){cx.font='bold 10px -apple-system,sans-serif';const w
 // ---------------- PAPER BOT box (owner, Dec 22 2026 1:18 AM CT: "put it on a bot I can see") ----------------
 // the paper bot on GitHub (this page's engine, fake $500, $50 a bet on Kalshi, sells at +60% / cuts at -40%) sends its account here; show only
 let PB=null,PBAT=0;
+// the call on screen as a $50 paper buy
+function trCard(){let h="";if(TR&&TR.cents&&TR.round===roundOf(now())&&!(TR.exit&&now()-TR.exitAt>60000)){const e=TR.cents/100,n=Math.max(1,Math.floor(50/(e+trFee(e)))),q=TR.exit?TR.out:trNow(),K=S.last&&S.last.K;h=posCard({side:TR.side==="UP"?"Up":"Down",count:n,paid:TR.cents,now:q?q.bid:null,gain:q?n*q.net/100:null,cost:n*(e+trFee(e)),edge:TR.exit||K==null||S.px==null?null:(S.px-K)*(TR.side==="UP"?1:-1),said:TR.exit?`sold at ${q?q.bid:0}¢, fake money`:""})}if($("trc")._h!==h){$("trc")._h=h;$("trc").innerHTML=h}}
+setInterval(trCard,250);
 async function pollPaper(){if(document.hidden)return;try{const j=await(await fetch('/model/latest?name=paper',{cache:'no-store'})).json();if('latest' in j){PB=j.latest;PBAT=j.latest?Date.now()-Math.max(0,j.now-j.latest.postedAt):0}}catch(e){}renderPaper()}
 function renderPaper(){
   const p=PB&&PB.paper,m=v=>(v<0?'−$':'+$')+Math.abs(v).toFixed(2),cl=v=>v>=0?'g':'r',hm=s=>{const d=new Date(s*1000);return `${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')}${d.getHours()<12?'a':'p'}`},sd=b=>b.side==='YES'?'UP':'DOWN';
@@ -696,7 +701,7 @@ function renderPaper(){
   const age=(Date.now()-PBAT)/1000,on=age<75;$('pbS').innerHTML=on?'<span class="g">● LIVE</span>':`<span class="r">○ last seen ${age<5400?Math.round(age/60)+' min':Math.round(age/3600)+' h'} ago</span>`;
   const tot=p.pnl||0,t=now()/1000;let h=`<div class="row" style="margin-top:4px"><span class="bal">$${(p.balance||0).toFixed(2)}</span><span class="${cl(tot)}" style="font-weight:800">${m(tot)}</span></div><div class="m">${p.bets?`${p.won} won · ${p.bets-p.won} lost (${Math.round(p.won/p.bets*100)}%)`:'no finished bets yet'} · started with $${p.start}</div>`;
   for(const b of p.open){const left=Math.max(0,Math.round(b.close-t)),v=on&&b.bid!=null?(b.bid-b.price)*b.count/100:null;
-    h+=`<div class="open ${b.side==='YES'?'':'dn'}"><b class="${b.side==='YES'?'g':'r'}">OPEN: ${sd(b)}</b> ${b.count} @ ${b.price}¢${v==null?'':` → now ${b.bid}¢ <b class="${cl(v)}">${m(v)}</b>`}<br><span class="m">${left?`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left`:'waiting for Kalshi’s result'} · ${b.target<=99?`sells at ${b.target}¢`:'no +60% possible, holds'} · stop ${b.stop}¢</span></div>`}
+    h+=`<div style="margin-top:8px">${posCard({side:b.side==='YES'?'Up':'Down',count:b.count,paid:b.price,now:on?b.bid:null,gain:v,cost:b.count*b.price/100,edge:null})}<span class="m">${left?`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left`:'waiting for Kalshi’s result'} · ${b.target<=99?`sells at ${b.target}¢`:'no +60% possible, holds'} · stop ${b.stop}¢</span></div>`}
   if(!p.open.length)h+=`<div class="m" style="margin-top:6px">${on?'No open bet, watching for the next call.':'No open bet.'}</div>`;
   h+='<div>'+p.last.slice(0,6).map(b=>`<div class="bet"><span>${hm(b.at)}</span><b class="${b.side==='YES'?'g':'r'}">${sd(b)} ${b.price}¢</b><span>${b.sold!=null?`sold ${b.sold}¢`:b.won?'won at the end':'lost at the end'}</span><b class="${cl(b.pnl)}">${m(b.pnl)}</b></div>`).join('')+'</div>';
   if(p.before&&p.before.bets)h+=`<div class="m" style="margin-top:6px">Old model before this (Apex V2): ${p.before.won} of ${p.before.bets} won, ${m(p.before.pnl)}</div>`;
