@@ -17,6 +17,7 @@ function cbSnap() {
 // what is allowed on screen: the odds and the clock beat the AI
 function cbCheck(r) {
   const p = cbPos(), left = S.last.left; if (p) return { a: r.action === "SELL" ? "SELL" : "HOLD", side: p.side, w: r.action.startsWith("BUY") || r.action === "WAIT" ? "Nothing says get out yet. " + r.say : r.say };
+  if (r.action.startsWith("BUY") && early()) return { a: "WAIT", w: "First minute of the round. Watching, no buys yet." };
   if (!r.action.startsWith("BUY")) return { a: "WAIT", w: r.action === "WAIT" ? r.say : "No position, nothing to do yet." };
   const side = r.action === "BUY_UP" ? "UP" : "DOWN", e = cbEdge(side), a = (side === "UP" ? S.last.up : S.last.dn)?.ask, ch = cbChance(); if (left < 45) return { a: "WAIT", w: "Too close to the end to buy." };
   if (e == null || e <= 0 || a > 0.93 || a < 0.05) return { a: "WAIT", w: a > 0 && ch != null ? `${side} looks good, but it costs ${Math.round(a * 100)}¢ and its real chance is about ${Math.round((side === "UP" ? ch : 1 - ch) * 100)}%.` : "Waiting for a price." };

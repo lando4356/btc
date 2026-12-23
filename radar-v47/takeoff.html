@@ -480,7 +480,10 @@ function trNow(){const b=TR&&book(TR.side==='UP'?'up':'down').bid;if(b==null||TR
 // after a sell, a new buy waits until the price crosses a line (owner, Dec 22 9:08 PM CT: "wait for it to cross the line before you buy again")
 function trGate(){const p=S.px,n=ZN.c.length-1,o=ZN.zones.filter(z=>z.end==null),up=o.filter(z=>z.dir<0&&z.top>p).map(z=>z.top),dn=o.filter(z=>z.dir>0&&z.bot<p).map(z=>z.bot);return{up:up.length?Math.min(...up):n>=0&&ZN.SH[n]>p?ZN.SH[n]:p,dn:dn.length?Math.max(...dn):n>=0&&ZN.SL[n]<p?ZN.SL[n]:p}}
 function trSell(why){const q=trNow();TR.gate=why==='you'?null:trGate();TR.exit=why;TR.exitAt=now();TR.out=q;S.sold.push({at:now(),px:S.px,side:TR.side,cents:q?q.bid:null});if(S.sold.length>40)S.sold.shift()}
+// no buy in the first minute of a round (owner, Dec 22 10:24 PM CT: "Don't call at the start of a round you have to wait a minute")
+const OPEN_WAIT=60,early=()=>now()/1000-roundOf(now())<OPEN_WAIT;
 function trCall(c,words){const on=trOn();c.rep=on&&TR.side===c.side;if(c.rep)return;
+  if(!on&&early()){c.rep=true;return}
   if(!on&&TR&&TR.round===roundOf(now())&&TR.gate&&!(c.side==='UP'?c.px>TR.gate.up:c.px<TR.gate.dn)){c.rep=true;return} // sold, and it has not crossed a line yet
   if(on){trSell('flip');say(`Sell ${TR.side}. It turned`);c.rep=true;return}trOpen(c.side,c.cents,c.px,c.tag);say(words)}
 function trStep(){if(!TR||TR.exit)return;if(TR.round!==roundOf(now())){TR=null;return}if(S.px==null)return;const d=TR.side==='UP'?1:-1;
@@ -514,12 +517,12 @@ function render(){
   const A=S.active;let cls='wait',txt='WAIT';
   const tb=trBanner();if(tb)[cls,txt]=tb;
   $('call').className=cls;$('call').textContent=txt;$('card').className='card'+(cls==='wait'?'':' '+cls);
-  $('sub').textContent=tb?tb[2]:TR&&TR.exit&&TR.round===roundOf(now())?TR.gate?`Sold. Buys again over ${f0(TR.gate.up)} or under ${f0(TR.gate.dn)}`:'Watching for the next one':TK.signal_reason;
+  $('sub').textContent=tb?tb[2]:TR&&TR.exit&&TR.round===roundOf(now())?TR.gate?`Sold. Buys again over ${f0(TR.gate.up)} or under ${f0(TR.gate.dn)}`:'Watching for the next one':early()?`New round. No buys for ${Math.ceil(OPEN_WAIT-(now()/1000-roundOf(now())))}s`:TK.signal_reason;
   const up=Math.round(TK.consensus_up_pct);$('tugU').textContent=`UP ${up}%`;$('tugD').textContent=`${100-up}% DOWN`;$('tugB').style.width=up+'%';
   $('ptb').textContent=f2(E.K);$('ptbS').innerHTML=S.ptb.src==='polymarket'?'Polymarket':S.ptb.src==='kalshi'?'Kalshi':S.ptb.src?`<span class="y">${S.ptb.src} (est.)</span>`:'—';
   $('btc').textContent=f2(S.lead);const dB=S.lead!=null&&E.K!=null?S.lead-E.K:null;$('btcD').innerHTML=dB==null?'—':`<span class="${dB>=0?'g':'r'}">${dB>=0?'▲':'▼'} ${sg(dB,2)}</span>`;
   
-  $('fair').innerHTML=A?`<b class="${A.side==='UP'?'g':'r'}">${TK.signal_reason}</b>`:`Watching for whale prints ($${new Date().getUTCDay()%6===0?'150':'250'}k+) & 3s sweeps · takeoff`;
+  $('fair').innerHTML=A&&!(early()&&!trOn())?`<b class="${A.side==='UP'?'g':'r'}">${TK.signal_reason}</b>`:`Watching for whale prints ($${new Date().getUTCDay()%6===0?'150':'250'}k+) & 3s sweeps · takeoff`;
   $('micro').innerHTML=`Momentum <b class="${TK.momentum_usd_s>=0?'g':'r'}">${TK.momentum_usd_s>=0?'+':'−'}$${Math.abs(TK.momentum_usd_s).toFixed(2)}/s</b> | CVD 15s <b class="${TK.net_cvd_15s>=0?'g':'r'}">${TK.net_cvd_15s>=0?'+':'−'}$${usdK(TK.net_cvd_15s)}</b>`;
   $('t1').innerHTML=`Consensus: <b>UP ${up}% | DOWN ${100-up}%</b> | Vol 15s: <b class="g">Buy ${TK.buy_vol_pct.toFixed(0)}%</b> / <b class="r">Sell ${TK.sell_vol_pct.toFixed(0)}%</b>`;
   const lq=liq30(),basis=basisNow();
