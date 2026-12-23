@@ -1,39 +1,40 @@
 # 📄 Paper bot results (fake money)
 
-_Updated Wed, 23 Dec 2026 00:27:57 GMT_
+_Updated Wed, 23 Dec 2026 06:08:41 GMT_
 
 **Model (since Dec 22, 2026): TAKEOFF**, the engine that makes the calls at the top of the /takeoff chart, on Kalshi's 15-minute rounds. Its first call of a round = a $50 bet at Kalshi's real ask plus the fee; **sells at +60%, stop loss at -40%**, otherwise held to Kalshi's result. One bet a round.
 
-**Paper balance:** $53.54 (started $500) · **Settled bets:** 74 · **Won:** 26 (35%) · **P&L:** $-446.46
+**Paper balance:** $0.24 (started $500) · **Settled bets:** 96 · **Won:** 33 (34%) · **P&L:** $-499.13
 
-Bets: 74 · sold early: 67 · calls skipped (already a bet that round, or no price): 1151 · errors: 0 · open bets: 0
+Bets: 97 · sold early: 89 · calls skipped (already a bet that round, or no price): 1532 · errors: 0 · open bets: 1
 
-- takeoff surge: 5 bets, 1 won, $-63.84
+- takeoff surge: 6 bets, 1 won, $-74.97
 - whale: 5 bets, 3 won, $+37.86
-- sweep: 64 bets, 22 won, $-420.48
+- sweep: 85 bets, 29 won, $-462.02
 
 | When (UTC) | Round | Call | Side | Price | Time left | Result | P&L |
 |---|---|---|---|---|---|---|---|
-| 12-23 00:15 | 26DEC221930 | 3S BUY SWEEP $1589k (83%) | YES | 43¢ | 14:36 | sold @ 25¢ | $-24.41 |
-| 12-23 00:00 | 26DEC221915 | 3S BUY SWEEP $1045k (83%) | YES | 53¢ | 14:20 | sold @ 28¢ | $-26.47 |
-| 12-22 23:45 | 26DEC221900 | WHALE SELL $269k | NO | 50¢ | 14:50 | sold @ 30¢ | $-23.23 |
-| 12-22 23:30 | 26DEC221845 | 3S SELL SWEEP $6320k (82%) | NO | 52¢ | 14:49 | sold @ 84¢ | $+28.13 |
-| 12-22 23:15 | 26DEC221830 | 3S BUY SWEEP $1730k (73%) | YES | 61¢ | 14:47 | sold @ 36¢ | $-17.26 |
-| 12-22 23:00 | 26DEC221815 | 3S SELL SWEEP $2187k (70%) | NO | 64¢ | 14:20 | won | $+26.82 |
-| 12-22 22:45 | 26DEC221800 | 3S BUY SWEEP $3101k (73%) | YES | 59¢ | 14:50 | sold @ 95¢ | $+28.53 |
-| 12-22 22:30 | 26DEC221745 | WHALE SELL $374k | NO | 66¢ | 14:50 | sold @ 38¢ | $-23.42 |
-| 12-22 22:15 | 26DEC221730 | 3S SELL SWEEP $2252k (73%) | NO | 52¢ | 14:44 | sold @ 31¢ | $-23.28 |
-| 12-22 22:00 | 26DEC221715 | 3S SELL SWEEP $1902k (70%) | NO | 55¢ | 14:19 | sold @ 25¢ | $-29.75 |
-| 12-22 21:45 | 26DEC221700 | 3S BUY SWEEP $1574k (71%) | YES | 63¢ | 14:51 | won | $+27.94 |
-| 12-22 21:30 | 26DEC221645 | 3S BUY SWEEP $3110k (78%) | YES | 52¢ | 14:51 | sold @ 30¢ | $-24.22 |
-| 12-22 21:15 | 26DEC221630 | 3S BUY SWEEP $1984k (73%) | YES | 45¢ | 14:49 | sold @ 27¢ | $-23.45 |
-| 12-22 21:00 | 26DEC221615 | TAKEOFF DOWN 65% vol $93.38/s | NO | 70¢ | 14:21 | sold @ 41¢ | $-22.85 |
-| 12-22 20:45 | 26DEC221600 | 3S SELL SWEEP $1578k (73%) | NO | 57¢ | 14:49 | sold @ 36¢ | $-21.18 |
-| 12-22 20:30 | 26DEC221545 | TAKEOFF DOWN 63% vol $5.76/s | NO | 75¢ | 14:20 | sold @ 43¢ | $-23.13 |
-| 12-22 20:15 | 26DEC221530 | 3S SELL SWEEP $419k (71%) | NO | 55¢ | 14:51 | sold @ 32¢ | $-23.64 |
-| 12-22 20:00 | 26DEC221515 | WHALE BUY $551k | YES | 60¢ | 14:21 | sold @ 96¢ | $+28.25 |
-| 12-22 19:45 | 26DEC221500 | 3S SELL SWEEP $531k (91%) | NO | 54¢ | 14:52 | sold @ 32¢ | $-23.25 |
-| 12-22 19:30 | 26DEC221445 | 3S BUY SWEEP $555k (93%) | YES | 53¢ | 14:27 | sold @ 85¢ | $+27.60 |
+| 12-23 06:00 | 26DEC230115 | 3S BUY SWEEP $1446k (88%) | YES | 61¢ | 14:24 | open |  |
+| 12-23 05:45 | 26DEC230100 | 3S BUY SWEEP $707k (82%) | YES | 54¢ | 14:48 | sold @ 87¢ | $+0.30 |
+| 12-23 05:30 | 26DEC230045 | 3S SELL SWEEP $3313k (90%) | NO | 60¢ | 14:23 | sold @ 38¢ | $-0.26 |
+| 12-23 05:15 | 26DEC230030 | 3S BUY SWEEP $625k (92%) | YES | 65¢ | 14:54 | sold @ 39¢ | $-0.30 |
+| 12-23 05:00 | 26DEC230015 | 3S SELL SWEEP $563k (84%) | NO | 61¢ | 14:14 | sold @ 98¢ | $+0.34 |
+| 12-23 04:45 | 26DEC230000 | 3S SELL SWEEP $692k (93%) | NO | 54¢ | 14:54 | sold @ 32¢ | $-0.26 |
+| 12-23 04:30 | 26DEC222345 | 3S BUY SWEEP $736k (96%) | YES | 56¢ | 14:43 | sold @ 90¢ | $+0.31 |
+| 12-23 04:15 | 26DEC222330 | 3S SELL SWEEP $452k (74%) | NO | 62¢ | 14:53 | sold @ 37¢ | $-0.58 |
+| 12-23 04:00 | 26DEC222315 | 3S SELL SWEEP $4740k (89%) | NO | 61¢ | 14:24 | sold @ 35¢ | $-0.88 |
+| 12-23 03:45 | 26DEC222300 | 3S SELL SWEEP $470k (78%) | NO | 57¢ | 14:48 | sold @ 33¢ | $-1.92 |
+| 12-23 03:30 | 26DEC222245 | 3S BUY SWEEP $795k (86%) | YES | 54¢ | 14:51 | sold @ 30¢ | $-3.55 |
+| 12-23 03:15 | 26DEC222230 | 3S BUY SWEEP $449k (74%) | YES | 65¢ | 14:09 | sold @ 38¢ | $-6.36 |
+| 12-23 03:00 | 26DEC222215 | TAKEOFF UP 66% vol $1.73/s | YES | 64¢ | 14:08 | sold @ 38¢ | $-11.13 |
+| 12-23 02:45 | 26DEC222200 | 3S SELL SWEEP $797k (70%) | NO | 53¢ | 14:42 | sold @ 31¢ | $-21.47 |
+| 12-23 02:30 | 26DEC222145 | 3S SELL SWEEP $1372k (77%) | NO | 60¢ | 14:53 | sold @ 36¢ | $-22.66 |
+| 12-23 02:15 | 26DEC222130 | 3S BUY SWEEP $878k (78%) | YES | 55¢ | 14:53 | sold @ 34¢ | $-21.88 |
+| 12-23 02:00 | 26DEC222115 | 3S BUY SWEEP $933k (77%) | YES | 53¢ | 14:06 | sold @ 31¢ | $-23.73 |
+| 12-23 01:45 | 26DEC222100 | 3S BUY SWEEP $498k (79%) | YES | 55¢ | 14:48 | sold @ 32¢ | $-23.64 |
+| 12-23 01:30 | 26DEC222045 | 3S SELL SWEEP $556k (83%) | NO | 48¢ | 14:27 | sold @ 77¢ | $+27.05 |
+| 12-23 01:16 | 26DEC222030 | 3S SELL SWEEP $422k (77%) | NO | 56¢ | 13:47 | sold @ 30¢ | $-25.99 |
+| 12-23 01:00 | 26DEC222015 | 3S SELL SWEEP $1235k (71%) | NO | 50¢ | 14:23 | sold @ 80¢ | $+27.11 |
 
 ## Before
 - Macro-Trend Apex V2, $500 account: 73 bets · 52 won (71%) · P&L $-249.19
