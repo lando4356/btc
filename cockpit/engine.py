@@ -75,6 +75,14 @@ class Book:
         elif d.pop(price, None) is not None:
             i = bisect_left(l, price)
             if i < len(l) and l[i] == price: l.pop(i)
+    def depth(self, px, step=5, reach=300):
+        """[first price, [resting dollars per $5 step, in thousands]]: what the liquidity picture on the chart is made of"""
+        if not self.ready: return None
+        lo = int((px - reach) // step) * step; out = [0.0] * (2 * reach // step + 1)
+        for side in ("buy", "sell"):
+            l, d = self.px[side], self.size[side]
+            for p in l[bisect_left(l, lo):bisect_left(l, lo + step * len(out))]: out[int((p - lo) // step)] += p * d[p] / 1000
+        return [lo, [round(v) for v in out]]
     def top5(self):
         if not self.ready: return None
         b, a = self.px["buy"][-5:], self.px["sell"][:5]
@@ -134,6 +142,8 @@ class Engine:
         self.spot = self.perp = None; self.spot_at = self.perp_at = self.kalshi_at = 0.0
         self.flow = deque()                      # (time, signed dollars) of the last 60 s
         self.secs = deque(maxlen=1800)           # one (second, price, twap) per second: the chart, and volatility
+        self.c1, self.c1_full = {}, False       # 1-minute candles {minute: [open, high, low, close]}: five hours from Coinbase, the live one from every trade
+        self.liq = deque(maxlen=900)             # one (second, first price, dollars per $5 step) per second: the liquidity picture
         self.basis_mid = None; self.depth = None; self.spoof_at = 0.0
         self.mk = None; self.zn = Zones()
         self.model, self.model_note = self.load_model()
@@ -162,7 +172,19 @@ class Engine:
     # ---- feed handlers ----
     def on_trade(self, now, price, size, taker_buy):
         self.spot, self.spot_at = price, now; self.ticks.add(now, price)
+        k = self.c1.setdefault(int(now // 60) * 60, [price] * 4); k[1], k[2], k[3] = max(k[1], price), min(k[2], price), price
         self.flow.append((now, price * size * (1 if taker_buy else -1)))
+
+    def on_candles(self, rows, now):
+        """Coinbase's own candles replace ours once a minute is closed (ours miss the trades from before the start)"""
+        n = self.zn.c[-1]["t"] if self.zn.c else 0; self.zn.take(rows, now); live = int(now // 60) * 60
+        for t, lo, hi, op, cl, *_ in rows:
+            if t < live or t not in self.c1: self.c1[t] = [op, hi, lo, cl]
+            else: k = self.c1[t]; k[0], k[1], k[2] = op, max(k[1], hi), min(k[2], lo)
+        for t in [t for t in self.c1 if t < live - 18000]: del self.c1[t]
+        if self.zn.c and self.zn.c[-1]["t"] != n: self.c1_full = True
+
+    def candles(self): return [[t, *self.c1[t]] for t in sorted(self.c1)]
 
     def on_book(self, now):
         """a big share of the top-5 size vanishing between two updates looks like a pulled (spoof) order"""
@@ -231,6 +253,9 @@ class Engine:
         sec = int(now)
         if self.spot and now - self.spot_at < 15 and (not self.secs or self.secs[-1][0] < sec):
             tw, cover = self.ticks.twap(now - 60, now); self.secs.append((sec, self.spot, tw if cover > 0.95 else None))
+        if self.spot and (not self.liq or self.liq[-1][0] < sec):
+            q = self.book.depth(self.spot)
+            if q: self.liq.append((sec, *q))
         m, s = self.mk, {"t": now, "spot": self.spot, "perp": self.perp, "model": self.model_note}
         f1, bps = self.lead_lag(now); f2, net = self.cvd(now); f3, spoof = self.imbalance(now)
         tw, cover = self.ticks.twap(now - 60, now) if self.spot else (None, 0)
@@ -251,8 +276,8 @@ class Engine:
                     if k - 5 < left <= k and now - self.kalshi_at < 5: self.pend.setdefault(f"{m['close']}:{k}", {"close": m["close"], "strike": m["strike"], "p": round(p, 4), "mid": round(mid, 4)})
         s.update(p=p, ev_yes=evy, ev_no=evn, blend=pb, blend_ev=[by, bn]); self.manage(now); s["signal"], s["why"], s["lock"] = self.decide(now, left, evy, evn, sig)
         self.paper_step(now, s); self.grade(now); age = lambda t: round(now - t, 1) if t else None
-        s["feeds"] = {"Coinbase": age(self.spot_at), "Kraken perp": age(self.perp_at), "Kalshi": age(self.kalshi_at), "Zones": age(self.zn.at)}; s["trade"] = self.trade_view(); s["zones"] = self.zn.near(self.spot) if self.spot else []; s["errors"] = {k: v for k, v in self.errors.items() if v}
-        s["bar"] = self.secs[-1] if self.secs else None; s["paper"] = self.paper_view(); self.state = s
+        s["feeds"] = {"Coinbase": age(self.spot_at), "Kraken perp": age(self.perp_at), "Kalshi": age(self.kalshi_at), "Zones": age(self.zn.at)}; s["trade"] = self.trade_view(); s["c1"] = self.candles()[-1:] if not self.c1_full else self.candles(); self.c1_full = False; s["zones"] = self.zn.near(self.spot) if self.spot else []; s["errors"] = {k: v for k, v in self.errors.items() if v}
+        s["bar"] = self.secs[-1] if self.secs else None; s["liq"] = self.liq[-1] if self.liq and self.liq[-1][0] == sec and now - sec < 0.2 else None; s["paper"] = self.paper_view(); self.state = s
         return s
 
     def this_round(self):
@@ -417,7 +442,7 @@ async def candle_loop():
     async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=8), headers={"User-Agent": "local-cockpit"}) as http:
         while True:
             try:
-                async with http.get(CANDLES, ssl=TLS) as r: r.raise_for_status(); E.zn.take(await r.json(), time.time()); E.errors["Zones"] = None
+                async with http.get(CANDLES, ssl=TLS) as r: r.raise_for_status(); E.on_candles(await r.json(), time.time()); E.errors["Zones"] = None
             except asyncio.CancelledError: raise
             except Exception as e: E.errors["Zones"] = f"{type(e).__name__}: {e}"[:120]
             await asyncio.sleep(10)
@@ -461,7 +486,7 @@ async def page(): return FileResponse(HERE / "index.html", headers={"Cache-Contr
 @app.websocket("/ws")
 async def stream(ws: WebSocket):
     if ws.headers.get("origin") not in (None, f"http://localhost:{PORT}", f"http://127.0.0.1:{PORT}"): await ws.close(1008); return  # only this Mac's own page
-    await ws.accept(); await ws.send_text(json.dumps({"history": list(E.secs), "v": (HERE / "index.html").stat().st_mtime})); CLIENTS.add(ws)
+    await ws.accept(); await ws.send_text(json.dumps({"history": list(E.secs), "liq": list(E.liq), "c1": E.candles(), "v": (HERE / "index.html").stat().st_mtime})); CLIENTS.add(ws)
     try:
         while True: await ws.receive_text()
     except WebSocketDisconnect: pass
