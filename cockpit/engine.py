@@ -4,7 +4,7 @@
     pip install fastapi "uvicorn[standard]" aiohttp certifi
     python engine.py            then open http://localhost:8000
 
-Feeds:  Coinbase spot (matches + level2_batch), Kraken perpetual trades, Kalshi's public KXBTC15M market (polled every 1.5 s).
+Feeds:  Coinbase spot (matches + level2_batch), Kraken perpetual trades, Kalshi's live order book for the open KXBTC15M round (every 0.7 s).
 Output: 20 updates a second on ws://localhost:8000/ws, drawn by index.html (same folder).
 """
 import asyncio, json, math, os, ssl, statistics, time, webbrowser
@@ -13,6 +13,7 @@ from collections import deque
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import aiohttp, certifi, uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -23,7 +24,9 @@ PORT = int(os.environ.get("PORT", 8000))
 COINBASE = "wss://ws-feed.exchange.coinbase.com"
 KRAKEN, PERP = "wss://futures.kraken.com/ws/v1", "PF_XBTUSD"  # PI_XBTUSD, the older contract, is refused as an invalid product since 2026
 CANDLES = "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity="
-KALSHI = "https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&status=open"
+# + the round's name = its target and times, + /orderbook = the live prices (owner, Dec 23 2026: "Put in the live price on it"). Never the market list
+# (markets?series_ticker=...): its prices only refresh about every 30 s, and paper trades filled at them looked far better than they could have been.
+KALSHI = "https://api.elections.kalshi.com/trade-api/v2/markets/"
 
 MAX_LEFT, LOCK = 780, 20.0   # seconds left when a round is old enough for the Blend trader, seconds a BUY or SELL stays on screen
 W4, W3 = (0.30, 0.30, 0.20, 0.20), (0.40, 0.35, 0.25)     # lead-lag, CVD, book, model; without a model file: the first three
@@ -44,6 +47,11 @@ clamp = lambda x, lo, hi: max(lo, min(hi, x))
 logit = lambda q: math.log(clamp(q, 0.005, 0.995) / (1 - clamp(q, 0.005, 0.995)))
 cdf = lambda z: 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
 fee = lambda p: math.ceil(round(7 * p * (1 - p), 9)) / 100  # Kalshi taker fee on one contract, rounded up to the cent
+
+
+def round_name(close):
+    """Kalshi names a round by its closing time in New York: KXBTC15M-26DEC231030-30"""
+    d = datetime.fromtimestamp(close, ZoneInfo("America/New_York")); return f"KXBTC15M-{d:%y%b%d%H%M}-{d:%M}".upper()
 
 
 class Ticks:
@@ -241,24 +249,22 @@ class Engine:
         if d and self.depth and sum(self.depth) > 0 and 1 - sum(d) / sum(self.depth) > SPOOF_VANISH: self.spoof_at = now
         self.depth = d or self.depth
 
-    def on_market(self, now, markets):
-        live = []
-        for m in markets:
-            try:
-                o, c = (datetime.fromisoformat(m[k].replace("Z", "+00:00")).timestamp() for k in ("open_time", "close_time"))
-                if o <= now < c: live.append((c, o, m))
-            except (KeyError, ValueError, AttributeError): continue
-        if not live: return
-        close, opened, m = min(live, key=lambda q: q[0])
-        def cents(k):
-            v = m.get(k + "_dollars"); v = float(v) * 100 if v not in (None, "") else m.get(k)
-            return round(float(v), 2) if v is not None and 0 < float(v) < 100 else None
-        strike = m.get("floor_strike")
-        self.mk = {"ticker": m["ticker"], "open": opened, "close": close, "strike": float(strike) if strike else None, **{k: cents(k) for k in ("yes_bid", "yes_ask", "no_bid", "no_ask")}}
-        self.kalshi_at = now
+    def on_market(self, now, m):
+        """the round's target and times. Its own prices are left out: on_prices brings the live ones"""
+        try: opened, close = (datetime.fromisoformat(m[k].replace("Z", "+00:00")).timestamp() for k in ("open_time", "close_time"))
+        except (KeyError, ValueError, AttributeError, TypeError): return
+        if not opened <= now < close: return
+        old = self.mk if self.mk and self.mk["ticker"] == m["ticker"] else {}; strike = m.get("floor_strike")
+        self.mk = {"ticker": m["ticker"], "open": opened, "close": close, "strike": float(strike) if strike else None, **{k: old.get(k) for k in ("yes_bid", "yes_ask", "no_bid", "no_ask")}}
         if strike:  # a round's strike is the last round's official final average: use it to settle
             self.finals[opened] = float(strike)
             for k in [k for k in self.finals if k < now - 7200]: del self.finals[k]
+
+    def on_prices(self, now, book):
+        """the live order book. It lists bids only: a YES costs 100 minus the best NO bid"""
+        best = lambda k: max((float(p) * 100 for p, size in book.get(k) or [] if float(size) > 0), default=None); y, n = best("yes_dollars"), best("no_dollars")
+        cents = lambda v: round(v, 2) if v is not None and 0 < v < 100 else None
+        self.mk.update(yes_bid=cents(y), yes_ask=None if n is None else cents(100 - n), no_bid=cents(n), no_ask=None if y is None else cents(100 - y)); self.kalshi_at = now
 
     # ---- the four factors, each -1..+1 ----
     def lead_lag(self, now):
@@ -433,10 +439,10 @@ class Engine:
     # ---- paper trades: each trader takes one a round. Settled at the bell on our own 60-second average, then corrected to Kalshi's official number ----
     @staticmethod
     def load_paper():
-        new = {**{k: {"open": None, "trades": []} for k in ("spec", "lines", "blend")}, "grades": [], "rules": 2}  # lines = the calls sold at the lines, spec = the same calls held to the end
+        new = {**{k: {"open": None, "trades": []} for k in ("spec", "lines", "blend")}, "grades": [], "rules": 3}  # lines = the calls sold at the lines, spec = the same calls held to the end. 3 = live prices
         try:
             d = json.loads(PAPER.read_text())
-            if d.get("rules") != 2: return {**new, "grades": d["grades"] if isinstance(d.get("grades"), list) else [], "before": {k: d.get(k) for k in ("spec", "lines", "blend")}}  # new rules, new score; the old one is kept
+            if d.get("rules") != 3: return {**new, "before": {k: d.get(k) for k in ("rules", "spec", "lines", "blend", "grades", "before")}}  # new rules, new score; the old one is kept
             return d if all(isinstance(d[k]["trades"], list) for k in ("spec", "lines", "blend")) and isinstance(d["grades"], list) else new
         except (OSError, ValueError, KeyError, TypeError): return new
 
@@ -479,10 +485,10 @@ class Engine:
         if done: self.paper["grades"] = self.paper["grades"][-3000:]; self.save_paper()
 
     def paper_view(self):
-        out = {}
+        out, was = {}, self.paper.get("before") or {}; was = was if was.get("rules") == 2 else {}
         for name in ("spec", "lines", "blend"):
-            a = self.paper[name]; t = [x for x in a["trades"] if x["result"] != "void"]; won = sum(x["result"] == "won" for x in t)
-            out[name] = {"open": a["open"], "n": len(t), "won": won, "rate": won / len(t) if t else None, "need": statistics.fmean(x["ask"] / 100 + fee(x["ask"] / 100) for x in t) if t else None, "pnl": round(sum(x["pnl"] for x in t), 2), "last": a["trades"][-6:][::-1]}
+            a = self.paper[name]; b = [x for x in (was.get(name) or {}).get("trades", []) if x.get("result") in ("won", "lost")]; t = [x for x in a["trades"] if x["result"] != "void"]; won = sum(x["result"] == "won" for x in t)
+            out[name] = {"open": a["open"], "n": len(t), "won": won, "rate": won / len(t) if t else None, "need": statistics.fmean(x["ask"] / 100 + fee(x["ask"] / 100) for x in t) if t else None, "pnl": round(sum(x["pnl"] for x in t), 2), "last": a["trades"][-6:][::-1], "before": {"n": len(b), "won": sum(x["result"] == "won" for x in b), "pnl": round(sum(x["pnl"] for x in b), 2)} if b else None}
         g = self.paper["grades"]; n = len(g)
         out["score"] = {"n": n, "us": sum((p - y) ** 2 for p, _, y in g) / n if n else None, "kalshi": sum((q - y) ** 2 for _, q, y in g) / n if n else None}
         return out
@@ -527,13 +533,23 @@ def on_kraken(d, now):
 
 
 async def kalshi_loop():
+    """the live prices every 0.7 s; the round's target as soon as Kalshi posts it (about 5 s into the round), then a look every minute"""
     async with aiohttp.ClientSession(trust_env=True, timeout=aiohttp.ClientTimeout(total=6), headers={"User-Agent": "local-cockpit"}) as http:
+        async def get(path):
+            async with http.get(KALSHI + path, ssl=TLS) as r:
+                if r.status == 404: return {}  # the new round is not up yet
+                r.raise_for_status(); return await r.json()
+        looked = 0.0
         while True:
-            wait = 1.5
+            wait = 0.7
             try:
-                async with http.get(KALSHI, ssl=TLS) as r:
-                    if r.status == 429: wait = 6
-                    r.raise_for_status(); E.on_market(time.time(), (await r.json()).get("markets") or []); E.errors["Kalshi"] = None
+                now = time.time(); name = round_name((now // 900 + 1) * 900); here = lambda: E.mk is not None and E.mk["ticker"] == name
+                if now - looked >= (60 if here() and E.mk["strike"] else 1.4): looked = now; E.on_market(time.time(), (await get(name)).get("market"))
+                if here():
+                    book = (await get(name + "/orderbook?depth=1")).get("orderbook_fp")
+                    if book: E.on_prices(time.time(), book)
+                E.errors["Kalshi"] = None
+            except aiohttp.ClientResponseError as e: wait = 2.5 if e.status == 429 else 1.5; E.errors["Kalshi"] = "asked to slow down" if e.status == 429 else f"HTTP {e.status}"
             except asyncio.CancelledError: raise
             except Exception as e: E.errors["Kalshi"] = f"{type(e).__name__}: {e}"[:120]
             await asyncio.sleep(wait)
