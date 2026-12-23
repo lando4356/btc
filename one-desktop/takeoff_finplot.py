@@ -29,6 +29,7 @@ import pyqtgraph as pg
 import finplot as fplt
 
 import one_finplot as B
+from pyqtgraph.Qt import QtCore
 
 B.P = 900  # the 15-minute market (B's market, price-to-beat and MICRO code read this)
 
@@ -352,10 +353,15 @@ def zones_take(rows, now):
 def zones_loop():
     while True:
         try:
-            zones_take(B.requests.get("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60", timeout=8).json(), time.time())
+            r = B.requests.get(f"https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&_={int(time.time() * 1000)}", timeout=8).json()  # new address each time: copies can be 5 minutes old
+            if r and time.time() - r[0][0] < 180: zones_take(r[1:], time.time())  # the newest one is still moving
         except Exception as e:
             print("zones:", e, flush=True)
         time.sleep(10)
+
+
+def near_zones(px):
+    return [z for d in (-1, 1) for z in sorted((z for z in ZN["zones"] if z["dir"] == d), key=lambda z: abs((z["top"] + z["bot"]) / 2 - (px or 0)))[:2]]
 
 
 def lines_for(side, px):
@@ -422,32 +428,118 @@ def trade_banner(now):
         return None
     gain = lambda q: f"{q[1]:+.0f}¢ after fees"
     where = f"sell at {t['tp']:,.0f}{' (' + t['nm'] + ')' if t['nm'] else ''} · get out {t['sl']:,.0f}" if t["tp"] is not None else "no sell line yet"
-    col, q = "#0a8f4e" if t["side"] == "UP" else "#c62828", trade_now(t)
+    col, q = "#1fd1a0" if t["side"] == "UP" else "#ff4d5e", trade_now(t)
     ask = f"{t['ask'] * 100:.0f}¢" if t["ask"] else "—"
     if t["exit"]:
         if now - t["exit_at"] > 20 or t["exit"] == "you":
-            return "WAIT", "#555", "Sold. Watching for the next one"
-        return f"SELL {t['side']}" + (f" @ {t['out'][0] * 100:.0f}¢" if t["out"] else ""), "#b26a00", ("Hit the target" if t["exit"] == "tp" else "Hit the stop") + (f" · {gain(t['out'])}" if t["out"] else "")
+            return "WAIT", "#c9d1d9", "Sold. Watching for the next one"
+        return f"SELL {t['side']}" + (f" @ {t['out'][0] * 100:.0f}¢" if t["out"] else ""), "#facc15", ("Hit the target" if t["exit"] == "tp" else "Hit the stop") + (f" · {gain(t['out'])}" if t["out"] else "")
     if now - t["at"] < 20:
         return f"BUY {t['side']} @ {ask}", col, where
     return f"HOLD {t['side']}", col, f"in {ask}" + (f", now {q[0] * 100:.0f}¢ ({gain(q)})" if q else "") + " · " + ("hit the line, not green yet" if t["hit"] else where)
 
 
+DEEP = r"""
+import json, sys, time, requests
+s = requests.Session()
+while True:
+    t = time.time()
+    try:
+        b = s.get("https://api.exchange.coinbase.com/products/BTC-USD/book?level=2", timeout=5).json(); mid = (float(b["bids"][0][0]) + float(b["asks"][0][0])) / 2
+        lo = int((mid - 300) // 5) * 5; v = [0.0] * 121
+        for side in ("bids", "asks"):
+            for p, q, *_ in b[side]:
+                i = int((float(p) - lo) // 5)
+                if not 0 <= i < 121: break
+                v[i] += float(p) * float(q)
+        print(json.dumps([int(time.time()), lo, [round(x) for x in v]]), flush=True)
+    except BrokenPipeError: sys.exit()
+    except Exception as e: print(e, file=sys.stderr, flush=True)
+    time.sleep(max(0.2, 1 - (time.time() - t)))
+"""
+
+
+def deep_loop():
+    """Coinbase's order book is a megabyte a read: a small helper process reads it once a second and adds it up, so the chart keeps its 120-140 fps"""
+    while True:
+        p = subprocess.Popen([sys.executable, "-c", DEEP], stdout=subprocess.PIPE, text=True)
+        for line in p.stdout:
+            t, lo, v = B.json.loads(line); B.S["deep"] = (t, lo, np.array(v, float))
+        p.wait(); time.sleep(3)
+
+
+class LiqArt:
+    """liquidity across the chart (owner, Dec 22 2026 8:32 PM CT: "Add animation liquidity across chart the one on my computer"): the orders waiting in
+    Coinbase's book, $5 steps, one column a second. Dark blue = little, light blue = more, gold and white = the big walls; light runs along the biggest ones."""
+    STOPS = np.array([0, .3, .55, .78, 1.0]); RGBA = np.array([[10, 20, 40, 0], [18, 60, 120, 120], [24, 140, 190, 170], [245, 190, 60, 210], [255, 250, 225, 245]], float)
+
+    def __init__(self, ax):
+        self.ax, self.cols, self.last, self.ref, self.walls, self.n = ax, {}, 0, 0.0, [], 0
+        self.img = pg.ImageItem(axisOrder="row-major"); self.img.setZValue(-60); ax.addItem(self.img, ignoreBounds=True)
+        self.dots = pg.ScatterPlotItem(pen=None, pxMode=True); self.dots.setZValue(-15); ax.addItem(self.dots, ignoreBounds=True)
+        self.lab = [pg.TextItem("", anchor=(1, 0.5), color="#bfe3ff", fill=pg.mkBrush(11, 31, 51, 225)) for _ in range(2)]
+        for t in self.lab: t.setZValue(45); t.hide(); ax.addItem(t, ignoreBounds=True)
+
+    def column(self, now, px):
+        d = B.S.get("deep"); sec = int(now)
+        if not d or px is None or sec == self.last or now - d[0] > 20:
+            return
+        self.last = sec; _, lo, v = d; top = np.percentile(v[v > 0], 97) if (v > 0).any() else 1.0
+        self.ref = self.ref + (top - self.ref) * 0.1 if self.ref else top
+        self.cols[sec] = (lo, v); [self.cols.pop(k) for k in [k for k in self.cols if k < sec - B.SHOW]]
+        base = min(q[0] for q in self.cols.values()); rows = (max(q[0] for q in self.cols.values()) - base) // 5 + 121
+        a = np.zeros((rows, B.SHOW)); 
+        for k, (l, w) in self.cols.items():
+            i = (l - base) // 5; a[i:i + 121, B.SHOW - 1 - (sec - k)] = w
+        old = max(0, B.SHOW - 1 - (sec - min(self.cols))); i = (lo - base) // 5; a[i:i + 121, :old] = v[:, None]  # before it was recorded: what waits now, faint
+        x = np.clip(np.sqrt(a / self.ref), 0, 1); rgba = np.stack([np.interp(x, self.STOPS, self.RGBA[:, c]) for c in range(4)], axis=-1); rgba[:, :old, 3] *= 0.4; rgba = rgba.astype(np.ubyte)
+        self.img.setImage(rgba, autoLevels=False); self.img.setRect(QtCore.QRectF(-0.5, base, B.SHOW, rows * 5))
+        mid = lo + 5 * np.arange(121) + 2.5; self.walls = []; y0, y1 = self.ax.vb.viewRange()[1]
+        for up in (True, False):
+            idx = np.where(((mid > px + 5) if up else (mid < px - 5)) & (mid > y0) & (mid < y1))[0]; idx = idx[np.argsort(-v[idx])][:3]  # the biggest on screen
+            self.walls += [(float(mid[i]), float(v[i]), up) for i in idx if v[i] > self.ref * 0.25]
+        for t, up in zip(self.lab, (True, False)):
+            w = [q for q in self.walls if q[2] == up and y0 < q[0] < y1]
+            t.setVisible(bool(w))
+            if w: t.setText(f"${w[0][1] / 1e6:.1f}M waiting" if w[0][1] >= 1e6 else f"${w[0][1] / 1e3:.0f}k waiting"); t.setPos(B.SHOW - 14, w[0][0])
+
+    def draw(self, now, px):
+        self.column(now, px); self.n += 1
+        if self.n % 3 or not self.walls:  # the running light: about 48 times a second is smooth and leaves the candles the time they need
+            return
+        spots = []; span = B.SHOW
+        for p, _, up in self.walls:
+            for i in range(3):
+                x = B.SHOW - span + ((now * 0.05 + i / 3 + p * 0.137) % 1) * span
+                for j in range(9):
+                    if x - j * 2.2 > 0:
+                        spots.append({"pos": (x - j * 2.2, p), "size": 9 - j * 0.7, "brush": pg.mkBrush(*((255, 150, 120) if up else (110, 255, 205)), int(230 * (1 - j / 9) ** 1.6))})
+        self.dots.setData(spots)
+
+
 class ZoneArt:
     """supply (red) / demand (green) bands and the TP / SL lines, behind the candles; they never stretch the price scale"""
     def __init__(self, ax):
-        self.ax, self.key = ax, None
+        self.ax, self.key, self.said = ax, None, {}
         self.bands = []
         for _ in range(4):
             z = pg.LinearRegionItem(orientation="horizontal", movable=False); z.setZValue(-20); z.hide(); ax.addItem(z, ignoreBounds=True)
             lab = pg.TextItem("", anchor=(0, 0.5)); lab.setZValue(40); lab.hide(); ax.addItem(lab, ignoreBounds=True); self.bands.append((z, lab))
+        self.edge = {s: pg.TextItem("", anchor=(0, 0)) for s in (1, -1)}  # lines past the top or bottom of the picture are named there
+        for it in self.edge.values(): it.setParentItem(ax.vb); it.setZValue(60)
         self.lines = {}
-        for k, c, n in (("tp", "#0a8f4e", "TP sell here"), ("sl", "#c62828", "SL get out")):
-            ln = pg.InfiniteLine(angle=0, pen=pg.mkPen(c, width=2), label=n + " {value:,.0f}", labelOpts={"position": 0.12, "color": "#fff", "fill": c, "movable": False}); ln.hide(); ax.addItem(ln, ignoreBounds=True); self.lines[k] = ln
+        for k, c, n in (("tp", "#1fd1a0", "TP sell here"), ("sl", "#ff4d5e", "SL get out")):
+            ln = pg.InfiniteLine(angle=0, pen=pg.mkPen(c, width=2), label=n + " {value:,.0f}", labelOpts={"position": 0.8, "color": "#fff", "fill": c, "movable": False}); ln.hide(); ax.addItem(ln, ignoreBounds=True); self.lines[k] = ln
 
     def draw(self, px):
         t = TR["t"]; on = t if t and not t["exit"] and t["tp"] is not None else None
-        zs = [z for d in (-1, 1) for z in sorted((z for z in ZN["zones"] if z["dir"] == d), key=lambda z: abs((z["top"] + z["bot"]) / 2 - (px or 0)))[:2]]
+        zs = near_zones(px); y0, y1 = self.ax.vb.viewRange()[1]; edge = {1: [], -1: []}
+        for p, n, c in ([(on["tp"], "TP sell here", "#1fd1a0"), (on["sl"], "SL get out", "#ff4d5e")] if on else []) + [(z["top"] if z["dir"] > 0 else z["bot"], "DEMAND" if z["dir"] > 0 else "SUPPLY", "#1fd1a0" if z["dir"] > 0 else "#ff4d5e") for z in zs]:
+            if p > y1 or p < y0: edge[1 if p > y1 else -1].append(f"<span style='color:{c}'>{'↑' if p > y1 else '↓'} {n} {p:,.0f}</span>")
+        for s, it in self.edge.items():
+            now = ("&nbsp;&nbsp; ".join(edge[s]), int(self.ax.vb.width()), int(self.ax.vb.height()))
+            if now != self.said.get(s):  # only when it changed: laying out text every frame is slow
+                self.said[s] = now; it.setHtml(f"<b style='font-size:12px'>{now[0]}</b>"); it.setPos(now[1] * 0.6, 4 if s > 0 else now[2] - 24)
         key = ([(z["dir"], z["top"], z["bot"]) for z in zs], on and (on["tp"], on["sl"]))
         if key == self.key:
             return
@@ -455,11 +547,11 @@ class ZoneArt:
         for i, (band, lab) in enumerate(self.bands):
             if i >= len(zs):
                 band.hide(); lab.hide(); continue
-            z = zs[i]; rgb = (10, 143, 78) if z["dir"] > 0 else (198, 40, 40)
-            band.setBrush(pg.mkBrush(*rgb, 38))
+            z = zs[i]; rgb = (31, 209, 160) if z["dir"] > 0 else (255, 77, 94)
+            band.setBrush(pg.mkBrush(*rgb, 60))
             for ln in band.lines: ln.setPen(pg.mkPen(*rgb, 170, width=1))
             band.setRegion((z["bot"], z["top"])); band.show()
-            lab.setText("DEMAND" if z["dir"] > 0 else "SUPPLY", color=rgb); lab.setPos(4, (z["top"] + z["bot"]) / 2); lab.show()
+            lab.setText("DEMAND" if z["dir"] > 0 else "SUPPLY", color=rgb); lab.setPos(300, (z["top"] + z["bot"]) / 2); lab.show()
         for k, ln in self.lines.items():
             ln.setVisible(bool(on))
             if on: ln.setValue(on[k])
@@ -500,11 +592,11 @@ def ask_agents(pk):
 def agents_html():
     L = AG["lines"]; age = time.time() - AG["at"] if AG["at"] else None
     if not L:
-        return f"<span style='color:#777'>AI AGENTS: {AG['err'] or 'warming up…'}</span><br>"
+        return f"<span style='color:#8b95a1'>AI AGENTS: {AG['err'] or 'warming up…'}</span><br>"
     row = lambda k, col: f"<b style='color:{col}'>{k.upper()}</b> {L.get(k, '—')}<br>"
-    return ("<div style='border-top:1px solid #ccc;margin-top:3px;padding-top:2px'><b>AI AGENTS</b> <span style='color:#777'>"
+    return ("<div style='border-top:1px solid #333;margin-top:3px;padding-top:2px'><b>AI AGENTS</b> <span style='color:#8b95a1'>"
             f"({int(age)}s ago · commentary, not the engine's call){' · ' + AG['err'] if AG['err'] else ''}</span><br>"
-            + row("whale", "#6a1b9a") + row("trend", "#0a5fb4") + row("exit", "#b26a00") + "</div>")
+            + row("whale", "#c084fc") + row("trend", "#60a5fa") + row("exit", "#facc15") + "</div>")
 
 
 def frame(tip=False):
@@ -520,18 +612,30 @@ def frame(tip=False):
         if i is not None:
             (up if side == "LONG" else dn)[i] = px
     df["entUp"], df["entDn"] = up, dn
+    lo, hi = np.nanmin(df[["l", "lead", "beat"]].to_numpy()), np.nanmax(df[["h", "lead", "beat"]].to_numpy()); s0, px = max(hi - lo, 60), B.S["px"] or (lo + hi) / 2
+    def fit(a, b, m):
+        nonlocal lo, hi
+        if max(hi, b) - min(lo, a) <= s0 * m: lo, hi = min(lo, a), max(hi, b)
+    t = TR["t"]
+    if t and not t["exit"] and t["tp"] is not None:
+        for p in sorted((t["tp"], t["sl"]), key=lambda p: abs(p - px)): fit(p, p, 2.2)
+    for z in near_zones(px): fit(z["bot"], z["top"], 1.8)
+    df["rLo"], df["rHi"] = min(lo, px - 30), max(hi, px + 30)
     return df
 
 
 def main():
     B.HOOKS.append(on_trade)
     B.start_feeds()
-    for f in (B.rest_loop, B.market_loop, B.sample_loop, B.clob_loop, zones_loop):
+    for f in (B.rest_loop, B.market_loop, B.sample_loop, B.clob_loop, deep_loop, zones_loop):
         threading.Thread(target=f, daemon=True).start()
     seed()
     t0 = time.time()
     while (B.S["px"] is None or len(B.S["secs"]) < 3) and time.time() - t0 < 25:
         time.sleep(0.2)
+    fplt.foreground = "#c9d1d9"; fplt.background = "#000"; fplt.odd_plot_background = "#0b0f14"  # black like his TAKEOFF page, so the liquidity shows
+    fplt.candle_bull_color = fplt.candle_bull_body_color = "#1fd1a0"; fplt.candle_bear_color = fplt.candle_bear_body_color = "#ff4d5e"; fplt.candle_bull_body_color = "#000"
+    fplt.legend_fill_color = "#262626e6"; fplt.legend_text_color = "#e6e6e6"; fplt.legend_border_color = "#444"
     ax, axv, axc = fplt.create_plot("TAKEOFF · BTC 15m · finplot", rows=3, init_zoom_periods=B.SHOW, maximize=False)
     try:
         lay = ax.vb.win.ci.layout
@@ -541,18 +645,20 @@ def main():
     df = frame(tip=True)
     pl = {
         "px": B.candles(df, ax),
-        "lead": fplt.plot(df["time"], df["lead"], ax=ax, color="#0a8f4e", width=2, legend="Fast Lead"),
-        "beat": fplt.plot(df["time"], df["beat"], ax=ax, color="#e3b341", width=3, legend="Price to beat (15m)"),
+        "lead": fplt.plot(df["time"], df["lead"], ax=ax, color="#2ee67a", width=2, legend="Fast Lead"),
+        "beat": fplt.plot(df["time"], df["beat"], ax=ax, color="#facc15", width=3, legend="Price to beat (15m)"),
+        "rLo": fplt.plot(df["time"], df["rLo"], ax=ax, color="#00000000"),
+        "rHi": fplt.plot(df["time"], df["rHi"], ax=ax, color="#00000000"),
         "entUp": fplt.plot(df["time"], df["entUp"], ax=ax, color="#26a69a", style="^", width=3, legend="BUY LONG (Up)"),
         "entDn": fplt.plot(df["time"], df["entDn"], ax=ax, color="#ef5350", style="v", width=3, legend="BUY SHORT (Down)"),
         "buy": fplt.volume_ocv(df[["time", "buy"]].assign(o=0.0, c=1.0)[["time", "o", "c", "buy"]], ax=axv),
         "sell": fplt.volume_ocv(df[["time", "sell"]].assign(o=1.0, c=0.0)[["time", "o", "c", "sell"]], ax=axv),
         "liq": fplt.plot(df["time"], df["liq"], ax=axv, color="#b000ff", style="|", width=4, legend="liquidation"),
-        "cvd": fplt.plot(df["time"], df["cvd"], ax=axc, color="#6a1b9a", width=2, legend="net CVD (all markets)"),
+        "cvd": fplt.plot(df["time"], df["cvd"], ax=axc, color="#c084fc", width=2, legend="net CVD (all markets)"),
     }
-    hud = pg.TextItem(anchor=(1, 0)); hud.setParentItem(ax.vb); B.place_hud(hud, ax)
+    hud = pg.TextItem(anchor=(0, 0)); hud.setParentItem(ax.vb); hud.setZValue(70); hud.setPos(190, 6); hud.textItem.setTextWidth(600)  # next to the legend: on the right it sat on the live candles
     win = ax.vb.win
-    fps = B.Fps(); art = ZoneArt(ax)
+    fps = B.Fps(); art, liq = ZoneArt(ax), LiqArt(ax)
     orig_key = win.keyPressEvent
 
     def key(ev):
@@ -613,7 +719,7 @@ def main():
         pk = state["pk"]
         if not pk:
             return
-        tb = trade_banner(now); call, col, note = tb or ("WAIT", "#555", pk["reason"]); art.draw(B.S["px"])
+        tb = trade_banner(now); call, col, note = tb or ("WAIT", "#c9d1d9", pk["reason"]); art.draw(B.S["px"]); liq.draw(now, B.S["px"])
         K = B.S["ptb"][1] if B.S["ptb"][0] == r else None
         p = B.S["pos"] if False else POS["pos"]
         if p:
@@ -623,17 +729,16 @@ def main():
             posline = "no position · y = bought UP · n = bought DOWN · c = closed"
         live = sum(1 for k in B.VENUES if now - B.S["feeds"].get(k, 0) < 30)
         upb = round(pk["up"]); bar = "█" * round(upb / 5) + "░" * (20 - round(upb / 5))
-        html = (f"<div style='background:rgba(255,255,255,.92);color:#111;font-family:Menlo,monospace;font-size:12px;padding:4px'>"
+        html = (f"<div style='background:rgba(6,9,13,.82);color:#e6e6e6;font-family:Menlo,monospace;font-size:12px;padding:4px'>"
                 f"<span style='font-size:22px;font-weight:800;color:{col}'>{call}</span>&nbsp;&nbsp;<b>⏱ {int(left) // 60:02d}:{int(left) % 60:02d}</b>"
                 + (f"&nbsp; beat {K:,.2f}" if K else "") + f"&nbsp; BTC {B.S['px']:,.2f}<br><b>{note}</b><br>{pk['reason'] if tb else ''}<br>"
-                f"<b style='color:#0a8f4e'>UP {upb}%</b> {bar} <b style='color:#c62828'>{100 - upb}% DOWN</b> (consensus)<br>"
-                f"Vol 15s: <b style='color:#0a8f4e'>Buy {pk['buy']:.0f}%</b> / <b style='color:#c62828'>Sell {pk['sell']:.0f}%</b> · CVD 15s {pk['cvd15'] / 1000:+,.0f}k · Momentum {pk['mom']:+.2f} $/s<br>"
+                f"<b style='color:#1fd1a0'>UP {upb}%</b> {bar} <b style='color:#ff4d5e'>{100 - upb}% DOWN</b> (consensus)<br>"
+                f"Vol 15s: <b style='color:#1fd1a0'>Buy {pk['buy']:.0f}%</b> / <b style='color:#ff4d5e'>Sell {pk['sell']:.0f}%</b> · CVD 15s {pk['cvd15'] / 1000:+,.0f}k · Momentum {pk['mom']:+.2f} $/s<br>"
                 f"Up {c(u.get('bid'))}/{c(u.get('ask'))}¢ · Down {c(d.get('bid'))}/{c(d.get('ask'))}¢<br>{posline}<br>"
                 + agents_html() +
-                f"<span style='color:#777'>AGGR {live}/{len(B.VENUES)} live · {mk.get('title') or mk.get('slug') or ''} · {fps.tick():.0f} fps</span></div>")
+                f"<span style='color:#8b95a1'>AGGR {live}/{len(B.VENUES)} live · {mk.get('title') or mk.get('slug') or ''} · {fps.tick():.0f} fps</span></div>")
         if html != state["html"]:  # HUD text only when it changed
             state["html"] = html; hud.setHtml(html)
-        B.place_hud(hud, ax)
         title = f"TAKEOFF · BTC 15m · {call} · {int(left) // 60:02d}:{int(left) % 60:02d}"
         if title != state["title"]:
             state["title"] = title
