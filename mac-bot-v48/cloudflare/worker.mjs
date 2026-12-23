@@ -30,7 +30,7 @@ export class KalshiBot extends DurableObject {
         feeds: { coinbase: true, kraken: false, bitstamp: true, gemini: true, cryptocom: false, okxPerp: true } };
       const cfg = buildConfig(example, user, (m) => this.logger.write("events", { event: "CONFIG_WARNING", msg: m }));
       const signer = await cfSigner(env);
-      const bot = createBot({ cfg, platform: this.platform, signer, socket: managedSocketCF, logger: this.logger, notifier: cfNotifier(env, cfg), ai: env.AI || null });
+      const bot = createBot({ cfg, platform: this.platform, signer, socket: managedSocketCF, logger: this.logger, notifier: cfNotifier(env, cfg) });
       await bot.start({ log: (m) => this.logger.write("events", { event: "START", msg: m }) });
       this.bot = bot; this.startedAt = Date.now();
     })().catch((e) => { this.lastError = e.message; this.logger.write("events", { event: "START_FAILED", error: e.message }); }).finally(() => { this.starting = null; });

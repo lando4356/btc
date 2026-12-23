@@ -15,9 +15,8 @@ bought at 10-65c and cashed once a 35%+ win stops moving. Every trade saves what
 **Money flow** (`src/flow.mjs`) is a fourth account: when Binance spot buying or selling has been extremely one-sided for 10 minutes, it bets against it once and holds
 to the end of the round.
 
-**Blend with AI** (`src/blend.mjs` + `src/watcher.mjs`) is the Kalshi Cockpit's Blend bot, at $10 a bet. Our chance is mixed half and half with Kalshi's price; it buys one 55-93c
-side a round that is 2c+ cheap after the fee. A bet moving its way is left alone. Once BTC has run at least 3 normal moves its way, come back 1.5 and is still falling, Clef 2 (Cloudflare
-Workers AI, binding `AI`) is asked: hold or sell. No answer means hold. Every sold bet also keeps what holding would have made, so the AI is graded against doing nothing.
+**Blend** (`src/blend.mjs`) is the Kalshi Cockpit's Blend bot exactly as it is, at $10 a bet. Our chance is mixed half and half with Kalshi's price; it buys one 55-93c side a round that
+is 2c+ cheap after the fee, from 2 minutes in until the last minute, and holds it to the end. Its BTC price is the average of three exchanges, closer to what Kalshi settles on than Coinbase alone.
 
 The other accounts start with $500, bet $50 a trade (`betDollars`), pay Kalshi's real prices a quarter second late, and pay real fees. The dashboard calls it proven only
 after 100 trades, ahead in both halves, by more than luck explains.

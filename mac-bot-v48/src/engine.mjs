@@ -20,7 +20,7 @@ import { H, trust, grade, shift, exit } from "../../engines-src/logic.js";
 export const SIGNALS = ["Volume", "Volume, 1 minute", "Futures", "Momentum", "Order book", "Kalshi's book", "Kalshi's move"];
 const feeC = (cents) => 7 * (cents / 100) * (1 - cents / 100);
 
-export function createEngine({ cfg, platform, kalshi, index, brokers, logger, notifier, flowGet, ai = null }) {
+export function createEngine({ cfg, platform, kalshi, index, brokers, logger, notifier, flowGet }) {
   const L = cfg.limits, S = cfg.strategy;
   const first = platform.loadState() || {}, old = first.engine !== "green-first";
   if (old && first.closed && platform.put) platform.put("state-old-brain", first); // the old bot's record is kept, just not used
@@ -100,11 +100,9 @@ export function createEngine({ cfg, platform, kalshi, index, brokers, logger, no
     const rec = { t: Date.now(), ticker: t.ticker, side: t.side, count: t.count, in: round(t.entry, 2), out: round(outCents, 2), pnl: round(pnl, 4), secs: Math.round((Date.now() - t.t) / 1000), how, green: name === "straight" ? !!t.green : undefined, saw: t.saw };
     st.closed[name].push(rec); delete st.open[name]; if (name === "straight" || name === "green") st.wait = Date.now() + S.cooldownSec * 1000; ev({ event: "CLOSED", account: name, ...rec }); save();
     if (name === "green") notifier.notify(`[fake money] ${pnl >= 0 ? "Won" : "Lost"} $${Math.abs(pnl).toFixed(2)}`, `${t.side === "yes" ? "Up" : "Down"} ${round(t.entry, 1)}c to ${round(outCents, 1)}c. ${how}`, 3, pnl >= 0 ? "white_check_mark" : "x");
-    return rec;
   }
-  // ---- Blend with the AI watcher: src/blend.mjs decides, this only lends it buy and sell ----
-  const blend = createBlend({ index, gap, kalshi, st, ai, save, log: ev, maxBookAgeMs: L.maxBookAgeMs, saved: saved.blend, buy: (ctx, side, ask, count, extra) => buy("blend", ctx, side, ask, extra, BL.dollars, count),
-    sell: async (t, bid, how) => { const r = await brokers.blend.sell({ ticker: t.ticker, side: t.side, count: t.count - (t.sold || 0), limitCents: Math.max(1, Math.floor(bid - 2)) }); if (!r.filled) return null; t.got = (t.got || 0) + (r.avg * r.filled) / 100; t.outFee = (t.outFee || 0) + r.feeDollars; t.sold = (t.sold || 0) + r.filled; return t.sold >= t.count ? close("blend", how, t.got, t.outFee, (t.got * 100) / t.count) : (save(), null); } }); let blendBusy = false;
+  // ---- Blend: src/blend.mjs decides, this only lends it buy() ----
+  const blend = createBlend({ index, gap, st, save, maxBookAgeMs: L.maxBookAgeMs, saved: saved.blend, buy: (ctx, side, ask, count, extra) => buy("blend", ctx, side, ask, extra, BL.dollars, count) }); let blendBusy = false;
 
   async function manage(ctx) {
     let act = null;

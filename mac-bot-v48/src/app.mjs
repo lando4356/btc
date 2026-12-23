@@ -7,12 +7,12 @@ import { createEngine } from "./engine.mjs";
 import { B } from "./blend.mjs";
 import { round } from "./util.mjs";
 
-export function createBot({ cfg, platform, signer, socket, logger, notifier, ai = null }) {
+export function createBot({ cfg, platform, signer, socket, logger, notifier }) {
   const evlog = (o) => logger.write("events", o);
   const index = createIndex({ enabled: cfg.feeds, log: evlog, minFeeds: 2, socket });
   const kalshi = createKalshi({ cfg, signer, socket, log: evlog });
   const saved = platform.loadState(), kept = saved?.engine === "green-first" ? saved.brokers : null, account = (n, start = cfg.paperStartBalance) => new PaperBroker({ kalshi, startBalance: start, delayMs: cfg.paperDelayMs, saved: kept?.[n] });
-  const brokers = { straight: account("straight"), green: account("green"), chart: account("chart"), flow: account("flow"), blend: account("blend", B.start) }, engine = createEngine({ cfg, platform, kalshi, index, brokers, logger, notifier, ai });
+  const brokers = { straight: account("straight"), green: account("green"), chart: account("chart"), flow: account("flow"), blend: account("blend", B.start) }, engine = createEngine({ cfg, platform, kalshi, index, brokers, logger, notifier });
   // Kalshi's live price for the owner's pages (/api/kalshi): sent the moment it changes, at most 10 times a second
   const watchers = new Set(); let sent = "", sentAt = 0, sendT = null;
   const quote = () => { const m = kalshi.state.market; if (!m) return null; const t = kalshi.book(m.ticker).top(), d = (v) => (v == null ? null : round(v / 100, 4)); return Date.now() - kalshi.book(m.ticker).updated > 5000 ? null : JSON.stringify({ t: m.ticker, yb: d(t.yesBid), ya: d(t.yesAsk), nb: d(t.noBid), na: d(t.noAsk) }); };
