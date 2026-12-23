@@ -39,7 +39,9 @@ def speak_fast(msg: str):
     if t and not t["exit"] and "Buy " in msg:
         if f"Buy {'LONG' if t['side'] == 'UP' else 'SHORT'} " in msg:
             return
-        msg = f"Sell {t['side']}. " + msg
+        msg = f"Sell {t['side']}. It turned"
+    elif "Buy " in msg and not may_buy("UP" if "Buy LONG" in msg else "DOWN", B.S["px"] or 0):
+        return
     if sys.platform == "darwin":
         subprocess.Popen(["say", "-r", "235", msg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -417,14 +419,14 @@ def lines_for(side, px):
     base = sw if sw is not None and (sw - px) * d < 0 else min(c[-1]["l"], px) if d > 0 else max(c[-1]["h"], px)
     risk = min(max((px - (base - d * 0.2 * a)) * d, 0.3 * a), 3 * a); tp, nm = px + d * 1.5 * risk, ""
     for z in ZN["zones"]:
-        e = z["bot"] if d > 0 else z["top"]
+        e = (z["bot"] if d > 0 else z["top"]) - d * 0.1 * a  # sell just before the line
         if z["dir"] == -d and (e - px) * d >= 0.3 * a and (e - tp) * d < 0:
             tp, nm = e, "supply" if d > 0 else "demand"
     return {"tp": tp, "sl": px - d * risk, "nm": nm}
 
 
 def trade_open(side, ask, px, now):
-    TR["t"] = {"side": side, "ask": ask, "px": px, "at": now, "round": int(now // 900) * 900, "exit": None, "exit_at": 0, "out": None, "hit": False, "held": False, **lines_for(side, px)}
+    TR["t"] = {"side": side, "ask": ask, "px": px, "at": now, "round": int(now // 900) * 900, "exit": None, "exit_at": 0, "out": None, "held": False, **lines_for(side, px)}
 
 
 def trade_now(t):
@@ -437,7 +439,15 @@ def trade_now(t):
 
 
 def trade_sell(t, why, now):
-    t.update(exit=why, exit_at=now, out=trade_now(t))
+    """after a sell, a new buy waits until the price crosses a line (his rule, Dec 22 9:08 PM CT)"""
+    p = B.S["px"] or t["px"]; up = [z["top"] for z in ZN["zones"] if z["dir"] < 0 and z["top"] > p]; dn = [z["bot"] for z in ZN["zones"] if z["dir"] > 0 and z["bot"] < p]
+    gate = None if why == "you" else (min(up) if up else max(p, ZN["hi"] or p), max(dn) if dn else min(p, ZN["lo"] or p))
+    t.update(exit=why, exit_at=now, out=trade_now(t), gate=gate)
+
+
+def may_buy(side, px):
+    t = TR["t"]
+    return not (t and t["exit"] and t.get("gate") and t["round"] == int(time.time() // 900) * 900) or (px > t["gate"][0] if side == "UP" else px < t["gate"][1])
 
 
 def trade_step(now, px):
@@ -449,19 +459,22 @@ def trade_step(now, px):
         TR["seen"] = m[0]; side = "UP" if m[2] == "LONG" else "DOWN"
         if t and not t["exit"] and t["side"] == side:
             TR["repeat"].add(m[0])
+        elif t and not t["exit"]:  # a call the other way = sell; the next buy waits for a line
+            TR["repeat"].add(m[0]); trade_sell(t, "flip", now); return
+        elif not may_buy(side, m[1]):
+            TR["repeat"].add(m[0])
         else:
             trade_open(side, (B.S["mk"].get("up" if side == "UP" else "down") or {}).get("ask"), m[1], now); t = TR["t"]
     if not t or t["exit"] or px is None:
         return
     if t["tp"] is None:
         t.update(lines_for(t["side"], t["px"]))
-    d, q = 1 if t["side"] == "UP" else -1, trade_now(t)
+    d = 1 if t["side"] == "UP" else -1
     if t["tp"] is not None:
-        t["hit"] = t["hit"] or (px - t["tp"]) * d >= 0
-        if t["hit"] and q and q[1] > 0: trade_sell(t, "tp", now)
+        if (px - t["tp"]) * d >= 0: trade_sell(t, "tp", now)
         elif (px - t["sl"]) * d <= 0: trade_sell(t, "sl", now)
     if t["exit"]:
-        speak_fast(f"Sell {t['side']}. Hit the {'target' if t['exit'] == 'tp' else 'stop'}")
+        speak_fast(f"Sell {t['side']}. {'Right before the line' if t['exit'] == 'tp' else 'Hit the stop'}")
     elif not t["held"] and now - t["at"] > 20:
         t["held"] = True; speak_fast(f"Hold {t['side']}." + (f" Sell at {t['tp']:.0f}" if t["tp"] else ""))
 
@@ -477,11 +490,11 @@ def trade_banner(now):
     ask = f"{t['ask'] * 100:.0f}¢" if t["ask"] else "—"
     if t["exit"]:
         if now - t["exit_at"] > 20 or t["exit"] == "you":
-            return "WAIT", "#c9d1d9", "Sold. Watching for the next one"
-        return f"SELL {t['side']}" + (f" @ {t['out'][0] * 100:.0f}¢" if t["out"] else ""), "#facc15", ("Hit the target" if t["exit"] == "tp" else "Hit the stop") + (f" · {gain(t['out'])}" if t["out"] else "")
+            return "WAIT", "#c9d1d9", f"Sold. Buys again over {t['gate'][0]:,.0f} or under {t['gate'][1]:,.0f}" if t.get("gate") else "Watching for the next one"
+        return f"SELL {t['side']}" + (f" @ {t['out'][0] * 100:.0f}¢" if t["out"] else ""), "#facc15", {"tp": "Sold before the line", "flip": "It turned the other way"}.get(t["exit"], "Hit the stop") + (f" · {gain(t['out'])}" if t["out"] else "")
     if now - t["at"] < 20:
         return f"BUY {t['side']} @ {ask}", col, where
-    return f"HOLD {t['side']}", col, f"in {ask}" + (f", now {q[0] * 100:.0f}¢ ({gain(q)})" if q else "") + " · " + ("hit the line, not green yet" if t["hit"] else where)
+    return f"HOLD {t['side']}", col, f"in {ask}" + (f", now {q[0] * 100:.0f}¢ ({gain(q)})" if q else "") + " · " + where
 
 
 DEEP = r"""
