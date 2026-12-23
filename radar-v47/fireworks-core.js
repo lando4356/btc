@@ -1,0 +1,61 @@
+// FIREWORKS, the bets (owner, Dec 23 2026: "attache yes and no buys to the head of the line on the chart it constantly buys and sales the whole time", "still keeps buying updated downs
+// waiting for the profit sign to change", "attach it to twap line", "it would need to buy at new percents to actually work", "It needs to know profit from that actually spot").
+// One YES and one NO ride the tip of the line, 2,000 contracts each, on paper. The one that is losing is bought again every time it gets cheaper, so its profit always counts from the
+// newest high or low. The moment the line comes back far enough to pay both fees, that one turns green, and the other is bought again right there: only one can be green at a time.
+// Stays green `wait` seconds ("wait to see if it really starts turning") = the call. Fake money follows the calls: buys the called side at `max` cents or less and sells when the call
+// changes, or holds to Kalshi's result. No drawing, no network, and nothing in here can place an order.
+(function (root) {
+  "use strict";
+  const CONTRACTS = 2000, SPAN = 900, STEP = 25, TAP = 0.9, LAST = 20; // contracts a bet; seconds in a window; dollars between fireworks; a tap lands on the next look, a second later; no new fake buys in the last 20 s
+  const fee = (c) => 7 * (c / 100) * (1 - c / 100), net = (paid, now) => now - fee(now) - paid - fee(paid), usd = (c) => (c * CONTRACTS) / 100; // cents a contract after both fees; dollars a bet
+  const ask = (q, s) => (s === "YES" ? q.ya : q.na), bid = (q, s) => (s === "YES" ? q.yb : q.nb), other = (s) => (s === "YES" ? "NO" : "YES"), SIDES = ["YES", "NO"];
+
+  class Avg { // the TWAP: one price a second, the last 60 seconds. Kalshi pays on this average at the bell
+    constructor() { this.at = 0; this.v = []; }
+    add(sec, px) { if (!this.v.length || sec - this.at > 90) this.v = [px]; else { for (let i = this.at; i < sec; i++) this.v.push(this.v[this.v.length - 1]); if (sec >= this.at) this.v[this.v.length - 1] = px; } this.at = Math.max(this.at, sec); if (this.v.length > 60) this.v = this.v.slice(-60); }
+    get twap() { return this.v.reduce((a, b) => a + b, 0) / this.v.length; }
+  }
+  // the minutes before the page was opened, from Coinbase's one-minute candles [time, low, high, open, close]: a straight line inside each minute
+  const past = (candles, from, now) => { const avg = new Avg(), out = []; for (const [t, , , o, c] of [...candles].sort((x, y) => x[0] - y[0])) { if (t < from - 120 || t >= now) continue; const n = Math.min(60, now - t); for (let i = 0; i < n; i++) { const px = o + ((c - o) * i) / Math.max(1, n - 1); avg.add(t + i, px); if (t + i >= from && i % 2 === 0) out.push([t + i, avg.twap, px]); } } return { avg, out }; };
+
+  class Ride {
+    constructor(kept = {}) { this.set = { wait: 30, max: 98, hold: false, ...kept.set }; this.scores = kept.scores || {}; this.due = kept.due || []; this.round = kept.round || null; this.fresh(); Object.assign(this, kept.now); }
+    fresh() { Object.assign(this, { pair: null, lead: null, green: false, since: 0, call: null, called: 0, own: null, done: false, tips: 0, tap: null }); }
+    keep() { const { pair, lead, green, since, call, called, own, done, tips } = this; return { set: this.set, scores: this.scores, due: this.due, round: this.round, now: { pair, lead, green, since, call, called, own, done, tips } }; }
+    get key() { const { wait, max, hold } = this.set; return [wait, max, hold ? "h" : "s"].join("|"); } // every setting keeps its own score
+    get score() { return this.scores[this.key] || { n: 0, won: 0, made: 0 }; }
+    zero() { delete this.scores[this.key]; this.due = this.due.filter((d) => d.key !== this.key); if (this.own && this.own.key === this.key) { this.own = null; this.done = true; } }
+    book(key, cents) { const s = (this.scores[key] ||= { n: 0, won: 0, made: 0 }); s.n++; if (cents > 0) s.won++; s.made += usd(cents); }
+
+    start(name) { if (name === this.round) return; if (this.own) this.due.push({ round: this.round, key: this.own.key, side: this.own.side, paid: this.own.paid }); this.round = name; this.fresh(); }
+    settle(name, result) { for (const d of this.due.filter((x) => x.round === name)) this.book(d.key, (d.side.toLowerCase() === result ? 100 : 0) - d.paid - fee(d.paid)); this.due = this.due.filter((x) => x.round !== name); } // "yes" | "no"
+
+    bet(side, q, t) { this.tips++; const paid = ask(q, side), n = net(paid, bid(q, side)); return { side, paid, t, low: Math.min(n, -0.5), net: n, up: 0, top: 0 }; }
+    look(q) { if (this.pair && this.pair.YES) for (const s of SIDES) { const b = this.pair[s]; b.net = net(b.paid, bid(q, s)); b.up = 1 - b.net / b.low; } if (this.own) this.own.net = net(this.own.paid, bid(q, this.own.side)); } // the money between looks: decides nothing
+    // one look at the market, once a second like the recorded windows it was tested on (every flicker in between would look like a turn). t = seconds, q = {yb, ya, nb, na} in cents, left = seconds left. Returns what just happened.
+    step(t, q, left) {
+      const ev = [], p = this.pair || (this.pair = {}), real = (s) => ask(q, s) >= 1 && ask(q, s) <= 99;
+      if (!p.YES) { if (!real("YES") || !real("NO")) return ev; for (const s of SIDES) { p[s] = this.bet(s, q, t); ev.push({ k: "buy", side: s }); } }
+      for (const s of SIDES) {
+        if (s !== this.lead && real(s) && ask(q, s) < p[s].paid) { p[s] = this.bet(s, q, t); ev.push({ k: "buy", side: s }); }
+        const b = p[s]; b.net = net(b.paid, bid(q, s)); b.up = 1 - b.net / b.low; // 0 = as bought, 1 = green after fees, under 0 = worse than that
+      }
+      const turned = SIDES.find((s) => s !== this.lead && p[s].net >= 0), o = turned && other(turned);
+      if (turned) { this.lead = turned; this.green = true; this.since = t; p[turned].top = Math.floor(usd(p[turned].net) / STEP); if (real(o)) p[o] = this.bet(o, q, t); ev.push({ k: "turn", side: turned }, { k: "buy", side: o }); }
+      const L = this.lead; if (!L) return ev; const b = p[L], g = b.net >= 0; if (g && !this.green) { this.since = t; b.top = 0; } this.green = g;
+      const n = Math.floor(usd(b.net) / STEP); if (g && n > b.top) { b.top = n; ev.push({ k: "gain", side: L, usd: n * STEP }); }
+      const ok = g && t - this.since >= this.set.wait; if (ok && this.call !== L) { this.call = L; this.called = t; ev.push({ k: "call", side: L }); }
+      // the fake money, one tap late
+      const me = this.own, a = ask(q, L), sell = !!me && !this.set.hold && ok && me.side !== L, buy = ok && (!me || sell) && left > LAST && !(this.set.hold && this.done) && a >= 2 && a <= this.set.max;
+      if (!sell && !buy) this.tap = null; else if (this.tap == null) this.tap = t + TAP;
+      else if (t >= this.tap) { this.tap = null; if (sell) { const now = bid(q, me.side), c = net(me.paid, now); this.book(me.key, c); this.own = null; ev.push({ k: "sold", side: me.side, now, usd: usd(c) }); } if (buy) { this.own = { side: L, paid: a, t, key: this.key }; this.done = true; ev.push({ k: "own", side: L, paid: a }); } }
+      if (this.own) this.own.net = net(this.own.paid, bid(q, this.own.side)); return ev;
+    }
+    total() { return this.score.made + (this.own && this.own.key === this.key ? usd(this.own.net ?? 0) : 0); }
+  }
+
+  // Kalshi names a round by its closing time in New York: KXBTC15M-26DEC230930-30
+  const nameOf = (close) => { const p = {}; for (const x of new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "2-digit", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(close))) p[x.type] = x.value; return `KXBTC15M-${p.year}${p.month.toUpperCase()}${p.day}${p.hour}${p.minute}-${p.minute}`; };
+  const FW = { Ride, Avg, past, nameOf, fee, net, usd, other, CONTRACTS, SPAN, STEP, TAP, LAST };
+  if (typeof module !== "undefined" && module.exports) module.exports = FW; else root.FW = FW;
+})(typeof self !== "undefined" ? self : globalThis);
