@@ -115,6 +115,11 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
   86 bets. Older 60% of rounds: 55 bets, TP first 53%, -2.5c a contract (+-4.4). Newer 40%: 31 bets, TP first 32%, -16.6c (+-6.5). Farther limits were no better on the newer rounds. Not a proven edge; built because he asked, fake money only.
 - `takeoff3d-src/build.py` stops on main (the voice line it swaps changed on Dec 22), so /takeoff3d is not in step with /takeoff until that swap is fixed.
 
+- BLEND, ADD EVERYTHING (owner Dec 24). His Mac's +$469.65 (38 of 50) was on Kalshi's market-list prices (up to ~30 s old); the program counts it apart. On the
+  order book his screen showed 2 of 2, and he reports 8 of 8. Replay of the same rule, one bet a round: 1,786 bets on the Nov 26-Dec 17 rounds -$1.17 a $50 bet (+-0.80,
+  won 68.6%, needed 70.0%; a second, separate replay: 1,716 bets, -$1.44); Dec 23-24 recordings 32 bets +$8.98 (+-4.46, both replays). So the good run is real on that day and not proven. Skipping on volume, UT or trend: no
+  clear difference. Whales, liquidations, all-exchange volume history and TAKEOFF can't be replayed: the two bots on GitHub are the test.
+
 ## Dead ends (don't retry without new evidence)
 - All-in / 50% bet sizes: one loss wipes the account.
 - Hold every bet to 85c / to settlement: lost to early selling in the page's own data.

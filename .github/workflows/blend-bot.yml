@@ -1,0 +1,71 @@
+# The cockpit's Blend bot, nonstop (FAKE money, no Kalshi login): model/paper_blend.py runs cockpit/engine.py with no window.
+# Owner, Dec 24 2026: "let that one do its thing but actually add everything to it" -> plain Blend and "Blend + everything" side by side.
+# Each run lasts ~5h30m, saves to bot/blend/ every 30 minutes, then starts the next one.
+name: Blend bot
+
+on:
+  schedule:
+    - cron: "19 */6 * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: [model/paper_blend.py, .github/workflows/blend-bot.yml] # starts itself when it first lands
+
+permissions:
+  contents: write
+  actions: write    # lets a finished run start the next one
+
+concurrency:
+  group: blend-bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start from the latest saved results
+        run: git pull -q --ff-only origin "${{ github.ref_name }}" || true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -q fastapi "uvicorn[standard]" aiohttp certifi websockets websocket-client requests numpy
+      - name: Check the bot's rules
+        run: python bot/test/cockpit.check.py
+      - name: Run the Blend bot, saving every 30 minutes
+        env:
+          RUN_SECS: "19800"
+        run: |
+          git config user.name "blend-bot"
+          git config user.email "blend-bot@users.noreply.github.com"
+          mkdir -p bot/blend
+          save() {
+            git add bot/blend/state.json bot/blend/RESULTS.md 2>/dev/null || return 0
+            git commit -qm "Blend bot results $(date -u +%Y-%m-%dT%H:%MZ)" || return 0
+            for i in 1 2 3; do git pull --rebase --autostash -X theirs -q && git push -q && return 0; git rebase --abort 2>/dev/null || true; sleep 5; done
+            echo "::warning::results not saved yet, will try again"
+          }
+          python -u model/paper_blend.py &
+          bot=$!
+          last=$SECONDS
+          while kill -0 $bot 2>/dev/null; do
+            sleep 20
+            if [ $((SECONDS - last)) -ge 1800 ]; then save; last=$SECONDS; fi
+          done
+          ok=0; wait $bot || ok=$?   # the shell stops at the first error, so catch it: the last bets must still be saved
+          save
+          git push -q || true
+          exit $ok
+      # GitHub's cron is often hours late or skipped, so each run starts the next one. Not after a cancel; slowly after a failure.
+      - name: Start the next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ job.status }}
+        run: |
+          [ "$STATUS" = success ] || sleep 600
+          gh workflow run blend-bot.yml --ref "${{ github.ref_name }}" -R "${{ github.repository }}"

@@ -49,4 +49,53 @@ E = M.Engine(); T = 1e9 // 900 * 900; E.on_market(T + 5, mk(T, 47000)); px = lam
 assert not E.cash_out(T + 200); t = {"ticker": E.mk["ticker"], "close": T + 900, "strike": 47000.0, "side": "YES", "ask": 65.0, "count": 74, "p": .7, "ev": .03, "at": T + 200}; E.paper["blend"]["open"] = t
 px(T + 300, 90); assert not E.cash_out(T + 310), "old price"; px(T + 311, 90); assert E.cash_out(T + 311) and not E.cash_out(T + 312); v = E.paper_view()["blend"]; assert v["open"] is None and v["n"] == v["won"] == 1 and v["pnl"] == E.sold_pnl(t, 90) > 15 and v["last"][0]["exit"] == "you"
 E.finals[T + 900] = 46000.0; E.paper_step(T + 320, {"market": E.mk, "blend": .9, "blend_ev": [.1, -.3], "left": 580, "p": .9, "ev_yes": .1, "ev_no": -.3}); assert E.paper["blend"]["open"] is None and E.paper_view()["blend"]["pnl"] == v["pnl"]; assert M.Engine.load_paper()["blend"]["trades"][0]["sold"] == 90; print("✅ cash out: sells once at the live price, keeps that result, and doesn't buy the same round again")
+# Blend + everything (owner, Dec 24 2026: "actually add everything to it"): plain Blend unchanged, a second one that skips when the other signals are against
+up = [[47000 + i * 5, 47008 + i * 5, 46998 + i * 5, 47006 + i * 5] for i in range(40)]; assert M.ut_side(up[:5]) == 0
+random.seed(11); px, bars = 47000.0, []
+for i in range(400):
+    o = px; px += random.gauss(0, 30); bars.append([o, max(o, px) + abs(random.gauss(0, 9)), min(o, px) - abs(random.gauss(0, 9)), px])
+js = ("import('" + ROOT + "/radar-v47/pro-mine.js').then(m=>{const b=" + json.dumps(bars) + ".map(k=>({open:k[0],high:k[1],low:k[2],close:k[3]}));"
+      "const o=[];for(let n=20;n<=400;n+=7){const q=m.utBot(b.slice(0,n)).marks;o.push(q.length?(q[q.length-1].buy?1:-1):0)}console.log(JSON.stringify(o))})")
+assert json.loads(subprocess.check_output(["node", "-e", js])) == [M.ut_side(bars[:n]) for n in range(20, 401, 7)]; print("✅ UT Bot line: same side as the /pro chart draws")
+x = M.Extra(); T = 1e9 // 900 * 900
+assert set(x.votes(T).values()) == {None}
+x.on_trade("Coinbase", "spot", 47000, 1.2, True, T, now=T); x.on_trade("Coinbase", "spot", 47000, 1.2, True, T + .05, now=T); x.on_trade("Kraken", "spot", 47000, .5, False, T, now=T)
+v = x.votes(T + 1); assert v["Whales"] == 1 and v["All-exchange volume"] == 1 and v["Liquidations"] == 0, v; assert x.secs[int(T)][2] == 47000 * 2.4, "two fills of one order count once, in full"
+x.on_liq("Bybit futures", 47000, 250000, True, T, now=T + 1); assert x.votes(T + 1)["Liquidations"] == -1; x.on_trade("Kraken", "spot", 47000, .01, True, T + 70, now=T + 70); assert x.votes(T + 70)["Whales"] == 0 and x.votes(T + 90)["Whales"] is None; print("✅ 33-exchange votes: volume, one whale order, liquidations, a minute only, off when quiet")
+def run(sells):
+    E, T, chart, go = rig(); E.extra = M.Extra()
+    def at(s):
+        t = T + s; E.extra.on_trade("Coinbase", "spot", 47200, .01 if sells else 3, True, t, now=t)
+        if sells: E.extra.on_trade("Kraken", "spot", 47200, 4, False, t, now=t)
+        return go(s, 47200)
+    for s in range(1, 100): at(s)
+    assert not E.paper["blend"]["open"], "no buy before 13 minutes left"; q = at(130); return E, q, at
+E, q, at = run(sells=False); b, p = E.paper["blend"]["open"], E.paper["plus"]["open"]; assert b and p and (b["side"], b["ask"], b["count"]) == (p["side"], p["ask"], p["count"]) == ("YES", 59, p["count"]) and p["votes"]["Whales"] == 1; print("✅ nothing against: both buy the same YES at 59¢")
+E, q, at = run(sells=True); assert E.paper["blend"]["open"]["side"] == "YES" and not E.paper["plus"]["open"] and q["votes"]["All-exchange volume"] == q["votes"]["Whales"] == -1, q["votes"]; print("✅ volume and whales selling: Blend buys, Blend + everything skips")
+E.extra = M.Extra(); E.extra.on_trade("Coinbase", "spot", 47200, 9, True, T + 131, now=T + 131); q = at(131)
+assert q["votes"]["Whales"] == 1 and not E.paper["plus"]["open"] and E.paper["plus"]["skips"] == ["A"], E.paper["plus"]; print("✅ a skipped round stays skipped, even when the signals flip a moment later")
+E, T, chart, go = rig()
+for s in range(1, 140): go(s, 47200)
+assert E.paper["blend"]["open"] and not E.paper["plus"]["open"] and E.paper["plus"]["off"] == ["A"]; E, T, chart, go = rig(); E.quiet_until = T + 500
+for s in range(1, 140): go(s, 47200)
+assert not E.paper["blend"]["open"]; print("✅ without the 33 exchanges it does not bet, and nothing bets during a warm-up")
+old = {k: {"open": None, "trades": []} for k in ("spec", "lines", "blend")}; old.update(grades=[], rules=3); old["blend"]["trades"] = [{"result": "won", "pnl": 3}]
+open(os.environ["COCKPIT_PAPER"], "w").write(json.dumps(old)); p = M.Engine.load_paper(); assert p["blend"]["trades"] == old["blend"]["trades"] and p["plus"]["trades"] == []; print("✅ his Blend record is kept when the second one is added")
+# the TAKEOFF engine inside it: his real class, the feeds stubbed
+import types
+from datetime import datetime, timezone
+sys.modules["aggr_feeds"] = types.SimpleNamespace(start=lambda a, b: None); E = M.Engine(); now = time.time(); m0 = int(now // 60) * 60
+E.c1 = {m0 - 60 * i: [47000 - i * 4, 47004 - i * 4, 46996 - i * 4, 47002 - i * 4] for i in range(1, 80)}; M.start_extra(E); assert E.extra and E.extra.eng, E.errors
+assert E.extra.votes(time.time())["TAKEOFF"] is None and type(E.extra.eng).__name__ == "QuickEngine"; rows = [[m0 - 60 * i, 46996 - i * 4, 47004 - i * 4, 47000 - i * 4, 47002 - i * 4, 5.0] for i in range(1, 80)]
+E.on_candles(rows, now); assert E.extra.seeded and len(E.extra.eng.candles_1m) == 79 and E.extra.eng.candles_1m[-1]["v"] == 5.0
+E.extra.on_trade("Coinbase", "spot", 47020, 12, True, now); E.extra.takeoff(now, 600, 59, 42, 2); assert E.extra.votes(time.time())["TAKEOFF"] == 1, E.extra.eng.signal_reason; print("✅ TAKEOFF's own call counts:", E.extra.eng.signal_reason)
+# the nonstop copy on GitHub (model/paper_blend.py)
+sys.path.insert(0, ROOT + "/model"); import paper_blend as B
+mkt = lambda **k: {"ticker": "A", "close": 1000.0, "side": "YES", "ask": 60.0, "count": 80, "at": 500.0, "strike": 1.0, **k}
+paper = {k: {"open": None, "trades": []} for k in ("spec", "lines", "blend", "plus")}; paper["blend"]["open"] = mkt(); paper["plus"]["trades"] = [mkt(result="void", pnl=0.0)]
+assert not B.correct(paper, 1100, {}.get) and B.correct(paper, 1100, {"A": "no"}.get) and paper["blend"]["open"] is None; t = paper["blend"]["trades"][0]
+assert t["result"] == paper["plus"]["trades"][0]["result"] == "lost" and t["pnl"] == round(80 * (-.60 - M.fee(.60)), 2); print("✅ a bet left open by a restart is settled on Kalshi's result")
+paper["blend"]["trades"].append(mkt(ticker="B", at=1200.0, result="won", pnl=30.0, official=True)); paper["plus"]["trades"] = [mkt(ticker="B", at=1200.0, result="won", pnl=30.0)]
+paper["plus"]["skips"] = ["A"]; r = B.results(paper, {"Whales": 0, "UT Bot line": None}); assert "(1 of 2):** Whales." in r and "MISSING: UT Bot line" in r and "| Blend (unchanged) | 2 | 50% |" in r and "skipped**: 1, and Blend made $-49.60" in r, r; print("✅ the results page compares the two, and counts what skipping saved")
+
 print("all checks passed")
