@@ -2,7 +2,7 @@
 // waiting for the profit sign to change", "attach it to twap line", "it would need to buy at new percents to actually work", "It needs to know profit from that actually spot").
 // One YES and one NO ride the tip of the line, 2,000 contracts each, on paper. The one that is losing is bought again every time it gets cheaper, so its profit always counts from the
 // newest high or low. The moment the line comes back far enough to pay both fees, that one turns green, and the other is bought again right there: only one can be green at a time.
-// Stays green `wait` seconds ("wait to see if it really starts turning") = the call. Fake money follows the calls: buys the called side at `max` cents or less and sells when the call
+// Stays green `wait` seconds ("wait to see if it really starts turning") with volume behind it (owner: "You have to back that side with volume") = the call. Fake money follows the calls: buys the called side at `max` cents or less and sells when the call
 // changes, or holds to Kalshi's result. No drawing, no network, and nothing in here can place an order.
 (function (root) {
   "use strict";
@@ -18,11 +18,19 @@
   // the minutes before the page was opened, from Coinbase's one-minute candles [time, low, high, open, close]: a straight line inside each minute
   const past = (candles, from, now) => { const avg = new Avg(), out = []; for (const [t, , , o, c] of [...candles].sort((x, y) => x[0] - y[0])) { if (t < from - 120 || t >= now) continue; const n = Math.min(60, now - t); for (let i = 0; i < n; i++) { const px = o + ((c - o) * i) / Math.max(1, n - 1); avg.add(t + i, px); if (t + i >= from && i % 2 === 0) out.push([t + i, avg.twap, px]); } } return { avg, out }; };
 
+  // is real money behind the side? Coinbase takers: `vol` % of the coins traded over BOTH the last 5 and the last 60 seconds went its way (buys for YES, sells for NO)
+  class Tape {
+    constructor() { this.v = []; this.from = null; }
+    add(t, size, buy) { if (this.from == null) this.from = t; this.v.push([t, size, buy]); while (this.v[0][0] <= t - 60) this.v.shift(); }
+    read(t) { if (this.from == null || t - this.from < 60) return null; const share = (sec) => { let b = 0, n = 0; for (const [at, size, buy] of this.v) if (at > t - sec) { n += size; if (buy) b += size; } return n ? b / n : 0.5; }; return { s5: share(5), s60: share(60) }; } // the buys' share, 0 to 1
+  }
+  const backed = (v, side, need) => !need || (!!v && [v.s5, v.s60].every((s) => (side === "YES" ? s : 1 - s) * 100 >= need - 1e-9));
+
   class Ride {
-    constructor(kept = {}) { this.set = { wait: 30, max: 98, hold: false, ...kept.set }; this.scores = kept.scores || {}; this.due = kept.due || []; this.round = kept.round || null; this.fresh(); Object.assign(this, kept.now); }
+    constructor(kept = {}) { this.set = { wait: 30, max: 98, hold: false, vol: 60, ...kept.set }; this.scores = kept.scores || {}; this.due = kept.due || []; this.round = kept.round || null; this.fresh(); Object.assign(this, kept.now); }
     fresh() { Object.assign(this, { pair: null, lead: null, green: false, since: 0, call: null, called: 0, own: null, done: false, tips: 0, tap: null }); }
     keep() { const { pair, lead, green, since, call, called, own, done, tips } = this; return { set: this.set, scores: this.scores, due: this.due, round: this.round, now: { pair, lead, green, since, call, called, own, done, tips } }; }
-    get key() { const { wait, max, hold } = this.set; return [wait, max, hold ? "h" : "s"].join("|"); } // every setting keeps its own score
+    get key() { const { wait, max, hold, vol } = this.set; return [wait, max, hold ? "h" : "s", ...(vol ? ["v" + vol] : [])].join("|"); } // every setting keeps its own score
     get score() { return this.scores[this.key] || { n: 0, won: 0, made: 0 }; }
     zero() { delete this.scores[this.key]; this.due = this.due.filter((d) => d.key !== this.key); if (this.own && this.own.key === this.key) { this.own = null; this.done = true; } }
     book(key, cents) { const s = (this.scores[key] ||= { n: 0, won: 0, made: 0 }); s.n++; if (cents > 0) s.won++; s.made += usd(cents); }
@@ -33,7 +41,7 @@
     bet(side, q, t) { this.tips++; const paid = ask(q, side), n = net(paid, bid(q, side)); return { side, paid, t, low: Math.min(n, -0.5), net: n, up: 0, top: 0 }; }
     look(q) { if (this.pair && this.pair.YES) for (const s of SIDES) { const b = this.pair[s]; b.net = net(b.paid, bid(q, s)); b.up = 1 - b.net / b.low; } if (this.own) this.own.net = net(this.own.paid, bid(q, this.own.side)); } // the money between looks: decides nothing
     // one look at the market, once a second like the recorded windows it was tested on (every flicker in between would look like a turn). t = seconds, q = {yb, ya, nb, na} in cents, left = seconds left. Returns what just happened.
-    step(t, q, left) {
+    step(t, q, left, vol) {
       const ev = [], p = this.pair || (this.pair = {}), real = (s) => ask(q, s) >= 1 && ask(q, s) <= 99;
       if (!p.YES) { if (!real("YES") || !real("NO")) return ev; for (const s of SIDES) { p[s] = this.bet(s, q, t); ev.push({ k: "buy", side: s }); } }
       for (const s of SIDES) {
@@ -44,7 +52,7 @@
       if (turned) { this.lead = turned; this.green = true; this.since = t; p[turned].top = Math.floor(usd(p[turned].net) / STEP); if (real(o)) p[o] = this.bet(o, q, t); ev.push({ k: "turn", side: turned }, { k: "buy", side: o }); }
       const L = this.lead; if (!L) return ev; const b = p[L], g = b.net >= 0; if (g && !this.green) { this.since = t; b.top = 0; } this.green = g;
       const n = Math.floor(usd(b.net) / STEP); if (g && n > b.top) { b.top = n; ev.push({ k: "gain", side: L, usd: n * STEP }); }
-      const ok = g && t - this.since >= this.set.wait; if (ok && this.call !== L) { this.call = L; this.called = t; ev.push({ k: "call", side: L }); }
+      const ok = g && t - this.since >= this.set.wait && backed(vol, L, this.set.vol); if (ok && this.call !== L) { this.call = L; this.called = t; ev.push({ k: "call", side: L }); }
       // the fake money, one tap late
       const me = this.own, a = ask(q, L), sell = !!me && !this.set.hold && ok && me.side !== L, buy = ok && (!me || sell) && left > LAST && !(this.set.hold && this.done) && a >= 2 && a <= this.set.max;
       if (!sell && !buy) this.tap = null; else if (this.tap == null) this.tap = t + TAP;
@@ -56,6 +64,6 @@
 
   // Kalshi names a round by its closing time in New York: KXBTC15M-26DEC230930-30
   const nameOf = (close) => { const p = {}; for (const x of new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "2-digit", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(close))) p[x.type] = x.value; return `KXBTC15M-${p.year}${p.month.toUpperCase()}${p.day}${p.hour}${p.minute}-${p.minute}`; };
-  const FW = { Ride, Avg, past, nameOf, fee, net, usd, other, CONTRACTS, SPAN, STEP, TAP, LAST };
+  const FW = { Ride, Avg, Tape, backed, past, nameOf, fee, net, usd, other, CONTRACTS, SPAN, STEP, TAP, LAST };
   if (typeof module !== "undefined" && module.exports) module.exports = FW; else root.FW = FW;
 })(typeof self !== "undefined" ? self : globalThis);
