@@ -36,12 +36,12 @@ const R = await page.evaluate(() => {
     const book2 = (b) => { S.mk.down = { bid: b, ask: b + 0.01 }; S.mk.up = { bid: 0.99 - b, ask: 1 - b }; S.mk.at = Date.now(); };
     TR = null; S.calls = []; S.sold = []; at(20); book2(0.43); call("SHORT", 44, 45200); h.early = [look(), $("sub").textContent, n()]; at(61); call("SHORT", 44, 45200); h.minute = $("call").textContent; TR = null; S.calls = []; S.sold = []; at(300); book2(0.43); call("SHORT", 44, 45200); h.buy = $("call").textContent; h.sub = $("sub").textContent; h.tp = [TR.tp, TR.nm, Math.round(TR.sl)];
     at(325); call("SHORT", 47, 45190); h.hold = look(); h.holdSub = $("sub").textContent; at(350); call("SHORT", 50, 45185); h.hold2 = look(); h.marks = n();
-    draw(); h.img = $("cv").toDataURL(); S.px = 45156; h.notYet = look(); S.px = 45153; book2(0.6); h.sell = look(); h.sellSub = $("sub").textContent; at(380); h.after = look(); h.wait = $("sub").textContent; call("SHORT", 60, 45140); h.blocked = look(); S.px = 45110; call("SHORT", 70, 45110); h.again = $("call").textContent;
+    draw(); h.img = $("cv").toDataURL(); S.px = 45156; h.notYet = look(); S.px = 45153; book2(0.6); const B = () => $("sellBtn") || {}; h.line = look(); h.lineSub = $("sub").textContent; h.held = [TR.exit, S.sold.length]; trCard(); h.btn = [B().hidden === false, B().textContent, B().className]; $("sellBtn")?.click(); h.sell = look(); h.sellSub = $("sub").textContent; trCard(); h.gone = B().hidden; at(380); h.after = look(); h.wait = $("sub").textContent; call("SHORT", 60, 45140); h.blocked = look(); S.px = 45110; call("SHORT", 70, 45110); h.again = $("call").textContent;
     { // bets the side the TP is on, unless the TP is too far (owner, Dec 23)
       const w = (out.tp = {}), Z0 = ZN, box = (id, d, tp, sl, end = R0 + 900) => ({ id, t: T() - 5, d, entry: 45200, tp, sl, res: "open", end }), go = (px) => { S.px = S.lead = px; TK.signal_reason = "Watching"; TK.active_signal = "WAIT"; return look(); };
       ZN = { ...ZN, zones: [], A: [20] }; const reset = (s, px) => { TR = null; S.calls = []; S.sold = []; at(s); S.px = S.lead = px; };
       reset(300, 45200); book2(0.43); ZC = [box("a", 1, 45230, 45180)]; w.up = go(45200); w.upSub = $("sub").textContent; w.lines = [TR && TR.tp, TR && TR.sl]; w.calls = S.calls.length;
-      at(310); w.sold = go(45231); w.once = (at(340), go(45210), trOn());
+      at(330); w.sold = go(45231); w.soldSub = $("sub").textContent; w.once = (at(340), go(45210), [trOn(), S.sold.length]);
       reset(300, 45200); ZC = [box("b", -1, 45170, 45220)]; w.down = go(45200);
       reset(300, 45200); ZC = [box("c", 1, 45300, 45150)]; w.far = go(45200); w.farSub = $("sub").textContent;
       at(320); w.nearer = go(45265);
@@ -50,11 +50,30 @@ const R = await page.evaluate(() => {
       reset(300, 45200); book2(0.15); ZC = [box("f", 1, 45230, 45180)]; w.dear = go(45200);
       reset(300, 45200); book2(0.43); ZC = [box("g", 1, 45230, 45180)]; tpUsed.add("g"); call("SHORT", 44, 45200); w.against = trOn();
       ZC = []; ZN = Z0; reset(400, 45200); }
-    TR = null; at(400); book2(0.43); call("SHORT", 44, 45200); at(430); call("LONG", 55, 45210); h.flip = [$("call").textContent, S.sold.at(-1).side, TR.exit]; TR = null; at(440); call("LONG", 55, 45210); S.px = TR.sl - 1; h.stop = [look(), $("sub").textContent]; TR = null; }
+    TR = null; S.sold = []; at(400); book2(0.43); call("SHORT", 44, 45200); at(430); call("LONG", 55, 45210); h.flip = [$("call").textContent, $("sub").textContent, TR.exit, S.sold.length]; call("SHORT", 44, 45200); h.unflip = $("sub").textContent; TR = null; at(440); call("LONG", 55, 45210); at(470); S.px = TR.sl - 1; h.stop = [look(), $("sub").textContent, TR.exit, S.sold.length]; TR = null; }
   draw(); out.wide = document.documentElement.scrollWidth; out.t1 = $("t1").textContent;
   return out;
 });
 await page.screenshot({ path: "/tmp/takeoff.png" });
+// a real finger on the button while the card redraws under it every 250 ms
+await page.evaluate(() => { const R0 = roundOf(now()); OFF += (R0 + 300) * 1000 - now(); S.mk.down = { bid: 0.43, ask: 0.44 }; S.mk.up = { bid: 0.55, ask: 0.57 }; S.mk.at = Date.now(); S.px = S.lead = 45200; TR = null; S.sold = []; trOpen("DOWN", 44, 45200, "TEST"); let k = 0; window.__j = setInterval(() => { S.mk.down.bid = 0.6 + (k++ % 2) / 100; S.mk.at = Date.now(); }, 100); });
+await page.waitForTimeout(600);
+const tapped = await page.click("#sellBtn", { delay: 600, timeout: 3000 }).then(() => true).catch(() => false);
+const tap = await page.evaluate(() => { clearInterval(window.__j); return TR && TR.exit; });
+const X = await page.evaluate(() => {
+  const x = {}, R0 = roundOf(now()), at = (sec) => { OFF += (R0 + sec) * 1000 - now(); S.mk.at = Date.now(); }, up = () => { S.mk.up = { bid: 0.55, ask: 0.57 }; S.mk.down = { bid: 0.43, ask: 0.44 }; S.mk.start = R0; S.mk.beat = 45100; };
+  const fresh = (sec) => { TR = null; POS = null; S.calls = []; S.sold = []; S.secs = []; up(); at(sec); S.px = S.lead = 45200; TK.active_signal = "WAIT"; engineTick(); render(); trCard(); };
+  const seen = () => !$("sellBtn").hidden && $("sellBtn").getBoundingClientRect().height > 0;
+  fresh(300); trOpen("UP", 57, 45200, "TEST"); render(); trCard(); scrollTo(0, 0); x.stake = $("trc").textContent; x.onScreen = seen() && $("sellBtn").getBoundingClientRect().bottom <= 844 && $("card").contains($("sellBtn"));
+  fresh(300); $("bUp").click(); trCard(); x.own = [TR && TR.side, $("sellBtn").hidden]; $("bCl").click(); render(); x.ownClosed = [$("call").textContent, !POS];
+  fresh(300); POS = { side: "UP", entry: 0.5, slug: "an-older-round", at: 0 }; trOpen("DOWN", 44, 45200, "TEST"); $("bCl").click(); x.stale = [TR && TR.exit, S.sold.length, !POS];
+  fresh(300); trOpen("UP", 57, 45200, "TEST"); S.mk.up = { bid: null, ask: 0.57 }; $("bCl").click(); x.nobid = [TR && TR.exit, S.sold.length];
+  const bell = (side, cents, px, how) => { fresh(880); trOpen(side, cents, 45200, "TEST"); at(898); S.px = S.lead = px; S.pxT = how === "stale" ? now() - 60000 : now(); if (how === "est") { S.mk.beat = 0; S.ptb = { start: R0, v: 45100, src: "late open" }; } engineTick(); engineTick(); at(903); S.mk.start = R0 + 900; S.px = S.lead = 45200; engineTick(); render(); return [$("call").textContent, $("sub").textContent, TR === null]; };
+  x.old = bell("UP", 57, 45200, "stale"); x.est = bell("UP", 57, 45200, "est");
+  x.won = bell("UP", 57, 45200); x.lost = bell("UP", 57, 45000); x.close = bell("UP", 57, 45103);
+  fresh(600); trOpen("UP", 57, 45200, "TEST"); engineTick(); at(903); S.mk.start = R0 + 900; engineTick(); render(); x.away = [$("call").textContent, $("sub").textContent];
+  return x;
+});
 // Kalshi (owner, Dec 21 5:43 PM CT: "Put on kalshi price and 1 min logic"): the default market; Kalshi's strike + YES / NO prices
 // from the site's /k drive the same engine; the chart turns to 1-second candles in the final minute
 const page2 = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
@@ -119,7 +138,7 @@ const onLine = (at) => ["TP", "SL"].every((n) => at.some(([s, y, l]) => s.starts
 { const w = R.tp;
   ok(w.up.startsWith("BUY UP @ 57") && /TP 45,230 is above/.test(w.upSub) && w.lines[0] === 45230 && w.lines[1] === 45180 && w.calls === 0, `TP above and within reach = the chart bets UP: ${w.up} (${w.upSub}); his engine makes no call`);
   ok(w.down.startsWith("BUY DOWN @ 44"), `TP below = ${w.down}`);
-  ok(w.sold.startsWith("SELL UP") && !w.once, `sells at the TP (${w.sold}), one bet a box`);
+  ok(w.sold === "HOLD UP" && /AT THE SELL LINE/.test(w.soldSub) && w.once[0] && w.once[1] === 0, `at the TP the bot says so and keeps holding: ${w.sold} (${w.soldSub})`);
   ok(w.far === "WAIT" && /too far/.test(w.farSub) && w.nearer.startsWith("BUY UP"), `TP too far = no bet ("${w.farSub}"), bets once the price is close enough: ${w.nearer}`);
   ok(w.late === "WAIT" && w.early === "WAIT" && w.minute.startsWith("BUY UP") && w.dear === "WAIT", "same TP with 1 minute left = too far; no bet in the first minute, none when the side costs over 78¢");
   ok(!w.against, "a takeoff call against a TP within reach doesn't buy"); }
@@ -148,8 +167,20 @@ ok(R.band === 1, "no call when the side costs over 78¢");
 ok(R.late.sig === "WAIT" && /Round closing guard/.test(R.late.why) && /^HOLD/.test(R.late.banner), `last 45 s: no new calls, the trade stays on HOLD (${R.late.why})`);
 { const o = R.one; fs.writeFileSync("/tmp/takeoff-hold.png", Buffer.from(o.img.split(",")[1], "base64")); ok(o.buy === "BUY DOWN @ 44¢" && o.hold === "HOLD DOWN" && o.hold2 === "HOLD DOWN" && o.marks === 1, `three calls the same way = one BUY, then HOLD: ${o.buy} → ${o.hold} (${o.holdSub})`);
   ok(o.early[0] === "WAIT" && /New round\. No buys for/.test(o.early[1]) && o.early[2] === 0 && /^BUY DOWN/.test(o.minute), `first minute: ${o.early[0]} (${o.early[1]}), then ${o.minute}`);
-  ok(o.tp[0] === 45154 && o.tp[1] === "demand" && o.notYet === "HOLD DOWN" && o.sell === "SELL DOWN @ 60¢" && /Sold before the line/.test(o.sellSub), `sells just before the demand line at 45,150: ${o.sell} · ${o.sellSub}`);
-  ok(o.after === "WAIT" && o.blocked === "WAIT" && /under 45,120/.test(o.wait) && o.again === "BUY DOWN @ 70¢", `no new buy until it crosses the line: "${o.wait}" → ${o.again}`);
-  ok(/^SELL DOWN/.test(o.flip[0]) && o.flip[2] === "flip" && /^SELL UP/.test(o.stop[0]) && /Hit the stop/.test(o.stop[1]), `a call the other way = sell; stop: ${o.stop.join(" · ")}`); }
+  ok(o.tp[0] === 45154 && o.tp[1] === "demand" && o.notYet === "HOLD DOWN" && o.line === "HOLD DOWN" && /AT THE SELL LINE/.test(o.lineSub) && o.held[0] === null && o.held[1] === 0, `at the demand line the bot does not sell: ${o.line} · ${o.lineSub}`);
+  ok(o.btn[0] && /^PRACTICE SELL DOWN · \+\$\d+\.\d\d$/.test(o.btn[1]) && o.btn[2] === "ahead", `SELL button while ahead: "${o.btn[1]}"`);
+  ok(o.sell === "PRACTICE SOLD" && /^Fake money\. Your Kalshi bet was not sold · DOWN @ 60¢/.test(o.sellSub) && o.gone, `the button sells, and says it was only practice: ${o.sell} · ${o.sellSub}`);
+  ok(o.after === "WAIT" && o.blocked === "WAIT" && /under 45,120/.test(o.wait) && o.again === "BUY DOWN @ 70¢", `after selling, no new buy until it crosses the line: "${o.wait}" → ${o.again}`);
+  ok(o.flip[0] === "HOLD DOWN" && /TAKEOFF NOW SAYS UP/.test(o.flip[1]) && o.flip[2] === null && o.flip[3] === 0 && !/NOW SAYS/.test(o.unflip), `a call the other way does not sell: ${o.flip[0]} · ${o.flip[1]}`);
+  ok(o.stop[0] === "HOLD UP" && /PAST THE STOP/.test(o.stop[1]) && o.stop[2] === null && o.stop[3] === 0, `past the stop does not sell: ${o.stop[1]}`); }
+ok(tapped && tap === "you", `a tap held across card redraws still sells (${tap})`);
+ok(/17 contracts at 57¢/.test(X.stake) && /Paid \$9\.\d\d/.test(X.stake), `$10 practice bets: ${(X.stake.match(/\d+ contracts.*?Paid \$[\d.]+/) || [X.stake])[0]}`);
+ok(X.old[0] === "ROUND OVER" && /not watching/.test(X.old[1]) && X.est[0] === "ROUND OVER" && /no price to beat/.test(X.est[1]), `no result from a dead price feed or an estimated price to beat: ${X.old[1]} / ${X.est[1]}`);
+ok(X.onScreen, "the practice SELL button is in the top card, on the first screen, above the real-money box");
+ok(X.own[0] === "UP" && X.own[1] === true && X.ownClosed[0] === "WAIT" && X.ownClosed[1], `a bet he marked himself (UP / DOWN) gets no practice button and no "sold" banner: ${X.ownClosed[0]}`);
+ok(X.stale[0] === null && X.stale[1] === 0 && X.stale[2], "CLOSE on an old round's marker leaves the bot's new trade alone");
+ok(X.nobid[0] === null && X.nobid[1] === 0, "CLOSE with no buyers does not record a sale");
+ok(X.won[0] === "PRACTICE WON" && /UP held to the end · about \+\$/.test(X.won[1]) && X.won[2] && X.lost[0] === "PRACTICE LOST" && /about −\$/.test(X.lost[1]), `an unsold trade says how it ended: ${X.won[0]} (${X.won[1]}) / ${X.lost[0]} (${X.lost[1]})`);
+ok(X.close[0] === "ROUND OVER" && /too close/.test(X.close[1]) && X.away[0] === "ROUND OVER" && /not watching/.test(X.away[1]), `it does not guess: ${X.close[1]} / ${X.away[1]}`);
 ok(R.wide <= 390 && errors.length === 0, `fits a 390px phone, no script errors ${errors.join(" | ")}`);
 console.log(fails ? `${fails} check(s) failed` : "all checks passed"); process.exit(fails ? 1 : 0);
