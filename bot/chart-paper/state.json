@@ -1,0 +1,63 @@
+{
+ "accounts": {
+  "lines": {
+   "balance": 500,
+   "open": [],
+   "done": []
+  },
+  "ut": {
+   "balance": 471.05,
+   "open": [
+    {
+     "at": 1798128061,
+     "ticker": "KXBTC15M-26DEC241115-15",
+     "close": 1798128900,
+     "side": "NO",
+     "price": 52,
+     "count": 19,
+     "cost": 9.88,
+     "fee": 0.34,
+     "why": "price below the UT line 49475"
+    }
+   ],
+   "done": [
+    {
+     "at": 1798126293,
+     "ticker": "KXBTC15M-26DEC241045-45",
+     "close": 1798127100,
+     "side": "YES",
+     "price": 45,
+     "count": 22,
+     "cost": 9.9,
+     "fee": 0.39,
+     "why": "price above the UT line 49253",
+     "sold": 7,
+     "sellFee": 0.11,
+     "sellWhy": "price below the UT line 49530",
+     "pnl": -8.86,
+     "soldAt": 1798126813,
+     "won": false
+    },
+    {
+     "at": 1798127161,
+     "ticker": "KXBTC15M-26DEC241100-00",
+     "close": 1798128000,
+     "side": "NO",
+     "price": 60,
+     "count": 16,
+     "cost": 9.6,
+     "fee": 0.27,
+     "why": "price below the UT line 49530",
+     "won": false,
+     "result": "yes",
+     "pnl": -9.87
+    }
+   ]
+  }
+ },
+ "dead": {
+  "id": 1798122300,
+  "res": "sl"
+ },
+ "errors": 0
+}

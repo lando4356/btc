@@ -1,0 +1,9 @@
+15:31:33 UT Bot line bought YES @ 45c x22 | price above the UT line 49253
+alive: KXBTC15M-26DEC241045-45 YES bid 44 NO bid 55 | lines $500 · ut $489.71
+couldn't send to the site: site said 403
+15:40:13 UT Bot line sold YES @ 7c -8.86 | price below the UT line 49530
+alive: KXBTC15M-26DEC241045-45 YES bid 6 NO bid 94 | lines $500 · ut $491.14
+15:46:01 UT Bot line bought NO @ 60c x16 | price below the UT line 49530
+alive: KXBTC15M-26DEC241100-00 YES bid 60 NO bid 39 | lines $500 · ut $481.27
+16:01:01 UT Bot line bought NO @ 52c x19 | price below the UT line 49475
+16:01:13 UT Bot line settled NO -9.87 | price below the UT line 49530
