@@ -2,8 +2,8 @@
 // waiting for the profit sign to change", "attach it to twap line", "it would need to buy at new percents to actually work", "It needs to know profit from that actually spot").
 // One YES and one NO ride the tip of the line, 2,000 contracts each, on paper. The one that is losing is bought again every time it gets cheaper, so its profit always counts from the
 // newest high or low. The moment the line comes back far enough to pay both fees, that one turns green, and the other is bought again right there: only one can be green at a time.
-// Stays green `wait` seconds ("wait to see if it really starts turning") with volume behind it (owner: "You have to back that side with volume") = the call. Fake money follows the calls: buys the called side at `max` cents or less and sells when the call
-// changes, or holds to Kalshi's result. No drawing, no network, and nothing in here can place an order.
+// Stays green `wait` seconds ("wait to see if it really starts turning") with volume behind it (owner: "You have to back that side with volume") = the call. Fake money follows the calls: buys the called side at `max` cents or less, sells once it is
+// green and volume turns against it ("top"), when the other side is called ("turn"), or never ("hold": Kalshi's result), then takes the next turn. No drawing, no network, and nothing in here can place an order.
 (function (root) {
   "use strict";
   const CONTRACTS = 2000, SPAN = 900, STEP = 25, TAP = 0.9, LAST = 20, AGAINST = 70, JUMP = 15, FAST = 10, HEAVY = 250000; // contracts a bet; seconds in a window; dollars between fireworks; a tap lands on the next look, a second later; no new fake buys in the last 20 s
@@ -63,7 +63,7 @@
       const hold = this.set.exit === "hold", me = this.own, a = ask(q, L);
       if (me && this.set.exit === "top" && this.out == null && vol && net(me.paid, bid(q, me.side)) > 0 && backed({ s5: vol.s5, s60: vol.s5 }, other(me.side), AGAINST)) this.out = t + TAP;
       const sold = () => { const now = bid(q, me.side), c = net(me.paid, now); this.book(me.key, c); this.own = null; this.out = null; ev.push({ k: "sold", side: me.side, now, usd: usd(c) }); };
-      if (me && this.out != null && t >= this.out) { sold(); this.sat = this.since; this.tap = null; return ev; }
+      if (me && this.out != null && t >= this.out) { sold(); if (me.side === L) this.sat = this.since; this.tap = null; return ev; }
       const sell = !!me && !hold && ok && me.side !== L, buy = ok && (!me || sell) && left > LAST && !(hold && this.done) && this.since !== this.sat && a >= 2 && a <= this.set.max;
       if (!sell && !buy) this.tap = null; else if (this.tap == null) this.tap = t + TAP;
       else if (t >= this.tap) { this.tap = null; if (sell) sold(); if (buy) { this.own = { side: L, paid: a, t, key: this.key }; this.done = true; ev.push({ k: "own", side: L, paid: a }); } }

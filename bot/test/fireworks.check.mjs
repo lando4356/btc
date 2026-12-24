@@ -35,6 +35,8 @@ const Q = (yb) => ({ yb, ya: yb + 1, nb: 99 - yb, na: 100 - yb }), near = (a, b,
   ok(!go(70, against).some((e) => e.k === "sold"), "volume turns: not sold on the same look"); const x = go(70, against).find((e) => e.k === "sold"); ok(x && x.side === "YES" && x.now === 70 && !s.own, "sold a second later at 70¢, before the dip");
   ok(!go(70, buy, 9).some((e) => e.k === "own"), "the turn it just sold is not bought again");
   go(60, sell); const b = go(60, sell, 7).find((e) => e.k === "own"); ok(b && b.side === "NO", "the next turn is bought: NO");
+  { const r = new FW.Ride({ set: { wait: 5 } }), down = { s5: 0.2, s60: 0.3 }; r.start("A"); let u = 0; const at = (yb, vol, n = 1) => { let e = []; for (let i = 0; i < n; i++) e = e.concat(r.step(u++, Q(yb), 600, vol)); return e; };
+    at(50, buy); at(56, buy, 9); at(80, buy, 2); const e = [...at(75, down, 2), ...at(74, down, 8)].filter((x) => x.k === "own" || x.k === "sold").map((x) => x.k + ":" + x.side).join(" "); ok(e === "sold:YES own:NO", `the NO turn had already started when the YES was sold: it is still bought (${e})`); }
   const old = new FW.Ride({ set: { hold: true } }); ok(old.set.exit === "hold", "a saved hold-to-the-end choice is kept");
 }
 { // wait 0 = "Jump": a weak turn is not bought; one that shoots up to a big gain within seconds is

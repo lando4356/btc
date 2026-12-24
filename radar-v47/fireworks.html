@@ -85,7 +85,7 @@ function words(){const t=now(),s=t/1000,left=F.start?(F.start+P-t)/1000:0,p=show
     if(a&&a.k==="sell"){big="SELL";tone="SELL";dim=false;y=`Sold ${a.side} at ${cts(a.c)}: ${usd(a.usd)} fake.`}
     else if(a&&me){big=`BUY ${dir(me.side)}`;tone=up(me.side);dim=false;y=`Bought ${me.side} at ${cts(me.paid)}. Holding until it's time to sell.`}
     else if(me){big=`HOLD ${dir(me.side)}`;tone=up(me.side);dim=false;y=`Holding ${me.side} from ${cts(me.paid)}, ${usd(FW.usd(me.net??0))} if sold now.`}
-    else if(!way){big="WAIT";tone="WAIT";dim=true}}
+    else if(!way){big="WAIT";tone="WAIT";dim=true;if(L&&show.green&&show.sat===show.since)y="Already sold this move. Waiting for the next turn.";else if(C===L&&show.green)y=`${L} is ahead, but nothing new to buy. Waiting for the next turn.`}}
   document.body.dataset.s=tone;put("word",big);$("word").hidden=!tone;$("word").className=dim?"dim":"";put("why",y);if(F.px)put("px","$"+f0(F.px));const d=avg.v.length&&F.strike?avg.twap-F.strike:null;put("gap",d==null?"":`TWAP $${f0(d)} ${d>=0?"over":"under"} the target`);
   if(F.start)put("clock",`${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,"0")}`);put("liq",liqLine());put("vol",v?`Volume ${Math.round(v.s60*100)}% buying`:"");put("cost",F.q?`YES ${F.q.ya>=100?"–":Math.round(F.q.ya)+"¢"}, NO ${F.q.na>=100?"–":Math.round(F.q.na)+"¢"}`:"");
   put("n1",String(show.tips));put("n2",c.n?`${c.won} of ${c.n}`:"0");put("n2t",me?`holding ${me.side} from ${cts(me.paid)}`:c.n?"trades made money":"fake trades so far");put("n3",usd(T));$("n3").className=T>=.5?"up":T<=-.5?"dn":"";if(sky.mid){$("wu").style.top=sky.top+6+"px";$("wd").style.bottom="4px"}}
