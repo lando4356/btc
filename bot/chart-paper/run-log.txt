@@ -1,7 +1,9 @@
-alive: KXBTC15M-26DEC241215-15 YES bid 35 NO bid 64 | lines $500 · ut $459.13
-alive: KXBTC15M-26DEC241215-15 YES bid 40 NO bid 59 | lines $500 · ut $459.13
-17:16:00 UT Bot line bought YES @ 64c x15 | price above the UT line 49592
-17:16:04 UT Bot line settled YES -10.31 | price above the UT line 49576
-alive: KXBTC15M-26DEC241230-30 YES bid 70 NO bid 29 | lines $500 · ut $449.28
-17:31:00 UT Bot line bought YES @ 59c x16 | price above the UT line 49652
-17:31:04 UT Bot line settled YES -9.85 | price above the UT line 49592
+alive: KXBTC15M-26DEC241245-45 YES bid 53 NO bid 46 | lines $500 · ut $439.56
+17:35:06 UT Bot line sold YES @ 38c -3.91 | price below the UT line 49815
+17:35:06 UT Bot line bought NO @ 62c x16 | price below the UT line 49815
+alive: KXBTC15M-26DEC241245-45 YES bid 95 NO bid 5 | lines $500 · ut $435.18
+17:46:00 UT Bot line bought NO @ 62c x16 | price below the UT line 49815
+17:46:06 UT Bot line settled NO -10.19 | price below the UT line 49815
+alive: KXBTC15M-26DEC241300-00 YES bid 9 NO bid 91 | lines $500 · ut $424.99
+18:01:00 UT Bot line bought NO @ 54c x18 | price below the UT line 49686
+18:01:08 UT Bot line settled NO 5.81 | price below the UT line 49815
