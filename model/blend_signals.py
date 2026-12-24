@@ -217,7 +217,8 @@ class Signals:
 
     def candles(self, rows, now):
         """Coinbase's 1-minute rows [t, low, high, open, close, volume], newest first; everything is worked out again from them"""
-        live = int(now // 60) * 60; done = sorted((r for r in rows if r[0] < live), key=lambda r: r[0])
+        live = int(now // 60) * 60; newest = max((r[0] for r in rows), default=0)
+        done = sorted((r for r in rows if r[0] < min(live, newest)), key=lambda r: r[0])  # Coinbase's newest candle may be half-copied: wait for the next one
         engine, built = Combo(), 0
         for t, lo, hi, op, cl, volume in done:
             b = {"t": int(t), "o": op, "h": hi, "l": lo, "c": cl}
@@ -226,7 +227,7 @@ class Signals:
             engine.close(b)
         self.out, self.bars = engine.out, len(done)
         self.flowing = built >= 11 and bool(engine.B[-1].get("rows"))  # the score needs 11 whole minutes, the newest among them
-        self.zn = zones_take(rows, now)
+        self.zn = zones_take(done, now)
         self.vw, self.at = vwap(rows, now), now
 
     def zone_vote(self, now):
@@ -249,7 +250,9 @@ class Signals:
         if not f: self.flip, self.flip_note = None, "off: no brain posted"; return
         self.flip, self.flip_at = f, j.get("at", 0) / 1000
         bl, base, age = f.get("bl"), f.get("base"), now - self.flip_at
-        if age > 180: self.flip_note = f"off: the learner on GitHub has not posted for {age / 3600:.0f} hours (it runs inside the Blend bot and model-runner jobs)"; return
+        if age > 180:
+            since = f"{age / 60:.0f} minutes" if age < 7200 else f"{age / 3600:.0f} hours"
+            self.flip_note = f"off: the learner on GitHub has not posted for {since} (it runs inside the Blend bot and model-runner jobs)"; return
         self.flip_note = "trusted by its own test, it counts" if f.get("trusted") else "connected, but it fails its own test right now, so it counts for nothing until it passes" + (f" (error {bl:.3f}, needs under {base:.3f})" if bl is not None and base is not None else "")
 
     def flip_vote(self, now, strike):
