@@ -1,26 +1,27 @@
-// /pro: TradingView-style BTC chart: Coinbase candles, Kalshi 15m strike and prices, drawing tools, indicators and a Pine
+// /pro: TradingView-style BTC chart: aggr.trade's 33 exchange feeds over Coinbase candle history, Kalshi 15m strike and prices, drawing tools, indicators and a Pine
 // Script box. Display only, no bets.
 import { createChart, createSeriesMarkers, CandlestickSeries, LineSeries, AreaSeries, HistogramSeries, CrosshairMode, LineStyle } from 'lightweight-charts';
 import { DrawingManager } from '/vendor/drawing-tools.js';
-import { heikin, ema, bollinger, vwap, rsi, macd, pineOutput } from '/pro-core.js';
+import { heikin, ema, bollinger, vwap, rsi, macd, pineOutput, addSecond, flow, globalPrice } from '/pro-core.js';
+import { startAggr, VENUES } from '/aggr-feed.js';
 import { LEVELS, zoneCalls, kalshiRound, RCI, rci } from '/zones-core.js';
 
 const $ = id => document.getElementById(id);
 const CB = 'https://api.exchange.coinbase.com/products/BTC-USD';
-const TFS = [['1m', 60], ['5m', 300], ['15m', 900], ['1h', 3600], ['6h', 21600], ['1D', 86400]];
+const TFS = [['1s', 1], ['5s', 5], ['1m', 60], ['5m', 300], ['15m', 900], ['1h', 3600], ['6h', 21600], ['1D', 86400]];
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked */ } };
 const get = async url => { const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const money = v => v === null || v === undefined ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const IND = [['vol', 'Volume', true], ['kalshi', 'Kalshi strike', true], ['zones', 'Supply / demand zones + TP / SL', true], ['levels', 'Daily sell / target levels', false],
+const IND = [['aggvol', 'aggr: buy / sell volume', true], ['cvd', 'aggr: CVD (buys minus sells)', true], ['liq', 'aggr: liquidations', true], ['whales', 'aggr: whale orders', true], ['vol', 'Coinbase volume', false], ['kalshi', 'Kalshi strike', true], ['zones', 'Supply / demand zones + TP / SL', true], ['levels', 'Daily sell / target levels', false],
   ['ema9', 'EMA 9', true], ['ema21', 'EMA 21', true], ['ema50', 'EMA 50', false], ['ema200', 'EMA 200', false], ['vwap', 'VWAP', false], ['bb', 'Bollinger Bands', false],
   ['rsi', 'RSI 14', false], ['macd', 'MACD', false], ['rci', 'RCI Ribbon', false]];
 const on = Object.assign(Object.fromEntries(IND.map(([k, , d]) => [k, d])), load('pro-ind', {}));
 let tf = load('pro-tf', 300), type = load('pro-type', 'candles');
-let bars = [], barsTf = 0, built = { first: 0, count: 0 }, kalshi = null, kalshiAt = 0, err = '';
-let pine = null, pineCode = null;
+let bars = [], kalshi = null, kalshiAt = 0, err = '';
+let pine = null, pineCode = null, built = '';
 
 // ---- chart ----
 const pad = n => String(n).padStart(2, '0');
@@ -113,92 +114,101 @@ function paint(target) {
 
 const data = (values, src = bars) => values.map((v, i) => v === null || v === undefined ? { time: src[i].time } : { time: src[i].time, value: v });
 const quiet = { priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false };
+const usd = v => { const a = Math.abs(v), sign = v < 0 ? '-' : ''; return sign + (a >= 1e6 ? '$' + (a / 1e6).toFixed(2) + 'M' : a >= 1e3 ? '$' + Math.round(a / 1e3) + 'k' : '$' + Math.round(a)); };
 
 function shown() { return type === 'heikin' ? heikin(bars) : bars; }
 
-// Build every series from scratch (timeframe, type or indicator changed); ticks only update what is there.
+// ---- series ----
+// build() makes the series (only when the set of them changes: timeframe, chart type, indicators, script); refresh() feeds
+// them new data. Ticks and reloads never rebuild, so a half-placed drawing survives them.
+let feeds = [], lives = [], cvdBefore = 0, flows = new Map(); // flows: the aggr.trade buckets for the chart's timeframe
+const closes = () => bars.map(b => b.close);
+const shape = () => !pine ? '' : JSON.stringify([pine.title, pine.overlay, pine.lines.map(l => [l.title, l.kind, l.color, l.overlay]), pine.candles.length,
+  pine.hlines.map(h => [h.price, h.overlay]), !!pine.bg.length]);
+
 function build() {
   const saved = drawings?.exportJSON();
   drawings?.destroy(); drawings = null;
-  let range = main && barsTf === tf ? chart.timeScale().getVisibleLogicalRange() : null;
-  if (range) { // the chart counts bars from the left: keep the same candles in view when older or newer ones arrive
-    const following = range.to >= built.count - 1, older = Math.max(0, bars.findIndex(b => b.time === built.first));
-    const shift = older + (following ? Math.max(0, bars.length - built.count - older) : 0);
-    range = { from: range.from + shift, to: range.to + shift };
-  }
   for (const s of extras) chart.removeSeries(s);
   if (main) chart.removeSeries(main);
-  extras = []; priceLines = []; legendLines = []; overlay.zones = []; overlay.call = null; overlay.pine = pine;
-  if (!bars.length) { main = null; return; }
-  const add = (kind, opts, paneIndex = 0) => { const s = chart.addSeries(kind, opts, paneIndex); extras.push(s); return s; };
+  extras = []; feeds = []; lives = []; legendLines = []; overlay.zones = []; overlay.call = null; overlay.pine = pine; main = null; built = shape();
+  if (!bars.length) { $('legend').innerHTML = ''; return; }
+  const add = (kind, opts, paneIndex = 0, feed, live) => { const s = chart.addSeries(kind, opts, paneIndex); extras.push(s); if (feed) feeds.push([s, feed]); if (live) lives.push([s, live]); return s; };
+  const label = (name, color, s, pane, fmt = money) => legendLines.push([name, color, s, pane, fmt]);
 
   if (on.vol) {
-    const v = add(HistogramSeries, { ...quiet, priceScaleId: 'vol', priceFormat: { type: 'volume' } });
+    const vol = b => ({ time: b.time, value: b.volume, color: b.close >= b.open ? 'rgba(38,166,154,.45)' : 'rgba(239,83,80,.45)' });
+    const v = add(HistogramSeries, { ...quiet, priceScaleId: 'vol', priceFormat: { type: 'volume' } }, 0, () => bars.map(vol), () => vol(bars[bars.length - 1]));
     v.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-    v.setData(bars.map(b => ({ time: b.time, value: b.volume, color: b.close >= b.open ? 'rgba(38,166,154,.45)' : 'rgba(239,83,80,.45)' })));
-    painter.vol = v;
-  } else painter.vol = null;
+  }
   if (pine?.bg.length) {
-    const s = add(HistogramSeries, { ...quiet, priceScaleId: 'bg', base: 0 });
+    const s = add(HistogramSeries, { ...quiet, priceScaleId: 'bg', base: 0 }, 0, () => (pine?.bg || []).map(d => ({ time: d.time, value: 1, color: d.color })));
     s.priceScale().applyOptions({ scaleMargins: { top: 0, bottom: 0 } });
-    s.setData(pine.bg.map(d => ({ time: d.time, value: 1, color: d.color })));
   }
 
   const line = type === 'line' || type === 'area';
   main = chart.addSeries(type === 'line' ? LineSeries : type === 'area' ? AreaSeries : CandlestickSeries,
     line ? { color: '#2962ff', lineColor: '#2962ff', topColor: 'rgba(41,98,255,.4)', bottomColor: 'rgba(41,98,255,0)', lineWidth: 2 }
       : { upColor: type === 'hollow' ? '#000000' : '#26a69a', downColor: '#ef5350', borderVisible: true, borderUpColor: '#26a69a', borderDownColor: '#ef5350', wickUpColor: '#26a69a', wickDownColor: '#ef5350' });
-  setMain();
   main.attachPrimitive(painter);
 
-  const closes = bars.map(b => b.close);
   const plot = (values, color, title, paneIndex = 0, opts = {}) => {
-    const s = add(LineSeries, { ...quiet, color, lineWidth: 1, ...opts }, paneIndex);
-    s.setData(data(values)); if (title) legendLines.push([title, color, s, paneIndex]); return s;
+    const s = add(LineSeries, { ...quiet, color, lineWidth: 1, ...opts }, paneIndex, () => data(values()));
+    if (title) label(title, color, s, paneIndex); return s;
   };
   for (const [k, n, color] of [['ema9', 9, '#ffb300'], ['ema21', 21, '#2962ff'], ['ema50', 50, '#ab47bc'], ['ema200', 200, '#e0e0e0']])
-    if (on[k]) plot(ema(closes, n), color, 'EMA ' + n);
-  if (on.vwap) plot(vwap(bars), '#ff7043', 'VWAP', 0, { lineWidth: 2 });
-  if (on.bb) { const b = bollinger(closes); [0, 1, 2].forEach(i => plot(b.map(x => x && x[i]), i === 1 ? '#ff9800' : '#5b8def', i === 1 ? 'BB 20' : '')); }
+    if (on[k]) plot(() => ema(closes(), n), color, 'EMA ' + n);
+  if (on.vwap) plot(() => vwap(bars), '#ff7043', 'VWAP', 0, { lineWidth: 2 });
+  if (on.bb) [0, 1, 2].forEach(i => plot(() => bollinger(closes()).map(x => x && x[i]), i === 1 ? '#ff9800' : '#5b8def', i === 1 ? 'BB 20' : ''));
 
   let paneNo = 1;
+  // aggr.trade panes: only from when the page opened (the exchanges' feeds have no history)
+  const flowPoint = (fn, b) => { const f = flows.get(b.time); return f ? { time: b.time, ...fn(f) } : { time: b.time }; };
+  const flowAdd = (name, color, p, fn, fmt) => label(name, color, add(HistogramSeries, { ...quiet, ...bigNumbers }, p, () => bars.map(b => flowPoint(fn, b)), () => flowPoint(fn, bars[bars.length - 1])), p, fmt);
+  const bigNumbers = { priceFormat: { type: 'custom', formatter: usd, minMove: 1 } };
+  if (on.aggvol) {
+    const p = paneNo++;
+    flowAdd('BUY', '#26a69a', p, f => ({ value: f.buy, color: '#26a69a' }), usd);
+    flowAdd('SELL', '#ef5350', p, f => ({ value: -f.sell, color: '#ef5350' }), v => usd(-v));
+  }
+  if (on.cvd) {
+    const p = paneNo++;
+    const point = (b, value) => flows.has(b.time) ? { time: b.time, value } : { time: b.time };
+    label('CVD', '#29b6f6', add(LineSeries, { ...quiet, ...bigNumbers, color: '#29b6f6', lineWidth: 2 }, p, () => {
+      let sum = 0;
+      cvdBefore = 0;
+      return bars.map((b, i) => { const f = flows.get(b.time); if (i === bars.length - 1) cvdBefore = sum; if (f) sum += f.buy - f.sell; return point(b, sum); });
+    }, () => { const b = bars[bars.length - 1], f = flows.get(b.time); return point(b, cvdBefore + (f ? f.buy - f.sell : 0)); }), p, usd);
+  }
+  if (on.liq) {
+    const p = paneNo++;
+    flowAdd('Shorts liquidated', '#00e676', p, f => ({ value: f.liqShort, color: '#00e676' }), usd);
+    flowAdd('Longs liquidated', '#ff1744', p, f => ({ value: -f.liqLong, color: '#ff1744' }), v => usd(-v));
+  }
   if (on.rsi) {
-    const s = plot(rsi(closes), '#7e57c2', 'RSI 14', paneNo++);
+    const s = plot(() => rsi(closes()), '#7e57c2', 'RSI 14', paneNo++);
     for (const v of [70, 30]) s.createPriceLine({ price: v, color: '#555', lineStyle: LineStyle.Dashed, axisLabelVisible: false });
   }
   if (on.macd) {
-    const m = macd(closes), p = paneNo++;
-    const h = add(HistogramSeries, quiet, p);
-    h.setData(data(m.hist).map(d => 'value' in d ? { ...d, color: d.value >= 0 ? 'rgba(38,166,154,.7)' : 'rgba(239,83,80,.7)' } : d));
-    plot(m.line, '#2962ff', 'MACD', p); plot(m.signal, '#ff6d00', 'Signal', p);
+    const p = paneNo++;
+    add(HistogramSeries, quiet, p, () => data(macd(closes()).hist).map(d => 'value' in d ? { ...d, color: d.value >= 0 ? 'rgba(38,166,154,.7)' : 'rgba(239,83,80,.7)' } : d));
+    plot(() => macd(closes()).line, '#2962ff', 'MACD', p); plot(() => macd(closes()).signal, '#ff6d00', 'Signal', p);
   }
   if (on.rci) {
     const p = paneNo++;
     let first = null;
-    for (const [n, color] of RCI) { const s = plot(rci(closes, n), color, 'RCI ' + n, p); first ??= s; }
+    for (const [n, color] of RCI) { const s = plot(() => rci(closes(), n), color, 'RCI ' + n, p); first ??= s; }
     for (const v of [80, 0, -80]) first.createPriceLine({ price: v, color: v ? '#555' : '#333', lineStyle: LineStyle.Dashed, axisLabelVisible: false });
-  }
-
-  const marks = [];
-  if (on.zones) {
-    const Z = zoneCalls(bars.slice(0, -1).map(b => [b.time, b.open, b.high, b.low, b.close])); // closed candles only
-    const last = closes[closes.length - 1];
-    for (const d of [-1, 1]) overlay.zones.push(...Z.zones.filter(z => z.dir === d && z.end === null).sort((a, b) => Math.abs((a.top + a.bot) / 2 - last) - Math.abs((b.top + b.bot) / 2 - last)).slice(0, 2));
-    overlay.call = Z.calls[Z.calls.length - 1] || null;
-    for (const c of Z.calls.slice(-20)) marks.push({ time: bars[c.i].time, position: c.d > 0 ? 'belowBar' : 'aboveBar', color: c.d > 0 ? '#1fd1a0' : '#ff4d5e', shape: c.d > 0 ? 'arrowUp' : 'arrowDown', text: c.d > 0 ? 'BUY' : 'SELL' });
   }
   if (on.levels) for (const [a, b, name, kind] of LEVELS)
     main.createPriceLine({ price: b, color: kind === 'sell' ? '#ff5252' : kind === 'support' ? '#4dabff' : '#00e6a8', lineStyle: LineStyle.Dashed, lineWidth: 1, title: a === b ? name : name + ' top', axisLabelVisible: false });
-
-  if (pine) buildPine(add, plot, () => paneNo++, marks);
-  marks.sort((a, b) => a.time - b.time);
-  markers = createSeriesMarkers(main, marks);
+  if (pine) buildPine(add, label, () => paneNo++);
+  markers = createSeriesMarkers(main, []);
   chart.panes().forEach((p, i) => p.setStretchFactor(i ? 1 : 3));
-  requestAnimationFrame(legend); // pane heights are known after the next frame
 
-  drawings = new DrawingManager(chart, main, { magnet: magnet ? 'weak' : 'off', touchHitTolerance: 18, dragToPlace: true,
-    bars: () => bars });
+  drawings = new DrawingManager(chart, main, { magnet: magnet ? 'weak' : 'off', touchHitTolerance: 18, dragToPlace: true, bars: () => bars });
   const stored = saved ?? load('pro-draw', null);
+  refresh();
   if (stored) try { drawings.importJSON(stored); } catch (e) { console.warn('drawings', e); }
   drawings.on('change', () => keep('pro-draw', drawings.exportJSON()));
   drawings.on('tool', k => paintTools(k));
@@ -208,33 +218,59 @@ function build() {
     if (t !== null) { drawings.update({ ...d, text: t }); keep('pro-draw', drawings.exportJSON()); }
   });
   kalshiLine = null; paintKalshi();
-  if (range) chart.timeScale().setVisibleLogicalRange(range);
-  else chart.timeScale().setVisibleLogicalRange({ from: bars.length - (innerWidth < 700 ? 70 : 160), to: bars.length + 12 });
-  barsTf = tf; built = { first: bars[0].time, count: bars.length };
-  legend();
+  requestAnimationFrame(legend); // pane heights are known after the next frame
 }
 
-function buildPine(add, plot, newPane, marks) {
+// where the chart looks: the newest candles, when a timeframe is first drawn
+const home = () => chart.timeScale().setVisibleLogicalRange({ from: bars.length - (innerWidth < 700 ? 70 : 160), to: bars.length + 12 });
+
+function buildPine(add, label, newPane) {
   let own = null;
   const paneOf = over => over ? 0 : (own ??= newPane());
-  for (const l of pine.lines) {
-    const p = paneOf(l.overlay), title = l.title || pine.title;
-    if (l.kind === 'histogram') { const s = add(HistogramSeries, { ...quiet, color: l.color }, p); s.setData(l.points); legendLines.push([title, l.color, s, p]); continue; }
-    if (l.kind === 'area') { const s = add(AreaSeries, { ...quiet, lineColor: l.color, topColor: l.color + (l.color.length === 7 ? '55' : ''), bottomColor: 'rgba(0,0,0,0)', lineWidth: l.width }, p); s.setData(l.points); legendLines.push([title, l.color, s, p]); continue; }
-    const s = plot([], l.color, '', p, { lineWidth: Math.min(4, l.width), ...(l.kind === 'step' ? { lineType: 1 } : {}), ...(l.kind === 'dots' ? { lineVisible: false, pointMarkersVisible: true } : {}) });
-    s.setData(l.points); legendLines.push([title, l.color, s, p]);
-  }
-  for (const c of pine.candles) add(CandlestickSeries, quiet, paneOf(c.overlay)).setData(c.data);
+  pine.lines.forEach((l, i) => {
+    const p = paneOf(l.overlay), points = () => pine?.lines[i]?.points || [];
+    const s = l.kind === 'histogram' ? add(HistogramSeries, { ...quiet, color: l.color }, p, points)
+      : l.kind === 'area' ? add(AreaSeries, { ...quiet, lineColor: l.color, topColor: l.color + (l.color.length === 7 ? '55' : ''), bottomColor: 'rgba(0,0,0,0)', lineWidth: l.width }, p, points)
+        : add(LineSeries, { ...quiet, color: l.color, lineWidth: Math.min(4, l.width), ...(l.kind === 'step' ? { lineType: 1 } : {}), ...(l.kind === 'dots' ? { lineVisible: false, pointMarkersVisible: true } : {}) }, p, points);
+    label(l.title || pine.title, l.color, s, p);
+  });
+  pine.candles.forEach((c, i) => add(CandlestickSeries, quiet, paneOf(c.overlay), () => pine?.candles[i]?.data || []));
   for (const h of pine.hlines) {
     let s = main;
-    if (!h.overlay) { s = add(LineSeries, quiet, paneOf(false)); s.setData(bars.map(b => ({ time: b.time, value: h.price }))); s.applyOptions({ lineVisible: false }); }
+    if (!h.overlay) s = add(LineSeries, { ...quiet, lineVisible: false }, paneOf(false), () => bars.map(b => ({ time: b.time, value: h.price })));
     s.createPriceLine({ price: h.price, color: h.color, lineStyle: LineStyle.Dashed, lineWidth: 1, title: h.title.startsWith('#') ? '' : h.title, axisLabelVisible: false });
   }
-  if (pine.overlay || pine.markers.length) marks.push(...pine.markers);
-  for (const t of pine.trades.slice(-60)) {
-    marks.push({ time: t.entryTime, position: t.long ? 'belowBar' : 'aboveBar', color: t.long ? '#2962ff' : '#e040fb', shape: t.long ? 'arrowUp' : 'arrowDown', text: t.long ? 'Long' : 'Short' });
-    if (t.exitTime !== null) marks.push({ time: t.exitTime, position: t.long ? 'aboveBar' : 'belowBar', color: '#9598a1', shape: 'circle', text: 'Exit' });
+}
+
+// calls, whale orders and script marks on the candles
+function marks() {
+  const out = [];
+  overlay.zones = []; overlay.call = null;
+  if (on.zones && bars.length > 1) {
+    const Z = zoneCalls(bars.slice(0, -1).map(b => [b.time, b.open, b.high, b.low, b.close])); // closed candles only
+    const last = bars[bars.length - 1].close;
+    for (const d of [-1, 1]) overlay.zones.push(...Z.zones.filter(z => z.dir === d && z.end === null).sort((a, b) => Math.abs((a.top + a.bot) / 2 - last) - Math.abs((b.top + b.bot) / 2 - last)).slice(0, 2));
+    overlay.call = Z.calls[Z.calls.length - 1] || null;
+    for (const c of Z.calls.slice(-20)) out.push({ time: bars[c.i].time, position: c.d > 0 ? 'belowBar' : 'aboveBar', color: c.d > 0 ? '#1fd1a0' : '#ff4d5e', shape: c.d > 0 ? 'arrowUp' : 'arrowDown', text: c.d > 0 ? 'BUY' : 'SELL' });
   }
+  if (on.whales) { // one mark per candle and side: the biggest order in it
+    const best = new Map();
+    for (const w of whales) {
+      if (w.usd < whaleMin) continue;
+      const time = Math.floor(w.t / 1000 / tf) * tf, key = time + (w.buy ? 'b' : 's');
+      if (!(best.get(key)?.usd >= w.usd)) best.set(key, { ...w, time });
+    }
+    const have = new Set(bars.map(b => b.time));
+    for (const w of best.values()) if (have.has(w.time)) out.push({ time: w.time, position: w.buy ? 'belowBar' : 'aboveBar', color: w.buy ? '#00e5ff' : '#e040fb', shape: 'circle', text: '🐋' + usd(w.usd) });
+  }
+  if (pine) {
+    out.push(...pine.markers);
+    for (const t of pine.trades.slice(-60)) {
+      out.push({ time: t.entryTime, position: t.long ? 'belowBar' : 'aboveBar', color: t.long ? '#2962ff' : '#e040fb', shape: t.long ? 'arrowUp' : 'arrowDown', text: t.long ? 'Long' : 'Short' });
+      if (t.exitTime !== null) out.push({ time: t.exitTime, position: t.long ? 'aboveBar' : 'belowBar', color: '#9598a1', shape: 'circle', text: 'Exit' });
+    }
+  }
+  return out.sort((a, b) => a.time - b.time);
 }
 
 function setMain() {
@@ -243,13 +279,25 @@ function setMain() {
   else main.setData(view.map(b => colors.has(b.time) ? { ...b, color: colors.get(b.time), borderColor: colors.get(b.time), wickColor: colors.get(b.time) } : b));
 }
 
-// a tick: move the newest candle without rebuilding (indicators catch up every few seconds)
+function refresh() {
+  if (!main) return;
+  flows = flow(secs, tf, Date.now() / 1000);
+  setMain();
+  for (const [s, feed] of feeds) s.setData(feed());
+  markers.setMarkers(marks());
+  overlay.pine = pine;
+  painter.redraw?.();
+  legend();
+}
+
+// a tick: move the newest candle and the newest volume / flow bars without recomputing the indicators
 function tick() {
   if (!main) return;
-  const b = shown()[bars.length - 1];
+  const i = bars.length - 1, raw = bars[i];
+  const b = type === 'heikin' ? heikin(bars.slice(Math.max(0, i - 40)))[Math.min(40, i)] : raw;
   main.update(type === 'line' || type === 'area' ? { time: b.time, value: b.close } : b);
-  const raw = bars[bars.length - 1];
-  painter.vol?.update({ time: raw.time, value: raw.volume, color: raw.close >= raw.open ? 'rgba(38,166,154,.45)' : 'rgba(239,83,80,.45)' });
+  for (const [s, live] of lives) s.update(live());
+  legend();
 }
 
 // ---- Kalshi ----
@@ -265,7 +313,7 @@ function paintKalshi() {
 
 function header() {
   const last = bars[bars.length - 1];
-  if (!last) { $('ticker').innerHTML = err ? `<span class="dn">${esc(err)}</span>` : 'Loading…'; return; }
+  if (!last) { $('ticker').innerHTML = err ? `<span class="dn">${esc(err)}</span>` : tf < 60 ? 'Waiting for the exchange feeds…' : 'Loading…'; flowLine(); return; }
   const day = bars.find(b => b.time >= last.time - 86400) || bars[0], chg = (last.close / day.open - 1) * 100;
   let h = `<b>BTC-USD</b><b class="px ${last.close >= last.open ? 'up' : 'dn'}">${money(last.close)}</b><span class="${chg >= 0 ? 'up' : 'dn'}">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span>`;
   const left = tf - Math.floor(Date.now() / 1000) % tf;
@@ -277,6 +325,22 @@ function header() {
   } else h += '<span class="dim">no live Kalshi round</span>';
   if (err) h += `<span class="dn">${esc(err)}</span>`;
   $('ticker').innerHTML = h;
+  flowLine();
+}
+
+function flowLine() {
+  const live = Object.values(seen).filter(t => Date.now() - t < 30000).length, a = lastSeconds(15), b = lastSeconds(60), pct = a.buy + a.sell ? Math.round(100 * a.buy / (a.buy + a.sell)) : null;
+  const d = b.buy - b.sell;
+  $('flow').innerHTML = `<b class="${live ? 'gold' : 'dn'}">AGGR ${live}/${Object.keys(VENUES).length}</b><span class="dim">${fps} fps</span>`
+    + (pct === null ? '<span class="dim">waiting for trades…</span>' : `<span class="${pct >= 50 ? 'up' : 'dn'}">Buy ${pct}% (15s)</span><span class="${d >= 0 ? 'up' : 'dn'}">CVD ${d >= 0 ? '+' : ''}${usd(d)} (1m)</span><span>Liq 1m: <span class="dn">longs ${usd(b.liqLong)}</span> · <span class="up">shorts ${usd(b.liqShort)}</span></span>`);
+}
+
+// the big orders, newest first
+function paintTape() {
+  if (!$('tapeSheet').classList.contains('open')) return;
+  const rows = whales.filter(w => w.usd >= whaleMin).slice(-60).reverse();
+  $('tape').innerHTML = rows.length ? rows.map(w => `<div class="tr ${w.buy ? 'up' : 'dn'}"><span>${new Date(w.t).toLocaleTimeString()}</span><span>${w.buy ? 'BUY' : 'SELL'}</span><b>${usd(w.usd)}</b><span class="dim">${esc(w.src)}</span></div>`).join('')
+    : '<p class="dim">No orders this big yet.</p>';
 }
 
 let hover = null;
@@ -284,10 +348,10 @@ function legend() {
   const i = hover ?? bars.length - 1, b = shown()[i];
   if (!b) { $('legend').innerHTML = ''; return; }
   const c = b.close >= b.open ? 'up' : 'dn';
-  let h = `<span class="dim">O</span><span class="${c}">${money(b.open)}</span> <span class="dim">H</span><span class="${c}">${money(b.high)}</span> <span class="dim">L</span><span class="${c}">${money(b.low)}</span> <span class="dim">C</span><span class="${c}">${money(b.close)}</span> <span class="dim">Vol ${bars[i].volume.toFixed(1)}</span><br>`;
-  const item = ([name, color, s]) => {
+  let h = `<span class="dim">O</span><span class="${c}">${money(b.open)}</span> <span class="dim">H</span><span class="${c}">${money(b.high)}</span> <span class="dim">L</span><span class="${c}">${money(b.low)}</span> <span class="dim">C</span><span class="${c}">${money(b.close)}</span> <span class="dim">Vol ${bars[i]?.volume.toFixed(1)}</span><br>`;
+  const item = ([name, color, s, , fmt]) => {
     const p = s.dataByIndex(i);
-    return `<span style="color:${esc(color)}">${esc(name)} ${p && 'value' in p ? money(p.value) : ''}</span>`;
+    return `<span style="color:${esc(color)}">${esc(name)} ${p && 'value' in p ? fmt(p.value) : ''}</span>`;
   };
   h += legendLines.filter(l => !l[3]).map(item).join(' &nbsp;');
   if (pine?.trades.length) {
@@ -309,6 +373,79 @@ function tables() {
     c ? `<td style="color:${esc(c.text_color || '#d1d4dc')};background:${esc(c.bgcolor || 'transparent')}">${esc(c.text ?? '')}</td>` : '<td></td>').join('') + '</tr>').join('') + '</table>').join('');
 }
 
+// ---- aggr.trade: every market's trades into one-second records ----
+const secs = new Map(), lastPx = {}, seen = {}, whales = [], pend = {};
+let usdt = 1, dirty = false, gpx = null;
+let whaleMin = load('pro-whale', 500000);
+function trade(name, price, amount, buy, when, isUsd) {
+  const v = VENUES[name];
+  if (!v || !(price > 0) || !(amount > 0) || !isFinite(amount)) return;
+  const rate = v[1] === 'USDT' ? usdt : 1, p = price * rate, size = isUsd ? amount : amount * rate, t = Date.now();
+  seen[name] = t; dirty = true;
+  const x = addSecond(secs, Math.floor(t / 1000));
+  x[buy ? 'buy' : 'sell'] += size;
+  const bucket = flows.get(Math.floor(t / 1000 / tf) * tf);
+  if (bucket) bucket[buy ? 'buy' : 'sell'] += size;
+  if (v[0] === 'spot') {
+    lastPx[name] = { p, at: t };
+    gpx = globalPrice(lastPx, t);
+    if (x.c === null) x.o = x.h = x.l = gpx;
+    x.h = Math.max(x.h, gpx); x.l = Math.min(x.l, gpx); x.c = gpx;
+  }
+  // one order = its fills on one exchange within 150 ms
+  const key = name + (buy ? '+' : '-'), q = pend[key];
+  if (q && t - q.t < 150) q.usd += size;
+  else { if (q) whale(q); pend[key] = { t, usd: size, buy, src: name }; }
+}
+function liquidation(name, price, amount, long) {
+  const v = VENUES[name];
+  if (!v || !(price > 0) || !(amount > 0)) return;
+  dirty = true;
+  const sec = Math.floor(Date.now() / 1000), key = long ? 'liqLong' : 'liqShort', size = amount * (v[1] === 'USDT' ? usdt : 1);
+  addSecond(secs, sec)[key] += size;
+  const bucket = flows.get(Math.floor(sec / tf) * tf);
+  if (bucket) bucket[key] += size;
+}
+function whale(q) { if (q.usd >= 100000) { whales.push(q); if (whales.length > 600) whales.shift(); } }
+setInterval(() => { const t = Date.now(); for (const k in pend) if (t - pend[k].t >= 150) { whale(pend[k]); delete pend[k]; } }, 200);
+const rateNow = async () => { try { const r = Number((await get('https://api.exchange.coinbase.com/products/USDT-USD/ticker')).price); if (r > 0.97 && r < 1.03) usdt = r; } catch { /* keeps the last rate */ } };
+rateNow(); setInterval(rateNow, 30000);
+startAggr(trade, liquidation);
+
+function lastSeconds(n) {
+  const from = Math.floor(Date.now() / 1000) - n, sum = { buy: 0, sell: 0, liqLong: 0, liqShort: 0 };
+  for (const [sec, x] of secs) if (sec > from) for (const k in sum) sum[k] += x[k];
+  return sum;
+}
+
+// put the aggregated price into the candles: all of them on 1s / 5s, and on longer ones every candle the page watched from
+// its start (and the newest one, whose price is live)
+function mergeFlow() {
+  if (!secs.size) return false;
+  const now = Date.now() / 1000, f = flow(secs, tf, now);
+  let added = false;
+  for (const b of f.values()) {
+    if (b.close === null) continue;
+    const last = bars[bars.length - 1];
+    if (tf < 60) {
+      const bar = { time: b.time, open: b.open, high: b.high, low: b.low, close: b.close, volume: (b.buy + b.sell) / b.close };
+      if (!last || b.time > last.time) { bars.push(bar); added = true; }
+      else if (b.time === last.time) bars[bars.length - 1] = bar;
+      continue;
+    }
+    if (!last) continue;
+    if (b.time > last.time && b.time + tf > now) { bars.push({ time: b.time, open: b.full ? b.open : last.close, high: b.high, low: b.low, close: b.close, volume: 0 }); added = true; continue; }
+    const i = bars.findLastIndex(x => x.time === b.time);
+    if (i < 0) continue;
+    const x = bars[i];
+    if (b.full) Object.assign(x, { open: b.open, high: b.high, low: b.low, close: b.close });
+    else if (b.time + tf > now) Object.assign(x, { high: Math.max(x.high, b.high), low: Math.min(x.low, b.low), close: b.close });
+  }
+  if (tf < 60 && bars.length > 3600) bars.splice(0, bars.length - 3600);
+  for (const sec of secs.keys()) { if (sec > now - 21600) break; secs.delete(sec); }
+  return added;
+}
+
 // ---- data ----
 async function candles(span, end) {
   const q = end ? `&start=${new Date((end - 300 * span) * 1000).toISOString()}&end=${new Date((end - span) * 1000).toISOString()}` : '';
@@ -321,14 +458,15 @@ async function setTf(next) {
   const mine = ++gen;
   tf = next; keep('pro-tf', tf); bars = []; hover = null; paintTfs();
   try {
+    if (tf < 60) { mergeFlow(); build(); if (main) home(); header(); runPine(); return; }
     const first = await candles(tf);
     if (mine !== gen) return;
-    merge(first); err = ''; build(); header(); runPine();
+    merge(first); mergeFlow(); err = ''; build(); home(); header(); runPine();
     for (let page = 0; page < 3 && bars.length; page++) { // older candles, a page at a time
       const older = await candles(tf, bars[0].time);
       if (mine !== gen) return;
       if (!older.length) break;
-      merge(older); build();
+      merge(older); refresh();
     }
     runPine();
   } catch (e) { if (mine === gen) { err = 'Coinbase: ' + e.message; header(); setTimeout(() => mine === gen && setTf(tf), 5000); } }
@@ -336,30 +474,62 @@ async function setTf(next) {
 
 // each loop waits for its own request before asking again, and rests while the page is hidden
 function every(ms, fn) { const go = async () => { if (!document.hidden) { try { await fn(); } catch (e) { err = e.message; } } setTimeout(go, ms); }; setTimeout(go, ms); }
+
+// The chart is redrawn at 40 frames a second whenever trades have arrived (the owner: "make the chart 40fps"). Each frame
+// moves the newest candle and bars; indicator lines are recomputed once a second, and at once on a new candle.
+const FPS = 40;
+let calc = 0, nextFrame = 0, frames = 0, fps = 0, fpsAt = 0;
+function draw() {
+  if (!dirty) return;
+  dirty = false;
+  err = '';
+  const last = bars[bars.length - 1], due = !main || !last || Math.floor(Date.now() / 1000 / tf) * tf > last.time || Date.now() - calc >= 1000;
+  if (due) {
+    calc = Date.now();
+    const empty = !main, added = mergeFlow();
+    if (!bars.length) return;
+    if (empty) { build(); home(); } else refresh();
+    if (empty || added) runPine();
+  } else {
+    if (gpx !== null) { last.close = gpx; last.high = Math.max(last.high, gpx); last.low = Math.min(last.low, gpx); }
+    tick();
+  }
+}
+function frame(at) {
+  requestAnimationFrame(frame);
+  if (at < nextFrame - 4) return; // screens run at 60 or 120; draw on 40 of those a second
+  nextFrame = at - nextFrame > 100 ? at + 1000 / FPS : nextFrame + 1000 / FPS;
+  frames++;
+  if (at - fpsAt >= 1000) { fps = Math.round(frames * 1000 / (at - fpsAt)); frames = 0; fpsAt = at; }
+  draw();
+}
+requestAnimationFrame(frame);
+// Coinbase's own ticker, only while no exchange feed has a price (blocked or still connecting)
 every(1000, async () => {
-  if (!bars.length) return;
+  if (tf < 60 || !bars.length || (gpx !== null && Object.values(lastPx).some(v => Date.now() - v.at < 10000))) return;
   const v = Number((await get(CB + '/ticker')).price), mine = gen;
   if (!(v > 0) || mine !== gen) return;
   const t = Math.floor(Date.now() / 1000 / tf) * tf, last = bars[bars.length - 1];
   err = '';
-  if (t > last.time) { bars.push({ time: t, open: v, high: v, low: v, close: v, volume: 0 }); build(); runPine(); }
+  if (t > last.time) { bars.push({ time: t, open: v, high: v, low: v, close: v, volume: 0 }); refresh(); runPine(); }
   else { last.close = v; last.high = Math.max(last.high, v); last.low = Math.min(last.low, v); tick(); }
   legend();
 });
 every(10000, async () => {
-  if (!bars.length) return;
+  if (tf < 60 || !bars.length) return;
   const mine = gen, list = await candles(tf);
   if (mine !== gen) return;
-  merge(list.slice(0, 5)); build(); runPine();
+  merge(list.slice(0, 5)); mergeFlow(); refresh(); runPine();
 });
+every(5000, () => { if (tf < 60) runPine(); });
 every(2000, async () => {
   const r = kalshiRound(await get('/k'), Date.now() / 1000);
   if (r) { kalshi = r; kalshiAt = Date.now(); }
 });
-setInterval(() => { paintKalshi(); header(); }, 500);
+setInterval(() => { paintKalshi(); header(); paintTape(); }, 500);
 
 // ---- Pine: runs in a sandboxed frame (no access to this site's storage, so pasted code can't read saved keys) ----
-let runner = null, ready = null, runId = 0, running = false;
+let runner = null, ready = null, runId = 0, running = false, ranAt = 0;
 function makeRunner() {
   runner?.remove();
   runner = document.createElement('iframe');
@@ -384,7 +554,8 @@ addEventListener('message', e => { if (runner && e.source === runner.contentWind
 const say = (text, bad) => { $('out').textContent = text; $('out').className = bad ? 'bad' : ''; };
 
 async function runPine() {
-  if (!pineCode || !bars.length || running) return;
+  if (!pineCode || !bars.length || running || (tf < 60 && Date.now() - ranAt < 4000 && pine)) return;
+  ranAt = Date.now();
   running = true;
   const code = pineCode, mine = gen, id = ++runId, span = tf;
   if (!runner) makeRunner();
@@ -400,7 +571,8 @@ async function runPine() {
     pine = pineOutput(reply.out);
     const n = pine.lines.length + pine.markers.length + pine.boxes.length + pine.segments.length + pine.labels.length + pine.hlines.length + pine.tables.length + pine.trades.length + pine.bg.length + pine.barColors.length + pine.candles.length;
     say(n ? `Running: ${pine.title}` : `Ran "${pine.title}" but it drew nothing on these candles.`, !n);
-    build(); tables();
+    if (shape() !== built) build(); else refresh();
+    tables();
   } catch (e) {
     if (mine === gen && code === pineCode) { say(e.message, true); pineCode = null; keep('pro-live', null); makeRunner(); }
   } finally { waiting.delete(id); running = false; if (pineCode && (pineCode !== code || mine !== gen)) runPine(); }
@@ -496,6 +668,9 @@ $('indList').replaceChildren(...IND.map(([k, name]) => {
 }));
 const sheet = id => { for (const s of document.querySelectorAll('.sheet')) s.classList.toggle('open', s.id === id && !s.classList.contains('open')); };
 $('indBtn').onclick = () => sheet('indSheet');
+$('tapeBtn').onclick = () => { sheet('tapeSheet'); paintTape(); };
+$('whaleMin').value = String(whaleMin);
+$('whaleMin').onchange = e => { whaleMin = Number(e.target.value); keep('pro-whale', whaleMin); paintTape(); refresh(); };
 $('codeBtn').onclick = () => sheet('codeSheet');
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => sheet(null);
 $('goLive').onclick = () => chart.timeScale().scrollToRealTime();
@@ -509,4 +684,4 @@ $('code').value = load('pro-code', EXAMPLES['Example: EMA cross']);
 pineCode = load('pro-live', null);
 paintScripts();
 setTf(TFS.some(([, s]) => s === tf) ? tf : 300);
-window.PRO = { chart, get bars() { return bars; }, get pine() { return pine; }, get drawings() { return drawings; } }; // for the check
+window.PRO = { chart, secs, whales, get fps() { return fps; }, get seen() { return seen; }, get bars() { return bars; }, get pine() { return pine; }, get drawings() { return drawings; } }; // for the check
