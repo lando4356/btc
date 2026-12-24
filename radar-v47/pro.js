@@ -463,7 +463,8 @@ function mergeFlow() {
 
 // ---- data ----
 async function candles(span, end) {
-  const q = end ? `&start=${new Date((end - 300 * span) * 1000).toISOString()}&end=${new Date((end - span) * 1000).toISOString()}` : '';
+  // the newest page gets a different address every time: Coinbase serves a repeated one from a cache up to 5 minutes old
+  const q = end ? `&start=${new Date((end - 300 * span) * 1000).toISOString()}&end=${new Date((end - span) * 1000).toISOString()}` : `&_=${Date.now()}`;
   return (await get(`${CB}/candles?granularity=${span}${q}`)).map(([time, low, high, open, close, volume]) => ({ time, open, high, low, close, volume }));
 }
 const merge = list => { const m = new Map(bars.map(b => [b.time, b])); for (const b of list) m.set(b.time, b); bars = [...m.values()].sort((a, b) => a.time - b.time); };
@@ -542,6 +543,19 @@ every(2000, async () => {
   if (r) { kalshi = r; kalshiAt = Date.now(); }
 });
 setInterval(() => { paintKalshi(); header(); paintTape(); }, 500);
+
+// the chart paper bot (model/chart_bot.mjs, fake money): one short line, off the candles
+async function paintBot() {
+  const x = await get('/model/latest?name=chart'), c = x.latest?.chartBot;
+  if (!c || !c.accounts?.length || x.now - x.latest.postedAt > 120000) { $('bot').innerHTML = '<span class="dim">🤖 BOT (fake money): not running</span>'; return; }
+  $('bot').innerHTML = '<b>🤖 BOT (fake)</b>' + c.accounts.map(a => {
+    const open = (a.open || []).map(t => `<span class="${t.side === 'YES' ? 'up' : 'dn'}">${t.side === 'YES' ? '▲ UP' : '▼ DOWN'} ${Number(t.price)}¢${t.bid ? '→' + Number(t.bid) + '¢' : ''}</span>`).join(' ');
+    // coloured by finished bets only: money in an open bet is not a loss yet
+    return `<span>${a.key === 'ut' ? 'UT line' : 'TP/SL'} <b class="${a.pnl < 0 ? 'dn' : 'up'}">$${Number(a.balance).toFixed(2)}</b> <span class="dim">${Number(a.won)}/${Number(a.bets)} won</span> ${open}</span>`;
+  }).join('');
+}
+paintBot().catch(() => {});
+every(10000, paintBot);
 
 // ---- Pine: runs in a sandboxed frame (no access to this site's storage, so pasted code can't read saved keys) ----
 let runner = null, ready = null, runId = 0, running = false, ranAt = 0;

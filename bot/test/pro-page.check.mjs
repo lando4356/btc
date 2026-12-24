@@ -61,6 +61,8 @@ const now = () => Math.floor(Date.now() / 1000);
 const srv = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
   if (path === '/k') { const s = Math.floor(now() / 900) * 900; res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify({ open_time: new Date(s * 1000).toISOString(), close_time: new Date((s + 900) * 1000).toISOString(), floor_strike: 70010, yes_ask_dollars: '0.55', no_ask_dollars: '0.47', yes_bid_dollars: '0.53', no_bid_dollars: '0.45' })); }
+  if (path === '/model/latest') { res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify({ now: Date.now(), latest: { postedAt: Date.now(), chartBot: { accounts: [
+    { key: 'lines', balance: 512.5, bets: 2, won: 1, open: [{ side: 'YES', price: 45, bid: 52 }] }, { key: 'ut', balance: 488, bets: 3, won: 1, open: [] }] } } })); }
   try {
     const file = path === '/pro' ? 'pro.html' : path.slice(1);
     const body = await readFile(root + file);
@@ -102,6 +104,8 @@ await page.routeWebSocket(/.*/, ws => {
 });
 await page.goto(base + '/pro');
 await page.waitForFunction(() => window.PRO?.bars.length > 1000);
+// the chart paper bot's score line
+await page.waitForFunction(() => /BOT \(fake\).*TP\/SL \$512\.50 1\/2 won ▲ UP 45¢→52¢.*UT line \$488\.00/.test(document.getElementById('bot').textContent));
 await page.waitForFunction(() => /STRIKE 70,010/.test(document.getElementById('ticker').textContent));
 
 // the newest candle is still in view after the older pages arrived, and after changing timeframe
