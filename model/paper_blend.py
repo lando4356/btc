@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "cockpit"))
 import engine as M  # noqa: E402
 
 RUN_SECS = int(os.environ.get("RUN_SECS", "20400"))
-WARMUP = int(os.environ.get("WARMUP", "600"))  # no bets before 10 minutes of prices: the swing size it bets by needs them
+WARMUP = int(os.environ.get("WARMUP", "720"))  # no bets before 12 minutes of prices: the swing size needs 10, the order flow score 11 whole candles
 NAMES = {"blend": "Blend (unchanged)", "plus": "Blend + everything"}
 
 
@@ -76,13 +76,13 @@ def indicators(votes):
     return f"**Indicators on at the last update ({len(on)} of {len(votes)}):** {', '.join(on) or 'none'}." + (f" **MISSING: {', '.join(off)}.**" if off else "")
 
 
-def results(paper, votes=None):
+def results(paper, votes=None, flip=None):
     blend = paper["blend"]["trades"]
     skips, off = set(paper["plus"].get("skips", [])), set(paper["plus"].get("off", []))
     skipped = [x for x in blend if x["ticker"] in skips]
     out = ["# Blend bot (fake money)", "", f"_Updated {datetime.now(timezone.utc):%a, %d %b %Y %H:%M} UTC_", "",
            "The cockpit's Blend, running nonstop. $50 a round, Kalshi's order-book price and fee, held to the end. **Not proven** until 100+ bets are ahead in both halves.", "",
-           indicators(votes), "",
+           indicators(votes), *(["", f"Flip learner: {flip}."] if flip else []), "",
            "| Bot | Bets | Won | Needs to break even | Fake P&L | First half | Second half |", "|---|---|---|---|---|---|---|"]
     out += [f"| {label} | {line(paper[k]['trades'])} |" for k, label in NAMES.items()]
     out += ["", f"Rounds Blend bet that **Blend + everything skipped**: {len(skipped)}, and Blend made ${sum(x.get('pnl', 0) for x in skipped):+,.2f} on them. "
@@ -95,7 +95,7 @@ def results(paper, votes=None):
 
 def write(E):
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "RESULTS.md").write_text(results(E.paper, E.state.get("votes")), encoding="utf-8")
+    (OUT / "RESULTS.md").write_text(results(E.paper, E.state.get("votes"), E.sig.flip_note if E.sig else None), encoding="utf-8")
 
 
 async def run(E, secs):

@@ -49,6 +49,7 @@ RAW = "https://raw.githubusercontent.com/lando4356/btc/main/"
 WINDOW, VOL_SHARE, WHALE, WHALE_NET, LIQ_NET, LEAD, BOOK_LEAN, TAKEOFF_HOLD = 60, 0.60, 100_000, 100_000, 100_000, 0.25, 0.20, 90
 
 clamp = lambda x, lo, hi: max(lo, min(hi, x))
+SIG_NAMES = ("Order flow score", "Absorption / divergence", "Support / resistance blocks", "Supply / demand call", "VWAP 5-min", "Flip learner")  # model/blend_signals.py
 lean = lambda x, k: 1 if x >= k else -1 if x <= -k else 0
 logit = lambda q: math.log(clamp(q, 0.005, 0.995) / (1 - clamp(q, 0.005, 0.995)))
 cdf = lambda z: 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
@@ -283,6 +284,10 @@ def repo_file(rel):
 
 def start_extra(engine):
     """loads the 33 exchange feeds and the TAKEOFF engine (run in a thread: the first time on the Mac it adds three Python packages)"""
+    try:  # the chart indicators and the flip learner: they need no extra packages
+        sys.path.insert(0, str(repo_file("model/blend_signals.py").parent)); engine.sig = importlib.import_module("blend_signals").Signals(TLS)
+    except Exception as e:
+        print("Blend + everything: chart signals not loaded:", type(e).__name__, e, flush=True)
     try:
         missing = [pkg for mod, pkg in (("websocket", "websocket-client"), ("requests", "requests"), ("numpy", "numpy")) if importlib.util.find_spec(mod) is None]
         if missing:
@@ -316,7 +321,7 @@ class Engine:
         self.mk = None; self.zn = Zones(); self.chart, self.hours, self.used = {}, [], 0; self.skip = self.go = None; self.chart_new = False
         self.model, self.model_note = self.load_model()
         self.paper = self.load_paper(); self.finals, self.pend = {}, {}; self.errors = {}; self.state = {}
-        self.extra, self.ut, self.ut_at, self.quiet_until = None, 0, 0, 0.0  # quiet_until: no paper buys before this (the GitHub runner's warm-up)
+        self.extra, self.sig, self.ut, self.ut_at, self.quiet_until = None, None, 0, 0, 0.0  # quiet_until: no paper buys before this (the GitHub runner's warm-up)
 
     # ---- optional LightGBM model ----
     @staticmethod
@@ -343,6 +348,7 @@ class Engine:
         self.spot, self.spot_at = price, now; self.ticks.add(now, price)
         k = self.c1.setdefault(int(now // 60) * 60, [price] * 4); k[1], k[2], k[3] = max(k[1], price), min(k[2], price), price
         self.flow.append((now, price * size * (1 if taker_buy else -1)))
+        if self.sig: self.sig.trade(now, price, size, taker_buy)
 
     def on_candles(self, rows, now):
         """Coinbase's own candles replace ours once a minute is closed (ours miss the trades from before the start)"""
@@ -355,6 +361,7 @@ class Engine:
         for t in [t for t in self.c1 if t < live - 18000]: del self.c1[t]
         if self.extra and self.extra.eng and not self.extra.seeded and len(rows) > 60: self.extra.seed(rows)
         self.ut = ut_side([self.c1[t] for t in sorted(self.c1) if t < live]); self.ut_at = now
+        if self.sig: self.sig.candles(rows, now)
         if self.zn.c and self.zn.c[-1]["t"] != n: self.c1_full = True
 
     def candles(self): return [[t, *self.c1[t]] for t in sorted(self.c1)]
@@ -428,6 +435,7 @@ class Engine:
         out["Order book"] = lean(book, BOOK_LEAN) if self.depth else None
         out["UT Bot line"] = self.ut if now - self.ut_at < 120 else None
         out["Chart trend"] = (self.chart.get("last") or {}).get("stack")
+        out.update(self.sig.votes(now, self.spot, m["strike"] if m else None) if self.sig else dict.fromkeys(SIG_NAMES))
         return out
 
     # ---- 20 times a second ----

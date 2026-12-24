@@ -119,6 +119,8 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
   order book his screen showed 2 of 2, and he reports 8 of 8. Replay of the same rule, one bet a round: 1,786 bets on the Nov 26-Dec 17 rounds -$1.17 a $50 bet (+-0.80,
   won 68.6%, needed 70.0%; a second, separate replay: 1,716 bets, -$1.44); Dec 23-24 recordings 32 bets +$8.98 (+-4.46, both replays). So the good run is real on that day and not proven. Skipping on volume, UT or trend: no
   clear difference. Whales, liquidations, all-exchange volume history and TAKEOFF can't be replayed: the two bots on GitHub are the test.
+  Same day, he asked for everything in it: model/blend_signals.py adds 6 votes (14 in all), ported from the pages and checked candle by candle. None of the 6 was replayed here.
+  The flip learner counts only when its own test trusts it (that day: error 0.181, needed under 0.173, so it did not count).
 
 ## Dead ends (don't retry without new evidence)
 - All-in / 50% bet sizes: one loss wipes the account.

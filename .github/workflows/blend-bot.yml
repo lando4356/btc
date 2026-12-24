@@ -9,7 +9,7 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main]
-    paths: [model/paper_blend.py, .github/workflows/blend-bot.yml] # starts itself when it first lands
+    paths: [model/paper_blend.py, model/blend_signals.py, .github/workflows/blend-bot.yml] # starts itself when it first lands
 
 permissions:
   contents: write
@@ -35,7 +35,7 @@ jobs:
           node-version: "22"
       - run: pip install -q fastapi "uvicorn[standard]" aiohttp certifi websockets websocket-client requests numpy
       - name: Check the bot's rules
-        run: python bot/test/cockpit.check.py
+        run: python bot/test/cockpit.check.py && python bot/test/blend-signals.check.py
       - name: Run the Blend bot, saving every 30 minutes
         env:
           RUN_SECS: "19800"

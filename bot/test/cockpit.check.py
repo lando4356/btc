@@ -85,10 +85,12 @@ open(os.environ["COCKPIT_PAPER"], "w").write(json.dumps(old)); p = M.Engine.load
 import types
 from datetime import datetime, timezone
 sys.modules["aggr_feeds"] = types.SimpleNamespace(start=lambda a, b: None); E = M.Engine(); now = time.time(); m0 = int(now // 60) * 60
-E.c1 = {m0 - 60 * i: [47000 - i * 4, 47004 - i * 4, 46996 - i * 4, 47002 - i * 4] for i in range(1, 80)}; M.start_extra(E); assert E.extra and E.extra.eng, E.errors
+E.c1 = {m0 - 60 * i: [47000 - i * 4, 47004 - i * 4, 46996 - i * 4, 47002 - i * 4] for i in range(1, 80)}; M.start_extra(E); assert E.extra and E.extra.eng and E.sig, E.errors
+import blend_signals as SG; assert M.SIG_NAMES == SG.NAMES
 assert E.extra.votes(time.time())["TAKEOFF"] is None and type(E.extra.eng).__name__ == "QuickEngine"; rows = [[m0 - 60 * i, 46996 - i * 4, 47004 - i * 4, 47000 - i * 4, 47002 - i * 4, 5.0] for i in range(1, 80)]
 E.on_candles(rows, now); assert E.extra.seeded and len(E.extra.eng.candles_1m) == 79 and E.extra.eng.candles_1m[-1]["v"] == 5.0
 E.extra.on_trade("Coinbase", "spot", 47020, 12, True, now); E.extra.takeoff(now, 600, 59, 42, 2); assert E.extra.votes(time.time())["TAKEOFF"] == 1, E.extra.eng.signal_reason; print("✅ TAKEOFF's own call counts:", E.extra.eng.signal_reason)
+E.on_trade(now, 47200, .5, True); E.mk = None; v = E.votes(time.time(), 0, 0, None); assert len(v) == 14 and E.sig.min and v["VWAP 5-min"] == 1 and v["Supply / demand call"] is not None and v["Support / resistance blocks"] is not None, v; print("✅ the chart signals are wired into the engine: 14 votes")
 # the nonstop copy on GitHub (model/paper_blend.py)
 sys.path.insert(0, ROOT + "/model"); import paper_blend as B
 mkt = lambda **k: {"ticker": "A", "close": 1000.0, "side": "YES", "ask": 60.0, "count": 80, "at": 500.0, "strike": 1.0, **k}
