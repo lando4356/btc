@@ -6,18 +6,18 @@
    "done": []
   },
   "ut": {
-   "balance": 459.13,
+   "balance": 439.56,
    "open": [
     {
-     "at": 1798131660,
-     "ticker": "KXBTC15M-26DEC241215-15",
-     "close": 1798132500,
+     "at": 1798133460,
+     "ticker": "KXBTC15M-26DEC241245-45",
+     "close": 1798134300,
      "side": "YES",
-     "price": 38,
-     "count": 26,
-     "cost": 9.88,
-     "fee": 0.43,
-     "why": "price above the UT line 49576"
+     "price": 59,
+     "count": 16,
+     "cost": 9.44,
+     "fee": 0.28,
+     "why": "price above the UT line 49652"
     }
    ],
    "done": [
@@ -110,6 +110,34 @@
      "won": true,
      "result": "yes",
      "pnl": 3.85
+    },
+    {
+     "at": 1798131660,
+     "ticker": "KXBTC15M-26DEC241215-15",
+     "close": 1798132500,
+     "side": "YES",
+     "price": 38,
+     "count": 26,
+     "cost": 9.88,
+     "fee": 0.43,
+     "why": "price above the UT line 49576",
+     "won": false,
+     "result": "no",
+     "pnl": -10.31
+    },
+    {
+     "at": 1798132560,
+     "ticker": "KXBTC15M-26DEC241230-30",
+     "close": 1798133400,
+     "side": "YES",
+     "price": 64,
+     "count": 15,
+     "cost": 9.6,
+     "fee": 0.25,
+     "why": "price above the UT line 49592",
+     "won": false,
+     "result": "no",
+     "pnl": -9.85
     }
    ]
   }
