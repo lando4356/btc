@@ -25,6 +25,11 @@ def whale(e, px, buy): e.on_trade(px, 300000 / px, buy, time.time())
 
 e, r = engine(), rnd(1)
 check(T.step(e, lock, s, 45100, r, quote(r, 49, 50), now) is None and not s["open"], "no whale, sweep or surge = no bet")
+ee, er = engine(), rnd(90, 870); whale(ee, 45100, True)  # 30 s into its round
+check(T.step(ee, lock, s, 45100, er, quote(er, 49, 50), time.time()) is not None and not s["open"] and s["calls"] == 0, "a call in the first minute of a round is not bet (owner: no bets at the start of a round)")
+ee.last_call_ts = 0; er = rnd(90, 835); whale(ee, 45100, True); T.step(ee, lock, s, 45100, er, quote(er, 49, 50), time.time())  # 65 s in
+check(len(s["open"]) == 1 and s["open"][0]["ticker"] == er["ticker"], "the next call after the first minute is that round's bet")
+s["open"].clear(); s["calls"], s["balance"] = 0, 500.0
 whale(e, 45100, True); T.step(e, lock, s, 45100, r, quote(r, 49, 50), time.time())
 t = s["open"][-1] if s["open"] else {}
 check(t.get("side") == "YES" and t.get("price") == 50 and t.get("count") == 100 and "WHALE BUY $300k" in t.get("why", ""), f"$300k whale buy with consensus up = bet YES x{t.get('count')} @ {t.get('price')}¢")

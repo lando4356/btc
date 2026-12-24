@@ -7,7 +7,7 @@ exchange markets at the global price, his evaluate_call() 10 times a second on K
 The chart's zones, VWAP and TP / SL are not part of his engine and are not traded here.
 
 Bets, kept from the paper bot he had: $50 at Kalshi's real ask + taker fee, on a fresh $500; his FIRST call of a round
-is the bet (never 2 bets in one round); sell at the real bid at +60%, stop loss at -40% (both his, Dec 21 11:12-11:15 PM);
+after its first minute is the bet (never 2 bets in one round); sell at the real bid at +60%, stop loss at -40% (both his, Dec 21 11:12-11:15 PM);
 else held to Kalshi's own result.
 State: bot/takeoff-paper/state.json, every bet: trades.jsonl there, summary: bot/RESULTS.md.
 """
@@ -28,6 +28,9 @@ P.STATE, P.TRADES = os.path.join(OUT, "state.json"), os.path.join(OUT, "trades.j
 V2_STATE = os.path.join(ROOT, "bot", "v2", "state.json")
 END = time.time() + int(os.environ.get("RUN_SECS", "20400"))
 TAKE, STOP = P.TAKE, P.STOP
+# no bet in the first minute of a round: calls there are often fake (owner, Dec 22 2026 for the chart's practice trade, and Dec 24: "it shouldn't
+# take a bet at the start of a round"). The engine still makes its call; the first one after the minute is the round's bet.
+OPEN_WAIT = 60
 
 
 def engine_class():
@@ -72,7 +75,7 @@ def write_results(s):
     done = s["done"]; won = sum(1 for t in done if t["won"]); pnl = sum(t["pnl"] for t in done)
     L = ["# 📄 Paper bot results (fake money)", "", f"_Updated {time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime())}_", "",
          "**Model (since Dec 22, 2026): TAKEOFF**, the engine that makes the calls at the top of the /takeoff chart, on Kalshi's 15-minute rounds. "
-         "Its first call of a round = a $50 bet at Kalshi's real ask plus the fee; **sells at +60%, stop loss at -40%**, otherwise held to Kalshi's result. One bet a round.", "",
+         "Its first call of a round after the first minute (no first-minute bets since Dec 24) = a $50 bet at Kalshi's real ask plus the fee; **sells at +60%, stop loss at -40%**, otherwise held to Kalshi's result. One bet a round.", "",
          f"**Paper balance:** ${s['balance']:.2f} (started ${P.START_BALANCE:.0f}) · **Settled bets:** {len(done)} · **Won:** {won}"
          + (f" ({won / len(done):.0%})" if done else "") + f" · **P&L:** ${pnl:+.2f}", "",
          f"Bets: {s['calls']} · sold early: {sum('sold' in t for t in done)} · calls skipped (already a bet that round, or no price): {s['skipped']} · errors: {s['errors']} · open bets: {len(s['open'])}", ""]
@@ -120,7 +123,9 @@ def step(eng, lock, s, px, rnd, q, now):
         before = eng.last_call_ts
         eng.evaluate_call(px, rnd["close"] - now, ya or 0, na or 0, spread)
         call = (eng.chart_markers[-1][2], eng.signal_reason) if eng.last_call_ts != before else None
-    if call:
+    if call and now - (rnd["close"] - 900) < OPEN_WAIT:
+        print(P.now_s(), f"call {call[0]} not bet: first {OPEN_WAIT} s of the round", flush=True)
+    elif call:
         if P.buy(s, "YES" if call[0] == "LONG" else "NO", rnd["ticker"], rnd["close"], rnd["strike"], call[1]):
             P.save(s)
     return call
