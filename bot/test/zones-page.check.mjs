@@ -4,17 +4,22 @@ import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { structure, nearest, kalshiRound, zoneCalls } from '../../radar-v47/zones-core.js';
+import { structure, nearest, kalshiRound, zoneCalls, rci, RCI } from '../../radar-v47/zones-core.js';
 
 let seed = 7;
 const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 const tape = () => { let p = 47000; return Array.from({ length: 300 }, (_, i) => { const o = p, c = Math.round(o + (rnd() - .5) * 120); p = c; return [i * 300, o, Math.max(o, c) + Math.round(rnd() * 30), Math.min(o, c) - Math.round(rnd() * 30), c]; }); };
 const tapes = Array.from({ length: 20 }, tape);
 const py = JSON.parse(execFileSync('python3', ['-c',
-  'import json,sys; sys.path.insert(0,"one-desktop"); import zones_finplot as z; print(json.dumps([z.structure(c) for c in json.load(sys.stdin)]))'],
+  'import json,sys; sys.path.insert(0,"one-desktop"); import zones_finplot as z; t=json.load(sys.stdin); print(json.dumps([[z.structure(c), z.zone_calls(c), [z.rci([x[4] for x in c], n) for n, _ in z.RCI]] for c in t]))'],
   { input: JSON.stringify(tapes), maxBuffer: 1 << 26 }));
-tapes.forEach((t, i) => assert.deepStrictEqual(structure(t), py[i], 'tape ' + i));
-assert(py.some(s => s.sells.length) && py.some(s => s.buys.length) && py.some(s => s.trendline), 'tapes too tame to prove anything');
+tapes.forEach((t, i) => { // the phone and the finplot window make the same marks, zones, calls and RCI
+  assert.deepStrictEqual(structure(t), py[i][0], 'structure ' + i);
+  assert.deepStrictEqual(zoneCalls(t), py[i][1], 'zones ' + i);
+  RCI.forEach(([n], j) => rci(t.map(c => c[4]), n).forEach((v, k) => assert(v === null ? py[i][2][j][k] === null : Math.abs(v - py[i][2][j][k]) < 1e-9, 'rci ' + i)));
+});
+assert(py.some(p => p[1].calls.some(c => c.d > 0)) && py.some(p => p[1].calls.some(c => c.d < 0)), 'no calls to compare');
+assert(py.some(([s]) => s.sells.length) && py.some(([s]) => s.buys.length) && py.some(([s]) => s.trendline), 'tapes too tame to prove anything');
 assert.deepStrictEqual(nearest(47787), [[51186.05, 'Critical support'], [40379, 'Downside target 1']]);
 // supply / demand, BUY / SELL, TP / SL: a rally makes a demand zone, a fall closing under it is a SELL with TP below and SL above
 const bars = closes => closes.map((c, i) => { const o = i ? closes[i - 1] : c; return [i * 300, o, Math.max(o, c) + 2, Math.min(o, c) - 2, c]; });
@@ -29,6 +34,11 @@ for (const t of tapes) for (let n = 40; n < t.length; n += 37) { // no repaint: 
   const later = zoneCalls(t).calls;
   for (const c of zoneCalls(t.slice(0, n)).calls) assert(later.some(d => d.i === c.i && d.d === c.d && d.tp === c.tp && d.sl === c.sl), 'repainted');
 }
+// RCI: TradingView's own tie example (10, 12, 15, 12 -> ranks 0, 1.5, 3, 1.5), straight up = +100, straight down = -100
+assert(Math.abs(rci([10, 12, 15, 12], 4)[3] - 63.2455532) < 1e-6);
+assert.deepStrictEqual(rci([1, 2, 3, 4, 5], 3), [null, null, 100, 100, 100]);
+assert.equal(rci([5, 4, 3], 3)[2], -100);
+assert.equal(rci([7, 7, 7], 3)[2], 0);
 const k = { open_time: '2026-12-24T07:30:00Z', close_time: '2026-12-24T07:45:00Z', floor_strike: 47787.67, yes_ask_dollars: '0.3300' };
 const start = Date.parse(k.open_time) / 1000;
 assert.equal(kalshiRound(k, start + 60).yes_ask, 33);

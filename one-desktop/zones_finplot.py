@@ -3,9 +3,11 @@
 candles with kalshi price and strike", with the TradingView idea "BTCUSDT | Daily Bearish Structure Major Sell Zones and
 Downside" by Struxora-Algo).
 
+Demand / supply zones, BUY / SELL and TP / SL are the owner's Takeoff chart rules (zone_calls), and the middle pane is
+TradingView's RCI Ribbon, as on the phone page /zones.
+
 From the idea: its price levels (LEVELS below, typed from its text) and its way of reading the chart, worked out here on the
-5-minute candles: swing highs / lows, BOS, CHoCH, EQH / EQL, the descending trendline, supply zones, SELL on a bearish
-rejection of a supply zone while the structure is bearish, BUY only after a bullish CHoCH.
+5-minute candles: swing highs / lows, BOS, CHoCH, EQH / EQL and the descending trendline.
 
 Top pane: Coinbase BTC-USD 5-minute candles + Kalshi's strike (yellow). Bottom pane: Kalshi's YES ask in cents, as
 5-minute candles, from the moment the window opens (the site keeps no history of it).
@@ -84,6 +86,97 @@ def structure(c):
         a = next((x for x in reversed(highs[:-1]) if x[1] > b[1]), None)
         if a:
             out["trendline"] = (a, b)
+    return out
+
+
+def zone_calls(c):
+    """DEMAND / SUPPLY zones, BUY / SELL through them, TP / SL: the owner's Takeoff chart rules on closed 5m candles, the
+    same as zoneCalls() in radar-v47/zones-core.js (bot/test/zones-page.check.mjs compares them)"""
+    nan = float("nan")
+    n = len(c)
+    atr, sh, sl, zones, calls = [nan] * n, [nan] * n, [nan] * n, [], []
+    s, last_sh, last_sl = 0.0, nan, nan
+    for i, (t, o, h, l, cl) in enumerate(c):
+        tr = max(h - l, abs(h - c[i - 1][4]), abs(l - c[i - 1][4])) if i else h - l
+        if i < 14:
+            s += tr
+            if i == 13:
+                s /= 14
+                atr[i] = s
+        else:
+            s = (s * 13 + tr) / 14
+            atr[i] = s
+        p = i - 2
+        if p - 2 >= 0:  # swings 2 / 2
+            before, after = c[p - 2:p], c[p + 1:i + 1]
+            if all(x[2] < c[p][2] for x in before) and all(x[2] <= c[p][2] for x in after):
+                last_sh = c[p][2]
+            if all(x[3] > c[p][3] for x in before) and all(x[3] >= c[p][3] for x in after):
+                last_sl = c[p][3]
+        sh[i], sl[i] = last_sh, last_sl
+        for z in zones:
+            if z["end"] is None and (cl < z["bot"] if z["dir"] > 0 else cl > z["top"]):
+                z["end"] = t
+        if i > 0 and atr[i] > 0:
+            rng = h - l
+            big = rng > 0 and abs(cl - o) / rng >= 0.6 and rng >= 1.2 * atr[i]
+            up = big and cl > o and cl > sh[i] and c[i - 1][4] <= sh[i]
+            dn = big and cl < o and cl < sl[i] and c[i - 1][4] >= sl[i]
+            if up or dn:
+                d = 1 if up else -1
+                k0 = i - 1
+                for k in range(i - 1, max(0, i - 4) - 1, -1):
+                    if (c[k][4] < c[k][1]) if d > 0 else (c[k][4] > c[k][1]):
+                        k0 = k
+                        break
+                qt, qo, qh, ql, qc = c[k0]
+                top, bot = (max(qo, qc), ql) if d > 0 else (qh, min(qo, qc))
+                zones.append({"dir": d, "from": k0, "t": qt, "top": top, "bot": bot, "born": i + 1, "end": None})
+    called = set()
+    for i in range(1, n):
+        t, _, h, l, cl = c[i]
+        prev = c[i - 1][4]
+        for call in calls:
+            if call["res"] == "open":
+                d = call["d"]
+                hs = l <= call["sl"] if d > 0 else h >= call["sl"]
+                ht = h >= call["tp"] if d > 0 else l <= call["tp"]
+                if hs or ht:
+                    call["res"], call["done"] = ("sl" if hs else "tp"), i
+        for zi, z in enumerate(zones):
+            if zi in called or i < z["born"] or (z["end"] is not None and t > z["end"]):
+                continue
+            if (prev <= z["top"] < cl) if z["dir"] < 0 else (prev >= z["bot"] > cl):
+                called.add(zi)
+                if not atr[i] > 0:
+                    continue
+                d, a = -z["dir"], atr[i]
+                sw = sl[i] if d > 0 else sh[i]
+                base = sw if sw == sw and (sw - cl) * d < 0 else min(l, cl) if d > 0 else max(h, cl)
+                risk = min(max((cl - (base - d * 0.2 * a)) * d, 0.3 * a), 3 * a)
+                calls.append({"i": i, "d": d, "entry": cl, "sl": cl - d * risk, "tp": cl + d * 1.5 * risk,
+                              "res": "open", "done": None})
+    return {"zones": zones, "calls": calls}
+
+
+RCI = ((10, "#2962ff"), (30, "#ff5252"), (50, "#00c853"))  # short, middle, long
+
+
+def rci(closes, n):
+    """RCI Ribbon (tradingview.com/support/solutions/43000765571): price rank against bar order, x100; None until n bars"""
+    out, mid = [], (n - 1) / 2
+    for i in range(len(closes)):
+        if i < n - 1:
+            out.append(None)
+            continue
+        win = closes[i - n + 1:i + 1]
+        order = sorted(win)
+        xy = xx = yy = 0.0
+        for k in range(n):
+            first = order.index(win[k])
+            x, y = k - mid, first + (order.count(win[k]) - 1) / 2 - mid
+            xy, xx, yy = xy + x * y, xx + x * x, yy + y * y
+        out.append(100 * xy / (xx * yy) ** 0.5 if yy else 0)
     return out
 
 
@@ -211,10 +304,10 @@ def main():
     fplt.candle_bear_color = fplt.candle_bear_body_color = "#ff5252"
     fplt.y_label_width = 95
     fplt.right_margin_candles = 22  # empty space on the right so the price tags never cover the newest candles
-    ax, axk = fplt.create_plot("ZONES · BTC 5m · Kalshi", rows=2, init_zoom_periods=120, maximize=True)
+    ax, axr, axk = fplt.create_plot("ZONES · BTC 5m · Kalshi", rows=3, init_zoom_periods=120, maximize=True)
     try:
         lay = ax.vb.win.ci.layout
-        lay.setRowStretchFactor(0, 4); lay.setRowStretchFactor(1, 1)
+        lay.setRowStretchFactor(0, 4); lay.setRowStretchFactor(1, 1.3); lay.setRowStretchFactor(2, 1)
     except Exception:
         pass
 
@@ -224,12 +317,18 @@ def main():
             rows = [[t * 1000, *S["candles"][t], S["strikes"].get(t, np.nan), *S["yes"].get(t, [np.nan] * 4)] for t in ts]
         df = pd.DataFrame(rows, columns=["time", "o", "h", "l", "c", "strike", "yo", "yh", "yl", "yc"])
         df["time"] = pd.to_datetime(df["time"], unit="ms")
+        closes = [float(v) for v in df["c"]]
+        for n, _ in RCI:
+            df[f"rci{n}"] = [np.nan if v is None else v for v in rci(closes, n)]
         return ts, df
 
     ts, df = frame()
     px_plot = fplt.candlestick_ochl(df[["time", "o", "c", "h", "l"]], ax=ax)
     strike_plot = fplt.plot(df["time"], df["strike"], ax=ax, color="#f59e0b", width=4)  # named by its tag and the info box
     yes_plot = fplt.candlestick_ochl(df[["time", "yo", "yc", "yh", "yl"]], ax=axk)
+    rci_plots = [fplt.plot(df["time"], df[f"rci{n}"], ax=axr, color=col, width=2, legend=f"RCI {n}") for n, col in RCI]
+    for v in (80, 0, -80):
+        axr.vb.addItem(pg.InfiniteLine(pos=v, angle=0, pen=pg.mkPen("#777777", style=QtCore.Qt.PenStyle.DashLine)), ignoreBounds=True)
     fplt.add_legend("Kalshi YES ask (¢), since the window opened", ax=axk)
 
     # the idea's daily levels: far from price they are off screen (scroll the price axis), so they never squash the candles
@@ -274,11 +373,20 @@ def main():
         marks.clear()
         s = structure(closed)
         n = len(closed)
-        for k, lo, hi, broken in s["zones"][-8:]:
-            end = broken if broken is not None else n + 6
+        z5 = zone_calls(closed)
+        for z in [z for z in z5["zones"] if z["end"] is None][-6:]:  # demand green, supply red
+            k, lo, hi, end = z["from"], z["bot"], z["top"], n + 6
+            col = (31, 209, 160) if z["dir"] > 0 else (255, 82, 82)
             box = pg.QtWidgets.QGraphicsRectItem(QtCore.QRectF(k - 0.5, lo, end - k + 0.5, hi - lo))
-            box.setPen(pg.mkPen(255, 82, 82, 110)); box.setBrush(pg.mkBrush(255, 82, 82, 25 if broken is not None else 70))
+            box.setPen(pg.mkPen(*col, 130)); box.setBrush(pg.mkBrush(*col, 55))
             box.setZValue(-10); add(box)
+            label(n + 6, (lo + hi) / 2, "DEMAND" if z["dir"] > 0 else "SUPPLY", "#1fd1a0" if z["dir"] > 0 else "#ff5252", (1, 0.5))
+        if z5["calls"]:  # the newest call's TP / SL
+            c = z5["calls"][-1]
+            end = c["done"] if c["done"] is not None else n + 6
+            for y, name, col in ((c["tp"], "TP", "#00e6a8"), (c["sl"], "SL", "#ff5252"), (c["entry"], "entry", "#aaaaaa")):
+                seg(c["i"], y, end, y, col, width=2, dash=name == "entry")
+                label(c["i"], y, f"{name} {y:,.0f}", col, (0, 1))
         for a, b, price, kind, way in s["breaks"][-14:]:
             col = "#00e6a8" if way == "up" else "#ff5252"
             seg(a, price, b, price, col, dash=True)
@@ -290,10 +398,11 @@ def main():
             (ia, pa), (ib, pb) = s["trendline"]
             end = n + 6
             seg(ia, pa, end, pa + (pb - pa) / (ib - ia) * (end - ia), "#ffffff", width=2)
-        for i, y in s["sells"][-10:]:
-            label(i, y, "SELL\n▼", "#ff5252", (0.5, 1))
-        for i, y in s["buys"][-10:]:
-            label(i, y, "▲\nBUY", "#00e6a8", (0.5, 0))
+        for c in z5["calls"][-10:]:
+            if c["d"] > 0:
+                label(c["i"], closed[c["i"]][3], "▲\nBUY", "#00e6a8", (0.5, 0))
+            else:
+                label(c["i"], closed[c["i"]][2], "SELL\n▼", "#ff5252", (0.5, 1))
         drawn["s"] = s
 
     def money(v):
@@ -308,7 +417,9 @@ def main():
         px_plot.update_data(df[["time", "o", "c", "h", "l"]], gfx=False)
         strike_plot.update_data(df[["time", "strike"]], gfx=False)
         yes_plot.update_data(df[["time", "yo", "yc", "yh", "yl"]], gfx=False)
-        for p in (px_plot, strike_plot, yes_plot):
+        for (n, _), p in zip(RCI, rci_plots):
+            p.update_data(df[["time", f"rci{n}"]], gfx=False)
+        for p in (px_plot, strike_plot, yes_plot, *rci_plots):
             p.update_gfx()
         closed = [(t, *(df.iloc[i][["o", "h", "l", "c"]])) for i, t in enumerate(ts) if t + P <= now]
         sig = (len(closed), closed[-1] if closed else None)
