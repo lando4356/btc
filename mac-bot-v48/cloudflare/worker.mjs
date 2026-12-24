@@ -45,13 +45,14 @@ export class KalshiBot extends DurableObject {
     if (u.pathname === "/api/stop" && req.method === "POST") { this.platform.setStop(true); return json({ ok: true }); }
     if (u.pathname === "/api/resume" && req.method === "POST") { this.platform.setStop(false); return json({ ok: true }); }
     if (u.pathname === "/api/kalshi") return this.kalshiStream();
+    if (u.pathname === "/api/ticks") { const from = Number(u.searchParams.get("from")) || Date.now() - 3600000; return new Response(this.logger.read("ticks", from, from + 4 * 3600000), { headers: { "Content-Type": "application/x-ndjson" } }); } // the recorded seconds, 4 hours at a time (?from=milliseconds)
     return json({ error: "not found" }, 404);
   }
   // Kalshi's live price, pushed to the owner's pages the moment it changes (server-sent events). The key stays here; prices only.
   kalshiStream() {
     const W = this.bot.watchers; if (W.size >= 12) return json({ error: "too many viewers" }, 503); const enc = new TextEncoder(); let send, beat, end;
     const done = () => { W.delete(send); clearInterval(beat); clearTimeout(end); };
-    const body = new ReadableStream({ start: (c) => { const put = (s) => { try { c.enqueue(enc.encode(s)); } catch { done(); } }; send = (q) => put(`data: ${q}\n\n`); W.add(send); put("retry: 1000\n\n"); const q = this.bot.quote(); if (q) send(q);
+    const body = new ReadableStream({ start: (c) => { const put = (s) => { try { c.enqueue(enc.encode(s)); } catch { done(); } }; send = (q, ev) => put(`${ev ? `event: ${ev}\n` : ""}data: ${q}\n\n`); W.add(send); put("retry: 1000\n\n"); const q = this.bot.quote(); if (q) send(q); const i = this.bot.brti(); if (i) send(i, "brti");
       beat = setInterval(() => { const x = this.bot.quote(); put(x ? `event: same\ndata: ${x}\n\n` : "event: miss\ndata: 1\n\n"); }, 1000); end = setTimeout(() => { done(); try { c.close(); } catch {} }, 10 * 60000); }, cancel: done });
     return new Response(body, { headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform" } });
   }
