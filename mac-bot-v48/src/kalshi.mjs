@@ -57,7 +57,7 @@ export function createKalshi({ cfg, signer = null, socket, log = () => {} }) {
   const book = (t) => { let b = books.get(t); if (!b) { b = new KBook(t); books.set(t, b); } return b; };
 
   // ---- book stream ----
-  let ws = null, subId = 1, pollTimer = null;
+  let ws = null, subId = 1, pollTimer = null, stopped = false;
   function onNewMarket(m) {
     book(m.ticker);
     for (const t of books.keys()) if (t !== m.ticker && books.size > 3) books.delete(t);
@@ -98,7 +98,7 @@ export function createKalshi({ cfg, signer = null, socket, log = () => {} }) {
       state.wsStatus = ws;
     }
     // REST polling: the only source without a key, and a safety net if the socket goes quiet.
-    const pollMs = Math.max(150, cfg.restPollMs || 300);
+    stopped = false; const pollMs = Math.max(150, cfg.restPollMs || 300);
     const poll = async () => {
       try {
         const m = state.market;
@@ -112,7 +112,7 @@ export function createKalshi({ cfg, signer = null, socket, log = () => {} }) {
           api.onBook && api.onBook(m.ticker, Date.now());
         }
       } catch (e) { state.lastError = e.message; }
-      pollTimer = setTimeout(poll, pollMs);
+      if (!stopped) pollTimer = setTimeout(poll, pollMs);
     };
     poll();
   }
@@ -171,7 +171,7 @@ export function createKalshi({ cfg, signer = null, socket, log = () => {} }) {
     bought, onBook: null, onMarket: null, onBrti: null,
     latency: () => ({ getMedianMs: percentile(lat.get, 0.5), postMedianMs: percentile(lat.post, 0.5), postP90Ms: percentile(lat.post, 0.9), exchToUsMedianMs: percentile(state.exchLagMs, 0.5) }),
     wsInfo: () => (ws ? { connected: ws.connected, msgs: ws.msgs, reconnects: ws.reconnects, lastError: ws.lastError } : null),
-    stop: () => { clearTimeout(pollTimer); ws && ws.stop(); },
+    stop: () => { stopped = true; clearTimeout(pollTimer); ws && ws.stop(); },
   };
   return api;
 }

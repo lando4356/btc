@@ -14,7 +14,9 @@ import { takerFeeDollars } from "./fees.mjs";
 import { round } from "./util.mjs";
 import { backdrop, read, cash, TOOLS } from "./chart.mjs";
 import { H, trust, grade, shift, exit } from "../../engines-src/logic.js";
+import { createFireworks, ACCOUNTS as FW_ACCOUNTS } from "./fireworks.mjs";
 
+export const ALL = ["straight", "green", "chart", ...Object.keys(FW_ACCOUNTS)]; // every fake-money account
 export const SIGNALS = ["Volume", "Volume, 1 minute", "Futures", "Momentum", "Order book", "Kalshi's book", "Kalshi's move"];
 const feeC = (cents) => 7 * (cents / 100) * (1 - cents / 100);
 
@@ -25,11 +27,11 @@ export function createEngine({ cfg, platform, kalshi, index, brokers, logger, no
   const newBet = !old && first.bet !== S.betDollars; // the bet size changed: keep what the signals learned, put the old trades aside, start both accounts even
   if (newBet) { if (platform.put) platform.put("state-old-bet", first); for (const b of Object.values(brokers)) { b.cash = b.start = cfg.paperStartBalance; b.open = {}; } }
   const saved = old ? { gap: first.gap } : newBet ? { gap: first.gap, votes: first.votes } : first;
-  const st = { open: saved.open || {}, closed: { straight: [], green: [], chart: [], ...saved.closed }, votes: saved.votes || SIGNALS.map(() => ({ n: 0, h: 0 })), since: saved.since || Date.now(), missed: saved.missed || 0, tests: saved.tests || 0,
+  const st = { open: saved.open || {}, closed: { ...Object.fromEntries(ALL.map((n) => [n, []])), ...saved.closed }, votes: saved.votes || SIGNALS.map(() => ({ n: 0, h: 0 })), since: saved.since || Date.now(), missed: saved.missed || 0, tests: saved.tests || 0,
     pending: null, busy: false, wait: 0, cheapAt: 0, stopFile: false, lastDecision: null, lastCtx: null, settling: {}, gapOpenDone: {} };
   const gap = new GapTracker(saved.gap, { priorSd: S.gapPriorSd ?? 3 }), ev = (o) => logger.write("events", o), lat = { eventToDecisionMs: [] };
   let evalCount = 0;
-  const save = () => { try { platform.saveState(JSON.parse(JSON.stringify({ engine: "green-first", mode: "paper", bet: S.betDollars, open: st.open, closed: { straight: st.closed.straight.slice(-1500), green: st.closed.green.slice(-1500), chart: st.closed.chart.slice(-1500) }, votes: st.votes, since: st.since, missed: st.missed, tests: st.tests, gap, brokers: { straight: brokers.straight, green: brokers.green, chart: brokers.chart } }))); } catch (e) { ev({ event: "STATE_SAVE_FAILED", error: e.message }); } };
+  const save = () => { try { platform.saveState(JSON.parse(JSON.stringify({ engine: "green-first", mode: "paper", bet: S.betDollars, open: st.open, closed: Object.fromEntries(ALL.map((n) => [n, st.closed[n].slice(-1500)])), fireworks: fireworks.keep(), votes: st.votes, since: st.since, missed: st.missed, tests: st.tests, gap, brokers }))); } catch (e) { ev({ event: "STATE_SAVE_FAILED", error: e.message }); } };
 
   // ---- the signals ----
   const mids = []; let bookEma = null;
@@ -83,9 +85,9 @@ export function createEngine({ cfg, platform, kalshi, index, brokers, logger, no
     st.open[name] = t; ev({ event: "BUY", account: name, ticker: t.ticker, side, count: t.count, entry: round(t.entry, 2), left: round(ctx.left, 0), ...extra }); save(); return t;
   }
   function close(name, how, gotDollars, feeDollars, outCents) {
-    const t = st.open[name]; if (!t) return; const pnl = gotDollars - feeDollars - (t.entry * t.count) / 100 - t.entryFee;
+    const key = name, t = st.open[key]; if (!t) return; name = t.account || name; const pnl = gotDollars - feeDollars - (t.entry * t.count) / 100 - t.entryFee;
     const rec = { t: Date.now(), ticker: t.ticker, side: t.side, count: t.count, in: round(t.entry, 2), out: round(outCents, 2), pnl: round(pnl, 4), secs: Math.round((Date.now() - t.t) / 1000), how, green: name === "straight" ? !!t.green : undefined, saw: t.saw };
-    st.closed[name].push(rec); delete st.open[name]; if (name !== "chart") st.wait = Date.now() + S.cooldownSec * 1000; ev({ event: "CLOSED", account: name, ...rec }); save();
+    st.closed[name].push(rec); delete st.open[key]; if (name === "straight" || name === "green") st.wait = Date.now() + S.cooldownSec * 1000; ev({ event: "CLOSED", account: name, ...rec }); save();
     if (name === "green") notifier.notify(`[fake money] ${pnl >= 0 ? "Won" : "Lost"} $${Math.abs(pnl).toFixed(2)}`, `${t.side === "yes" ? "Up" : "Down"} ${round(t.entry, 1)}c to ${round(outCents, 1)}c. ${how}`, 3, pnl >= 0 ? "white_check_mark" : "x");
   }
   async function manage(ctx) {
@@ -115,11 +117,13 @@ export function createEngine({ cfg, platform, kalshi, index, brokers, logger, no
     st.busy = true; decide(ctx).then((why) => { st.lastDecision = { t: Date.now(), why }; }).catch((e) => ev({ event: "ENGINE_ERROR", error: e.message, at: e.stack?.split("\n")[1] })).finally(() => { st.busy = false; });
   }
 
+  const fireworks = createFireworks({ kalshi, index, brokers, st, saved: saved.fireworks, maxAge: L.maxBookAgeMs, maxSellSlip: S.maxSellSlip, buy, close, save, ev });
+
   // ---- once a second: grade the signals, measure the gap to Kalshi's index, settle leftovers ----
   let snap = null;
   function onSecond(sec) {
     const now = Date.now(); st.stopFile = !!platform.stopActive(); const m = kalshi.state.market, px = index.at(sec), ctx = st.lastCtx;
-    bg = backdrop(index.at, sec); if (!ctx || now - ctx.now > 1500) trigger(now);
+    bg = backdrop(index.at, sec); fireworks.step(sec).catch((e) => ev({ event: "FIREWORKS_ERROR", error: e.message })); if (!ctx || now - ctx.now > 1500) trigger(now);
     if (snap && sec - snap.sec >= H) { if (px != null && sec - snap.sec <= H + 1) snap.l.forEach((l, i) => grade(st.votes[i], l, px - snap.px)); snap = null; }
     if (!snap && px != null && ctx?.leans && now - ctx.now < 1500) snap = { sec, px, l: [...ctx.leans] };
     if (m && m.strike && !st.gapOpenDone[m.ticker]) { const o = Math.floor(m.closeMs / 1000) - 900, ours = index.avg(o - 60, o); if (ours != null) { gap.add("open", m.strike, ours); st.gapOpenDone[m.ticker] = true; } else if (sec - o > 120) st.gapOpenDone[m.ticker] = true; const k = Object.keys(st.gapOpenDone); if (k.length > 6) delete st.gapOpenDone[k[0]]; }
@@ -128,7 +132,7 @@ export function createEngine({ cfg, platform, kalshi, index, brokers, logger, no
   async function settle(ticker) { // only if a sale never found a buyer: use Kalshi's official result
     if (st.settling[ticker]) return; st.settling[ticker] = true;
     for (let i = 0; i < 200; i++) { await new Promise((r) => setTimeout(r, 3000)); let res; try { res = await kalshi.marketResult(ticker); } catch { continue; } if (res.result !== "yes" && res.result !== "no") continue;
-      for (const n of ["straight", "green", "chart"]) { const t = st.open[n]; if (!t || t.ticker !== ticker) continue; const won = t.side === res.result, left = t.count - (t.sold || 0); brokers[n].settle(ticker, res.result); close(n, won ? "won at the end" : "lost at the end", (t.got || 0) + (won ? left : 0), t.outFee || 0, (((t.got || 0) + (won ? left : 0)) * 100) / t.count); } break; }
+      for (const [k, t] of Object.entries(st.open)) { if (t.ticker !== ticker) continue; const n = t.account || k; const won = t.side === res.result, left = t.count - (t.sold || 0); brokers[n].settle(ticker, res.result); close(k, won ? "won at the end" : "lost at the end", (t.got || 0) + (won ? left : 0), t.outFee || 0, (((t.got || 0) + (won ? left : 0)) * 100) / t.count); } break; }
     delete st.settling[ticker];
   }
   function score(name) {
@@ -137,5 +141,5 @@ export function createEngine({ cfg, platform, kalshi, index, brokers, logger, no
   }
   // proven = 100+ trades, ahead after fees in both halves, and by more than luck explains
   function verdict(name = "green") { const g = score(name); return g.trades < 100 ? { ok: false, text: `${g.trades} of 100 trades so far` } : g.pctEach - g.plusMinus > 0 && g.firstHalf > 0 && g.secondHalf > 0 ? { ok: true, text: "ahead after fees, in both halves, by more than luck explains" } : { ok: false, text: g.pctEach > 0 ? "ahead, but it could still be luck" : "behind after fees" }; }
-  return { st, gap, compute, trigger, onSecond, save, score, verdict, chart, chartState: () => ({ doing: cr.doing, tools: TOOLS.map((n, i) => ({ name: n, agrees: !!cr.read?.ok[i] })), side: cr.read?.side ?? null, move: round(cr.read?.move, 1), lag: round(cr.read?.lag, 1) }), decide, manage, settle, signals: () => SIGNALS.map((name, i) => ({ name, lean: round(st.lastCtx?.leans?.[i] ?? null, 2), checked: Math.round(st.votes[i].n), right: Math.round(st.votes[i].h), trust: round(trust(st.votes[i]), 2) })), latency: () => ({ eventToDecisionMsP50: percentile(lat.eventToDecisionMs, 0.5), decisions: evalCount, ...kalshi.latency() }) };
+  return { st, gap, fireworks, compute, trigger, onSecond, save, score, verdict, chart, chartState: () => ({ doing: cr.doing, tools: TOOLS.map((n, i) => ({ name: n, agrees: !!cr.read?.ok[i] })), side: cr.read?.side ?? null, move: round(cr.read?.move, 1), lag: round(cr.read?.lag, 1) }), decide, manage, settle, signals: () => SIGNALS.map((name, i) => ({ name, lean: round(st.lastCtx?.leans?.[i] ?? null, 2), checked: Math.round(st.votes[i].n), right: Math.round(st.votes[i].h), trust: round(trust(st.votes[i]), 2) })), latency: () => ({ eventToDecisionMsP50: percentile(lat.eventToDecisionMs, 0.5), decisions: evalCount, ...kalshi.latency() }) };
 }
