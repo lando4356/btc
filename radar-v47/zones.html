@@ -22,7 +22,7 @@
 <div id="bar"><button id="out">− Zoom</button><button id="in">+ Zoom</button><button id="all">All levels</button><button id="now">Latest</button></div>
 <canvas id="c"></canvas>
 <script type="module">
-import { P, LEVELS, SELL_REGION, structure, zoneCalls, nearest, kalshiRound, bucket } from './zones-core.js';
+import { P, LEVELS, SELL_REGION, structure, zoneCalls, nearest, kalshiRound, bucket, RCI, rci } from './zones-core.js';
 
 const CB = 'https://api.exchange.coinbase.com/products/BTC-USD', STALE = 10;
 const candles = new Map(), yes = new Map(), strikes = new Map(), errs = {};
@@ -72,7 +72,7 @@ function draw() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   if (!ts.length) return;
 
-  const axis = 56, PW = W - axis, gap = 6, foot = 18, PH = Math.round((H - foot - gap) * 0.78), YH = H - foot - gap - PH;
+  const axis = 56, PW = W - axis, gap = 6, foot = 18, PH = Math.round((H - foot - gap * 2) * 0.62), RH = Math.round((H - foot - gap * 2) * 0.21), YH = H - foot - gap * 2 - PH - RH;
   const room = Math.max(6, Math.round(count * 0.12)); // empty slots on the right so the newest candle stays clear
   offset = Math.max(0, Math.min(offset, ts.length - 10));
   const end = ts.length - offset + (offset ? 0 : room), first = end - count, w = PW / count;
@@ -151,8 +151,25 @@ function draw() {
   if (price !== null) tag(price, '#9ad0ff', !live || price >= live.strike);
   if (live) tag(live.strike, '#ffd166', price !== null && price < live.strike);
 
+  // RCI Ribbon on the same candles (the live one included)
+  const rt = PH + gap, R = v => rt + 13 + (100 - v) / 200 * (RH - 16), closes = ts.map(t => candles.get(t)[3]), lines = RCI.map(([n, col]) => [n, col, rci(closes, n)]);
+  line(0, rt - 3, W, rt - 3, '#333');
+  for (const v of [80, 0, -80]) { line(0, R(v), PW, R(v), v ? '#555' : '#333', 1, [4, 4]); text(String(v), PW + 4, R(v), '#999', 'left', 10); }
+  g.save(); g.beginPath(); g.rect(0, rt, PW, RH); g.clip();
+  for (const [, col, val] of lines) {
+    g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); let on = false;
+    for (const [, i] of seen) { if (val[i] === null) continue; on ? g.lineTo(X(i), R(val[i])) : g.moveTo(X(i), R(val[i])); on = true; }
+    g.stroke();
+  }
+  g.restore();
+  let lx = 4;
+  for (const [n, col, val] of lines) {
+    const v = val[val.length - 1], t = `RCI ${n}: ${v === null ? '—' : Math.round(v)}`;
+    text(t, lx, rt + 6, col, 'left', 10); lx += g.measureText(t).width + 10;
+  }
+
   // Kalshi YES ask, 5-minute candles since the page opened
-  const top = PH + gap, ys = seen.filter(([t]) => yes.has(t));
+  const top = PH + RH + gap * 2, ys = seen.filter(([t]) => yes.has(t));
   line(0, top - 3, W, top - 3, '#333');
   text('Kalshi YES ask (¢), since you opened the page', 4, top + 7, '#888', 'left', 10);
   if (ys.length) {

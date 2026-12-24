@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { structure, nearest, kalshiRound, zoneCalls } from '../../radar-v47/zones-core.js';
+import { structure, nearest, kalshiRound, zoneCalls, rci } from '../../radar-v47/zones-core.js';
 
 let seed = 7;
 const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -29,6 +29,11 @@ for (const t of tapes) for (let n = 40; n < t.length; n += 37) { // no repaint: 
   const later = zoneCalls(t).calls;
   for (const c of zoneCalls(t.slice(0, n)).calls) assert(later.some(d => d.i === c.i && d.d === c.d && d.tp === c.tp && d.sl === c.sl), 'repainted');
 }
+// RCI: TradingView's own tie example (10, 12, 15, 12 -> ranks 0, 1.5, 3, 1.5), straight up = +100, straight down = -100
+assert(Math.abs(rci([10, 12, 15, 12], 4)[3] - 63.2455532) < 1e-6);
+assert.deepStrictEqual(rci([1, 2, 3, 4, 5], 3), [null, null, 100, 100, 100]);
+assert.equal(rci([5, 4, 3], 3)[2], -100);
+assert.equal(rci([7, 7, 7], 3)[2], 0);
 const k = { open_time: '2026-12-24T07:30:00Z', close_time: '2026-12-24T07:45:00Z', floor_strike: 47787.67, yes_ask_dollars: '0.3300' };
 const start = Date.parse(k.open_time) / 1000;
 assert.equal(kalshiRound(k, start + 60).yes_ask, 33);

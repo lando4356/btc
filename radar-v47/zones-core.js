@@ -138,3 +138,19 @@ export function zoneCalls(c) {
   }
   return { zones, calls };
 }
+
+// RCI Ribbon (tradingview.com/support/solutions/43000765571): for each of the last n closes, rank by price (ties share the
+// average rank) and correlate the ranks with the bar order, x100. +100 = only rose, -100 = only fell. null until n bars exist.
+export const RCI = [[10, '#2962ff'], [30, '#ff5252'], [50, '#00c853']]; // short, middle, long
+export function rci(closes, n) {
+  return closes.map((_, i) => {
+    if (i < n - 1) return null;
+    const win = closes.slice(i - n + 1, i + 1), sorted = [...win].sort((a, b) => a - b), mid = (n - 1) / 2;
+    let xy = 0, xx = 0, yy = 0;
+    for (let k = 0; k < n; k++) {
+      const x = k - mid, y = (sorted.indexOf(win[k]) + sorted.lastIndexOf(win[k])) / 2 - mid;
+      xy += x * y; xx += x * x; yy += y * y;
+    }
+    return yy ? 100 * xy / Math.sqrt(xx * yy) : 0;
+  });
+}
