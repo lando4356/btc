@@ -103,6 +103,8 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
 
 - TRADINGVIEW COMBO (`tradingview/btc-15min-combo.pine`, owner Dec 23): SuperTrend, UT Bot, Squeeze, WaveTrend on 1/3/5/15m. Against the price's side of the target every one was right under 45% of the time (Binance, Jun 1 - Dec 23). As a confirm on recorded Kalshi asks: any distance -3c; 2 ATR from the open + all five agreeing +6.5c +-2.9 on 150 buys (price alone at 2 ATR +3.7c). Picked from about 20 settings: not proven.
 
+- Owner's two picks (Dec 24 screenshots): EMA Pullback Heikin Ashi [MarkitTick, CC BY-NC-SA] and Order Block Forge [AuctionFoundry], rebuilt from their page descriptions (not their code; order-block push 1.5 ATR / 5 bars guessed), 1m and 5m. Against the price's side each was right 30-33% of the time. On Kalshi asks alone or added to the combo, any distance: -0.2c to -4.9c. With 2 ATR: -0.2c to +9.5c on 58-172 buys, noise. Not added.
+
 ## Dead ends (don't retry without new evidence)
 - All-in / 50% bet sizes: one loss wipes the account.
 - Hold every bet to 85c / to settlement: lost to early selling in the page's own data.
