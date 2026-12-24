@@ -120,7 +120,8 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
   won 68.6%, needed 70.0%; a second, separate replay: 1,716 bets, -$1.44); Dec 23-24 recordings 32 bets +$8.98 (+-4.46, both replays). So the good run is real on that day and not proven. Skipping on volume, UT or trend: no
   clear difference. Whales, liquidations, all-exchange volume history and TAKEOFF can't be replayed: the two bots on GitHub are the test.
   Same day, he asked for everything in it: model/blend_signals.py adds 6 votes (14 in all), ported from the pages and checked candle by candle. None of the 6 was replayed here.
-  The flip learner counts only when its own test trusts it (that day: error 0.181, needed under 0.173, so it did not count).
+  The flip learner counts only when its own test trusts it. model-runner, which ran it, was turned off by hand (last post Dec 23, failing its own test: error 0.181, needed under 0.173), so blend-bot.yml runs the learner now. If model-runner is turned on again, drop it from one of the two.
+  Cash out (he asks for one that profits; none found so far): RESULTS.md now scores +10 / +20 / +30c sells and a -20c cut on the same live Blend bets. Judge at 100+ bets, both halves.
 
 ## Dead ends (don't retry without new evidence)
 - All-in / 50% bet sizes: one loss wipes the account.

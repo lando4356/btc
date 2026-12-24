@@ -228,5 +228,10 @@ r = await call("/model/post?name=unified", { method: "POST", auth: await token({
   ok((await post("chart", PAPER)) === 403 && (await post("chart", WORKFLOW)) === 403 && (await post("paper", CHART)) === 403 && (await post("", CHART)) === 403 && (await post("scan", CHART)) === 403, "and no other box, and no other workflow posts its box");
   const a = (await call("/model/latest?name=chart")).j.latest.chartBot.accounts[0];
   ok(a.balance === 512.5 && a.open[0].bid === 52 && a.last[0].side === null && !("secret" in a), "the page reads the chart bot's balances and bets, cleaned"); }
+// the Blend bot (Dec 24) runs the flip learner: it may post the flip brain and nothing else
+{ const BLEND = "lando4356/btc/.github/workflows/blend-bot.yml@refs/heads/main", body = { at: NOW, ok: true, flip: { n: 7, trusted: false } };
+  const post = async (name, ref) => (await call("/model/post" + (name ? "?name=" + name : ""), { method: "POST", body, auth: await token({ job_workflow_ref: ref }) })).status;
+  ok((await post("flip", BLEND)) === 200 && (await post("flip", WORKFLOW)) === 200, "the flip brain: from the Blend bot or the model runner");
+  ok((await post("flip", PAPER)) === 403 && (await post("", BLEND)) === 403 && (await post("apex", BLEND)) === 403 && (await post("paper", BLEND)) === 403 && (await post("chart", BLEND)) === 403, "and the Blend bot posts no other box"); }
 console.log(fails ? `\n${fails} check(s) failed` : "\nall checks passed");
 process.exit(fails ? 1 : 0);

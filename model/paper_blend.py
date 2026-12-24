@@ -76,6 +76,18 @@ def indicators(votes):
     return f"**Indicators on at the last update ({len(on)} of {len(votes)}):** {', '.join(on) or 'none'}." + (f" **MISSING: {', '.join(off)}.**" if off else "")
 
 
+def exits(trades):
+    """the same Blend bets, each sold the first time the order book met the rule (else held), after both fees"""
+    t = [x for x in trades if x.get("result") in ("won", "lost") and "exits" in x and x.get("exit") != "you"]
+    out = ["## Cashing out: the same Blend bets, each way", "", "| Way | Bets | Ended ahead | Fake P&L | First half | Second half |", "|---|---|---|---|---|---|"]
+    for rule in ["Hold to the end (what Blend does)", *(e[0] for e in M.EXITS)]:
+        if not t:
+            out.append(f"| {rule} | 0 | | $0.00 | | |"); continue
+        p = [M.E.sold_pnl(x, x["exits"][rule]) if rule in x["exits"] else x["pnl"] for x in t]; half = len(p) // 2
+        out.append(f"| {rule} | {len(p)} | {sum(v > 0 for v in p) / len(p):.0%} | ${sum(p):+,.2f} | ${sum(p[:half]):+,.2f} | ${sum(p[half:]):+,.2f} |")
+    return out
+
+
 def results(paper, votes=None, flip=None):
     blend = paper["blend"]["trades"]
     skips, off = set(paper["plus"].get("skips", [])), set(paper["plus"].get("off", []))
@@ -87,7 +99,7 @@ def results(paper, votes=None, flip=None):
     out += [f"| {label} | {line(paper[k]['trades'])} |" for k, label in NAMES.items()]
     out += ["", f"Rounds Blend bet that **Blend + everything skipped**: {len(skipped)}, and Blend made ${sum(x.get('pnl', 0) for x in skipped):+,.2f} on them. "
             "If that number is below zero, adding everything is helping."
-            + (f" Blend + everything also sat out {len(off)} rounds because the 33 exchanges were off." if off else ""), "", "## Last 20 bets", "", "| When (UTC) | Bot | Side | Paid | Result | P&L |", "|---|---|---|---|---|---|"]
+            + (f" Blend + everything also sat out {len(off)} rounds because the 33 exchanges were off." if off else ""), "", *exits(blend), "", "## Last 20 bets", "", "| When (UTC) | Bot | Side | Paid | Result | P&L |", "|---|---|---|---|---|---|"]
     last = sorted([(x, NAMES[k]) for k in NAMES for x in paper[k]["trades"][-20:]], key=lambda q: -q[0]["at"])[:20]
     out += [f"| {datetime.fromtimestamp(x['at'], timezone.utc):%b %d %H:%M} | {label} | {x['side']} | {x['ask']:.0f}¢ | {x['result']} | ${x['pnl']:+,.2f} |" for x, label in last]
     return "\n".join(out) + "\n"
