@@ -14,7 +14,7 @@ SIZES = (100e3, 250e3, 500e3, 1e6)          # one side's liquidations over the o
 SELLS = (30, 60, 120, 300, None)            # seconds held; None = to Kalshi's result
 GAP, APART = 1.0, 60                        # cents paid over / under the middle; seconds between two buys in one round
 MATCH = {"liquidations alone": (), "+ volume agrees": ("net60",), "+ volume and the move agree": ("net60", "mom60")}
-ENOUGH = 30                                 # newer buys needed before it says anything
+ENOUGH = 30                                 # newer buys, in as many different rounds, needed before it says anything
 
 fee = lambda c: 7 * (c / 100) * (1 - c / 100)
 
@@ -37,9 +37,9 @@ def load(folder):
 
 
 def trades(rounds, size, hold, match=(), way=1):
-    """way 1 = buy the side being forced (shorts out = YES), -1 = against it. Returns cents a contract after fees, one per buy"""
+    """way 1 = buy the side being forced (shorts out = YES), -1 = against it. Returns (round, cents a contract after fees), one per buy"""
     out = []
-    for _, won, s in rounds:
+    for close, won, s in rounds:
         last = -1e9
         for i in range(len(s) - 1):
             t, left, net, _, row = s[i]
@@ -59,19 +59,22 @@ def trades(rounds, size, hold, match=(), way=1):
             later = None if hold is None else next((x for x in s[i + 2:] if x[0] >= t1 + hold and x[3] is not None), None)
             if later is None:  # held to the result (also when the round ends first)
                 got = 100.0 if yes == bool(won) else 0.0
-                out.append(got - paid - fee(paid))
+                out.append((close, got - paid - fee(paid)))
             else:
                 got = max(0.0, (later[3] if yes else 100 - later[3]) - GAP)
-                out.append(got - fee(got) - paid - fee(paid))
+                out.append((close, got - fee(got) - paid - fee(paid)))
     return out
 
 
 def stat(v):
-    n = len(v)
+    """buys, cents each, give or take, rounds. Buys in one round share its result, so the give or take is worked out per round, not per buy"""
+    n, by = len(v), {}
     if not n:
-        return 0, 0.0, 0.0
-    m = sum(v) / n
-    return n, m, (sum((x - m) ** 2 for x in v) / n / n) ** 0.5
+        return 0, 0.0, 0.0, 0
+    m = sum(x for _, x in v) / n
+    for r, x in v:
+        by[r] = by.get(r, 0.0) + x - m
+    return n, m, sum(d * d for d in by.values()) ** 0.5 / n, len(by)
 
 
 def every(rounds):
@@ -91,24 +94,24 @@ def answer(rounds):
          'Owner, Dec 23 2026: "It can help figure out which side liq is" and "run test and figure out how to use it".', "",
          f"{len(rounds)} Kalshi rounds the learner recorded. The best way is picked on the older {cut} and judged on the newer {len(rounds) - cut}. Cents a contract after fees; "
          "it buys 5 seconds after the signal, 1c over the middle price. Fake trades only.", ""]
-    ok = {k: v for k, v in old.items() if len(v) >= ENOUGH}
+    ok = {k: v for k, v in old.items() if stat(v)[3] >= ENOUGH}
     if not ok:
-        return "\n".join(L + ["**Not enough yet.** " f"No way had {ENOUGH}+ buys in the older rounds. Let the learner record longer.", ""]), None
+        return "\n".join(L + ["**Not enough yet.** " f"No way had buys in {ENOUGH}+ of the older rounds. Let the learner record longer.", ""]), None
     best = max(ok, key=lambda k: stat(ok[k])[1])
-    (n0, m0, e0), (n1, m1, e1) = stat(old[best]), stat(new[best])
-    if n1 < ENOUGH:
-        verdict = f"**Not enough yet.** The best way made only {n1} buys in the newer rounds."
+    (n0, m0, e0, r0), (n1, m1, e1, r1) = stat(old[best]), stat(new[best])
+    if r1 < ENOUGH:
+        verdict = f"**Not enough yet.** The best way bought in only {r1} of the newer rounds."
     elif m1 > 2 * e1:
         verdict = "**Worth a paper test.** It stayed ahead on rounds it was not picked on, by more than luck usually gives. Not proven: AGENTS.md's \"Done when\" list still applies."
     else:
         verdict = "**No.** The best way on the older rounds was not clearly ahead on the newer ones."
     L += [verdict, "", f"Best of {len(ok)} ways on the older rounds: {say(best)}.", "",
-          "| | buys | cents each | give or take |", "|---|---|---|---|", f"| older rounds (picked here) | {n0} | {m0:+.1f} | {e0:.1f} |", f"| **newer rounds (the test)** | {n1} | {m1:+.1f} | {e1:.1f} |", "",
+          "| | buys | rounds | cents each | give or take |", "|---|---|---|---|---|", f"| older rounds (picked here) | {n0} | {r0} | {m0:+.1f} | {e0:.1f} |", f"| **newer rounds (the test)** | {n1} | {r1} | {m1:+.1f} | {e1:.1f} |", "",
           "## Buying the forced side, all rounds", "", "| liquidated, last minute | match | buys | sell after 30 s | 60 s | 120 s | 300 s | hold to the end |", "|---|---|---|---|---|---|---|---|"]
     for size in SIZES:
         for name in MATCH:
             cells = [stat(old[(size, h, name, 1)] + new[(size, h, name, 1)]) for h in SELLS]
-            L.append(f"| {say((size, None, name, 1)).split(',')[0]} | {name} | {cells[0][0]} | " + " | ".join(f"{m:+.1f} ± {e:.1f}" if n else "—" for n, m, e in cells) + " |")
+            L.append(f"| {say((size, None, name, 1)).split(',')[0]} | {name} | {cells[0][0]} | " + " | ".join(f"{m:+.1f} ± {e:.1f}" if n else "—" for n, m, e, _ in cells) + " |")
     return "\n".join(L + [""]), best
 
 

@@ -42,18 +42,26 @@ with tempfile.TemporaryDirectory() as d:
     for seed in range(8):
         fake(d, 0.0, 200, seed); wrong += "Worth a paper test" in Q.answer(Q.load(d))[0]
     ok(wrong <= 1, f"pure noise: called an advantage {wrong} of 8 times")
+    wrong = 0  # one bad case per round: every buy in a round is the same side and held to the same result, so 8 buys are one piece of evidence, not 8
+    for seed in range(12):
+        rnd = random.Random(seed); R = []
+        for n in range(120):
+            side, won = rnd.choice((-1, 1)), rnd.randint(0, 1); R.append((n * 900, won, [(n * 900 + 5 * i, 890 - 5 * i, side * 4e5, 50.0, {"net60": side, "mom60": side}) for i in range(170)]))
+        o = Q.trades(R, 1e5, None); n, m, e, k = Q.stat(o); wrong += abs(m + 1 + Q.fee(51)) > 2 * e
+    ok(k == 120 and n > 1000 and wrong <= 2, f"many buys in one round count as one round: {n} buys, {k} rounds, outside the give or take {wrong} of 12 times")
     text, _ = Q.answer(Q.load(d)[:4]); ok("Not enough yet" in text, "a handful of rounds: not enough yet")
 
 S = lambda *mids: [(1000 + 5 * i, 600 - 5 * i, 3e5 if i == 0 else 0, m, {"net60": 1, "mom60": -1}) for i, m in enumerate(mids)]
 f = Q.fee; r = [(0, 1, S(50, 60, 60, 60, 60, 60, 60, 80, 80, 80))]
-ok(abs(Q.trades(r, 1e5, 30)[0] - (79 - f(79) - 61 - f(61))) < 1e-9, "pays the NEXT sample's price plus 1c, sells 30 s later minus 1c, both fees")
-ok(abs(Q.trades(r, 1e5, None)[0] - (100 - 61 - f(61))) < 1e-9 and abs(Q.trades(r, 1e5, None, (), -1)[0] - (-41 - f(41))) < 1e-9, "held to the result: YES pays 100, the other side 0")
+ok(abs(Q.trades(r, 1e5, 30)[0][1] - (79 - f(79) - 61 - f(61))) < 1e-9, "pays the NEXT sample's price plus 1c, sells 30 s later minus 1c, both fees")
+ok(abs(Q.trades(r, 1e5, None)[0][1] - (100 - 61 - f(61))) < 1e-9 and abs(Q.trades(r, 1e5, None, (), -1)[0][1] - (-41 - f(41))) < 1e-9, "held to the result: YES pays 100, the other side 0")
 ok(len(Q.trades(r, 1e5, 30, ("net60",))) == 1 and not Q.trades(r, 1e5, 30, ("net60", "mom60")), "\"volume and the move agree\" drops a buy when the move does not")
 ok(not Q.trades(r, 5e5, 30), "small liquidations are not a signal")
 
 src = open(os.path.join(HERE, "..", "..", "model", "liq_test.py")).read(); wf = open(os.path.join(HERE, "..", "..", ".github", "workflows", "liq-test.yml")).read()
 ok(not re.search(r"^\s*(import|from)\s+.*(requests|urllib|socket|http|websocket)", src, re.M), "no network, so no orders")
 ok("workflow_dispatch" in wf and "schedule" not in wf and "cache/save" not in wf, "runs by hand only and never overwrites the learner's memory")
+ok("set -o pipefail" in wf, "a crash shows as a failed run, not an old answer")
 learner = open(os.path.join(HERE, "..", "..", "model", "learner.py")).read()
 ok(all(k in learner for k in ('f["lb60"] = math.log1p(lb60 / 1e5)', '"p_kalshi": smp["p_kalshi"]', '"left": left / P', 'save_rows("round", rows)')), "still matches what the learner saves")
 print(f"\n{fails} FAILED" if fails else "\nall checks passed"); sys.exit(1 if fails else 0)
