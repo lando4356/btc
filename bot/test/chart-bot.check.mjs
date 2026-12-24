@@ -70,8 +70,35 @@ assert.equal(s.accounts.ut.done[0].sold, 40); assert.equal(s.accounts.ut.open[0]
 B.settle(s, round.ticker, 'no');
 assert.equal(s.accounts.ut.open.length, 0); assert.equal(s.accounts.ut.done[1].won, true);
 assert.equal(B.record(s.accounts.ut).bets, 2);
-assert.match(B.results(s, 1000), /UT Bot line \| \$/);
-assert.equal(B.snapshot(s, { yb: 1, nb: 1 }, round.ticker, 5).accounts.length, 2);
+assert.match(B.results(s, 1000), /UT Bot line \(1m\) \| \$/);
+assert.equal(B.snapshot(s, { yb: 1, nb: 1 }, round.ticker, 5).accounts.length, 3);
+// the UT line is read on 1-minute candles, the chart he watches (his TradingView screenshot, Dec 24); the TP / SL calls stay on 5-minute
+{
+  const mins = (side) => Array.from({ length: 60 }, (_, i) => { const c = 50000 + side * i * 20; return { time: i * 60, open: c - side * 20, high: c + 25, low: c - 25, close: c }; });
+  assert.equal(B.wants(B.fresh(), bars.slice(0, 100), 50000, mins(1)).ut.side, 'YES');
+  assert.equal(B.wants(B.fresh(), bars.slice(0, 100), 50000, mins(-1)).ut.side, 'NO');
+  assert.deepEqual(B.closedCandles([[120, 1, 2, 1, 2], [60, 1, 2, 1, 2]], 150, 60).map(b => b.time), [60]);
+  // no fresh 1-minute candles: the UT account is left alone, not sold
+  const s = B.fresh(); B.step(s, { lines: { side: null, why: 'x' }, ut: { side: 'YES', why: 'y' } }, { ticker: 'T', close: 900 }, { yb: 54, nb: 44 }, 100);
+  B.step(s, { lines: { side: null, why: 'x' } }, { ticker: 'T', close: 900 }, { yb: 54, nb: 44 }, 200);
+  assert.equal(s.accounts.ut.open.length, 1);
+}
+// his ATR rule: cashed out once BTC has moved one ATR the call's way, then nothing more until the next UT call
+{
+  assert.equal(B.atr(Array.from({ length: 20 }, () => ({ high: 110, low: 10, close: 60 }))), 100);
+  const call = px => ({ atr: { side: 'YES', why: 'above', px, take: 100, call: 600 } }), s = B.fresh();
+  B.step(s, call(50000), { ticker: 'A', close: 900 }, { yb: 54, nb: 44 }, 100);
+  B.step(s, call(50099), { ticker: 'A', close: 900 }, { yb: 60, nb: 38 }, 110); assert.equal(s.accounts.atr.open.length, 1, 'not a full ATR yet');
+  B.step(s, call(50100), { ticker: 'A', close: 900 }, { yb: 70, nb: 28 }, 120);
+  assert.equal(s.accounts.atr.done[0].sold, 70); assert.match(s.accounts.atr.done[0].sellWhy, /1 ATR \(\$100\)/);
+  B.step(s, call(50100), { ticker: 'B', close: 1800 }, { yb: 54, nb: 44 }, 1000); assert.equal(s.accounts.atr.open.length, 0, 'bought the same call again');
+  B.step(s, { atr: { side: 'YES', why: 'above', px: 50100, take: 100, call: 960 } }, { ticker: 'B', close: 1800 }, { yb: 54, nb: 44 }, 1100); assert.equal(s.accounts.atr.open.length, 1);
+  // a DOWN bet cashes out on a fall
+  const d = B.fresh(), down = px => ({ atr: { side: 'NO', why: 'below', px, take: 100, call: 1 } });
+  B.step(d, down(50000), { ticker: 'A', close: 900 }, { yb: 44, nb: 54 }, 100); B.step(d, down(49899), { ticker: 'A', close: 900 }, { yb: 28, nb: 70 }, 120);
+  assert.equal(d.accounts.atr.done[0].sold, 70);
+}
+
 // the live loop against stand-ins: fresh dated candle addresses, the chart's 4 pages of history, one failing round never
 // blocks another, and a site that says no is not asked every 2 s
 {
@@ -101,7 +128,8 @@ assert.equal(B.snapshot(s, { yb: 1, nb: 1 }, round.ticker, 5).accounts.length, 2
   await B.main(dir);
   globalThis.fetch = real; process.env = env;
   assert.ok(asked.length >= 4 && asked.every(u => /&_=\d+/.test(u)), 'a candle address could come from the cache');
-  const ends = asked.slice(1, 4).map(u => Date.parse(new URL(u).searchParams.get('end')));
+  assert.ok(asked.filter(u => u.includes('granularity=60&')).length >= 2, '1-minute candles are not asked for every few seconds');
+  const ends = asked.filter(u => u.includes('end=')).slice(0, 3).map(u => Date.parse(new URL(u).searchParams.get('end')));
   assert.ok(ends[0] > ends[1] && ends[1] > ends[2], 'not the chart\'s four pages');
   const after = JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8'));
   assert.equal(after.accounts.ut.done.length, 1, 'the good round was held up by the failing one');
