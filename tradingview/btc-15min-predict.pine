@@ -1,0 +1,74 @@
+//@version=6
+// BTC 15-min prediction: makes its OWN call, UP or DOWN, for each Kalshi / Polymarket 15-minute round.
+// It asks one question every minute: with BTC this far from the price to beat, this much time left, and
+// moving this much per minute, how often would it still finish on this side? At 75% or more it calls it.
+// One call per round, only on a closed 1-minute candle (calls never move or vanish).
+// It can't see Kalshi's price, so each call says the most to pay. Above that, skip it.
+// Use on a 1-minute COINBASE:BTCUSD chart. Display and alerts only. NOT proven to make money.
+indicator("BTC 15-min prediction", overlay = true, max_labels_count = 500)
+
+minPct  = input.int(75, "Call only when the chance is at least (%)", minval = 55, maxval = 95)
+volLen  = input.int(60, "Minutes used to measure how much BTC is moving", minval = 15)
+edge    = input.int(3, "Cents of room to keep under the chance", minval = 0, maxval = 20)
+
+W = 900000
+winStart = math.floor(time / 900000.0) * 900000
+newWin = not na(winStart[1]) and winStart != winStart[1]
+
+var float beat = na
+var int call = 0          // 1 = UP, -1 = DOWN, 0 = none this round
+var int callPct = na
+var int won = 0
+var int lost = 0
+
+// grade the round that just ended, then start the new one
+if newWin
+    if call != 0
+        bool right = call == 1 ? close[1] > beat : close[1] <= beat
+        won += right ? 1 : 0
+        lost += right ? 0 : 1
+        label.new(bar_index - 1, close[1], right ? "✓" : "✗", yloc = call == 1 ? yloc.abovebar : yloc.belowbar, style = label.style_none, textcolor = right ? color.green : color.red, size = size.large)
+    beat := open
+    call := 0
+    callPct := na
+
+// chance of UP: normal curve, distance from the price to beat / expected move in the time left
+normCdf(float z) =>
+    float t = 1.0 / (1.0 + 0.2316419 * math.abs(z))
+    float tail = 0.3989423 * math.exp(-z * z / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))))
+    z >= 0 ? 1 - tail : tail
+
+sigma = ta.stdev(ta.change(close), volLen)
+minsLeft = (winStart + W - time_close) / 60000.0
+pUp = not na(beat) and sigma > 0 and minsLeft > 0 ? normCdf((close - beat) / (sigma * math.sqrt(minsLeft))) : na
+pct = na(pUp) ? na : math.round(100 * math.max(pUp, 1 - pUp))
+isUp = pUp >= 0.5
+
+// the call: between 12 and 2 minutes left, once per round
+fire = barstate.isconfirmed and call == 0 and not na(pct) and minsLeft <= 12 and minsLeft >= 2 and pct >= minPct
+// highest price worth paying: chance, minus Kalshi's fee (7c x p x (1-p)), minus the room you keep
+maxPay(int p) => math.floor(p - 7 * (p / 100.0) * (1 - p / 100.0) - edge)
+
+if fire
+    call := isUp ? 1 : -1
+    callPct := pct
+    string txt = (isUp ? "BUY UP " : "BUY DOWN ") + str.tostring(pct) + "%\npay up to " + str.tostring(maxPay(pct)) + "c"
+    label.new(bar_index, close, txt, yloc = isUp ? yloc.belowbar : yloc.abovebar, style = isUp ? label.style_label_up : label.style_label_down, color = isUp ? color.green : color.red, textcolor = color.white)
+    alert(txt, alert.freq_once_per_bar_close)
+
+plot(newWin ? na : beat, "Price to beat", color = color.yellow, linewidth = 2, style = plot.style_linebr)
+
+var table tb = table.new(position.top_right, 2, 5, bgcolor = color.rgb(11, 20, 51), border_width = 1)
+row(int i, string a, string b, color c) =>
+    table.cell(tb, 0, i, a, text_color = color.silver, text_halign = text.align_left)
+    table.cell(tb, 1, i, b, text_color = c)
+
+if barstate.islast
+    int secs = math.max(0, math.floor((winStart + W - timenow) / 1000.0))
+    int ss = secs % 60
+    row(0, "Time left", str.tostring(math.floor(secs / 60.0)) + ":" + (ss < 10 ? "0" : "") + str.tostring(ss), color.white)
+    row(1, "Right now", na(pct) ? "waiting" : (isUp ? "UP " : "DOWN ") + str.tostring(pct) + "%", na(pct) ? color.silver : isUp ? color.green : color.red)
+    row(2, "This round's call", call == 0 ? "NO BET yet" : (call == 1 ? "UP " : "DOWN ") + str.tostring(callPct) + "% · pay up to " + str.tostring(maxPay(callPct)) + "c", call == 1 ? color.green : call == -1 ? color.red : color.silver)
+    row(3, "Price to beat", na(beat) ? "next round" : "$" + str.tostring(beat, "#,###"), color.yellow)
+    int n = won + lost
+    row(4, "Calls on this chart", n == 0 ? "none yet" : str.tostring(won) + " right / " + str.tostring(lost) + " wrong (" + str.tostring(math.round(100.0 * won / n)) + "%)", color.white)
