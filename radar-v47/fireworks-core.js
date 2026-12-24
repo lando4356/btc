@@ -6,7 +6,7 @@
 // changes, or holds to Kalshi's result. No drawing, no network, and nothing in here can place an order.
 (function (root) {
   "use strict";
-  const CONTRACTS = 2000, SPAN = 900, STEP = 25, TAP = 0.9, LAST = 20, AGAINST = 70; // contracts a bet; seconds in a window; dollars between fireworks; a tap lands on the next look, a second later; no new fake buys in the last 20 s
+  const CONTRACTS = 2000, SPAN = 900, STEP = 25, TAP = 0.9, LAST = 20, AGAINST = 70, JUMP = 15, FAST = 10, HEAVY = 250000; // contracts a bet; seconds in a window; dollars between fireworks; a tap lands on the next look, a second later; no new fake buys in the last 20 s
   const fee = (c) => 7 * (c / 100) * (1 - c / 100), net = (paid, now) => now - fee(now) - paid - fee(paid), usd = (c) => (c * CONTRACTS) / 100; // cents a contract after both fees; dollars a bet
   const ask = (q, s) => (s === "YES" ? q.ya : q.na), bid = (q, s) => (s === "YES" ? q.yb : q.nb), other = (s) => (s === "YES" ? "NO" : "YES"), SIDES = ["YES", "NO"];
 
@@ -29,10 +29,12 @@
   // no live call? say which way it is heading: volume and Bitcoin's last 30 s must agree. Words only, nothing is bought on it
   const lean = (v, move, need) => (move > 0 && backed(v, "YES", need) ? "YES" : move < 0 && backed(v, "NO", need) ? "NO" : null);
 
+  const fought = (v, side) => !!v && (v.liq || 0) * (side === "YES" ? 1 : -1) <= -HEAVY; // heavy forced selling against a YES, forced buying against a NO
+
   class Ride {
-    constructor(kept = {}) { this.set = { wait: 30, max: 98, exit: kept.set?.hold ? "hold" : "top", vol: 60, ...kept.set }; delete this.set.hold; this.scores = kept.scores || {}; this.due = kept.due || []; this.round = kept.round || null; this.fresh(); Object.assign(this, kept.now); }
-    fresh() { Object.assign(this, { pair: null, lead: null, green: false, since: 0, call: null, called: 0, own: null, done: false, out: null, sat: null, tips: 0, tap: null }); }
-    keep() { const { pair, lead, green, since, call, called, own, done, tips, sat } = this; return { set: this.set, scores: this.scores, due: this.due, round: this.round, now: { pair, lead, green, since, call, called, own, done, tips, sat } }; }
+    constructor(kept = {}) { this.set = { wait: 0, max: 98, exit: kept.set?.hold ? "hold" : "top", vol: 60, ...kept.set }; delete this.set.hold; this.scores = kept.scores || {}; this.due = kept.due || []; this.round = kept.round || null; this.fresh(); Object.assign(this, kept.now); }
+    fresh() { Object.assign(this, { pair: null, lead: null, green: false, since: 0, call: null, called: 0, own: null, done: false, out: null, sat: null, hot: null, tips: 0, tap: null }); }
+    keep() { const { pair, lead, green, since, call, called, own, done, tips, sat, hot } = this; return { set: this.set, scores: this.scores, due: this.due, round: this.round, now: { pair, lead, green, since, call, called, own, done, tips, sat, hot } }; }
     get key() { const { wait, max, exit, vol } = this.set; return [wait, max, { top: "t", turn: "s", hold: "h" }[exit], ...(vol ? ["v" + vol] : [])].join("|"); } // every setting keeps its own score
     get score() { return this.scores[this.key] || { n: 0, won: 0, made: 0 }; }
     zero() { delete this.scores[this.key]; this.due = this.due.filter((d) => d.key !== this.key); if (this.own && this.own.key === this.key) { this.own = null; this.done = true; } }
@@ -55,7 +57,8 @@
       if (turned) { this.lead = turned; this.green = true; this.since = t; p[turned].top = Math.floor(usd(p[turned].net) / STEP); if (real(o)) p[o] = this.bet(o, q, t); ev.push({ k: "turn", side: turned }, { k: "buy", side: o }); }
       const L = this.lead; if (!L) return ev; const b = p[L], g = b.net >= 0; if (g && !this.green) { this.since = t; b.top = 0; } this.green = g;
       const n = Math.floor(usd(b.net) / STEP); if (g && n > b.top) { b.top = n; ev.push({ k: "gain", side: L, usd: n * STEP }); }
-      const ok = g && t - this.since >= this.set.wait && backed(vol, L, this.set.vol); if (ok && this.call !== L) { this.call = L; this.called = t; ev.push({ k: "call", side: L }); }
+      if (g && b.net >= JUMP && t - this.since <= FAST) this.hot = this.since; // wait 0 = "Jump": only a turn that shoots up counts, a weak one is left alone
+      const ok = g && (this.set.wait ? t - this.since >= this.set.wait : this.hot === this.since) && backed(vol, L, this.set.vol) && !fought(vol, L); if (ok && this.call !== L) { this.call = L; this.called = t; ev.push({ k: "call", side: L }); }
       // the fake money, one tap late. "top": a green trade is also sold the moment the last 5 seconds of volume turn 70% against it, and that turn is not bought again
       const hold = this.set.exit === "hold", me = this.own, a = ask(q, L);
       if (me && this.set.exit === "top" && this.out == null && vol && net(me.paid, bid(q, me.side)) > 0 && backed({ s5: vol.s5, s60: vol.s5 }, other(me.side), AGAINST)) this.out = t + TAP;
@@ -71,6 +74,6 @@
 
   // Kalshi names a round by its closing time in New York: KXBTC15M-26DEC230930-30
   const nameOf = (close) => { const p = {}; for (const x of new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "2-digit", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(close))) p[x.type] = x.value; return `KXBTC15M-${p.year}${p.month.toUpperCase()}${p.day}${p.hour}${p.minute}-${p.minute}`; };
-  const FW = { Ride, Avg, Tape, backed, lean, past, nameOf, fee, net, usd, other, CONTRACTS, SPAN, STEP, TAP, LAST };
+  const FW = { JUMP, FAST, HEAVY, fought, Ride, Avg, Tape, backed, lean, past, nameOf, fee, net, usd, other, CONTRACTS, SPAN, STEP, TAP, LAST };
   if (typeof module !== "undefined" && module.exports) module.exports = FW; else root.FW = FW;
 })(typeof self !== "undefined" ? self : globalThis);
