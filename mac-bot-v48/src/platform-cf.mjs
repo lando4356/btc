@@ -75,9 +75,10 @@ export function cfLogger(ctx, env) {
     }
     sql.exec(`INSERT INTO log (ts, kind, body) VALUES (?, ?, ?)`, row.ts, kind, JSON.stringify(row));
   }
+  const read = (kind, from, to) => sql.exec(`SELECT body FROM log WHERE kind = ? AND ts >= ? AND ts < ? ORDER BY ts`, kind, from, to).toArray().map((r) => r.body.trim()).join("\n");
   // keep ~30 days of events/windows in SQLite (the free plan has 5 GB of DO storage per account)
   const prune = () => sql.exec(`DELETE FROM log WHERE kind IN ('events','ticks') AND ts < ?`, Date.now() - 30 * 86400000);
-  return { write, flush: flushTicks, close: flushTicks, prune, root: "durable-object" };
+  return { write, read, flush: flushTicks, close: flushTicks, prune, root: "durable-object" };
 }
 
 export function cfNotifier(env, cfg = {}) {

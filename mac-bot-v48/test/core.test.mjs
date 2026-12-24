@@ -67,3 +67,27 @@ test("config: fake money only, whatever the settings say", async () => {
   assert.equal(buildConfig(ex, { limits: { maxSlipCents: 10, minSecondsLeft: 5 } }, q).limits.maxSlipCents, 3);
   for (const f of fs.readdirSync(new URL("../src/", import.meta.url))) if (f !== "kalshi.mjs") assert.ok(!/placeOrder|RealBroker/.test(fs.readFileSync(new URL("../src/" + f, import.meta.url), "utf8")), f + " can't send an order");
 });
+test("real BRTI: read from Kalshi's own stream, sent to the pages, recorded every second", async () => {
+  const { createKalshi } = await import("../src/kalshi.mjs"), sent = []; let sock;
+  const k = createKalshi({ cfg: { restPollMs: 1e9 }, signer: { hasKey: true, keyId: "k", sign: async () => "s" }, socket: (o) => { sock = o; return { connected: true, stop() {} }; } });
+  k.state.market = { ticker: "KXBTC15M-X", closeMs: 1, strike: 1 }; const got = []; k.onBrti = (b) => got.push(b); k.req = async () => ({}); k.startBookStream(); sock.onOpen({ send: (o) => sent.push(o) });
+  const subs = sent.filter((o) => o.cmd === "subscribe").map((o) => o.params.channels[0] + ":" + (o.params.index_ids || o.params.market_tickers).join());
+  assert.deepEqual(subs, ["orderbook_delta:KXBTC15M-X", "trade:KXBTC15M-X", "cfbenchmarks_value:BRTI", "cfbenchmarks_value_5hz:BRTI"]);
+  const say = (type, msg) => sock.onMessage(JSON.stringify({ type, sid: 1, seq: 1, msg }));
+  // the two messages below are the examples in Kalshi's docs (docs.kalshi.com/websockets/cfbenchmarks-value)
+  say("cfbenchmarks_value", { index_id: "BRTI", received_at: 1710000000123, data: '{"type":"value","id":"BRTI","time":1710000000123,"value":"68000.12"}', avg_60s_data: { value: "68001.50000000", window_size: 60 }, last_60s_windowed_average_15min: { value: "68000.23000000", window_size: 14 } });
+  assert.deepEqual([k.state.brti.v, k.state.brti.at, k.state.brti.avg, k.state.brti.end, k.state.brti.endN], [68000.12, 1710000000123, 68001.5, 68000.23, 14]);
+  say("cfbenchmarks_value_5hz", { index_id: "BRTI", value_usd: "68002.12000000", source_ts_ms: 1710000000323 }); assert.equal(k.state.brti.v, 68002.12); assert.equal(k.state.brti.avg, 68001.5, "the averages stay from the once-a-second channel");
+  say("cfbenchmarks_value_5hz", { index_id: "BRTI", value_usd: "1.0", source_ts_ms: 1709999999000 }); say("cfbenchmarks_value_5hz", { index_id: "ETHUSD_RTI", value_usd: "3000", source_ts_ms: 1710000009000 }); say("cfbenchmarks_value_5hz", { index_id: "BRTI", value_usd: "x", source_ts_ms: 1710000009000 });
+  assert.equal(k.state.brti.v, 68002.12, "old, other-coin and broken messages are ignored"); assert.equal(got.length, 2);
+  say("cfbenchmarks_value", { index_id: "BRTI", data: '{"time":1710000061000,"value":"68010"}', avg_60s_data: { value: "68005" } }); assert.deepEqual([k.state.brti.end, k.state.brti.endN], [null, 0], "the final-minute average is gone outside the final minute");
+  for (const [side, n, m] of [["yes", "136.00"], ["no", "40.00"], ["yes", "5.00", "OTHER"]]) say("trade", { market_ticker: m || "KXBTC15M-X", count_fp: n, taker_side: side, taker_outcome_side: side }); assert.deepEqual(k.bought(60000), [136, 40], "Kalshi's own buyers: contracts on YES and NO, this round only"); k.stop();
+  const { createBot } = await import("../src/app.mjs"), wrote = [], out = [];
+  const bot = createBot({ cfg: { feeds: { coinbase: false, kraken: false, bitstamp: false, gemini: false, cryptocom: false, okxPerp: false }, paperStartBalance: 500, paperDelayMs: 0, strategy: { betDollars: 50 }, limits: {} }, platform: { loadState: () => null, saveState() {}, stopActive: () => false, readSamples: () => [] }, signer: null, socket: () => ({ connected: false, stop() {} }), logger: { write: (kind, o) => wrote.push([kind, o]) }, notifier: { notify() {} } });
+  bot.kalshi.state.market = { ticker: "KXBTC15M-X", closeMs: Date.now() + 6e5, strike: 68000 }; bot.kalshi.book("KXBTC15M-X").applySnapshot({ yes_dollars_fp: [["0.4500", "10"]], no_dollars_fp: [["0.5300", "7"]] }, Date.now()); bot.watchers.add((q, ev) => out.push([ev || "", q]));
+  bot.kalshi.state.brti = { v: 68002.12, at: Date.now(), t: Date.now(), avg: 68001.5, end: null, endN: 0 }; bot.kalshi.onBrti(bot.kalshi.state.brti);
+  assert.equal(out[0][0], "brti"); assert.deepEqual(JSON.parse(out[0][1]), { v: 68002.12, avg: 68001.5, end: null, n: 0, by: 0, bn: 0 });
+  bot.record(1710000000); const row = wrote.find(([kind]) => kind === "ticks")[1];
+  assert.deepEqual([row.m, row.k, row.b, row.a, row.q], ["KXBTC15M-X", 68000, 68002.12, 68001.5, [45, 10, 47, 7]], "strike, BRTI, its average, best YES bid + size, best YES ask + size");
+  bot.kalshi.state.brti.t -= 6000; bot.kalshi.book("KXBTC15M-X").updated -= 6000; bot.record(1710000001); const old = wrote.filter(([kind]) => kind === "ticks")[1][1]; assert.deepEqual([old.b, old.q], [null, null], "nothing stale is ever recorded as live"); bot.stop();
+});

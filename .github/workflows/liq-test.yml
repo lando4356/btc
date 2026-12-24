@@ -1,0 +1,41 @@
+# LIQUIDATION TEST (owner, Dec 23 2026): run by hand only (Actions > Liquidation test > Run workflow), about a minute. Reads what the learner already
+# recorded (its GitHub cache) and saves the answer to bot/learner/LIQUIDATIONS.md. It turns nothing on, makes no bets and doesn't change the learner's memory.
+name: Liquidation test
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write   # saves the answer
+
+concurrency:
+  group: liq-test
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bring back what the learner recorded
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/learner
+          key: learner-memory-${{ github.run_id }}
+          restore-keys: learner-memory-
+      - name: Test it
+        run: |
+          set -o pipefail
+          python3 model/liq_test.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the answer to the repo
+        run: |
+          git config user.name "learner"
+          git config user.email "learner@users.noreply.github.com"
+          git add bot/learner/LIQUIDATIONS.md
+          git diff --cached --quiet && exit 0
+          git commit -m "Liquidation test $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; git rebase --abort 2>/dev/null; sleep 5; done
+          exit 1

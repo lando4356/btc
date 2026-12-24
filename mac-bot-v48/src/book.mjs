@@ -57,6 +57,7 @@ export class KBook {
     const filled = count - left;
     return { filled, avg: filled ? got / filled : null, fills };
   }
+  near(side, c) { const b = this.bids(side, 1e9); return Math.round(b.filter(([p]) => p >= b[0][0] - c).reduce((n, x) => n + x[1], 0)); } // contracts resting within c cents of the best bid
   depthAtOrBelow(side, limitCents) { return this.asks(side).filter(([p]) => p <= limitCents + 1e-9).reduce((s, x) => s + x[1], 0); }
   snapshotTop(n = 3) { return { yes: this.bids("yes", n), no: this.bids("no", n) }; }
 }

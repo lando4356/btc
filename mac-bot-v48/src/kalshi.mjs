@@ -33,7 +33,7 @@ export function createKalshi({ cfg, signer = null, socket, log = () => {} }) {
 
   // ---- markets ----
   const books = new Map(); // ticker -> KBook
-  const state = { market: null, next: null, seriesInfo: null, wsStatus: null, bookSource: hasKey && cfg.useKalshiWebSocket !== false ? "websocket" : "rest-poll", lastBookMsg: 0, exchLagMs: [] };
+  const state = { brti: null, tape: [], market: null, next: null, seriesInfo: null, wsStatus: null, bookSource: hasKey && cfg.useKalshiWebSocket !== false ? "websocket" : "rest-poll", lastBookMsg: 0, exchLagMs: [] };
   async function seriesInfo() { try { const j = await req("GET", `/series/${SERIES}`); state.seriesInfo = { feeType: j.series?.fee_type, feeMultiplier: Number(j.series?.fee_multiplier ?? 1) }; } catch (e) { log({ event: "SERIES_INFO_FAILED", error: e.message }); } return state.seriesInfo; }
   async function openMarkets() {
     const j = await req("GET", `/markets?series_ticker=${SERIES}&status=open&limit=10`);
@@ -46,7 +46,7 @@ export function createKalshi({ cfg, signer = null, socket, log = () => {} }) {
     const cur = ms.find((m) => Date.parse(m.close_time) > now);
     if (!cur) return state.market;
     const n = norm(cur);
-    if (!state.market || state.market.ticker !== n.ticker) { state.market = n; onNewMarket(n); }
+    if (!state.market || state.market.ticker !== n.ticker) { state.market = n; state.tape = []; onNewMarket(n); }
     else if (!state.market.strike && n.strike) state.market.strike = n.strike;
     return state.market;
   }
@@ -61,18 +61,33 @@ export function createKalshi({ cfg, signer = null, socket, log = () => {} }) {
   function onNewMarket(m) {
     book(m.ticker);
     for (const t of books.keys()) if (t !== m.ticker && books.size > 3) books.delete(t);
-    if (ws && ws.connected) ws.send({ id: ++subId, cmd: "subscribe", params: { channels: ["orderbook_delta"], market_tickers: [m.ticker] } });
+    if (ws && ws.connected) follow(ws, m.ticker);
     api.onMarket && api.onMarket(m);
   }
+  const follow = (s, ticker) => { for (const ch of ["orderbook_delta", "trade"]) s.send({ id: ++subId, cmd: "subscribe", params: { channels: [ch], market_tickers: [ticker] } }); };
+  // BRTI: the index Kalshi settles on, straight from Kalshi (docs.kalshi.com/websockets/cfbenchmarks-value). Once a second with its own 60-second average (and, in the last minute, the
+  // exact average the round will settle on so far), plus the same index up to 5 times a second. t = when it reached us, at = CF Benchmarks' own time.
+  function onIndex(type, m, recv) {
+    let v, at; if (m.index_id !== "BRTI") return; if (type === "cfbenchmarks_value") { const d = JSON.parse(m.data); v = Number(d.value); at = Number(d.time); } else { v = Number(m.value_usd); at = Number(m.source_ts_ms); }
+    const was = state.brti, num = (x) => (x && Number(x.value) > 0 ? Number(x.value) : null); if (!(v > 0 && at > 0) || (was && at < was.at)) return;
+    const b = was ? { ...was, v, at, t: recv } : { v, at, t: recv, avg: null, end: null, endN: 0 };
+    if (type === "cfbenchmarks_value") { b.avg = num(m.avg_60s_data); b.end = num(m.last_60s_windowed_average_15min); b.endN = b.end ? Number(m.last_60s_windowed_average_15min.window_size) || 0 : 0; }
+    state.brti = b; api.onBrti && api.onBrti(b);
+  }
+  // Kalshi's own trades in this round: which side the buyer (taker) took, and how many contracts
+  const onTrade = (m, recv) => { const n = Number(m.count_fp), side = m.taker_outcome_side || m.taker_side; if (m.market_ticker !== state.market?.ticker || !(n > 0) || (side !== "yes" && side !== "no")) return; state.tape.push({ t: recv, yes: side === "yes", n }); while (state.tape.length && state.tape[0].t < recv - 60000) state.tape.shift(); };
+  const bought = (ms, now = Date.now()) => { let yes = 0, no = 0; for (const x of state.tape) if (x.t > now - ms && x.t <= now) x.yes ? (yes += x.n) : (no += x.n); return [Math.round(yes), Math.round(no)]; };
   function startBookStream() {
     if (state.bookSource === "websocket") {
       ws = socket({
         name: "kalshi", url: WS_URL, staleMs: 30000, headers: () => authHeaders("GET", new URL(WS_URL).pathname),
-        onOpen: (s) => { if (state.market) s.send({ id: ++subId, cmd: "subscribe", params: { channels: ["orderbook_delta"], market_tickers: [state.market.ticker] } }); },
+        onOpen: (s) => { if (state.market) follow(s, state.market.ticker); for (const ch of ["cfbenchmarks_value", "cfbenchmarks_value_5hz"]) s.send({ id: ++subId, cmd: "subscribe", params: { channels: [ch], index_ids: ["BRTI"] } }); },
         onMessage: (text) => {
           const d = JSON.parse(text), recv = Date.now(), m = d.msg || {};
           if (d.type === "orderbook_snapshot") { book(m.market_ticker).applySnapshot(m, recv); }
           else if (d.type === "orderbook_delta") { book(m.market_ticker).applyDelta(m, recv); }
+          else if (d.type === "cfbenchmarks_value" || d.type === "cfbenchmarks_value_5hz") return onIndex(d.type, m, recv);
+          else if (d.type === "trade") return onTrade(m, recv);
           else if (d.type === "error") { log({ event: "KALSHI_WS_ERROR", msg: m }); return; }
           else return;
           state.lastBookMsg = recv;
@@ -153,7 +168,7 @@ export function createKalshi({ cfg, signer = null, socket, log = () => {} }) {
 
   const api = {
     hasKey, state, acct, books, book, req, refreshMarket, marketResult, seriesInfo, startBookStream, refreshBalance, fundShard, placeOrder, cancelOrder, getOrder,
-    onBook: null, onMarket: null,
+    bought, onBook: null, onMarket: null, onBrti: null,
     latency: () => ({ getMedianMs: percentile(lat.get, 0.5), postMedianMs: percentile(lat.post, 0.5), postP90Ms: percentile(lat.post, 0.9), exchToUsMedianMs: percentile(state.exchLagMs, 0.5) }),
     wsInfo: () => (ws ? { connected: ws.connected, msgs: ws.msgs, reconnects: ws.reconnects, lastError: ws.lastError } : null),
     stop: () => { clearTimeout(pollTimer); ws && ws.stop(); },
