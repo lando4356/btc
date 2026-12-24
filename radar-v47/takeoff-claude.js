@@ -15,8 +15,10 @@ function cbSnap() {
     position: p ? { side: p.side, boughtAt: c1(p.entry), sellsNowAt: c1(pb), gainPct: pb && p.entry ? k0(((pb - fee(pb)) / (p.entry + fee(p.entry)) - 1) * 100) : null, secondsHeld: k0((t - p.at) / 1000) } : null };
 }
 // what is allowed on screen: the odds and the clock beat the AI
+// the position is the bot's own fake-money trade, not one he marked: the box and the voice call it practice
+const cbPractice = () => trOn() && !TR.mine && !(POS && POS.slug === curId());
 function cbCheck(r) {
-  const p = cbPos(), left = S.last.left; if (p) return { a: r.action === "SELL" ? "SELL" : "HOLD", side: p.side, w: r.action.startsWith("BUY") || r.action === "WAIT" ? "Nothing says get out yet. " + r.say : r.say };
+  const p = cbPos(), left = S.last.left; if (p) return { a: r.action === "SELL" ? "SELL" : "HOLD", side: p.side, practice: cbPractice(), w: r.action.startsWith("BUY") || r.action === "WAIT" ? "Nothing says get out yet. " + r.say : r.say };
   if (r.action.startsWith("BUY") && early()) return { a: "WAIT", w: "First minute of the round. Watching, no buys yet." };
   if (!r.action.startsWith("BUY")) return { a: "WAIT", w: r.action === "WAIT" ? r.say : "No position, nothing to do yet." };
   const side = r.action === "BUY_UP" ? "UP" : "DOWN", e = cbEdge(side), a = (side === "UP" ? S.last.up : S.last.dn)?.ask, ch = cbChance(); if (left < 45) return { a: "WAIT", w: "Too close to the end to buy." };
@@ -34,8 +36,8 @@ function cbScore() { // its first BUY of each round, as if held to the end; the 
 }
 function cbShow() {
   if (!S.last) return; const r = CB.r && CB.r.id === curId() && CB.r.had === cbPos()?.side && Date.now() - CB.r.t < 60000 ? CB.r : null, x = r ? cbCheck(r) : null; $("cbN").textContent = CB.r ? (CB.r.claude ? "CLAUDE" : "AI · NOT CLAUDE YET, NEEDS A KEY") : "AI";
-  const txt = !x ? "Reading the chart…" : x.a === "BUY" ? `BUY ${x.side} @ ${Math.round(x.ask * 100)}¢` : x.a === "SELL" ? `SELL ${x.side} NOW` : x.a === "HOLD" ? `HOLD ${x.side}` : "WAIT"; $("cbA").textContent = txt; $("cbW").textContent = x ? x.w : CB.err ? "Can't reach the AI: " + CB.err : ""; $("cb").className = !x ? "" : x.a === "SELL" ? "sell" : x.a === "BUY" ? (x.side === "UP" ? "up" : "dn") : "";
-  const k = x ? x.a + (x.side || "") + r.id : ""; if (x && k !== CB.last) { CB.last = k; if (x.a === "BUY" || x.a === "SELL") { say(x.a === "BUY" ? `Buy ${x.side} at ${Math.round(x.ask * 100)} cents` : `Sell ${x.side} now`); navigator.vibrate?.([120, 60, 120]); } const rd = roundOf(now()); if (x.a === "BUY" && !CB.log.some((q) => q.r === rd)) { CB.log.push({ r: rd, side: x.side, ask: x.ask, won: null }); try { localStorage.setItem("takeoff-claude", JSON.stringify(CB.log)); } catch (e) {} } }
+  const txt = !x ? "Reading the chart…" : x.a === "BUY" ? `BUY ${x.side} @ ${Math.round(x.ask * 100)}¢` : x.a === "SELL" ? `${x.practice ? "PRACTICE " : ""}SELL ${x.side} NOW` : x.a === "HOLD" ? `${x.practice ? "PRACTICE " : ""}HOLD ${x.side}` : "WAIT"; $("cbA").textContent = txt; $("cbW").textContent = x ? x.w : CB.err ? "Can't reach the AI: " + CB.err : ""; $("cb").className = !x ? "" : x.a === "SELL" ? "sell" : x.a === "BUY" ? (x.side === "UP" ? "up" : "dn") : "";
+  const k = x ? x.a + (x.side || "") + r.id : ""; if (x && k !== CB.last) { CB.last = k; if (x.a === "BUY" || x.a === "SELL") { say(x.a === "BUY" ? `Buy ${x.side} at ${Math.round(x.ask * 100)} cents` : `${x.practice ? "Practice trade: sell" : "Sell"} ${x.side} now`); navigator.vibrate?.([120, 60, 120]); } const rd = roundOf(now()); if (x.a === "BUY" && !CB.log.some((q) => q.r === rd)) { CB.log.push({ r: rd, side: x.side, ask: x.ask, won: null }); try { localStorage.setItem("takeoff-claude", JSON.stringify(CB.log)); } catch (e) {} } }
   const d = CB.log.filter((q) => q.won != null), w = d.filter((q) => q.won).length, usd50 = d.reduce((s, q) => { const c = q.ask + fee(q.ask); return s + (50 / c) * (q.won - c); }, 0); $("cbS").textContent = (r ? `${Math.round((Date.now() - r.t) / 1000)}s ago · ` : "") + (d.length ? `its buys if held to the end: ${w} won, ${d.length - w} lost, ${usd50 >= 0 ? "+" : "−"}$${Math.abs(usd50).toFixed(0)} at $50 each (estimate)` : "not proven yet, keeping score");
 }
 setInterval(() => { if (!S.last) return; cbScore(); cbShow(); const big = WH.filter((x) => x.t > now() - 5000 && x.usd >= 250000).pop(), sig = [curId(), cbPos()?.side, S.active?.at, big?.t].join(); const gap = Date.now() - CB.at; if (gap > 20000 || (sig !== CB.sig && gap > 7000)) { CB.sig = sig; cbAsk(); } }, 1000);

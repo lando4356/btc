@@ -12,6 +12,7 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
 - Outside evidence: real edges in these markets are tiny and get competed away
   (npcnpc09 real-money bot; Astanwa pair tape; mlysophia 23,462-market study).
 
+- /takeoff chart trade: the bot buys $10, only the owner sells (PRACTICE SELL button in the top card, Dec 24: it had sold an UP at 55c just before it ran). An unsold trade shows PRACTICE WON / LOST at the bell (estimate). The sell line, the stop and a call the other way only warn. Fake money; not proven that this beats selling at the lines.
 - Cockpit: a Cash out button under the Blend bet, pressed by the owner only. It sells the paper bet at Kalshi's live bid with both fees, and that result stays. Blend's rule is unchanged. (Dec 23)
 
 - Polymarket BTC 15-min (Dec 1-15, 1,337 windows of real taker trades + Kraken 5-s prices, engine/backtest.mjs):

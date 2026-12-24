@@ -40,12 +40,14 @@ canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;to
 .foot button{background:none;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:5px 10px;font-size:15px}
 #info{display:none;font-size:12.5px;line-height:1.5;color:#b9c3d3;background:var(--card);border-radius:12px;padding:10px 12px;margin-top:8px}
 #info b{color:var(--tx)}
+#sellBtn{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:13px 8px;border:2px dashed #8b98ab;border-radius:12px;background:transparent;color:#c9d1de;font:800 18px -apple-system,sans-serif;touch-action:manipulation}#sellBtn.ahead{border-color:#2fd08c;color:#5ff0b0}#sellBtn[hidden]{display:none}#sellBtn:disabled{opacity:.5}
 .pc{border:1px solid #33424c;background:#11181d;padding:10px 14px;border-radius:8px;color:#e9f3f7}.pc+.pc{margin-top:8px}.pc.win{background:#0a3a27;border-color:#2fd08c}.pc.lose{background:#32131a;border-color:#a33b4a}.pc1,.pc2{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.pc1 b{font-size:19px}.pc1 span{flex:1;opacity:.85}.pc1 strong{font-size:23px;line-height:1}.pc.win strong{color:#5ff0b0}.pc.lose strong{color:#ff8f9c}.pc2{font-size:.88em;opacity:.85;margin-top:1px}.pcb{position:relative;height:6px;background:#ffffff1c;margin:8px 0 6px;border-radius:3px}.pcb i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#8fa3af;transition:width .3s}.pc.win .pcb i{background:#2fd08c}.pc.lose .pcb i{background:#e0566a}.pcb u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff}</style></head>
 <body>
 <div class="card" id="card">
   <div class="row"><span class="lbl">APEX TAKEOFF · BTC 15M · <button id="mkt" title="switch market">POLY</button></span><span class="lbl" id="slug">—</span></div>
   <div class="row"><div id="call" class="wait">WAIT</div><div id="timer">15:00</div></div>
   <div id="sub">loading…</div>
+  <button id="sellBtn" hidden></button>
   <div class="tug"><b id="tugU" class="g">UP —%</b><div class="bar"><i id="tugB"></i></div><b id="tugD" class="r">—% DOWN</b></div>
   <div class="px">
     <div><div class="k">PRICE TO BEAT</div><div class="v y" id="ptb">—</div><div class="d" id="ptbS">—</div></div>
@@ -466,29 +468,35 @@ function engineTick(){
   if(TK.active_signal==='WAIT')S.active=null;
   S.last={t,left,K:ptbTick(),tw:twap(),up:u,dn:d,sp};
 }
-// ---------------- one trade at a time: BUY, then HOLD, then SELL at the line ----------------
+// ---------------- one trade at a time: the bot's BUY, then HOLD until the owner sells ----------------
 // (owner, Dec 22 2026 8:26 PM CT: "Instead of buy no 3 times just now it should of just said hold after the first one and we need the supply and demand
 // lines or we won't know where to sell", then "You didn't fix my takeoff chart I use either"). His engine and its calls are unchanged: a repeat of the
-// call he already has shows as HOLD, a call the other way is SELL. Sell line = the TP of levels() (his Bucko settings), or the edge of a
-// supply / demand zone when one is in the way first; sold just before it, always (his 9:07 PM rule). Get out = the SL. UP / DOWN / CLOSE set it by hand.
+// call he already has shows as HOLD. Sell line = the TP of levels() (his Bucko settings), or the edge of a supply / demand zone when one is in
+// the way first; stop = the SL. Since Dec 24 these, and a call the other way, only warn (see below). UP / DOWN / CLOSE set it by hand.
 // a paper buy drawn like a real position: green the moment it could be sold for a profit after fees, red when not (owner, Dec 22 10:46 PM CT). The bar is the price from 0 to $1, the white mark is what was paid.
 function posCard(p){const $$=v=>"$"+Math.abs(v).toFixed(2),g=p.gain;return `<div class="pc${g==null?"":g>0?" win":" lose"}"><div class="pc1"><b>${p.side}</b><span>${p.count} contracts at ${p.paid}¢</span><strong>${g==null?"–":(g>=0?"+":"−")+$$(g)}</strong></div><div class="pcb"><i style="width:${Math.max(0,Math.min(100,p.now??0))}%"></i><u style="left:${p.paid}%"></u></div><div class="pc2"><span>Paid ${$$(p.cost)}, ${p.said||(p.now==null?"no buyers right now":`worth ${$$(p.cost+g)} now at ${p.now}¢`)}</span><span>${p.edge==null?"":`${p.edge>=0?"In":"Out of"} the money by $${Math.abs(p.edge).toFixed(0)}`}</span></div></div>`}
+// (owner, Dec 24 2026: "Let the bot make the trades but give me the sell button so I can cash out when it's ahead", after it sold an UP right before it ran.)
+// The bot still buys. It never sells: at the sell line, past the stop, or on a call the other way it only says so. SELL (under the chart) or CLOSE sells.
+// An unsold trade rides to the end of the round.
 let TR=null;S.sold=[];
 const trFee=p=>(MKT==='kalshi'?.07:.05)*p*(1-p),trOn=()=>!!TR&&!TR.exit&&TR.round===roundOf(now());
 function trLines(side,px,box){const d=side==='UP'?1:-1,L=box||(ZN.c.length?levels(now()/1000,d,px):null);if(!L)return{};let tp=L.tp,nm='';const a=ZN.A[ZN.A.length-1];
   for(const z of ZN.zones){if(z.end!=null||z.dir!==-d)continue;const e=(d>0?z.bot:z.top)-d*.1*a;if((e-px)*d>=.3*a&&(e-tp)*d<0){tp=e;nm=d>0?'supply':'demand'}}return{tp,sl:L.sl,nm}}
 function trOpen(side,cents,px,tag,box){TR={side,cents,px,tag,at:now(),round:roundOf(now()),exit:null,held:false,...trLines(side,px,box)}}
+const trWho=()=>TR.mine?TR.side:`Practice ${TR.side}`; // spoken: the bot's trade is always called practice
+// $10 a practice trade (owner, Dec 24 2026: "Have it do 10 dollar bets"; $50 before): whole contracts, fee included
+const TR_BET=10,trCount=e=>Math.max(1,Math.floor(TR_BET/(e+trFee(e))));
 function trNow(){const b=TR&&book(TR.side==='UP'?'up':'down').bid;if(b==null||TR.cents==null)return null;const e=TR.cents/100;return{bid:Math.round(b*100),net:(b-e-trFee(e)-trFee(b))*100}}
 // after a sell, a new buy waits until the price crosses a line (owner, Dec 22 9:08 PM CT: "wait for it to cross the line before you buy again")
 function trGate(){const p=S.px,n=ZN.c.length-1,o=ZN.zones.filter(z=>z.end==null),up=o.filter(z=>z.dir<0&&z.top>p).map(z=>z.top),dn=o.filter(z=>z.dir>0&&z.bot<p).map(z=>z.bot);return{up:up.length?Math.min(...up):n>=0&&ZN.SH[n]>p?ZN.SH[n]:p,dn:dn.length?Math.max(...dn):n>=0&&ZN.SL[n]<p?ZN.SL[n]:p}}
-function trSell(why){const q=trNow();TR.gate=why==='you'?null:trGate();TR.exit=why;TR.exitAt=now();TR.out=q;S.sold.push({at:now(),px:S.px,side:TR.side,cents:q?q.bid:null});if(S.sold.length>40)S.sold.shift()}
+function trSell(){const q=trNow();TR.gate=trGate();TR.exit='you';TR.exitAt=now();TR.out=q;S.sold.push({at:now(),px:S.px,side:TR.side,cents:q?q.bid:null});if(S.sold.length>40)S.sold.shift()}
 // no buy in the first minute of a round (owner, Dec 22 10:24 PM CT: "Don't call at the start of a round you have to wait a minute")
 const OPEN_WAIT=60,early=()=>now()/1000-roundOf(now())<OPEN_WAIT;
-function trCall(c,words){const on=trOn();c.rep=on&&TR.side===c.side;if(c.rep)return;
+function trCall(c,words){const on=trOn();c.rep=on&&TR.side===c.side;if(c.rep){TR.turned=false;return}
   if(!on&&early()){c.rep=true;return}
   if(!on&&TR&&TR.round===roundOf(now())&&TR.gate&&!(c.side==='UP'?c.px>TR.gate.up:c.px<TR.gate.dn)){c.rep=true;return} // sold, and it has not crossed a line yet
   if(!on){const q=tpSide();if(q&&!q.far&&q.side!==c.side){c.rep=true;return}} // the TP is within reach on the other side: no buy against it
-  if(on){trSell('flip');say(`Sell ${TR.side}. It turned`);c.rep=true;return}trOpen(c.side,c.cents,c.px,c.tag);say(words)}
+  if(on){if(!TR.turned)say(`${trWho()}: it turned the other way`);TR.turned=true;c.rep=true;return}trOpen(c.side,c.cents,c.px,c.tag);say(words)}
 // bet the side the chart's TP is on, unless the TP is too far (owner, Dec 23 2026 12:50 AM CT: "Get the chart to bet to the side with tp unless its to far away").
 // The chart's own fake-money trade, never a real order. TP = the newest zone call's open box (through supply = TP above = UP, through demand = TP below = DOWN),
 // or the line in the way first. Too far = more than 0.6 x ATR x square root of the minutes left (on his recorded rounds a TP that close was hit about half the time,
@@ -499,19 +507,29 @@ function tpSide(){const t=now()/1000,b=ZC[ZC.length-1],a=ZN.A[ZN.A.length-1];if(
 function tpStep(left,sp){if(trOn()||early()||left<45||sp>4)return;const q=tpSide();if(!q||q.far||q.near||tpUsed.has(q.b.id)||TR&&TR.exit&&TR.round===roundOf(now())&&q.b.t*1000<=TR.exitAt)return;
   const k=book(q.side==='UP'?'up':'down').ask,c=k==null?null:Math.round(k*100);if(c==null||c<32||c>78)return;
   tpUsed.add(q.b.id);trOpen(q.side,c,S.px,`TP ${f0(q.tp)} is ${q.side==='UP'?'above':'below'}, $${Math.round(q.dist)} away`,{tp:q.b.tp,sl:q.b.sl});say(`T P is ${q.side==='UP'?'above':'below'}. Buy ${q.side} at ${c} cents now`)}
-function trStep(){if(!TR||TR.exit)return;if(TR.round!==roundOf(now())){TR=null;return}if(S.px==null)return;const d=TR.side==='UP'?1:-1;
+// a trade not sold rides to the bell. END = how it came out, shown 20 s. An estimate (Kalshi decides): only said when the page watched the last
+// 3 seconds and the finish was $10+ from the price to beat. A bet the owner marked himself (UP / DOWN) says nothing here.
+let END=null;
+function trEnd(){if(TR.mine||TR.cents==null)return;const v=TR.seen,late=!v||v.left>3||v.K==null,sure=!late&&Math.abs(v.avg-v.K)>=10,e=TR.cents/100,n=trCount(e),won=sure?(v.avg>v.K)===(TR.side==='UP'):null;
+  END={at:now(),round:roundOf(now()),side:TR.side,won,usd:sure?n*((won?1:0)-e-trFee(e)):null,why:v&&v.K==null?'no price to beat came in':late?'the page was not watching at the end':'too close to the price to beat to say'}}
+function trStep(){if(!TR||TR.exit)return;if(TR.round!==roundOf(now())){trEnd();TR=null;return}if(S.px==null)return;const d=TR.side==='UP'?1:-1;
+  if(now()-S.pxT<5000)TR.seen={left:TR.round+P-now()/1000,avg:twap()??S.px,K:S.ptb.start===TR.round&&(S.ptb.src==='kalshi'||S.ptb.src==='polymarket')?S.ptb.v:null}; // a live price, the market's own price to beat
   if(TR.tp==null)Object.assign(TR,trLines(TR.side,TR.px));
-  if(TR.tp!=null){if((S.px-TR.tp)*d>=0)trSell('tp');else if((S.px-TR.sl)*d<=0)trSell('sl')}
-  if(TR.exit)say(`Sell ${TR.side}. ${TR.exit==='tp'?'Right before the line':'Hit the stop'}`);
-  else if(!TR.held&&now()-TR.at>20000){TR.held=true;say(`Hold ${TR.side}.${TR.tp!=null?' Sell at '+Math.round(TR.tp):''}`)}}
-const trWords=()=>TR.tp==null?'no sell line yet':`sell at ${f0(TR.tp)}${TR.nm?` (${TR.nm})`:''} · get out ${f0(TR.sl)}`,trCents=v=>`${v>=0?'+':'−'}${Math.abs(v).toFixed(0)}¢ after fees`;
+  TR.atTp=TR.tp!=null&&(S.px-TR.tp)*d>=0;TR.atSl=TR.tp!=null&&(S.px-TR.sl)*d<=0; // where the bot used to sell: said once each, never sold
+  if(TR.atTp){if(!TR.saidTp){TR.saidTp=true;say(`${trWho()} is at the line`)}}
+  else if(TR.atSl){if(!TR.saidSl){TR.saidSl=true;say(`${trWho()} is past the stop`)}}
+  else if(!TR.held&&now()-TR.at>20000){TR.held=true;say(`Hold ${trWho()}.${TR.tp!=null?' Sell line '+Math.round(TR.tp):''}`)}}
+const trWords=()=>TR.tp==null?'no sell line yet':`sell line ${f0(TR.tp)}${TR.nm?` (${TR.nm})`:''} · stop ${f0(TR.sl)}`,trCents=v=>`${v>=0?'+':'−'}${Math.abs(v).toFixed(0)}¢ after fees`;
+const trFlag=()=>TR.atTp?'AT THE SELL LINE · ':TR.atSl?'PAST THE STOP · ':TR.turned?`TAKEOFF NOW SAYS ${TR.side==='UP'?'DOWN':'UP'} · `:'';
 // what the big banner says: [class, words, line under it]
-function trBanner(){if(!TR||TR.round!==roundOf(now()))return null;const t=now(),k=TR.side==='UP'?'up':'dn';
-  if(TR.exit){if(t-TR.exitAt>20000||TR.exit==='you')return null;const q=TR.out;return['sell',`SELL ${TR.side}${q?` @ ${q.bid}¢`:''}`,`${TR.exit==='tp'?'Sold before the line':TR.exit==='flip'?'It turned the other way':'Hit the stop'}${q?' · '+trCents(q.net):''}`]}
-  if(t-TR.at<20000)return[k,`BUY ${TR.side} @ ${TR.cents}¢`,`${TR.tag} · ${Math.round((t-TR.at)/1000)}s ago · ${trWords()}`];
-  const q=trNow();return[k,`HOLD ${TR.side}`,`${TR.cents!=null?`in ${TR.cents}¢`:''}${q?`, now ${q.bid}¢ (${trCents(q.net)})`:''} · ${trWords()}`]}
+function trBanner(){const t=now();if(!TR||TR.round!==roundOf(t)){if(!END||END.round!==roundOf(t)||t-END.at>20000)return null;const w=END.won;
+    return[w==null?'sell':w?'up':'dn',w==null?'ROUND OVER':w?'PRACTICE WON':'PRACTICE LOST',w==null?`Practice ${END.side}: ${END.why}`:`${END.side} held to the end · about ${END.usd>=0?'+':'−'}$${Math.abs(END.usd).toFixed(2)} (fake money)`]}
+  const k=TR.side==='UP'?'up':'dn';
+  if(TR.exit){if(TR.mine||t-TR.exitAt>20000)return null;const q=TR.out;return['sell','PRACTICE SOLD',`Fake money. Your Kalshi bet was not sold · ${TR.side}${q?` @ ${q.bid}¢ · ${trCents(q.net)}`:''}`]}
+  if(t-TR.at<20000)return[k,`BUY ${TR.side} @ ${TR.cents}¢`,`${trFlag()}${TR.tag} · ${Math.round((t-TR.at)/1000)}s ago · ${trWords()}`];
+  const q=trNow();return[k,`HOLD ${TR.side}`,`${trFlag()}${TR.cents!=null?`in ${TR.cents}¢`:''}${q?`, now ${q.bid}¢ (${trCents(q.net)})`:''} · ${trWords()}`]}
 // ---------------- position (the buttons) ----------------
-function take(side){const a=book(side==='UP'?'up':'down').ask;POS={side,entry:a,slug:curId(),at:now()};savePos();if(!trOn()||TR.side!==side)trOpen(side,a==null?null:Math.round(a*100),S.px,'You bought');render()}
+function take(side){const a=book(side==='UP'?'up':'down').ask;POS={side,entry:a,slug:curId(),at:now()};savePos();if(!trOn()||TR.side!==side){trOpen(side,a==null?null:Math.round(a*100),S.px,'You bought');TR.mine=true}render()}
 function posLine(){
   if(!POS)return null;if(POS.slug!==curId()&&curId())return `${POS.side} round over · tap CLOSE`;
   const b=book(POS.side==='UP'?'up':'down').bid,g=b!=null&&POS.entry!=null?Math.round((b-POS.entry)*100):null;
@@ -623,7 +641,7 @@ function draw(){ // every animation frame (60fps)
   const vp=vwapPts(),vwNow=vp.length?vp[vp.length-1][1]:null; // keep the VWAP in view unless that would squash the candles
   if(vwNow!=null){const l2=Math.min(lo,vwNow),h2=Math.max(hi,vwNow);if(h2-l2<=Math.max((hi-lo)*2,60)){lo=l2;hi=h2}}
   // zones open the scale only while the candles stay readable (2.5x), past that they're named at the edge; TP and SL up to 2.2x (his Dec 22 fix: the candles went flat), past that their names and prices sit at the edge with an arrow
-  zoneCalls();const tz=TR&&TR.round===r&&TR.tp!=null?{t:TR.at/1000,d:TR.side==='UP'?1:-1,entry:TR.px,tp:TR.tp,sl:TR.sl,res:!TR.exit?'open':TR.exit==='tp'?'tp':TR.exit==='sl'?'sl':'out',end:TR.exit?TR.exitAt/1000:r+P}:null,zb=tz||(ZC.length&&ZC[ZC.length-1].end>x0?ZC[ZC.length-1]:null),zOn=zb&&zb.res==='open'&&zb.end>t,zr=S.lead!=null?S.lead:(lo+hi)/2,zs=[];
+  zoneCalls();const tz=TR&&TR.round===r&&TR.tp!=null?{t:TR.at/1000,d:TR.side==='UP'?1:-1,entry:TR.px,tp:TR.tp,sl:TR.sl,res:TR.exit?'out':'open',end:TR.exit?TR.exitAt/1000:r+P}:null,zb=tz||(ZC.length&&ZC[ZC.length-1].end>x0?ZC[ZC.length-1]:null),zOn=zb&&zb.res==='open'&&zb.end>t,zr=S.lead!=null?S.lead:(lo+hi)/2,zs=[];
   for(const d of [-1,1])zs.push(...ZN.zones.filter(z=>z.dir===d&&z.end==null).sort((a,b)=>Math.abs((a.top+a.bot)/2-zr)-Math.abs((b.top+b.bot)/2-zr)).slice(0,2));
   {const s0=Math.max(hi-lo,20),fit=(a,b,m)=>{const l=Math.min(lo,a),h=Math.max(hi,b);if(h-l<=m){lo=l;hi=h}};if(zOn){const q=[zb.tp,zb.sl].sort((a,b)=>Math.abs(a-zr)-Math.abs(b-zr));for(const p of q)fit(p,p,s0*2.2)}for(const z of zs)fit(z.bot,z.top,s0*1.8)}
   const pad=Math.max((hi-lo)*0.1,6);lo-=pad;hi+=pad;
@@ -702,8 +720,11 @@ function tag(txt,y,bg,fg,x){cx.font='bold 10px -apple-system,sans-serif';const w
 // ---------------- PAPER BOT box (owner, Dec 22 2026 1:18 AM CT: "put it on a bot I can see") ----------------
 // the paper bot on GitHub (this page's engine, fake $500, $50 a bet on Kalshi, sells at +60% / cuts at -40%) sends its account here; show only
 let PB=null,PBAT=0;
-// the call on screen as a $50 paper buy
-function trCard(){let h="";if(TR&&TR.cents&&TR.round===roundOf(now())&&!(TR.exit&&now()-TR.exitAt>60000)){const e=TR.cents/100,n=Math.max(1,Math.floor(50/(e+trFee(e)))),q=TR.exit?TR.out:trNow(),K=S.last&&S.last.K;h=posCard({side:TR.side==="UP"?"Up":"Down",count:n,paid:TR.cents,now:q?q.bid:null,gain:q?n*q.net/100:null,cost:n*(e+trFee(e)),edge:TR.exit||K==null||S.px==null?null:(S.px-K)*(TR.side==="UP"?1:-1),said:TR.exit?`sold at ${q?q.bid:0}¢, fake money`:""})}if($("trc")._h!==h){$("trc")._h=h;$("trc").innerHTML=h}}
+// the call on screen as a $10 paper buy
+function trCard(){let h="";if(TR&&TR.cents&&TR.round===roundOf(now())&&!(TR.exit&&now()-TR.exitAt>60000)){const e=TR.cents/100,n=trCount(e),q=TR.exit?TR.out:trNow(),K=S.last&&S.last.K;h=posCard({side:TR.mine?(TR.side==="UP"?"Up":"Down"):"Practice "+(TR.side==="UP"?"Up":"Down"),count:n,paid:TR.cents,now:q?q.bid:null,gain:q?n*q.net/100:null,cost:n*(e+trFee(e)),edge:TR.exit||K==null||S.px==null?null:(S.px-K)*(TR.side==="UP"?1:-1),said:TR.exit?`sold at ${q?q.bid:0}¢, fake money`:""})}if($("trc")._h!==h){$("trc")._h=h;$("trc").innerHTML=h}sellShow()}
+// SELL for the bot's practice trade, in the top card. It is its own element, never rebuilt, so a tap isn't lost while the card redraws. It places no order,
+// and looks unlike the real-money buttons below it (dashed, "PRACTICE").
+function sellShow(){const b=$("sellBtn"),open=trOn()&&!!TR.cents&&!TR.mine;b.hidden=!open;if(!open)return;const q=trNow(),e=TR.cents/100,n=trCount(e),g=q?n*q.net/100:null,t=g==null?"PRACTICE SELL · no price right now":`PRACTICE SELL ${TR.side} · ${g>=0?"+":"−"}$${Math.abs(g).toFixed(2)}`;if(b.textContent!==t)b.textContent=t;b.disabled=g==null;b.className=g>0?"ahead":""}
 setInterval(trCard,250);
 async function pollPaper(){if(document.hidden)return;try{const j=await(await fetch('/model/latest?name=paper',{cache:'no-store'})).json();if('latest' in j){PB=j.latest;PBAT=j.latest?Date.now()-Math.max(0,j.now-j.latest.postedAt):0}}catch(e){}renderPaper()}
 function renderPaper(){
@@ -722,7 +743,8 @@ function renderPaper(){
 function tick(){sweepCluster();sample();rollover();engineTick();render()}
 function bind(){
   cv.addEventListener('pointermove',crossOn);cv.addEventListener('pointerdown',crossOn);cv.addEventListener('touchmove',crossOn,{passive:true});cv.addEventListener('pointerleave',()=>XH=null);cv.addEventListener('touchend',()=>setTimeout(()=>XH=null,1500));
-  $('bUp').onclick=()=>take('UP');$('bDn').onclick=()=>take('DOWN');$('bCl').onclick=()=>{if(trOn())trSell('you');POS=null;savePos();render()};
+  $('bUp').onclick=()=>take('UP');$('bDn').onclick=()=>take('DOWN');$('bCl').onclick=()=>{if(trOn()&&(!POS||POS.slug===curId()&&POS.side===TR.side)){if(trNow())trSell();else if(TR.mine)TR=null}POS=null;savePos();render()}; // an old marker, or no buyers, sells nothing
+  $('sellBtn').onclick=()=>{if(trOn()&&trNow()){trSell();render();trCard()}};
   $('snd').onclick=()=>{S.voice=!S.voice;$('snd').textContent=S.voice?'🔊':'🔇';if(S.voice)say('Voice on')};
   const tfOn=()=>{$('tf5').className=TF===5?'on':'';$('tf1').className=TF===1?'on':''};tfOn();
   for(const [id,v] of [['tf5',5],['tf1',1]])$(id).onclick=()=>{TF=v;try{localStorage.setItem('takeoff-tf',String(v))}catch(e){}tfOn()};
