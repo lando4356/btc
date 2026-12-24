@@ -551,7 +551,7 @@ async function paintBot() {
   $('bot').innerHTML = '<b>🤖 BOT (fake)</b>' + c.accounts.map(a => {
     const open = (a.open || []).map(t => `<span class="${t.side === 'YES' ? 'up' : 'dn'}">${t.side === 'YES' ? '▲ UP' : '▼ DOWN'} ${Number(t.price)}¢${t.bid ? '→' + Number(t.bid) + '¢' : ''}</span>`).join(' ');
     // coloured by finished bets only: money in an open bet is not a loss yet
-    return `<span>${a.key === 'ut' ? 'UT line' : 'TP/SL'} <b class="${a.pnl < 0 ? 'dn' : 'up'}">$${Number(a.balance).toFixed(2)}</b> <span class="dim">${Number(a.won)}/${Number(a.bets)} won</span> ${open}</span>`;
+    return `<span>${{ ut: 'UT 1m', atr: 'UT ATR', hollow: 'Hollow' }[a.key] || 'TP/SL'} <b class="${a.pnl < 0 ? 'dn' : 'up'}">$${Number(a.balance).toFixed(2)}</b> <span class="dim">${Number(a.won)}/${Number(a.bets)} won</span> ${open}</span>`;
   }).join('');
 }
 paintBot().catch(() => {});

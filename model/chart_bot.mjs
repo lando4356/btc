@@ -1,8 +1,10 @@
 // CHART BOT: fake money, no Kalshi login. Owner, Dec 24 2026: "in paper bot run it have it buy and sell with what's on the chart line".
 // It imports the SAME code that draws the lines on /pro, so it trades what he sees (Coinbase 5-minute candles, closed candles only):
 //   lines = the chart's newest BUY / SELL call with its TP / SL boxes: hold that side, sell when price touches the TP or SL line
-//   ut    = his UT Bot line: hold UP while the close is above it, DOWN while below; a flip sells and buys the other side
-// Two separate $500 accounts, $10 a bet at Kalshi's real order-book price plus the taker fee; sold at the real bid, else Kalshi's result.
+//   ut    = his UT Bot line on 1-MINUTE candles, the chart he watches: hold UP while the close is above it, DOWN while below; a flip sells and buys the other side
+//   atr   = the same, but cashed out once BTC has moved one ATR (14, 1-minute) the call's way (his rule, "atr value been 100 percent right"), then it waits for the next call
+//   hollow = the UT side again, cashed the moment the forming 1-minute candle turns the other color (his "hollow candle"), 30 s cooldown, then it bets again
+// Four separate $500 accounts, $10 a bet at Kalshi's real order-book price plus the taker fee; sold at the real bid, else Kalshi's result.
 // Buys only 32-78c with a spread of 4c or less, not in a round's first minute or last 45 s (the /takeoff practice trade's guards).
 // Runs nonstop in .github/workflows/chart-bot.yml. State and every bet: bot/chart-paper/. NOT PROVEN.
 import { readFileSync, writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
@@ -12,19 +14,33 @@ import { utBot } from '../radar-v47/pro-mine.js';
 import { zoneCalls } from '../radar-v47/zones-core.js';
 
 export const TF = 300, HISTORY = 1200, BET = 10, START = 500, MIN_PX = 32, MAX_PX = 78, MAX_SPREAD = 4;
-export const NAMES = { lines: 'TP / SL lines', ut: 'UT Bot line' };
+export const NAMES = { lines: 'TP / SL lines', ut: 'UT Bot line (1m)', atr: 'UT 1m, cash out at 1 ATR', hollow: 'UT 1m, cash on a hollow candle, 30 s cooldown' };
+export const COOLDOWN = 30;
 export const fee = (count, cents) => Math.ceil(0.07 * count * (cents / 100) * (1 - cents / 100) * 100 - 1e-9) / 100;
 const money = x => Math.round(x * 100) / 100;
 
 export const fresh = () => ({ accounts: Object.fromEntries(Object.keys(NAMES).map(k => [k, { balance: START, open: [], done: [] }])), dead: null, errors: 0 });
 
 // Coinbase's candle rows [time, low, high, open, close, volume], any order -> closed candles, oldest first
-export const closedCandles = (rows, now) => rows.filter(r => r[0] + TF <= now).sort((a, b) => a[0] - b[0])
+export const closedCandles = (rows, now, tf = TF) => rows.filter(r => r[0] + tf <= now).sort((a, b) => a[0] - b[0])
   .map(r => ({ time: r[0], low: +r[1], high: +r[2], open: +r[3], close: +r[4] }));
 
+// ATR 14 (Wilder), the number on his chart
+export function atr(bars, n = 14) {
+  let a = null, sum = 0;
+  bars.forEach((b, i) => {
+    const p = bars[i - 1], tr = p ? Math.max(b.high - b.low, Math.abs(b.high - p.close), Math.abs(b.low - p.close)) : b.high - b.low;
+    if (i < n) { sum += tr; if (i === n - 1) a = sum / n; } else a = (a * (n - 1) + tr) / n;
+  });
+  return a;
+}
+
 // what each account should be holding right now: { side: 'YES' | 'NO' | null, why }. A touched TP / SL call is finished (state.dead).
-export function wants(state, bars, px) {
-  const out = { lines: { side: null, why: 'no open call' }, ut: { side: null, why: 'no line yet' } };
+// bars = 5-minute candles (TP / SL lines); utBars = 1-minute candles (UT line), null when they are stale: those two accounts are then left alone
+// forming = { time, open } of the 1-minute candle being drawn now, null if not known yet
+export function wants(state, bars, px, utBars = bars, forming = null) {
+  const out = { lines: { side: null, why: 'no open call' } };
+  if (utBars) out.ut = out.atr = out.hollow = { side: null, why: 'no line yet' };
   if (!bars.length) return out;
   const { calls } = zoneCalls(bars.map(b => [b.time, b.open, b.high, b.low, b.close])), c = calls[calls.length - 1];
   if (c) {
@@ -35,8 +51,16 @@ export function wants(state, bars, px) {
     out.lines = over ? { side: null, why: over === 'tp' ? 'TP line touched' : 'SL line touched' }
       : { side: up ? 'YES' : 'NO', why: `${up ? 'BUY' : 'SELL'} call, TP ${c.tp.toFixed(0)} SL ${c.sl.toFixed(0)}` };
   }
-  const line = utBot(bars).trail[bars.length - 1], close = bars[bars.length - 1].close;
-  if (line != null && close !== line) out.ut = { side: close > line ? 'YES' : 'NO', why: `price ${close > line ? 'above' : 'below'} the UT line ${line.toFixed(0)}` };
+  if (utBars?.length) {
+    const ub = utBot(utBars), line = ub.trail[utBars.length - 1], close = utBars[utBars.length - 1].close;
+    if (line != null && close !== line) {
+      const side = close > line ? 'YES' : 'NO', why = `price ${close > line ? 'above' : 'below'} the UT line ${line.toFixed(0)}`, flip = ub.marks[ub.marks.length - 1];
+      out.ut = { side, why };
+      // late = the minute before this one isn't in yet, so the side is a candle old: the hollow rule may sell then, not buy
+      out.hollow = { side, why, px, open: forming?.open ?? null, late: !!forming && utBars[utBars.length - 1].time !== forming.time - 60 };
+      out.atr = { side, why, px, take: atr(utBars), call: flip ? utBars[flip.i].time : 0 };
+    }
+  }
   return out;
 }
 
@@ -46,25 +70,33 @@ export function step(state, want, round, book, now, log = () => {}) {
   const ask = side => { const o = side === 'YES' ? book.nb : book.yb; return o ? 100 - o : null; };
   for (const [name, acct] of Object.entries(state.accounts)) {
     const w = want[name];
+    if (!w) continue;
     let held = acct.open.find(t => t.ticker === round.ticker);
-    if (held && w.side !== held.side) {
+    const moved = held?.take && w.px ? (w.px - held.btc) * (held.side === 'YES' ? 1 : -1) >= held.take : false;
+    // his hollow-candle rule: is the candle being drawn now against this side?
+    const hollow = name === 'hollow', against = side => w.open != null && (side === 'YES' ? w.px < w.open : w.px > w.open);
+    const turned = hollow && held ? against(held.side) : false;
+    if (held && (moved || turned || w.side !== held.side)) {
       const b = bid(held.side);
       if (!b || now >= round.close) continue; // nobody to sell to: keep it, try again next look
       const f = fee(held.count, b);
-      Object.assign(held, { sold: b, sellFee: f, sellWhy: w.why, pnl: money(held.count * b / 100 - f - held.cost - held.fee), soldAt: Math.floor(now) });
+      if (moved) acct.used = held.call; // cashed out: this call is done
+      Object.assign(held, { sold: b, sellFee: f, sellWhy: turned ? `the candle turned ${held.side === 'YES' ? 'red' : 'green'}` : moved ? `BTC moved 1 ATR ($${held.take.toFixed(0)}) its way` : w.why, pnl: money(held.count * b / 100 - f - held.cost - held.fee), soldAt: Math.floor(now) });
       held.won = held.pnl > 0;
       acct.balance = money(acct.balance + held.count * b / 100 - f);
       acct.open = acct.open.filter(t => t !== held); acct.done.push(held);
       log({ account: name, kind: 'sold', ...held });
       held = null;
+      if (hollow) acct.free = now + COOLDOWN;
     }
-    if (held || !w.side || now - (round.close - 900) < 60 || round.close - now <= 45) continue;
+    if (hollow && (now < (acct.free || 0) || w.open == null || w.late || against(w.side))) continue;
+    if (held || !w.side || (w.take && acct.used === w.call) || now - (round.close - 900) < 60 || round.close - now <= 45) continue;
     const a = ask(w.side), b = bid(w.side);
     if (!a || !b || a < MIN_PX || a > MAX_PX || a - b > MAX_SPREAD) continue;
     const count = Math.max(1, Math.floor(BET * 100 / a)), cost = money(count * a / 100), f = fee(count, a);
     if (cost + f > acct.balance) continue;
     acct.balance = money(acct.balance - cost - f);
-    const t = { at: Math.floor(now), ticker: round.ticker, close: round.close, side: w.side, price: a, count, cost, fee: f, why: w.why };
+    const t = { at: Math.floor(now), ticker: round.ticker, close: round.close, side: w.side, price: a, count, cost, fee: f, why: w.why, ...(w.take ? { btc: w.px, take: w.take, call: w.call } : {}) };
     acct.open.push(t);
     log({ account: name, kind: 'bought', ...t });
   }
@@ -86,7 +118,7 @@ export function record(acct) {
 
 export function results(state, now) {
   const L = ['# 🤖 Chart bot (fake money)', '', `_Updated ${new Date(now * 1000).toUTCString()}_`, '',
-    'Buys and sells with the lines on the /pro chart (5-minute candles). $10 a bet on a fresh $500 for each rule, real Kalshi prices and fees. **Not proven.**', '',
+    'Buys and sells with the chart\'s lines: TP / SL calls on 5-minute candles, the UT Bot line on 1-minute candles (the hollow rule also sells when the candle being drawn turns against it). $10 a bet on a fresh $500 for each rule, real Kalshi prices and fees. **Not proven.**', '',
     '| Rule | Balance | Bets | Won | P&L | P&L per $ bet |', '|---|---|---|---|---|---|'];
   for (const [k, a] of Object.entries(state.accounts)) {
     const r = record(a), staked = a.done.reduce((s, t) => s + t.cost, 0);
@@ -134,6 +166,7 @@ export async function main(dir = join(dirname(dirname(fileURLToPath(import.meta.
   let state;
   try { state = JSON.parse(readFileSync(stateFile, 'utf8')); }
   catch (e) { if (e.code !== 'ENOENT') throw e; state = fresh(); } // a broken state file stops the run: never start over silently
+  for (const [k, v] of Object.entries(fresh().accounts)) state.accounts[k] ||= v; // a rule added later starts its own $500
   const save = () => { writeFileSync(stateFile, JSON.stringify(state, null, 1)); writeFileSync(join(dir, 'RESULTS.md'), results(state, Date.now() / 1000)); };
   const log = t => {
     appendFileSync(join(dir, 'trades.jsonl'), JSON.stringify(t) + '\n');
@@ -142,10 +175,10 @@ export async function main(dir = join(dirname(dirname(fileURLToPath(import.meta.
   save();
   const end = Date.now() / 1000 + +(process.env.RUN_SECS || 20400);
   let bars = [], barsAt = 0, round = null, book = { yb: null, nb: null }, settleAt = 0, posted = 0, tried = 0, failed = false, postedKey = '', token = null, tokenAt = 0, saidAt = 0, note = 0;
-  const candles = new Map(); let loaded = false;
+  const candles = new Map(), minutes = new Map(); let loaded = false, minutesAt = 0, utBars = [];
   const addCandles = rows => { for (const r of rows) candles.set(r[0], r); };
   // every candle address is different (&_=...): Coinbase serves a repeated one from a cache up to 5 minutes old, with an unfinished candle in it
-  const candleRows = (q = '') => get(`${CB}/candles?granularity=${TF}${q}&_=${Date.now()}`);
+  const candleRows = (q = '', g = TF) => get(`${CB}/candles?granularity=${g}${q}&_=${Date.now()}`);
   while (Date.now() / 1000 < end) {
     const t0 = Date.now(), now = t0 / 1000;
     try {
@@ -162,6 +195,12 @@ export async function main(dir = join(dirname(dirname(fileURLToPath(import.meta.
         for (const k of [...candles.keys()].sort((a, b) => b - a).slice(HISTORY)) candles.delete(k);
         bars = closedCandles([...candles.values()], now - 5); // closed = finished 5 s before it was asked for
       }
+      if (now - minutesAt >= 3) { // the UT line's candles, often, so a flip is acted on within seconds of the candle closing
+        minutesAt = now;
+        for (const r of await candleRows('', 60)) minutes.set(r[0], r);
+        for (const k of [...minutes.keys()].sort((a, b) => b - a).slice(300)) minutes.delete(k);
+        utBars = closedCandles([...minutes.values()], now - 2, 60);
+      }
       if (!round || now >= round.close) {
         const open = (await get(`${KALSHI}/markets?series_ticker=KXBTC15M&status=open&limit=10`)).markets || [];
         const m = open.map(x => ({ ticker: x.ticker, close: Date.parse(x.close_time) / 1000 })).filter(x => x.close > now).sort((a, b) => a.close - b.close)[0];
@@ -173,7 +212,9 @@ export async function main(dir = join(dirname(dirname(fileURLToPath(import.meta.
         const px = +tick.price;
         book = bestBids(ob);
         const before = JSON.stringify(state.accounts);
-        if (px > 0) step(state, wants(state, bars, px), round, book, Date.now() / 1000, log);
+        const fresh1m = utBars.length >= 100 && now < utBars[utBars.length - 1].time + 240;
+        const row = minutes.get(Math.floor(Date.now() / 60000) * 60); // the candle being drawn now
+        if (px > 0) step(state, wants(state, bars, px, fresh1m ? utBars : null, row ? { time: row[0], open: +row[3] } : null), round, book, Date.now() / 1000, log);
         if (JSON.stringify(state.accounts) !== before) save();
       }
       if (now - note > 600) {
@@ -196,7 +237,7 @@ export async function main(dir = join(dirname(dirname(fileURLToPath(import.meta.
     // the /pro box: at once on a new bet or sale, every 10 s with an open bet, else every 30 s. Never touches the bets.
     const open = Object.values(state.accounts).some(a => a.open.length), key = JSON.stringify(Object.values(state.accounts).map(a => [a.balance, a.open.length, a.done.length]));
     const wait = failed ? 30 : 0; // the site said no: don't ask it (or GitHub for a new sign-in) every 2 s
-    if (process.env.ACTIONS_ID_TOKEN_REQUEST_URL && now - tried >= wait && (key !== postedKey || now - posted > (open ? 10 : 30))) {
+    if (process.env.ACTIONS_ID_TOKEN_REQUEST_URL && now - tried >= wait && ((key !== postedKey && now - posted > 5) || now - posted > (open ? 10 : 30))) {
       posted = tried = now;
       try {
         if (!token || now - tokenAt > 240) { token = await githubToken(); tokenAt = now; }

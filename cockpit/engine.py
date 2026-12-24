@@ -7,7 +7,7 @@
 Feeds:  Coinbase spot (matches + level2_batch), Kraken perpetual trades, Kalshi's live order book for the open KXBTC15M round (every 0.7 s).
 Output: 20 updates a second on ws://localhost:8000/ws, drawn by index.html (same folder).
 """
-import asyncio, json, math, os, ssl, statistics, time, webbrowser
+import ast, asyncio, importlib, importlib.util, json, math, os, ssl, statistics, subprocess, sys, threading, time, urllib.request, webbrowser
 from bisect import bisect_left, insort
 from collections import deque
 from contextlib import asynccontextmanager
@@ -43,7 +43,14 @@ ASK_MIN, ASK_MAX, CALL_LEFT, ROOM, SHY = 20, 80, 120, 0.6, 0.1  # cents to pay, 
 MARKS = (600, 300, 120)  # seconds left when our chance and Kalshi's price are written down, to see whose was closer
 PAPER = Path(os.environ.get("COCKPIT_PAPER", HERE / "paper_trades.json"))
 
+# Blend + everything (owner, Dec 24 2026: "let that one do its thing but actually add everything to it"): a second Blend that makes the same bet, but skips
+# it when more of the other signals point against the side than for it. Plain Blend is untouched next to it. The limits are first guesses, NOT TESTED.
+RAW = "https://raw.githubusercontent.com/lando4356/btc/main/"
+WINDOW, VOL_SHARE, WHALE, WHALE_NET, LIQ_NET, LEAD, BOOK_LEAN, TAKEOFF_HOLD = 60, 0.60, 100_000, 100_000, 100_000, 0.25, 0.20, 90
+
 clamp = lambda x, lo, hi: max(lo, min(hi, x))
+SIG_NAMES = ("Order flow score", "Absorption / divergence", "Support / resistance blocks", "Supply / demand call", "VWAP 5-min", "Flip learner")  # model/blend_signals.py
+lean = lambda x, k: 1 if x >= k else -1 if x <= -k else 0
 logit = lambda q: math.log(clamp(q, 0.005, 0.995) / (1 - clamp(q, 0.005, 0.995)))
 cdf = lambda z: 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
 fee = lambda p: math.ceil(round(7 * p * (1 - p), 9)) / 100  # Kalshi taker fee on one contract, rounded up to the cent
@@ -191,6 +198,117 @@ def read_chart(c, h):
     return {"calls": calls, "zones": zones, "last": last}
 
 
+def ut_side(bars):
+    """the UT Bot line (key 1, ATR 10) as radar-v47/pro-mine.js draws it: +1 after its last BUY, -1 after its last SELL. bars = closed [open, high, low, close]"""
+    trs, atr, trail, side = [], None, 0.0, 0
+    for i, (_, hi, lo, cl) in enumerate(bars):
+        pc = bars[i - 1][3] if i else None; trs.append(hi - lo if pc is None else max(hi - lo, abs(hi - pc), abs(lo - pc)))
+        if i < 9: continue
+        had, was = atr is not None, trail; atr = sum(trs[-10:]) / 10 if atr is None else (atr * 9 + trs[i]) / 10
+        trail = max(was, cl - atr) if cl > was and pc > was else min(was, cl + atr) if cl < was and pc < was else cl - atr if cl > was else cl + atr
+        if had and cl > trail and pc <= was: side = 1
+        elif had and cl < trail and pc >= was: side = -1
+    return side
+
+
+class Extra:
+    """aggr.trade's 33 markets (model/aggr_feeds.py): the last minute's buying and selling, whale orders and liquidations, plus the owner's TAKEOFF engine.
+    Fed from the feed threads, read from the main loop: everything goes through one lock."""
+    def __init__(self, takeoff=None):
+        self.lock, self.secs, self.last, self.runs = threading.Lock(), {}, {}, {}
+        self.at, self.eng, self.call, self.seeded = 0.0, takeoff, None, False
+
+    def seed(self, rows):
+        """five hours of Coinbase 1-minute candles [t, low, high, open, close, volume], newest first, into his engine, keeping the live one"""
+        with self.lock:
+            live = list(self.eng.candles_1m)
+            old = [{"t": int(r[0]), "l": r[1], "h": r[2], "o": r[3], "c": r[4], "v": r[5]} for r in reversed(rows)]
+            self.eng.seed_1m_candles([c for c in old if not live or c["t"] < live[0]["t"]] + live); self.seeded = True
+
+    def add(self, now, i, usd):
+        k = int(now); row = self.secs.get(k)
+        if row is None:
+            row = self.secs[k] = [0.0, 0.0, 0.0, 0.0]  # bought, sold, whales net, liquidations net (up is +)
+            for old in [t for t in self.secs if t < k - WINDOW - 5]: del self.secs[old]
+        row[i] += usd
+
+    def price(self, now):
+        xs = sorted(p for p, at in self.last.values() if now - at < 10)
+        if not xs: return None
+        ok = [x for x in xs if abs(x / xs[len(xs) // 2] - 1) < 0.003]; return sum(ok) / len(ok)
+
+    def on_trade(self, name, kind, px, btc, buy, t, now=None):
+        now = now or time.time(); usd = px * btc
+        with self.lock:
+            self.at = now; self.last[name] = (px, now); self.add(now, 0 if buy else 1, usd)
+            r = self.runs.get((name, buy))  # one exchange's same-side fills within 150 ms are one order
+            if r is None or t - r[0] > 0.15 or t < r[0]: r = self.runs[(name, buy)] = [t, 0.0, False]
+            r[1] += usd
+            if r[1] >= WHALE:
+                self.add(now, 2, (usd if r[2] else r[1]) * (1 if buy else -1)); r[2] = True
+            if self.eng:
+                p = self.price(now); self.eng.on_trade(p, usd / p, buy, now)  # our clock: exchanges' clocks disagree, which made his minute candles restart
+
+    def on_liq(self, name, px, usd, long_liquidated, t, now=None):
+        with self.lock: self.add(now or time.time(), 3, -usd if long_liquidated else usd)  # longs liquidated = forced selling
+
+    def takeoff(self, now, left, yes_ask, no_ask, spread):
+        """his evaluate_call() on Kalshi's prices; a call counts for 90 seconds"""
+        with self.lock:
+            p = self.price(now)
+            if not self.eng or not p: return
+            before = self.eng.last_call_ts; self.eng._update_metrics(p); self.eng.evaluate_call(p, left, yes_ask or 0, no_ask or 0, spread)
+            if self.eng.last_call_ts != before: self.call = (now, 1 if self.eng.chart_markers[-1][2] == "LONG" else -1)
+
+    def votes(self, now):
+        with self.lock:
+            rows = [v for k, v in self.secs.items() if k > now - WINDOW]; live = now - self.at < 10
+            buy, sell, whales, liqs = (sum(r[i] for r in rows) for i in range(4))
+            call = self.call[1] if self.call and now - self.call[0] < TAKEOFF_HOLD else 0
+        if not live or buy + sell <= 0: return {"All-exchange volume": None, "Whales": None, "Liquidations": None, "TAKEOFF": None}
+        share = buy / (buy + sell)
+        return {"All-exchange volume": 1 if share >= VOL_SHARE else -1 if share <= 1 - VOL_SHARE else 0, "Whales": lean(whales, WHALE_NET), "Liquidations": lean(liqs, LIQ_NET), "TAKEOFF": call if self.seeded else None}
+
+
+def repo_file(rel):
+    """a file from the repo; on the Mac (only the cockpit folder is there) it is downloaded next to this one, or the last download is used"""
+    f = HERE.parent / rel
+    if HERE.name == "cockpit" and f.exists(): return f
+    f = HERE / rel.rsplit("/", 1)[1]
+    try:
+        with urllib.request.urlopen(RAW + rel, timeout=15, context=TLS) as r: f.write_bytes(r.read())
+    except Exception:
+        if not f.exists(): raise
+    return f
+
+
+def start_extra(engine):
+    """loads the 33 exchange feeds and the TAKEOFF engine (run in a thread: the first time on the Mac it adds three Python packages)"""
+    try:  # the chart indicators and the flip learner: they need no extra packages
+        sys.path.insert(0, str(repo_file("model/blend_signals.py").parent)); engine.sig = importlib.import_module("blend_signals").Signals(TLS)
+    except Exception as e:
+        print("Blend + everything: chart signals not loaded:", type(e).__name__, e, flush=True)
+    try:
+        missing = [pkg for mod, pkg in (("websocket", "websocket-client"), ("requests", "requests"), ("numpy", "numpy")) if importlib.util.find_spec(mod) is None]
+        if missing:
+            print("Blend + everything: adding", ", ".join(missing), "(first time only)", flush=True)
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", *missing], check=True, timeout=600); importlib.invalidate_caches()
+        for k in ("SSL_CERT_FILE", "WEBSOCKET_CLIENT_CA_BUNDLE"): os.environ.setdefault(k, certifi.where())  # a python.org Python on a Mac has no certificates of its own
+        sys.path.insert(0, str(repo_file("model/aggr_feeds.py").parent))
+        feeds = importlib.import_module("aggr_feeds"); takeoff = None
+        try:  # his class out of the desktop app's file (importing that file would need a screen)
+            import numpy as np
+            tree = ast.parse(repo_file("one-desktop/takeoff_finplot.py").read_text(encoding="utf-8"))  # QuickEngine: his rules, without re-adding every trade each time
+            nodes = [n for n in tree.body if isinstance(n, ast.ClassDef) and n.name in ("ApexTakeoffEngine", "QuickEngine")]
+            g = {"np": np, "deque": deque, "datetime": datetime, "timezone": timezone, "time": time, "speak_fast": lambda m: None}
+            exec(compile(ast.Module(nodes, []), "takeoff_finplot.py", "exec"), g); takeoff = g["QuickEngine"]()
+        except Exception as e:
+            print("Blend + everything: TAKEOFF engine not loaded:", type(e).__name__, e, flush=True)
+        x = Extra(takeoff); feeds.start(x.on_trade, x.on_liq); engine.extra = x; engine.errors["33 exchanges"] = None
+    except Exception as e:
+        engine.errors["33 exchanges"] = f"{type(e).__name__}: {e}"[:120]
+
+
 class Engine:
     def __init__(self):
         self.ticks, self.book = Ticks(), Book()
@@ -203,6 +321,7 @@ class Engine:
         self.mk = None; self.zn = Zones(); self.chart, self.hours, self.used = {}, [], 0; self.skip = self.go = None; self.chart_new = False
         self.model, self.model_note = self.load_model()
         self.paper = self.load_paper(); self.finals, self.pend = {}, {}; self.errors = {}; self.state = {}
+        self.extra, self.sig, self.ut, self.ut_at, self.quiet_until = None, None, 0, 0, 0.0  # quiet_until: no paper buys before this (the GitHub runner's warm-up)
 
     # ---- optional LightGBM model ----
     @staticmethod
@@ -229,6 +348,7 @@ class Engine:
         self.spot, self.spot_at = price, now; self.ticks.add(now, price)
         k = self.c1.setdefault(int(now // 60) * 60, [price] * 4); k[1], k[2], k[3] = max(k[1], price), min(k[2], price), price
         self.flow.append((now, price * size * (1 if taker_buy else -1)))
+        if self.sig: self.sig.trade(now, price, size, taker_buy)
 
     def on_candles(self, rows, now):
         """Coinbase's own candles replace ours once a minute is closed (ours miss the trades from before the start)"""
@@ -239,6 +359,9 @@ class Engine:
             if t < rows[0][0] or t not in self.c1: self.c1[t] = [op, hi, lo, cl]
             else: k = self.c1[t]; k[0], k[1], k[2] = op, max(k[1], hi), min(k[2], lo)
         for t in [t for t in self.c1 if t < live - 18000]: del self.c1[t]
+        if self.extra and self.extra.eng and not self.extra.seeded and len(rows) > 60: self.extra.seed(rows)
+        self.ut = ut_side([self.c1[t] for t in sorted(self.c1) if t < live]); self.ut_at = now
+        if self.sig: self.sig.candles(rows, now)
         if self.zn.c and self.zn.c[-1]["t"] != n: self.c1_full = True
 
     def candles(self): return [[t, *self.c1[t]] for t in sorted(self.c1)]
@@ -303,6 +426,18 @@ class Engine:
         z = (mean - strike) / max(sd, 1e-6)
         return cdf(z + DRIFT * alpha), z
 
+    def votes(self, now, lead, book, left):
+        """each other signal: +1 says up, -1 says down, 0 says nothing, None = that feed is off"""
+        m, x = self.mk, self.extra
+        if x and m and left and left > 0 and None not in (m["yes_ask"], m["yes_bid"]) and now - self.kalshi_at < 5: x.takeoff(now, left, m["yes_ask"], m["no_ask"], m["yes_ask"] - m["yes_bid"])
+        out = x.votes(now) if x else {"All-exchange volume": None, "Whales": None, "Liquidations": None, "TAKEOFF": None}
+        out["Futures lead"] = lean(lead, LEAD) if self.perp and now - self.perp_at <= 20 else None
+        out["Order book"] = lean(book, BOOK_LEAN) if self.depth else None
+        out["UT Bot line"] = self.ut if now - self.ut_at < 120 else None
+        out["Chart trend"] = (self.chart.get("last") or {}).get("stack")
+        out.update(self.sig.votes(now, self.spot, m["strike"] if m else None) if self.sig else dict.fromkeys(SIG_NAMES))
+        return out
+
     # ---- 20 times a second ----
     def step(self, now):
         sec = int(now)
@@ -329,9 +464,10 @@ class Engine:
                 mid = (m["yes_bid"] + m["yes_ask"]) / 200; pb = 1 / (1 + math.exp(-(logit(mid) + logit(p)) / 2)); by, bn = ev(pb, m["yes_ask"]), ev(1 - pb, m["no_ask"])
                 for k in MARKS:
                     if k - 5 < left <= k and now - self.kalshi_at < 5: self.pend.setdefault(f"{m['close']}:{k}", {"close": m["close"], "strike": m["strike"], "p": round(p, 4), "mid": round(mid, 4)})
+        s["votes"] = self.votes(now, f1, f3, left)
         s.update(p=p, ev_yes=evy, ev_no=evn, blend=pb, blend_ev=[by, bn]); self.manage(now); s["signal"], s["why"], s["lock"] = self.decide(now, left, sig)
         self.paper_step(now, s); self.grade(now); age = lambda t: round(now - t, 1) if t else None
-        s["feeds"] = {"Coinbase": age(self.spot_at), "Kraken perp": age(self.perp_at), "Kalshi": age(self.kalshi_at), "Zones": age(self.zn.at)}; s["trade"] = self.trade_view(); s["c1"] = self.candles()[-1:] if not self.c1_full else self.candles(); self.c1_full = False; s["zones"] = self.near(self.spot) if self.spot else []; s["read"] = self.read()
+        s["feeds"] = {"Coinbase": age(self.spot_at), "Kraken perp": age(self.perp_at), "Kalshi": age(self.kalshi_at), "Zones": age(self.zn.at), "33 exchanges": age(self.extra.at if self.extra else 0)}; s["trade"] = self.trade_view(); s["c1"] = self.candles()[-1:] if not self.c1_full else self.candles(); self.c1_full = False; s["zones"] = self.near(self.spot) if self.spot else []; s["read"] = self.read()
         if self.chart_new: s["calls"] = self.calls(); self.chart_new = False
         s["errors"] = {k: v for k, v in self.errors.items() if v}
         s["bar"] = self.secs[-1] if self.secs else None; s["liq"] = self.liq[-1] if self.liq and self.liq[-1][0] == sec and now - sec < 0.2 else None; s["paper"] = self.paper_view(); self.state = s
@@ -439,11 +575,12 @@ class Engine:
     # ---- paper trades: each trader takes one a round. Settled at the bell on our own 60-second average, then corrected to Kalshi's official number ----
     @staticmethod
     def load_paper():
-        new = {**{k: {"open": None, "trades": []} for k in ("spec", "lines", "blend")}, "grades": [], "rules": 3}  # lines = the calls sold at the lines, spec = the same calls held to the end. 3 = live prices
+        new = {**{k: {"open": None, "trades": []} for k in ("spec", "lines", "blend", "plus")}, "grades": [], "rules": 3}  # lines = the calls sold at the lines, spec = the same calls held to the end. 3 = live prices
         try:
             d = json.loads(PAPER.read_text())
             if d.get("rules") != 3: return {**new, "before": {k: d.get(k) for k in ("rules", "spec", "lines", "blend", "grades", "before")}}  # new rules, new score; the old one is kept
-            return d if all(isinstance(d[k]["trades"], list) for k in ("spec", "lines", "blend")) and isinstance(d["grades"], list) else new
+            d.setdefault("plus", {"open": None, "trades": []})  # added Dec 24: the other scores carry on
+            return d if all(isinstance(d[k]["trades"], list) for k in ("spec", "lines", "blend", "plus")) and isinstance(d["grades"], list) else new
         except (OSError, ValueError, KeyError, TypeError): return new
 
     def save_paper(self):
@@ -457,14 +594,14 @@ class Engine:
 
     def paper_step(self, now, s):
         m, dirty = s.get("market"), False
-        for name in ("spec", "lines", "blend"):
+        for name in ("spec", "lines", "blend", "plus"):
             a = self.paper[name]; o = a["open"]
             if o and now >= o["close"]:
                 avg, cover = self.ticks.twap(o["close"] - 60, o["close"]); self.settle(o, avg if cover > 0.95 and now - o["close"] < 60 else None, False)
                 a["trades"].append(o); a["open"] = o = None; dirty = True
             for t in a["trades"][-3:]:
                 if not t.get("official") and t["close"] in self.finals: self.settle(t, self.finals[t["close"]], True); dirty = True
-            if o or not m or (name != "lines" and any(t["ticker"] == m["ticker"] for t in a["trades"][-3:])): continue
+            if name == "plus" or o or not m or now < self.quiet_until or (name != "lines" and any(t["ticker"] == m["ticker"] for t in a["trades"][-3:])): continue
             if name != "blend":  # both take the same calls: lines sells at the line, spec holds to the end
                 if not self.go: continue
                 side, ask = self.go["side"], self.go["ask"]; q, ev = s["p"], s["ev_yes" if side == "YES" else "ev_no"]
@@ -473,8 +610,19 @@ class Engine:
                 side, ev, ask = max((("YES", s["blend_ev"][0], m["yes_ask"]), ("NO", s["blend_ev"][1], m["no_ask"])), key=lambda x: -9 if x[1] is None else x[1]); q = s["blend"]
                 if ask is None or not BLEND_MIN <= ask <= BLEND_MAX or ev is None or q is None or ev < BLEND_EDGE: continue
             a["open"] = {"ticker": m["ticker"], "close": m["close"], "strike": m["strike"], "side": side, "ask": ask, "count": max(1, int(STAKE / (ask / 100 + fee(ask / 100)))), "p": None if q is None else round(q if side == "YES" else 1 - q, 4), "ev": None if ev is None else round(ev, 4), "at": now}; dirty = True
+            if name == "blend": a["open"]["votes"] = s["votes"]; self.plus_step(a["open"])  # what the others said, to see later which of them matter
             if name == "lines": a["open"].update(self.go, exit=None)
         if dirty: self.save_paper()
+
+    def plus_step(self, bet):
+        """Blend + everything decides at the very moment Blend buys: the same bet, or none for that round. Without the 33 exchanges it sits out."""
+        a, v = self.paper["plus"], bet["votes"]
+        if a["open"]: return
+        off = v["All-exchange volume"] is None
+        if off or sum(x or 0 for x in v.values()) * (1 if bet["side"] == "YES" else -1) < 0:
+            k = "off" if off else "skips"; a[k] = (a.get(k, []) + [bet["ticker"]])[-3000:]
+        else:
+            a["open"] = dict(bet)
 
     def grade(self, now):
         """our chance and Kalshi's price at the same moments, scored once Kalshi's official result is in"""
@@ -492,7 +640,7 @@ class Engine:
 
     def paper_view(self):
         out, was = {}, self.paper.get("before") or {}; was = was if was.get("rules") == 2 else {}
-        for name in ("spec", "lines", "blend"):
+        for name in ("spec", "lines", "blend", "plus"):
             a = self.paper[name]; b = [x for x in (was.get(name) or {}).get("trades", []) if x.get("result") in ("won", "lost")]; t = [x for x in a["trades"] if x["result"] != "void"]; won = sum(x["result"] == "won" for x in t)
             out[name] = {"open": a["open"], "n": len(t), "won": won, "rate": won / len(t) if t else None, "need": statistics.fmean(x["ask"] / 100 + fee(x["ask"] / 100) for x in t) if t else None, "pnl": round(sum(x["pnl"] for x in t), 2), "last": a["trades"][-6:][::-1], "before": {"n": len(b), "won": sum(x["result"] == "won" for x in b), "pnl": round(sum(x["pnl"] for x in b), 2)} if b else None}
         g = self.paper["grades"]; n = len(g)
@@ -603,6 +751,7 @@ async def lifespan(_):
     jobs = [asyncio.create_task(c) for c in (
         socket_loop("Coinbase", COINBASE, [{"type": "subscribe", "product_ids": ["BTC-USD"], "channels": ["matches", "level2_batch"]}], on_coinbase),
         socket_loop("Kraken perp", KRAKEN, [{"event": "subscribe", "feed": "trade", "product_ids": [PERP]}], on_kraken), kalshi_loop(), candle_loop(), beat())]
+    threading.Thread(target=start_extra, args=(E,), daemon=True, name="extra").start()
     if os.environ.get("OPEN", "1") == "1": asyncio.get_running_loop().call_later(1, webbrowser.open, f"http://localhost:{PORT}")
     yield
     for j in jobs: j.cancel()

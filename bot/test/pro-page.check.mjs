@@ -105,7 +105,7 @@ await page.routeWebSocket(/.*/, ws => {
 await page.goto(base + '/pro');
 await page.waitForFunction(() => window.PRO?.bars.length > 1000);
 // the chart paper bot's score line
-await page.waitForFunction(() => /BOT \(fake\).*TP\/SL \$512\.50 1\/2 won ▲ UP 45¢→52¢.*UT line \$488\.00/.test(document.getElementById('bot').textContent));
+await page.waitForFunction(() => /BOT \(fake\).*TP\/SL \$512\.50 1\/2 won ▲ UP 45¢→52¢.*UT 1m \$488\.00/.test(document.getElementById('bot').textContent));
 await page.waitForFunction(() => /STRIKE 70,010/.test(document.getElementById('ticker').textContent));
 
 // the newest candle is still in view after the older pages arrived, and after changing timeframe

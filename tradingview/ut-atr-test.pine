@@ -1,0 +1,88 @@
+//@version=5
+// Puts one rule to the test on the chart you are looking at: take every UT Bot call, cash out once price has moved
+// `mult` ATR its way; if the next call (or the timer) comes first, get out there. ✓ / ✗ on each call, totals in the table.
+// The "coin flip" column takes the same moments with a random direction, to compare. Test only: no orders, no fees counted.
+indicator("UT Bot + ATR cash-out TEST", overlay = true, max_labels_count = 500)
+
+keyv   = input.float(1.0, "UT Bot key value", step = 0.1)
+utLen  = input.int(10, "UT Bot ATR period")
+atrLen = input.int(14, "Cash-out ATR period")
+mult   = input.float(1.0, "Cash out after this many ATR", step = 0.25, minval = 0.25)
+mins   = input.int(0, "Timer in minutes (0 = no timer)", minval = 0)
+
+// UT Bot Alerts, same rules and defaults
+nLoss = keyv * ta.atr(utLen)
+var float stop = 0.0
+prev = nz(stop[1], 0)
+stop := close > prev and close[1] > prev ? math.max(prev, close - nLoss) : close < prev and close[1] < prev ? math.min(prev, close + nLoss) : close > prev ? close - nLoss : close + nLoss
+above = ta.crossover(close, stop)
+below = ta.crossover(stop, close)
+buy  = close > stop and above
+sell = close < stop and below
+a = ta.atr(atrLen)
+
+// one book of calls: d = the direction taken at a call. Returns counts and totals.
+book(bool isCall, int d, bool marks) =>
+    var int dir = 0
+    var int bar0 = 0
+    var int t0 = 0
+    var float y0 = na
+    var float entry = na
+    var float target = na
+    var int calls = 0
+    var int reached = 0
+    var int wins = 0
+    var float winSum = 0.0
+    var float lossSum = 0.0
+    if dir != 0 and barstate.isconfirmed
+        got = dir > 0 ? high >= target : low <= target
+        if got or isCall or (mins > 0 and time - t0 >= mins * 60000)
+            pl = got ? math.abs(target - entry) : dir * (close - entry)
+            calls += 1
+            reached += got ? 1 : 0
+            if pl > 0
+                wins += 1
+                winSum += pl
+            else
+                lossSum += pl
+            if marks
+                label.new(bar0, y0, (pl > 0 ? "✓ +" : "✗ -") + str.tostring(math.abs(pl), "#"), style = dir > 0 ? label.style_label_up : label.style_label_down, color = pl > 0 ? color.new(color.green, 20) : color.new(color.red, 20), textcolor = color.white, size = size.tiny)
+            dir := 0
+    if isCall and barstate.isconfirmed and not na(a)
+        dir := d
+        bar0 := bar_index
+        t0 := time
+        entry := close
+        target := close + d * mult * a
+        y0 := d > 0 ? low : high
+    [calls, reached, wins, winSum, lossSum, dir != 0 ? target : na]
+
+call = buy or sell
+flip = math.random(0, 1, 7) < 0.5 ? 1 : -1
+[n, hit, won, w, l, tgt] = book(call, buy ? 1 : -1, true)
+[n2, hit2, won2, w2, l2, tgt2] = book(call, flip, false)
+
+plot(stop, "UT line", color = close > stop ? color.green : color.red)
+plot(tgt, "Cash-out line", color = color.yellow, style = plot.style_linebr)
+plotshape(buy, "Buy", shape.triangleup, location.belowbar, color.green, size = size.tiny)
+plotshape(sell, "Sell", shape.triangledown, location.abovebar, color.red, size = size.tiny)
+plot(n, "calls", display = display.data_window)
+plot(hit, "reached", display = display.data_window)
+plot(won, "wins", display = display.data_window)
+plot(w + l, "total", display = display.data_window)
+
+pct(x, y) => y > 0 ? str.tostring(100.0 * x / y, "#.#") + "%" : "-"
+usd(x, y) => y > 0 ? str.tostring(x / y, "#.#") : "-"
+var table t = table.new(position.top_right, 3, 7, bgcolor = color.new(color.black, 10), border_width = 1)
+row(r, name, x, y) =>
+    table.cell(t, 0, r, name, text_color = color.gray, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, r, x, text_color = color.white, text_size = size.small)
+    table.cell(t, 2, r, y, text_color = color.white, text_size = size.small)
+if barstate.islast
+    row(0, "on this chart", "UT calls", "coin flip")
+    row(1, "calls finished", str.tostring(n), str.tostring(n2))
+    row(2, "reached the ATR line", pct(hit, n), pct(hit2, n2))
+    row(3, "made money", pct(won, n), pct(won2, n2))
+    row(4, "average win $", usd(w, won), usd(w2, won2))
+    row(5, "average loss $", usd(l, n - won), usd(l2, n2 - won2))
+    row(6, "TOTAL $", str.tostring(w + l, "#"), str.tostring(w2 + l2, "#"))
