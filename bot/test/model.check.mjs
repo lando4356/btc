@@ -220,5 +220,13 @@ r = await call("/model/post?name=unified", { method: "POST", auth: await token({
   ok(a.status === 200 && b.status === 403 && c.status === 403 && d.status === 403, "only the paper bot's workflow posts the paper box, and only that box");
   const l = (await call("/model/latest?name=paper")).j.latest.paper;
   ok(l.balance === 511.99 && l.open[0].bid === 55 && !/[<>]/.test(l.open[0].why) && l.last[0].sold === 69 && !("secret" in l), "the page reads the paper bot's balance, open bet and last bets"); }
+// the chart paper bot (Dec 24): posts only its own box
+{ const CHART = "lando4356/btc/.github/workflows/chart-bot.yml@refs/heads/main";
+  const body = { at: NOW, ok: true, chartBot: { until: 5, accounts: [{ key: "lines", balance: 512.5, bets: 2, won: 1, pnl: 12.5, secret: 1, open: [{ at: 1, side: "YES", price: 45, count: 22, bid: 52 }], last: [{ at: 1, side: "<x>", price: 40, sold: 60, pnl: 3 }] }] } };
+  const post = async (name, ref) => (await call("/model/post" + (name ? "?name=" + name : ""), { method: "POST", body, auth: await token({ job_workflow_ref: ref }) })).status;
+  ok((await post("chart", CHART)) === 200, "the chart bot's workflow posts its box");
+  ok((await post("chart", PAPER)) === 403 && (await post("chart", WORKFLOW)) === 403 && (await post("paper", CHART)) === 403 && (await post("", CHART)) === 403 && (await post("scan", CHART)) === 403, "and no other box, and no other workflow posts its box");
+  const a = (await call("/model/latest?name=chart")).j.latest.chartBot.accounts[0];
+  ok(a.balance === 512.5 && a.open[0].bid === 52 && a.last[0].side === null && !("secret" in a), "the page reads the chart bot's balances and bets, cleaned"); }
 console.log(fails ? `\n${fails} check(s) failed` : "\nall checks passed");
 process.exit(fails ? 1 : 0);

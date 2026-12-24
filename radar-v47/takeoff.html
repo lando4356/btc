@@ -74,7 +74,7 @@ canvas{display:block;width:100%;height:320px;margin-top:6px;border-radius:6px;to
 <b>Priority 1, instant</b>: a single trade of <b>$150k+</b> on weekends / <b>$250k+</b> on weekdays (UTC), or a <b>3-second sweep</b> of $350k+ / $550k+ with 70%+ on one side, when that side's consensus is <b>75%+</b> → BUY at once, if its price is <b>32–78¢</b> (the trigger lasts 2.5 s).<br>
 <b>Priority 2, takeoff</b>: your file was cut off at this step, so it uses the settings your engine sets up top: consensus 75%+, 15-second volume 62%+ on that side, momentum $1.20/s+ that way (last 10 s), price 32–78¢.<br>
 Not in the last <b>45 s</b>, not with a spread over 4¢, <b>20 s</b> between calls. The call shows until the next one, the 45-s guard or a wide spread. Voice: tap 🔇 → 🔊.<br><br>
-<b>Position</b>: tap UP or DOWN after you buy, CLOSE when you sell; it shows your price, the bid and the gain (your engine has no sell rule, so it adds none).<br><br>
+<b>Position</b>: tap UP or DOWN after you buy, CLOSE when you sell; it shows your price, the bid and the gain (your engine has no sell rule, so it adds none). The chart's <b>practice trade</b> ($10, fake money) cashes out at its TP line and stops out at its SL line; PRACTICE SELL sells it sooner.<br><br>
 Chart: finplot look, 5-second candles of the global price, Fast Lead (0.40 OKX + 0.35 Bybit + 0.25 Coinbase), the round's price to beat (Polymarket), your engine's calls, buy / sell volume + CVD + whale dots. <b>VWAP</b> (orange): the average price paid on Coinbase over the last 5 minutes, weighted by volume. Line <b>under</b> the price = buyers in control (PUSHING UP); line <b>over</b> the price = sellers in control (PUSHING DOWN). It is a lean, not a call, and the engine does not use this line. Display only: nothing here places bets. · <a href="/auth/logout" style="color:#8a96ab">Sign out</a>
 </div>
 <script>
@@ -468,16 +468,16 @@ function engineTick(){
   if(TK.active_signal==='WAIT')S.active=null;
   S.last={t,left,K:ptbTick(),tw:twap(),up:u,dn:d,sp};
 }
-// ---------------- one trade at a time: the bot's BUY, then HOLD until the owner sells ----------------
+// ---------------- one trade at a time: the bot's BUY, then HOLD, then SELL at the line ----------------
 // (owner, Dec 22 2026 8:26 PM CT: "Instead of buy no 3 times just now it should of just said hold after the first one and we need the supply and demand
 // lines or we won't know where to sell", then "You didn't fix my takeoff chart I use either"). His engine and its calls are unchanged: a repeat of the
 // call he already has shows as HOLD. Sell line = the TP of levels() (his Bucko settings), or the edge of a supply / demand zone when one is in
-// the way first; stop = the SL. Since Dec 24 these, and a call the other way, only warn (see below). UP / DOWN / CLOSE set it by hand.
+// the way first; stop = the SL. A call the other way only warns. UP / DOWN / CLOSE set it by hand.
 // a paper buy drawn like a real position: green the moment it could be sold for a profit after fees, red when not (owner, Dec 22 10:46 PM CT). The bar is the price from 0 to $1, the white mark is what was paid.
 function posCard(p){const $$=v=>"$"+Math.abs(v).toFixed(2),g=p.gain;return `<div class="pc${g==null?"":g>0?" win":" lose"}"><div class="pc1"><b>${p.side}</b><span>${p.count} contracts at ${p.paid}¢</span><strong>${g==null?"–":(g>=0?"+":"−")+$$(g)}</strong></div><div class="pcb"><i style="width:${Math.max(0,Math.min(100,p.now??0))}%"></i><u style="left:${p.paid}%"></u></div><div class="pc2"><span>Paid ${$$(p.cost)}, ${p.said||(p.now==null?"no buyers right now":`worth ${$$(p.cost+g)} now at ${p.now}¢`)}</span><span>${p.edge==null?"":`${p.edge>=0?"In":"Out of"} the money by $${Math.abs(p.edge).toFixed(0)}`}</span></div></div>`}
-// (owner, Dec 24 2026: "Let the bot make the trades but give me the sell button so I can cash out when it's ahead", after it sold an UP right before it ran.)
-// The bot still buys. It never sells: at the sell line, past the stop, or on a call the other way it only says so. SELL (under the chart) or CLOSE sells.
-// An unsold trade rides to the end of the round.
+// (owner, Dec 24 2026: "Let the bot make the trades but give me the sell button", then "Cash out at tp. Line" and "Stop loss would be the sp line the chart
+// makes".) The bot's practice trade cashes out at the TP line and stops out at the SL line. PRACTICE SELL or CLOSE sells it sooner. A call the other way only
+// warns (it had sold an UP right before it ran). A trade he marked himself is never sold: the page can't sell his real bet.
 let TR=null;S.sold=[];
 const trFee=p=>(MKT==='kalshi'?.07:.05)*p*(1-p),trOn=()=>!!TR&&!TR.exit&&TR.round===roundOf(now());
 function trLines(side,px,box){const d=side==='UP'?1:-1,L=box||(ZN.c.length?levels(now()/1000,d,px):null);if(!L)return{};let tp=L.tp,nm='';const a=ZN.A[ZN.A.length-1];
@@ -488,8 +488,9 @@ const trWho=()=>TR.mine?TR.side:`Practice ${TR.side}`; // spoken: the bot's trad
 const TR_BET=10,trCount=e=>Math.max(1,Math.floor(TR_BET/(e+trFee(e))));
 function trNow(){const b=TR&&book(TR.side==='UP'?'up':'down').bid;if(b==null||TR.cents==null)return null;const e=TR.cents/100;return{bid:Math.round(b*100),net:(b-e-trFee(e)-trFee(b))*100}}
 // after a sell, a new buy waits until the price crosses a line (owner, Dec 22 9:08 PM CT: "wait for it to cross the line before you buy again")
-function trGate(){const p=S.px,n=ZN.c.length-1,o=ZN.zones.filter(z=>z.end==null),up=o.filter(z=>z.dir<0&&z.top>p).map(z=>z.top),dn=o.filter(z=>z.dir>0&&z.bot<p).map(z=>z.bot);return{up:up.length?Math.min(...up):n>=0&&ZN.SH[n]>p?ZN.SH[n]:p,dn:dn.length?Math.max(...dn):n>=0&&ZN.SL[n]<p?ZN.SL[n]:p}}
-function trSell(){const q=trNow();TR.gate=trGate();TR.exit='you';TR.exitAt=now();TR.out=q;S.sold.push({at:now(),px:S.px,side:TR.side,cents:q?q.bid:null});if(S.sold.length>40)S.sold.shift()}
+function trGate(){const p=S.px,n=ZN.c.length-1,o=ZN.zones.filter(z=>z.end==null),up=o.filter(z=>z.dir<0&&z.top>p).map(z=>z.top),dn=o.filter(z=>z.dir>0&&z.bot<p).map(z=>z.bot);const m=.3*(ZN.A[n]>0?ZN.A[n]:0); // no line that side: a real move, not $1
+  return{up:up.length?Math.min(...up):n>=0&&ZN.SH[n]>p?ZN.SH[n]:p+m,dn:dn.length?Math.max(...dn):n>=0&&ZN.SL[n]<p?ZN.SL[n]:p-m}}
+function trSell(why='you'){const q=trNow();TR.gate=trGate();TR.exit=why;TR.exitAt=now();TR.out=q;S.sold.push({at:now(),px:S.px,side:TR.side,cents:q?q.bid:null});if(S.sold.length>40)S.sold.shift()}
 // no buy in the first minute of a round (owner, Dec 22 10:24 PM CT: "Don't call at the start of a round you have to wait a minute")
 const OPEN_WAIT=60,early=()=>now()/1000-roundOf(now())<OPEN_WAIT;
 function trCall(c,words){const on=trOn();c.rep=on&&TR.side===c.side;if(c.rep){TR.turned=false;return}
@@ -515,21 +516,23 @@ function trEnd(){if(TR.mine||TR.cents==null)return;const v=TR.seen,late=!v||v.le
 function trStep(){if(!TR||TR.exit)return;if(TR.round!==roundOf(now())){trEnd();TR=null;return}if(S.px==null)return;const d=TR.side==='UP'?1:-1;
   if(now()-S.pxT<5000)TR.seen={left:TR.round+P-now()/1000,avg:twap()??S.px,K:S.ptb.start===TR.round&&(S.ptb.src==='kalshi'||S.ptb.src==='polymarket')?S.ptb.v:null}; // a live price, the market's own price to beat
   if(TR.tp==null)Object.assign(TR,trLines(TR.side,TR.px));
-  TR.atTp=TR.tp!=null&&(S.px-TR.tp)*d>=0;TR.atSl=TR.tp!=null&&(S.px-TR.sl)*d<=0; // where the bot used to sell: said once each, never sold
+  TR.atTp=TR.tp!=null&&(S.px-TR.tp)*d>=0;TR.atSl=TR.tp!=null&&(S.px-TR.sl)*d<=0;
+  if(!TR.mine&&(TR.atTp||TR.atSl))TR.due=TR.atSl?'sl':TR.due||'tp'; // a line was touched: sold, as soon as there is a buyer
+  if(TR.due&&trNow()){trSell(TR.due);say(`${trWho()} ${TR.exit==='tp'?'cashed out at the line':'stopped out'}`);return}
   if(TR.atTp){if(!TR.saidTp){TR.saidTp=true;say(`${trWho()} is at the line`)}}
   else if(TR.atSl){if(!TR.saidSl){TR.saidSl=true;say(`${trWho()} is past the stop`)}}
   else if(!TR.held&&now()-TR.at>20000){TR.held=true;say(`Hold ${trWho()}.${TR.tp!=null?' Sell line '+Math.round(TR.tp):''}`)}}
-const trWords=()=>TR.tp==null?'no sell line yet':`sell line ${f0(TR.tp)}${TR.nm?` (${TR.nm})`:''} · stop ${f0(TR.sl)}`,trCents=v=>`${v>=0?'+':'−'}${Math.abs(v).toFixed(0)}¢ after fees`;
-const trFlag=()=>TR.atTp?'AT THE SELL LINE · ':TR.atSl?'PAST THE STOP · ':TR.turned?`TAKEOFF NOW SAYS ${TR.side==='UP'?'DOWN':'UP'} · `:'';
+const trWords=()=>TR.tp==null?'no sell line yet':`cash out ${f0(TR.tp)}${TR.nm?` (${TR.nm})`:''} · stop ${f0(TR.sl)}`,trCents=v=>`${v>=0?'+':'−'}${Math.abs(v).toFixed(0)}¢ after fees`;
+const trFlag=()=>TR.due?'SELLING AT THE FIRST BUYER · ':TR.atTp?'AT THE SELL LINE · ':TR.atSl?'PAST THE STOP · ':TR.turned?`TAKEOFF NOW SAYS ${TR.side==='UP'?'DOWN':'UP'} · `:'';
 // what the big banner says: [class, words, line under it]
 function trBanner(){const t=now();if(!TR||TR.round!==roundOf(t)){if(!END||END.round!==roundOf(t)||t-END.at>20000)return null;const w=END.won;
     return[w==null?'sell':w?'up':'dn',w==null?'ROUND OVER':w?'PRACTICE WON':'PRACTICE LOST',w==null?`Practice ${END.side}: ${END.why}`:`${END.side} held to the end · about ${END.usd>=0?'+':'−'}$${Math.abs(END.usd).toFixed(2)} (fake money)`]}
   const k=TR.side==='UP'?'up':'dn';
-  if(TR.exit){if(TR.mine||t-TR.exitAt>20000)return null;const q=TR.out;return['sell','PRACTICE SOLD',`Fake money. Your Kalshi bet was not sold · ${TR.side}${q?` @ ${q.bid}¢ · ${trCents(q.net)}`:''}`]}
+  if(TR.exit){if(TR.mine||t-TR.exitAt>20000)return null;const q=TR.out;return['sell',{tp:'PRACTICE CASHED OUT',sl:'PRACTICE STOPPED OUT'}[TR.exit]||'PRACTICE SOLD',`Fake money. Your Kalshi bet was not sold · ${TR.side}${q?` @ ${q.bid}¢ · ${trCents(q.net)}`:''}`]}
   if(t-TR.at<20000)return[k,`BUY ${TR.side} @ ${TR.cents}¢`,`${trFlag()}${TR.tag} · ${Math.round((t-TR.at)/1000)}s ago · ${trWords()}`];
   const q=trNow();return[k,`HOLD ${TR.side}`,`${trFlag()}${TR.cents!=null?`in ${TR.cents}¢`:''}${q?`, now ${q.bid}¢ (${trCents(q.net)})`:''} · ${trWords()}`]}
 // ---------------- position (the buttons) ----------------
-function take(side){const a=book(side==='UP'?'up':'down').ask;POS={side,entry:a,slug:curId(),at:now()};savePos();if(!trOn()||TR.side!==side){trOpen(side,a==null?null:Math.round(a*100),S.px,'You bought');TR.mine=true}render()}
+function take(side){const a=book(side==='UP'?'up':'down').ask;POS={side,entry:a,slug:curId(),at:now()};savePos();if(!trOn()||TR.side!==side)trOpen(side,a==null?null:Math.round(a*100),S.px,'You bought');TR.mine=true;TR.due=null;render()}
 function posLine(){
   if(!POS)return null;if(POS.slug!==curId()&&curId())return `${POS.side} round over · tap CLOSE`;
   const b=book(POS.side==='UP'?'up':'down').bid,g=b!=null&&POS.entry!=null?Math.round((b-POS.entry)*100):null;
@@ -641,7 +644,7 @@ function draw(){ // every animation frame (60fps)
   const vp=vwapPts(),vwNow=vp.length?vp[vp.length-1][1]:null; // keep the VWAP in view unless that would squash the candles
   if(vwNow!=null){const l2=Math.min(lo,vwNow),h2=Math.max(hi,vwNow);if(h2-l2<=Math.max((hi-lo)*2,60)){lo=l2;hi=h2}}
   // zones open the scale only while the candles stay readable (2.5x), past that they're named at the edge; TP and SL up to 2.2x (his Dec 22 fix: the candles went flat), past that their names and prices sit at the edge with an arrow
-  zoneCalls();const tz=TR&&TR.round===r&&TR.tp!=null?{t:TR.at/1000,d:TR.side==='UP'?1:-1,entry:TR.px,tp:TR.tp,sl:TR.sl,res:TR.exit?'out':'open',end:TR.exit?TR.exitAt/1000:r+P}:null,zb=tz||(ZC.length&&ZC[ZC.length-1].end>x0?ZC[ZC.length-1]:null),zOn=zb&&zb.res==='open'&&zb.end>t,zr=S.lead!=null?S.lead:(lo+hi)/2,zs=[];
+  zoneCalls();const tz=TR&&TR.round===r&&TR.tp!=null?{t:TR.at/1000,d:TR.side==='UP'?1:-1,entry:TR.px,tp:TR.tp,sl:TR.sl,res:!TR.exit?'open':TR.exit==='tp'?'tp':TR.exit==='sl'?'sl':'out',end:TR.exit?TR.exitAt/1000:r+P}:null,zb=tz||(ZC.length&&ZC[ZC.length-1].end>x0?ZC[ZC.length-1]:null),zOn=zb&&zb.res==='open'&&zb.end>t,zr=S.lead!=null?S.lead:(lo+hi)/2,zs=[];
   for(const d of [-1,1])zs.push(...ZN.zones.filter(z=>z.dir===d&&z.end==null).sort((a,b)=>Math.abs((a.top+a.bot)/2-zr)-Math.abs((b.top+b.bot)/2-zr)).slice(0,2));
   {const s0=Math.max(hi-lo,20),fit=(a,b,m)=>{const l=Math.min(lo,a),h=Math.max(hi,b);if(h-l<=m){lo=l;hi=h}};if(zOn){const q=[zb.tp,zb.sl].sort((a,b)=>Math.abs(a-zr)-Math.abs(b-zr));for(const p of q)fit(p,p,s0*2.2)}for(const z of zs)fit(z.bot,z.top,s0*1.8)}
   const pad=Math.max((hi-lo)*0.1,6);lo-=pad;hi+=pad;

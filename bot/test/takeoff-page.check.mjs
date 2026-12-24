@@ -36,7 +36,11 @@ const R = await page.evaluate(() => {
     const book2 = (b) => { S.mk.down = { bid: b, ask: b + 0.01 }; S.mk.up = { bid: 0.99 - b, ask: 1 - b }; S.mk.at = Date.now(); };
     TR = null; S.calls = []; S.sold = []; at(20); book2(0.43); call("SHORT", 44, 45200); h.early = [look(), $("sub").textContent, n()]; at(61); call("SHORT", 44, 45200); h.minute = $("call").textContent; TR = null; S.calls = []; S.sold = []; at(300); book2(0.43); call("SHORT", 44, 45200); h.buy = $("call").textContent; h.sub = $("sub").textContent; h.tp = [TR.tp, TR.nm, Math.round(TR.sl)];
     at(325); call("SHORT", 47, 45190); h.hold = look(); h.holdSub = $("sub").textContent; at(350); call("SHORT", 50, 45185); h.hold2 = look(); h.marks = n();
-    draw(); h.img = $("cv").toDataURL(); S.px = 45156; h.notYet = look(); S.px = 45153; book2(0.6); const B = () => $("sellBtn") || {}; h.line = look(); h.lineSub = $("sub").textContent; h.held = [TR.exit, S.sold.length]; trCard(); h.btn = [B().hidden === false, B().textContent, B().className]; $("sellBtn")?.click(); h.sell = look(); h.sellSub = $("sub").textContent; trCard(); h.gone = B().hidden; at(380); h.after = look(); h.wait = $("sub").textContent; call("SHORT", 60, 45140); h.blocked = look(); S.px = 45110; call("SHORT", 70, 45110); h.again = $("call").textContent;
+    draw(); h.img = $("cv").toDataURL(); S.px = 45170; h.notYet = look(); book2(0.6); const B = () => $("sellBtn") || {}; trCard(); h.btn = [B().hidden === false, B().textContent, B().className]; $("sellBtn")?.click(); h.sell = look(); h.sellSub = $("sub").textContent; trCard(); h.gone = B().hidden; at(380); h.after = look(); h.wait = $("sub").textContent; call("SHORT", 60, 45140); h.blocked = look(); S.px = 45110; call("SHORT", 70, 45110); h.again = $("call").textContent;
+    { const k = (out.line = {}), G = { TR, S: S.sold, at: T() }; TR = null; S.sold = []; at(500); book2(0.43); trOpen("DOWN", 44, 45200, "TEST"); S.px = 45153; S.mk.down = { bid: null, ask: 0.61 }; S.mk.at = Date.now(); k.nobid = [look(), TR.exit, S.sold.length]; S.px = 45175; book2(0.6); k.line = look(); k.sub = $("sub").textContent; k.st = [TR.exit, S.sold.length]; trCard(); k.gone = B().hidden; TR = null; S.sold = []; trOpen("DOWN", 44, 45200, "TEST"); TR.mine = true; S.px = TR.sl + 1; k.mine = [look(), TR.exit, S.sold.length]; TR = null; S.sold = []; trOpen("DOWN", 44, 45200, "TEST"); take("DOWN"); S.px = TR.tp - 1; look(); k.tapped = [TR.mine, TR.exit, S.sold.length]; POS = null; savePos();
+      TR = null; S.sold = []; trOpen("DOWN", 44, 45200, "TEST"); S.px = 45153; S.mk.down = { bid: null, ask: 0.61 }; S.mk.at = Date.now(); look(); k.waiting = $("sub").textContent; S.px = TR.sl + 1; look(); book2(0.05); look(); k.late = [TR.exit, $("call").textContent];
+      { const z = ZN; ZN = { ...ZN, zones: [], SH: [NaN], SL: [NaN], A: [40] }; TR = null; S.px = 45200; const g = (trOpen("DOWN", 44, 45200, "TEST"), trGate()); k.gate = [g.up, g.dn]; ZN = z; }
+      TR = G.TR; S.sold = G.S; }
     { // bets the side the TP is on, unless the TP is too far (owner, Dec 23)
       const w = (out.tp = {}), Z0 = ZN, box = (id, d, tp, sl, end = R0 + 900) => ({ id, t: T() - 5, d, entry: 45200, tp, sl, res: "open", end }), go = (px) => { S.px = S.lead = px; TK.signal_reason = "Watching"; TK.active_signal = "WAIT"; return look(); };
       ZN = { ...ZN, zones: [], A: [20] }; const reset = (s, px) => { TR = null; S.calls = []; S.sold = []; at(s); S.px = S.lead = px; };
@@ -68,7 +72,7 @@ const X = await page.evaluate(() => {
   fresh(300); $("bUp").click(); trCard(); x.own = [TR && TR.side, $("sellBtn").hidden]; $("bCl").click(); render(); x.ownClosed = [$("call").textContent, !POS];
   fresh(300); POS = { side: "UP", entry: 0.5, slug: "an-older-round", at: 0 }; trOpen("DOWN", 44, 45200, "TEST"); $("bCl").click(); x.stale = [TR && TR.exit, S.sold.length, !POS];
   fresh(300); trOpen("UP", 57, 45200, "TEST"); S.mk.up = { bid: null, ask: 0.57 }; $("bCl").click(); x.nobid = [TR && TR.exit, S.sold.length];
-  const bell = (side, cents, px, how) => { fresh(880); trOpen(side, cents, 45200, "TEST"); at(898); S.px = S.lead = px; S.pxT = how === "stale" ? now() - 60000 : now(); if (how === "est") { S.mk.beat = 0; S.ptb = { start: R0, v: 45100, src: "late open" }; } engineTick(); engineTick(); at(903); S.mk.start = R0 + 900; S.px = S.lead = 45200; engineTick(); render(); return [$("call").textContent, $("sub").textContent, TR === null]; };
+  const bell = (side, cents, px, how) => { fresh(880); trOpen(side, cents, 45200, "TEST"); TR.tp = 46000; TR.sl = 44000; /* lines out of reach: this one rides to the bell */ at(898); S.px = S.lead = px; S.pxT = how === "stale" ? now() - 60000 : now(); if (how === "est") { S.mk.beat = 0; S.ptb = { start: R0, v: 45100, src: "late open" }; } engineTick(); engineTick(); at(903); S.mk.start = R0 + 900; S.px = S.lead = 45200; engineTick(); render(); return [$("call").textContent, $("sub").textContent, TR === null]; };
   x.old = bell("UP", 57, 45200, "stale"); x.est = bell("UP", 57, 45200, "est");
   x.won = bell("UP", 57, 45200); x.lost = bell("UP", 57, 45000); x.close = bell("UP", 57, 45103);
   fresh(600); trOpen("UP", 57, 45200, "TEST"); engineTick(); at(903); S.mk.start = R0 + 900; engineTick(); render(); x.away = [$("call").textContent, $("sub").textContent];
@@ -138,7 +142,7 @@ const onLine = (at) => ["TP", "SL"].every((n) => at.some(([s, y, l]) => s.starts
 { const w = R.tp;
   ok(w.up.startsWith("BUY UP @ 57") && /TP 45,230 is above/.test(w.upSub) && w.lines[0] === 45230 && w.lines[1] === 45180 && w.calls === 0, `TP above and within reach = the chart bets UP: ${w.up} (${w.upSub}); his engine makes no call`);
   ok(w.down.startsWith("BUY DOWN @ 44"), `TP below = ${w.down}`);
-  ok(w.sold === "HOLD UP" && /AT THE SELL LINE/.test(w.soldSub) && w.once[0] && w.once[1] === 0, `at the TP the bot says so and keeps holding: ${w.sold} (${w.soldSub})`);
+  ok(w.sold === "PRACTICE CASHED OUT" && /was not sold · UP/.test(w.soldSub) && !w.once[0] && w.once[1] === 1, `the TP side bet cashes out at its TP, once, no rebuy on the same box: ${w.sold} (${w.soldSub})`);
   ok(w.far === "WAIT" && /too far/.test(w.farSub) && w.nearer.startsWith("BUY UP"), `TP too far = no bet ("${w.farSub}"), bets once the price is close enough: ${w.nearer}`);
   ok(w.late === "WAIT" && w.early === "WAIT" && w.minute.startsWith("BUY UP") && w.dear === "WAIT", "same TP with 1 minute left = too far; no bet in the first minute, none when the side costs over 78¢");
   ok(!w.against, "a takeoff call against a TP within reach doesn't buy"); }
@@ -167,12 +171,18 @@ ok(R.band === 1, "no call when the side costs over 78¢");
 ok(R.late.sig === "WAIT" && /Round closing guard/.test(R.late.why) && /^HOLD/.test(R.late.banner), `last 45 s: no new calls, the trade stays on HOLD (${R.late.why})`);
 { const o = R.one; fs.writeFileSync("/tmp/takeoff-hold.png", Buffer.from(o.img.split(",")[1], "base64")); ok(o.buy === "BUY DOWN @ 44¢" && o.hold === "HOLD DOWN" && o.hold2 === "HOLD DOWN" && o.marks === 1, `three calls the same way = one BUY, then HOLD: ${o.buy} → ${o.hold} (${o.holdSub})`);
   ok(o.early[0] === "WAIT" && /New round\. No buys for/.test(o.early[1]) && o.early[2] === 0 && /^BUY DOWN/.test(o.minute), `first minute: ${o.early[0]} (${o.early[1]}), then ${o.minute}`);
-  ok(o.tp[0] === 45154 && o.tp[1] === "demand" && o.notYet === "HOLD DOWN" && o.line === "HOLD DOWN" && /AT THE SELL LINE/.test(o.lineSub) && o.held[0] === null && o.held[1] === 0, `at the demand line the bot does not sell: ${o.line} · ${o.lineSub}`);
+  const k = R.line;
+  ok(o.tp[0] === 45154 && o.tp[1] === "demand" && o.notYet === "HOLD DOWN" && k.line === "PRACTICE CASHED OUT" && /was not sold · DOWN @ 60¢ · \+\d+¢/.test(k.sub) && k.st[0] === "tp" && k.st[1] === 1 && k.gone, `cashes out at the TP line: ${k.line} · ${k.sub}`);
+  ok(k.nobid[1] === null && k.nobid[2] === 0, "no buyers at the line: it waits, then sells when one is back");
+  ok(k.tapped[0] === true && k.tapped[1] === null && k.tapped[2] === 0, "he taps the side the bot holds: it is his, not sold");
+  ok(/SELLING AT THE FIRST BUYER/.test(k.waiting) && k.late[0] === "sl" && k.late[1] === "PRACTICE STOPPED OUT", `a waiting sale says so, and past the stop it is called a stop: ${k.late[1]}`);
+  ok(k.gate[0] === 45212 && k.gate[1] === 45188, `no line beyond the sale: a new buy still needs a real move (${k.gate})`);
+  ok(k.mine[1] === null && k.mine[2] === 0, "a bet he marked himself is never sold by the page");
   ok(o.btn[0] && /^PRACTICE SELL DOWN · \+\$\d+\.\d\d$/.test(o.btn[1]) && o.btn[2] === "ahead", `SELL button while ahead: "${o.btn[1]}"`);
   ok(o.sell === "PRACTICE SOLD" && /^Fake money\. Your Kalshi bet was not sold · DOWN @ 60¢/.test(o.sellSub) && o.gone, `the button sells, and says it was only practice: ${o.sell} · ${o.sellSub}`);
   ok(o.after === "WAIT" && o.blocked === "WAIT" && /under 45,120/.test(o.wait) && o.again === "BUY DOWN @ 70¢", `after selling, no new buy until it crosses the line: "${o.wait}" → ${o.again}`);
   ok(o.flip[0] === "HOLD DOWN" && /TAKEOFF NOW SAYS UP/.test(o.flip[1]) && o.flip[2] === null && o.flip[3] === 0 && !/NOW SAYS/.test(o.unflip), `a call the other way does not sell: ${o.flip[0]} · ${o.flip[1]}`);
-  ok(o.stop[0] === "HOLD UP" && /PAST THE STOP/.test(o.stop[1]) && o.stop[2] === null && o.stop[3] === 0, `past the stop does not sell: ${o.stop[1]}`); }
+  ok(o.stop[0] === "PRACTICE STOPPED OUT" && o.stop[2] === "sl" && o.stop[3] === 1, `stops out at the SL line: ${o.stop[0]} · ${o.stop[1]}`); }
 ok(tapped && tap === "you", `a tap held across card redraws still sells (${tap})`);
 ok(/17 contracts at 57¢/.test(X.stake) && /Paid \$9\.\d\d/.test(X.stake), `$10 practice bets: ${(X.stake.match(/\d+ contracts.*?Paid \$[\d.]+/) || [X.stake])[0]}`);
 ok(X.old[0] === "ROUND OVER" && /not watching/.test(X.old[1]) && X.est[0] === "ROUND OVER" && /no price to beat/.test(X.est[1]), `no result from a dead price feed or an estimated price to beat: ${X.old[1]} / ${X.est[1]}`);

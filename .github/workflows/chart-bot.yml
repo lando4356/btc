@@ -1,0 +1,63 @@
+# The CHART paper bot (FAKE money, no Kalshi login): model/chart_bot.mjs buys and sells by the lines on the /pro chart.
+# Owner, Dec 24 2026: "in paper bot run it have it buy and sell with what's on the chart line". Its own chain, next to the
+# TAKEOFF paper bot (which is unchanged). Each run lasts ~5h30m, saves to bot/chart-paper/ every 30 minutes, then starts the next one.
+name: Chart bot
+
+on:
+  schedule:
+    - cron: "37 */6 * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: [model/chart_bot.mjs, .github/workflows/chart-bot.yml] # starts itself when it first lands
+
+permissions:
+  contents: write
+  actions: write    # lets a finished run start the next one
+  id-token: write   # signs its posts to the CHART BOT line on /pro (no password stored)
+
+concurrency:
+  group: chart-bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start from the latest saved results
+        run: git pull -q --ff-only origin "${{ github.ref_name }}" || true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check the bot's rules
+        run: node bot/test/chart-bot.check.mjs
+      - name: Run the chart bot, saving every 30 minutes
+        env:
+          RUN_SECS: "1800"
+        run: |
+          git config user.name "chart-bot"
+          git config user.email "chart-bot@users.noreply.github.com"
+          mkdir -p bot/chart-paper
+          set -o pipefail
+          save() {
+            git add bot/chart-paper
+            git commit -qm "Chart bot results $(date -u +%Y-%m-%dT%H:%MZ)" || return 0
+            for i in 1 2 3; do git pull --rebase --autostash -X theirs -q && git push -q && return 0; git rebase --abort 2>/dev/null; sleep 5; done
+            echo "::warning::results not saved yet, will try again"
+          }
+          for i in $(seq 11); do
+            node model/chart_bot.mjs 2>&1 | tee bot/chart-paper/run-log.txt || { save; exit 1; }
+            save
+          done
+          git push -q   # fails the run if anything is still unsaved
+      # GitHub's cron is often hours late or skipped, so each run starts the next one. Not after a cancel; slowly after a failure.
+      - name: Start the next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ job.status }}
+        run: |
+          [ "$STATUS" = success ] || sleep 600
+          gh workflow run chart-bot.yml --ref "${{ github.ref_name }}" -R "${{ github.repository }}"

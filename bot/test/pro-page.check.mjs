@@ -16,6 +16,27 @@ assert.equal(macd(Array(60).fill(7)).hist.at(-1), 0);
 near(vwap([{ time: 0, high: 3, low: 1, close: 2, volume: 1 }, { time: 60, high: 6, low: 4, close: 5, volume: 3 }])[1], 4.25);
 near(heikin([{ time: 0, open: 1, high: 4, low: 0, close: 3, volume: 1 }])[0].close, 2);
 
+// his scripts on /pro give the same trail and boxes as the 4 CHARTS box on /takeoff
+{
+  const vm = await import('node:vm'), ctx = {}; vm.createContext(ctx);
+  vm.runInContext((await readFile(new URL('../../radar-v47/takeoff-combo.js', import.meta.url), 'utf8')) + ';globalThis.COMBO = COMBO;', ctx);
+  const { utBot, fvgBlocks, orderBlocks } = await import('../../radar-v47/pro-mine.js');
+  let seed = 7, px = 70000; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const bars = Array.from({ length: 700 }, (_, i) => { const o = px + (rnd() - 0.5) * 30, c = o + (rnd() - 0.5) * (rnd() < 0.08 ? 700 : 120); px = c; return { time: i * 60, open: o, close: c, high: Math.max(o, c) + rnd() * 25, low: Math.min(o, c) - rnd() * 25, volume: 1 }; });
+  const eng = new ctx.COMBO.Engine(), trail = [];
+  for (const b of bars) { eng.close({ t: b.time, o: b.open, h: b.high, l: b.low, c: b.close }); trail.push(eng.a10 == null ? null : eng.trail); }
+  const mine = utBot(bars), box = z => `${z.dir}:${z.lo.toFixed(6)}:${z.hi.toFixed(6)}`;
+  trail.forEach((v, i) => (v == null ? assert.equal(mine.trail[i], null) : near(mine.trail[i], v)));
+  assert.ok(mine.marks.some(m => m.buy) && mine.marks.some(m => !m.buy));
+  let seenF = 0, seenO = 0;
+  for (let n = 100; n <= 700; n += 100) {
+    const e = new ctx.COMBO.Engine(); for (const b of bars.slice(0, n)) e.close({ t: b.time, o: b.open, h: b.high, l: b.low, c: b.close });
+    const f = fvgBlocks(bars.slice(0, n)), o = orderBlocks(bars.slice(0, n)); seenF += f.length; seenO += o.length;
+    assert.deepEqual(f.map(box), Array.from(e.fvg, box)); assert.deepEqual(o.map(box), Array.from(e.ob, box));
+  }
+  assert.ok(seenF && seenO, 'the made-up prices drew no boxes');
+}
+
 // aggr.trade flow math
 const secs = new Map();
 for (const [sec, price, buy] of [[299, 100, 5], [300, 101, 7], [310, 103, 0], [320, 99, 1]]) {
@@ -40,6 +61,8 @@ const now = () => Math.floor(Date.now() / 1000);
 const srv = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://x').pathname;
   if (path === '/k') { const s = Math.floor(now() / 900) * 900; res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify({ open_time: new Date(s * 1000).toISOString(), close_time: new Date((s + 900) * 1000).toISOString(), floor_strike: 70010, yes_ask_dollars: '0.55', no_ask_dollars: '0.47', yes_bid_dollars: '0.53', no_bid_dollars: '0.45' })); }
+  if (path === '/model/latest') { res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify({ now: Date.now(), latest: { postedAt: Date.now(), chartBot: { accounts: [
+    { key: 'lines', balance: 512.5, bets: 2, won: 1, open: [{ side: 'YES', price: 45, bid: 52 }] }, { key: 'ut', balance: 488, bets: 3, won: 1, open: [] }] } } })); }
   try {
     const file = path === '/pro' ? 'pro.html' : path.slice(1);
     const body = await readFile(root + file);
@@ -81,6 +104,8 @@ await page.routeWebSocket(/.*/, ws => {
 });
 await page.goto(base + '/pro');
 await page.waitForFunction(() => window.PRO?.bars.length > 1000);
+// the chart paper bot's score line
+await page.waitForFunction(() => /BOT \(fake\).*TP\/SL \$512\.50 1\/2 won ▲ UP 45¢→52¢.*UT line \$488\.00/.test(document.getElementById('bot').textContent));
 await page.waitForFunction(() => /STRIKE 70,010/.test(document.getElementById('ticker').textContent));
 
 // the newest candle is still in view after the older pages arrived, and after changing timeframe
