@@ -2,7 +2,7 @@
 // The exact rules file the /chart page uses decides (radar-v47/fireworks-core.js): one paper YES and one paper NO ride along, the one that turns green
 // by shooting up 15c within 10 s with 60%+ of the volume behind it is the call. Two accounts take the same calls: "fwSell" sells a green trade when volume
 // turns (the page's start setting), "fwHold" keeps it to Kalshi's result. The orders are the bot's own: $50 at the real book, a quarter second late, real fees.
-// Volume here is the bot's spot exchanges together (the page has Coinbase alone). The bot has no liquidation feed, so that block never fires.
+// Volume is Coinbase's, like the page, and no buy is made until the whole last minute of it is known (src/coinbase.mjs). Liquidations are OKX's (the page also has Bybit).
 import FW from "../../radar-v47/fireworks-core.js";
 
 export const ACCOUNTS = { fwSell: { wait: 0, max: 98, vol: 60, exit: "top" }, fwHold: { wait: 0, max: 98, vol: 60, exit: "hold" } };
@@ -27,10 +27,10 @@ export function createFireworks({ kalshi, index, brokers, st, saved, maxAge, max
   async function step(sec) {
     const m = kalshi.state.market; if (!m) return; const b = kalshi.book(m.ticker), now = Date.now(), left = (m.closeMs - now) / 1000;
     for (const n of NAMES) { const t = st.open[n]; if (t && t.ticker !== m.ticker) { st.open[`${n}|${t.ticker}`] = t; delete st.open[n]; } rides[n].start(m.ticker); rides[n].due = []; } // last round's trade waits for Kalshi's result on the side
-    if (left <= 0) return; if (now - b.updated > maxAge) { doing = "Kalshi's price is old"; return; }
-    const t = b.top(), q = { yb: t.yesBid ?? 0, ya: t.yesAsk ?? 100, nb: t.noBid ?? 0, na: t.noAsk ?? 100 }, vol = { s5: (1 + (index.flow(5000) ?? 0)) / 2, s60: (1 + (index.flow(60000) ?? 0)) / 2 };
+    if (left <= 0) { doing = "no round open at Kalshi"; return; } if (now - b.updated > maxAge) { doing = "Kalshi's price is old"; return; }
+    const t = b.top(), q = { yb: t.yesBid ?? 0, ya: t.yesAsk ?? 100, nb: t.noBid ?? 0, na: t.noAsk ?? 100 }, [longs, shorts] = index.liquidated(60000), v = index.coinbase.read(), vol = v && { ...v, liq: shorts - longs };
     await Promise.all(NAMES.map(async (n) => { if (busy[n]) return; busy[n] = true; try { await run(n, sec, m, q, left, vol); } catch (e) { ev({ event: "FIREWORKS_ERROR", account: n, error: e.message }); } finally { busy[n] = false; } }));
-    const r = rides.fwSell, L = r.lead; doing = st.stopFile ? "stopped from the dashboard" : !L ? "both red, waiting for one to turn green" : !r.green ? `${L} turned green, then went red again` : r.hot !== r.since ? `${L} is green, but it hasn't shot up` : !FW.backed(vol, L, r.set.vol) ? `${L} shot up, but volume isn't behind it` : `${L} shot up with volume behind it`;
+    const r = rides.fwSell, L = r.lead; doing = st.stopFile ? "stopped from the dashboard" : !L ? "both red, waiting for one to turn green" : !r.green ? `${L} turned green, then went red again` : r.hot !== r.since ? `${L} is green, but it hasn't shot up` : !vol ? `${L} shot up, waiting for all of Coinbase's volume` : FW.fought(vol, L) ? `${L} shot up, but heavy liquidations are against it` : !FW.backed(vol, L, r.set.vol) ? `${L} shot up, but volume isn't behind it` : `${L} shot up with volume behind it`;
   }
   return { step, state: () => ({ doing }), keep: () => Object.fromEntries(NAMES.map((n) => [n, rides[n].keep()])) };
 }

@@ -89,5 +89,5 @@ test("real BRTI: read from Kalshi's own stream, sent to the pages, recorded ever
   assert.equal(out[0][0], "brti"); assert.deepEqual(JSON.parse(out[0][1]), { v: 68002.12, avg: 68001.5, end: null, n: 0, by: 0, bn: 0 });
   bot.record(1710000000); const row = wrote.find(([kind]) => kind === "ticks")[1];
   assert.deepEqual([row.m, row.k, row.b, row.a, row.q], ["KXBTC15M-X", 68000, 68002.12, 68001.5, [45, 10, 47, 7]], "strike, BRTI, its average, best YES bid + size, best YES ask + size");
-  bot.kalshi.state.brti.t -= 6000; bot.kalshi.book("KXBTC15M-X").updated -= 6000; bot.record(1710000001); const old = wrote.filter(([kind]) => kind === "ticks")[1][1]; assert.deepEqual([old.b, old.q], [null, null], "nothing stale is ever recorded as live"); bot.stop();
+  bot.kalshi.state.brti.t -= 6000; bot.kalshi.book("KXBTC15M-X").updated -= 6000; bot.record(1710000001); const old = wrote.filter(([kind]) => kind === "ticks")[1][1]; assert.deepEqual([old.b, old.q], [null, null], "nothing stale is ever recorded as live"); const n = wrote.length; bot.kalshi.state.market.closeMs = Date.now() - 1; bot.record(1710000002); assert.equal(wrote.length, n, "a round that is over is not recorded on and on"); bot.stop();
 });

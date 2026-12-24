@@ -13,8 +13,9 @@ order and cash-transfer functions, but nothing calls them (owner, Dec 24: leave 
 bought at 10-65c and cashed once a 35%+ win stops moving. Every trade saves what it saw, so winners and fake-outs can be compared.
 
 **Fireworks** (`src/fireworks.mjs`) is two more accounts, run by the same rules file as the owner's /chart page (`radar-v47/fireworks-core.js`): buy the side that shoots up
-15c within 10 seconds with 60%+ of the volume behind it. One sells a green trade when volume turns, the other holds to Kalshi's result. Volume is the bot's exchanges together
-(the page has Coinbase alone), and there is no liquidation feed here. A change to the rules file alone may not redeploy this bot.
+15c within 10 seconds with 60%+ of the volume behind it. One sells a green trade when volume turns, the other holds to Kalshi's result. Volume is Coinbase's,
+like the page (`src/coinbase.mjs`: trades the stream loses are read from Coinbase's public history, and nothing is bought until the whole last minute is in). $250k+ of OKX
+liquidations against a side in the last minute block its buy (the page also has Bybit). A change to the rules file alone may not redeploy this bot.
 
 All accounts start with $500, bet $50 a trade (`betDollars`), pay Kalshi's real prices a quarter second late, and pay real fees. The dashboard calls it proven only
 after 100 trades, ahead in both halves, by more than luck explains.

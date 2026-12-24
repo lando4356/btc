@@ -105,7 +105,7 @@ export function createEngine({ cfg, platform, kalshi, index, brokers, logger, no
   async function decide(ctx) {
     if (!ctx.m || !ctx.top) return ctx.why; const act = await manage(ctx); if (act) return act;
     if (st.open.straight || st.open.green) return st.open.green ? "holding while it moves" : "test trade running"; const c = ctx.ok ? cheap(ctx) : null;
-    const no = st.stopFile ? "stopped from the dashboard" : !ctx.ok ? ctx.why : ctx.left < L.minSecondsLeft ? "too close to the end" : ctx.left > S.maxSecondsLeft ? "too early in the round" : ctx.bookAgeMs > L.maxBookAgeMs ? "Kalshi's price is old" : ctx.nFeeds < 2 ? "too few BTC feeds" : ctx.now < st.wait ? "resting after a trade" : !c ? "no price in range" : c.edge < S.minEdgeCents ? `nothing cheap (best ${c.edge.toFixed(1)}¢)` : null;
+    const no = st.stopFile ? "stopped from the dashboard" : !ctx.ok ? ctx.why : ctx.left <= 0 ? "no round open at Kalshi" : ctx.left < L.minSecondsLeft ? "too close to the end" : ctx.left > S.maxSecondsLeft ? "too early in the round" : ctx.bookAgeMs > L.maxBookAgeMs ? "Kalshi's price is old" : ctx.nFeeds < 2 ? "too few BTC feeds" : ctx.now < st.wait ? "resting after a trade" : !c ? "no price in range" : c.edge < S.minEdgeCents ? `nothing cheap (best ${c.edge.toFixed(1)}¢)` : null;
     if (no) { st.cheapAt = 0; return no; } if (!st.cheapAt) { st.cheapAt = ctx.now; return "looks cheap, checking"; } if (ctx.now - st.cheapAt < S.confirmMs) return "looks cheap, checking"; // must stay cheap, not a flicker
     st.cheapAt = 0; const t = await buy("straight", ctx, c.side, c.ask, { chance: round(c.chance, 3), edge: round(c.edge, 1) }); if (t) st.tests++; else st.wait = Date.now() + 3000; return t ? "test trade started" : "missed: price ran";
   }
@@ -117,7 +117,7 @@ export function createEngine({ cfg, platform, kalshi, index, brokers, logger, no
     st.busy = true; decide(ctx).then((why) => { st.lastDecision = { t: Date.now(), why }; }).catch((e) => ev({ event: "ENGINE_ERROR", error: e.message, at: e.stack?.split("\n")[1] })).finally(() => { st.busy = false; });
   }
 
-  const fireworks = createFireworks({ kalshi, index, brokers, st, saved: saved.fireworks, maxAge: L.maxBookAgeMs, maxSellSlip: S.maxSellSlip, buy, close, save, ev });
+  const fireworks = createFireworks({ kalshi, index, brokers, st, saved: saved.fireworks, maxAge: 5000, maxSellSlip: S.maxSellSlip, buy, close, save, ev });
 
   // ---- once a second: grade the signals, measure the gap to Kalshi's index, settle leftovers ----
   let snap = null;
