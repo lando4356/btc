@@ -1,6 +1,6 @@
 # The cockpit's Blend bot, nonstop (FAKE money, no Kalshi login): model/paper_blend.py runs cockpit/engine.py with no window.
 # Owner, Dec 24 2026: "let that one do its thing but actually add everything to it" -> plain Blend and "Blend + everything" side by side.
-# Each run lasts ~5h30m, saves to bot/blend/ every 30 minutes, then starts the next one.
+# Each run lasts ~5h30m, saves to bot/blend/ after 15 minutes and then every 30, then starts the next one.
 name: Blend bot
 
 on:
@@ -9,11 +9,12 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main]
-    paths: [model/paper_blend.py, model/blend_signals.py, .github/workflows/blend-bot.yml] # starts itself when it first lands
+    paths: [model/paper_blend.py, model/blend_signals.py, flip/**, .github/workflows/blend-bot.yml] # starts itself when it first lands
 
 permissions:
   contents: write
   actions: write    # lets a finished run start the next one
+  id-token: write   # GitHub's sign-in token, so the flip learner can post its brain (no password)
 
 concurrency:
   group: blend-bot
@@ -49,13 +50,16 @@ jobs:
             for i in 1 2 3; do git pull --rebase --autostash -X theirs -q && git push -q && return 0; git rebase --abort 2>/dev/null || true; sleep 5; done
             echo "::warning::results not saved yet, will try again"
           }
+          node flip/learner.mjs &   # the flip learner behind the Flip learner vote (model-runner, which also runs it, was turned off)
+          flip=$!
           python -u model/paper_blend.py &
           bot=$!
-          last=$SECONDS
+          last=$((SECONDS - 900))   # the first save after 15 minutes (the warm-up is 12): that shows which indicators are on
           while kill -0 $bot 2>/dev/null; do
             sleep 20
             if [ $((SECONDS - last)) -ge 1800 ]; then save; last=$SECONDS; fi
           done
+          kill "$flip" 2>/dev/null || true
           ok=0; wait $bot || ok=$?   # the shell stops at the first error, so catch it: the last bets must still be saved
           save
           git push -q || true

@@ -33,6 +33,8 @@ W4, W3 = (0.30, 0.30, 0.20, 0.20), (0.40, 0.35, 0.25)     # lead-lag, CVD, book,
 SPOOF_VANISH, SPOOF_KEEP, SPOOF_HALF_LIFE = 0.45, 0.35, 3.0
 DRIFT = 0.15       # a full +1.0 alpha tilts the expected settlement by 0.15 standard deviations: deliberately small, alpha is unproven
 STAKE = 50.0       # dollars per paper trade
+# cash-out rules tried on every Blend bet side by side, to see whether any beats holding: (name, cents up to sell at, cents down to cut at)
+EXITS = (("Sell at +10¢", 10, None), ("Sell at +20¢", 20, None), ("Sell at +30¢", 30, None), ("Cut at -20¢", None, 20), ("Sell at +20¢ or cut at -20¢", 20, 20))
 # Added next to the owner's spec ("Anything you see fit to add?"): a second paper trader that mixes our chance with Kalshi's own price, and a score for both.
 BLEND_EDGE, BLEND_MIN, BLEND_MAX, BLEND_LEFT = 0.02, 55, 93, 60  # smaller edge, but only 55-93 cent sides (the research's rule); the 50/50 mix is a starting guess
 # The calls (owner, Dec 22 2026 9:04-9:08 PM CT: "add some buy and sell logic instead of buying every second, actually call it because it's set up for that call",
@@ -344,11 +346,11 @@ class Engine:
             self.model, self.model_note = None, f"model failed ({type(e).__name__}), 3 factors"; return None
 
     # ---- feed handlers ----
-    def on_trade(self, now, price, size, taker_buy):
+    def on_trade(self, now, price, size, taker_buy, at=None):  # at = the exchange's own time of the trade
         self.spot, self.spot_at = price, now; self.ticks.add(now, price)
         k = self.c1.setdefault(int(now // 60) * 60, [price] * 4); k[1], k[2], k[3] = max(k[1], price), min(k[2], price), price
         self.flow.append((now, price * size * (1 if taker_buy else -1)))
-        if self.sig: self.sig.trade(now, price, size, taker_buy)
+        if self.sig: self.sig.trade(at or now, price, size, taker_buy)
 
     def on_candles(self, rows, now):
         """Coinbase's own candles replace ours once a minute is closed (ours miss the trades from before the start)"""
@@ -601,6 +603,10 @@ class Engine:
                 a["trades"].append(o); a["open"] = o = None; dirty = True
             for t in a["trades"][-3:]:
                 if not t.get("official") and t["close"] in self.finals: self.settle(t, self.finals[t["close"]], True); dirty = True
+            if name == "blend" and o and m and "exits" in o and o["ticker"] == m["ticker"] and now < o["close"] and now - self.kalshi_at < 5:
+                bid = self.bid(o["side"])  # the real price it could be sold at right now; each rule takes the first one that meets it
+                for rule, up, down in EXITS:
+                    if bid and rule not in o["exits"] and ((up and bid >= o["ask"] + up) or (down and bid <= o["ask"] - down)): o["exits"][rule] = bid; dirty = True
             if name == "plus" or o or not m or now < self.quiet_until or (name != "lines" and any(t["ticker"] == m["ticker"] for t in a["trades"][-3:])): continue
             if name != "blend":  # both take the same calls: lines sells at the line, spec holds to the end
                 if not self.go: continue
@@ -610,7 +616,7 @@ class Engine:
                 side, ev, ask = max((("YES", s["blend_ev"][0], m["yes_ask"]), ("NO", s["blend_ev"][1], m["no_ask"])), key=lambda x: -9 if x[1] is None else x[1]); q = s["blend"]
                 if ask is None or not BLEND_MIN <= ask <= BLEND_MAX or ev is None or q is None or ev < BLEND_EDGE: continue
             a["open"] = {"ticker": m["ticker"], "close": m["close"], "strike": m["strike"], "side": side, "ask": ask, "count": max(1, int(STAKE / (ask / 100 + fee(ask / 100)))), "p": None if q is None else round(q if side == "YES" else 1 - q, 4), "ev": None if ev is None else round(ev, 4), "at": now}; dirty = True
-            if name == "blend": a["open"]["votes"] = s["votes"]; self.plus_step(a["open"])  # what the others said, to see later which of them matter
+            if name == "blend": a["open"]["votes"] = s["votes"]; self.plus_step(a["open"]); a["open"]["exits"] = {}  # what the others said, to see later which of them matter
             if name == "lines": a["open"].update(self.go, exit=None)
         if dirty: self.save_paper()
 
@@ -673,7 +679,9 @@ async def socket_loop(name, url, subs, handle):
 
 def on_coinbase(d, now):
     k = d.get("type")
-    if k == "match": E.on_trade(now, float(d["price"]), float(d["size"]), d["side"] == "sell")  # Coinbase names the resting side: it sold, so someone bought
+    if k == "match":
+        at = datetime.fromisoformat(d["time"].replace("Z", "+00:00")).timestamp() if d.get("time") else None
+        E.on_trade(now, float(d["price"]), float(d["size"]), d["side"] == "sell", at)  # Coinbase names the resting side: it sold, so someone bought
     elif k == "l2update":
         for side, p, q in d["changes"]: E.book.update(side, float(p), float(q))
         E.on_book(now)

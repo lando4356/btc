@@ -3,15 +3,18 @@ cockpit/engine.py loads this file (on the Mac it is downloaded next to it). Ever
 
   Order flow score, Absorption / divergence, Support / resistance blocks = his 4 CHARTS box (radar-v47/takeoff-combo.js, ported;
       FVG Order Blocks (c) BigBeluga, CC BY-NC-SA 4.0, non-commercial; Order Block Intelligence (c) ReubenMiles, MPL 2.0)
-  Supply / demand call = the zones BUY / SELL and TP / SL of his Takeoff chart (radar-v47/zones-core.js zoneCalls, ported)
-  VWAP 5-min = the orange line on /takeoff: under the price = pushing up, over it = pushing down
+  Supply / demand call = his Takeoff chart's BUY / SELL (radar-v47/takeoff.html zonesTake / levels / zoneCalls, ported): zones from
+      1-minute candles, the call when a 1-second candle goes through one, over at TP, SL or the end of the round (here on Coinbase's seconds)
+  VWAP 5-min = the orange line on /takeoff (vwapPts, ported): under the price = pushing up, over it = pushing down
   Flip learner = the radar page's learner that runs nonstop on GitHub; like on his pages it speaks only once its own test trusts it
-bot/test/blend-signals.check.py runs the ports against the pages' own code on the same candles."""
+bot/test/blend-signals.check.py runs the ports against the pages' own code on the same data."""
 import json, math, threading, time, urllib.request
+from collections import deque
 
 SITE = "https://btc.landomando-2020.workers.dev"
 NAMES = ("Order flow score", "Absorption / divergence", "Support / resistance blocks", "Supply / demand call", "VWAP 5-min", "Flip learner")
 ROW, FVG_PCT, NEED, FLIP_SAYS = 1, 0.05, 40, 0.6
+WHOLE = 0.95  # a minute's own trades count only if they add up to this much of Coinbase's candle volume (a dropped socket or a sleeping Mac leaves holes)
 
 mean = lambda v: sum(v) / len(v)
 clamp = lambda x: max(-1.0, min(1.0, x))
@@ -118,9 +121,10 @@ class Combo:
         return {"score": score, "flow": flow, "zones": zones, "warn": self.warn[-1][0] if self.warn else 0}
 
 
-def zone_calls(c):
-    """zones-core.js zoneCalls: BUY / SELL through supply / demand zones with TP and SL. c = [t, open, high, low, close], oldest first"""
-    n, A, SH, SL, zones, calls = len(c), [], [], [], [], []
+def zones_take(rows, now):
+    """takeoff.html zonesTake: supply / demand zones from Coinbase's closed 1-minute rows [t, low, high, open, close, ...]"""
+    c = sorted(([int(r[0]), r[3], r[2], r[1], r[4]] for r in rows if r[0] + 60 <= now and r[1] > 0), key=lambda b: b[0])  # [t, o, h, l, c]
+    n, A, SH, SL, zones = len(c), [], [], [], []
     s, last_sh, last_sl = 0.0, math.nan, math.nan
     for i in range(n):
         t, o, h, l, cl = c[i]
@@ -144,60 +148,91 @@ def zone_calls(c):
             if up or dn:
                 d = 1 if up else -1
                 k0 = next((k for k in range(i - 1, max(0, i - 4) - 1, -1) if (c[k][4] < c[k][1] if d > 0 else c[k][4] > c[k][1])), i - 1)
-                _, qo, qh, ql, qc = c[k0]
-                zones.append({"dir": d, "top": max(qo, qc), "bot": ql, "born": i + 1, "end": None} if d > 0 else {"dir": d, "top": qh, "bot": min(qo, qc), "born": i + 1, "end": None})
-    called = set()
-    for i in range(1, n):
-        t, _, h, l, cl = c[i]; prev = c[i - 1][4]
-        for q in calls:
-            if q["res"] == "open":
-                d = q["d"]; hs = l <= q["sl"] if d > 0 else h >= q["sl"]; ht = h >= q["tp"] if d > 0 else l <= q["tp"]
-                if hs or ht: q["res"] = "sl" if hs else "tp"
-        for j, z in enumerate(zones):
-            if j in called or i < z["born"] or (z["end"] is not None and t > z["end"]): continue
-            if (prev <= z["top"] < cl) if z["dir"] < 0 else (prev >= z["bot"] > cl):
-                called.add(j)
-                if not A[i] > 0: continue
-                d, a = -z["dir"], A[i]; sw = SL[i] if d > 0 else SH[i]
-                base = sw if not math.isnan(sw) and (sw - cl) * d < 0 else min(l, cl) if d > 0 else max(h, cl)
-                risk = min(max((cl - (base - d * 0.2 * a)) * d, 0.3 * a), 3 * a)
-                calls.append({"i": i, "d": d, "entry": cl, "sl": cl - d * risk, "tp": cl + d * 1.5 * risk, "res": "open"})
-    return calls
+                qt, qo, qh, ql, qc = c[k0]
+                z = {"dir": d, "t": qt, "born": t + 60, "end": None}
+                z.update({"top": max(qo, qc), "bot": ql} if d > 0 else {"top": qh, "bot": min(qo, qc)}); zones.append(z)
+    return {"c": c, "A": A, "SH": SH, "SL": SL, "zones": zones}
+
+
+def levels(zn, t, d, entry):
+    """takeoff.html levels: stop and target for a call at time t going d, or None before there is a swing size"""
+    c = zn["c"]; i = next((k for k in range(len(c) - 1, -1, -1) if c[k][0] + 60 <= t), -1)
+    if i < 0 or not zn["A"][i] > 0: return None
+    a, sw = zn["A"][i], zn["SL"][i] if d > 0 else zn["SH"][i]
+    base = sw if not math.isnan(sw) and (sw - entry) * d < 0 else min(c[i][3], entry) if d > 0 else max(c[i][2], entry)
+    risk = min(max((entry - (base - d * 0.2 * a)) * d, 0.3 * a), 3 * a)
+    return {"sl": entry - d * risk, "tp": entry + d * 1.5 * risk}
+
+
+def zone_calls(zn, calls, secs, now):
+    """takeoff.html zoneCalls: adds to calls the first 1-second candle through each zone, and closes the open ones at TP or SL.
+    secs = [second, high, low, close], oldest first; only finished seconds are read"""
+    q = [c for c in secs if c[0] + 1 <= now]
+    for z in zn["zones"]:
+        key = (z["dir"], z["t"])
+        if any(b["id"] == key for b in calls): continue
+        until = math.inf if z["end"] is None else z["end"] + 60
+        for p, (s, _, _, cl) in zip(q, q[1:]):
+            if s < z["born"] or s > until or s - p[0] > 10: continue
+            if (p[3] <= z["top"] < cl) if z["dir"] < 0 else (p[3] >= z["bot"] > cl):
+                lv = levels(zn, s + 1, -z["dir"], cl)
+                if lv: calls.append({"id": key, "t": s + 1, "d": -z["dir"], "entry": cl, **lv, "res": "open", "end": s // 900 * 900 + 900}); calls.sort(key=lambda b: b["t"]); del calls[:-50]
+                break
+    for b in calls:
+        if b["res"] != "open": continue
+        for s, h, l, _ in q:
+            if s < b["t"] or s >= b["end"]: continue
+            hs = l <= b["sl"] if b["d"] > 0 else h >= b["sl"]; ht = h >= b["tp"] if b["d"] > 0 else l <= b["tp"]
+            if hs or ht: b["res"], b["end"] = "sl" if hs else "tp", s + 1; break  # both in one candle = SL
+
+
+def vwap(rows, now):
+    """takeoff.html vwapPts, its newest point: the last 5 one-minute candles (the live one with them), None when stale or thin"""
+    newest = max((r[0] for r in rows), default=0); last = [r for r in rows if r[0] > newest - 300]; volume = sum(r[5] for r in last)
+    return sum(r[5] * (r[1] + r[2] + r[4]) / 3 for r in last) / volume if now - newest <= 150 and len(last) >= 4 and volume > 0 else None
 
 
 class Signals:
     """fed by the engine's Coinbase trades and 1-minute candles; the flip learner's brain is read from the site in its own thread"""
     def __init__(self, ssl_context=None, poll=True):
-        self.min, self.first = {}, None          # minutes built from trades: {minute: {buy, sell, rows}}
-        self.at, self.out, self.bars, self.call, self.vw = 0.0, None, 0, 0, None
+        self.min = {}                                        # minutes built from trades: {minute: {buy, sell, rows}}
+        self.secs = deque(maxlen=400)                        # 1-second candles [second, high, low, close]
+        self.at, self.out, self.bars, self.flowing, self.vw = 0.0, None, 0, False, None
+        self.zn, self.calls, self.scanned = None, [], 0.0
         self.flip, self.flip_at, self.flip_note = None, 0.0, "not read yet"
         if poll: threading.Thread(target=self.poll, args=(ssl_context,), daemon=True, name="flip").start()
 
-    def trade(self, now, price, size, taker_buy):
-        k = int(now // 60) * 60
-        if self.first is None: self.first = k
+    def trade(self, at, price, size, taker_buy):
+        """one Coinbase trade, at the exchange's own time (so each minute's trades add up to Coinbase's candle)"""
+        k = int(at // 60) * 60
         m = self.min.get(k)
         if m is None:
             m = self.min[k] = {"buy": 0.0, "sell": 0.0, "rows": {}}
             for old in [t for t in self.min if t < k - 18000]: del self.min[old]
         m["buy" if taker_buy else "sell"] += size
         m["rows"].setdefault(int(price // ROW), [0.0, 0.0])[0 if taker_buy else 1] += size
+        s = int(at)
+        if not self.secs or s > self.secs[-1][0]: self.secs.append([s, price, price, price])
+        else: c = self.secs[-1]; c[1], c[2], c[3] = max(c[1], price), min(c[2], price), price
 
     def candles(self, rows, now):
         """Coinbase's 1-minute rows [t, low, high, open, close, volume], newest first; everything is worked out again from them"""
         live = int(now // 60) * 60; done = sorted((r for r in rows if r[0] < live), key=lambda r: r[0])
         engine, built = Combo(), 0
-        for t, lo, hi, op, cl, *_ in done:
+        for t, lo, hi, op, cl, volume in done:
             b = {"t": int(t), "o": op, "h": hi, "l": lo, "c": cl}
             m = self.min.get(int(t))
-            if m and self.first is not None and t > self.first: b.update(m); built += 1  # only minutes seen from their start
+            if m and m["buy"] + m["sell"] >= WHOLE * volume > 0: b.update(m); built += 1  # only minutes seen whole
             engine.close(b)
-        self.out, self.bars = engine.out, len(done) if built >= 11 else -len(done)
-        calls = zone_calls([[int(r[0]), r[3], r[2], r[1], r[4]] for r in done])
-        self.call = calls[-1]["d"] if calls and calls[-1]["res"] == "open" else 0
-        last = [r for r in rows if len(r) > 5 and r[0] > live + 60 - 300]; volume = sum(r[5] for r in last)
-        self.vw = sum(r[5] * (r[1] + r[2] + r[4]) / 3 for r in last) / volume if volume > 0 else None
-        self.at = now
+        self.out, self.bars = engine.out, len(done)
+        self.flowing = built >= 11 and bool(engine.B[-1].get("rows"))  # the score needs 11 whole minutes, the newest among them
+        self.zn = zones_take(rows, now)
+        self.vw, self.at = vwap(rows, now), now
+
+    def zone_vote(self, now):
+        if now - self.scanned >= 0.5: zone_calls(self.zn, self.calls, self.secs, now); self.scanned = now
+        b = self.calls[-1] if self.calls else None
+        return b["d"] if b and b["res"] == "open" and b["end"] > now else 0
 
     def poll(self, ssl_context):
         while True:
@@ -211,9 +246,10 @@ class Signals:
 
     def take_flip(self, j, now):
         f = j.get("flip")
-        if not f: self.flip, self.flip_note = None, "no brain posted"; return
+        if not f: self.flip, self.flip_note = None, "off: no brain posted"; return
         self.flip, self.flip_at = f, j.get("at", 0) / 1000
-        bl, base = f.get("bl"), f.get("base")
+        bl, base, age = f.get("bl"), f.get("base"), now - self.flip_at
+        if age > 180: self.flip_note = f"off: the learner on GitHub has not posted for {age / 3600:.0f} hours (it runs inside the Blend bot and model-runner jobs)"; return
         self.flip_note = "trusted by its own test, it counts" if f.get("trusted") else "connected, but it fails its own test right now, so it counts for nothing until it passes" + (f" (error {bl:.3f}, needs under {base:.3f})" if bl is not None and base is not None else "")
 
     def flip_vote(self, now, strike):
@@ -225,9 +261,9 @@ class Signals:
 
     def votes(self, now, spot, strike):
         fresh, o = now - self.at < 150, self.out
-        chart = fresh and o is not None and abs(self.bars) >= 40
-        flow = chart and self.bars > 0  # order flow needs 11 minutes of its own trades
+        chart = fresh and o is not None and self.bars >= 40
+        flow = chart and self.flowing
         return {"Order flow score": o["flow"] if flow else None, "Absorption / divergence": o["warn"] if flow else None,
-                "Support / resistance blocks": o["zones"] if chart else None, "Supply / demand call": self.call if chart else None,
+                "Support / resistance blocks": o["zones"] if chart else None, "Supply / demand call": self.zone_vote(now) if chart else None,
                 "VWAP 5-min": (1 if spot > self.vw else -1 if spot < self.vw else 0) if fresh and self.vw and spot else None,
                 "Flip learner": self.flip_vote(now, strike)}

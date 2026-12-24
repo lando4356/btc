@@ -14,6 +14,8 @@ export const WORKFLOW = "lando4356/btc/.github/workflows/model-runner.yml@refs/h
 export const PAPER_WORKFLOW = "lando4356/btc/.github/workflows/paper-bot.yml@refs/heads/main";
 // the chart paper bot (fake money) may post its own box and nothing else
 export const CHART_WORKFLOW = "lando4356/btc/.github/workflows/chart-bot.yml@refs/heads/main";
+// the Blend bot runs the flip learner too (Dec 24, model-runner is off): it may post the flip brain and nothing else
+export const BLEND_WORKFLOW = "lando4356/btc/.github/workflows/blend-bot.yml@refs/heads/main";
 const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code", scan: "scan-code", pre: "pre-code", apex: "apex-code", unified: "unified-code" };
 // who may download each model's code: the phone page's runner gets its three (the model, the scan bot, the Pre-Kalshi engine), the paper bot its own
 const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], scan: [WORKFLOW], pre: [WORKFLOW], apex: [WORKFLOW, PAPER_WORKFLOW], unified: [WORKFLOW] }; // unified: his UnifiedBTCBot (Dec 21); apex: the page's runner + the paper bot (V2, owner Dec 18)
@@ -177,7 +179,7 @@ let MEMO = { at: 0, data: null };
 export async function modelRoute(request, env, url, J, opts = {}) {
   const p = url.pathname, kv = env.BUCKO_KV, now = Date.now();
   if (p === "/model/post" && request.method === "POST") { // the paper bot's workflow may post only its own box, the other runner only the others
-    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), { ...opts, workflows: [{ paper: PAPER_WORKFLOW, chart: CHART_WORKFLOW }[url.searchParams.get("name")] || WORKFLOW] }); }
+    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), { ...opts, workflows: { paper: [PAPER_WORKFLOW], chart: [CHART_WORKFLOW], flip: [WORKFLOW, BLEND_WORKFLOW] }[url.searchParams.get("name")] || [WORKFLOW] }); }
     catch (e) { return J({ error: "not allowed: " + e.message }, 403); }
     let b; try { b = await request.json(); } catch { return J({ error: "bad json" }, 400); }
     const lkey = LATEST_KEYS[url.searchParams.get("name") || ""];

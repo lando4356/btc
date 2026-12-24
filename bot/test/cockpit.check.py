@@ -90,7 +90,7 @@ import blend_signals as SG; assert M.SIG_NAMES == SG.NAMES
 assert E.extra.votes(time.time())["TAKEOFF"] is None and type(E.extra.eng).__name__ == "QuickEngine"; rows = [[m0 - 60 * i, 46996 - i * 4, 47004 - i * 4, 47000 - i * 4, 47002 - i * 4, 5.0] for i in range(1, 80)]
 E.on_candles(rows, now); assert E.extra.seeded and len(E.extra.eng.candles_1m) == 79 and E.extra.eng.candles_1m[-1]["v"] == 5.0
 E.extra.on_trade("Coinbase", "spot", 47020, 12, True, now); E.extra.takeoff(now, 600, 59, 42, 2); assert E.extra.votes(time.time())["TAKEOFF"] == 1, E.extra.eng.signal_reason; print("✅ TAKEOFF's own call counts:", E.extra.eng.signal_reason)
-E.on_trade(now, 47200, .5, True); E.mk = None; v = E.votes(time.time(), 0, 0, None); assert len(v) == 14 and E.sig.min and v["VWAP 5-min"] == 1 and v["Supply / demand call"] is not None and v["Support / resistance blocks"] is not None, v; print("✅ the chart signals are wired into the engine: 14 votes")
+M.E = E; M.on_coinbase({"type": "match", "price": "47200", "size": ".5", "side": "sell", "time": time.strftime("%Y-%m-%dT%H:%M:%S.250000Z", time.gmtime(now))}, now); assert E.sig.secs[-1] == [int(now), 47200, 47200, 47200] and E.spot == 47200; E.mk = None; v = E.votes(time.time(), 0, 0, None); assert len(v) == 14 and E.sig.min and v["VWAP 5-min"] == 1 and v["Supply / demand call"] is not None and v["Support / resistance blocks"] is not None, v; print("✅ the chart signals are wired into the engine: 14 votes")
 # the nonstop copy on GitHub (model/paper_blend.py)
 sys.path.insert(0, ROOT + "/model"); import paper_blend as B
 mkt = lambda **k: {"ticker": "A", "close": 1000.0, "side": "YES", "ask": 60.0, "count": 80, "at": 500.0, "strike": 1.0, **k}
@@ -99,5 +99,15 @@ assert not B.correct(paper, 1100, {}.get) and B.correct(paper, 1100, {"A": "no"}
 assert t["result"] == paper["plus"]["trades"][0]["result"] == "lost" and t["pnl"] == round(80 * (-.60 - M.fee(.60)), 2); print("✅ a bet left open by a restart is settled on Kalshi's result")
 paper["blend"]["trades"].append(mkt(ticker="B", at=1200.0, result="won", pnl=30.0, official=True)); paper["plus"]["trades"] = [mkt(ticker="B", at=1200.0, result="won", pnl=30.0)]
 paper["plus"]["skips"] = ["A"]; r = B.results(paper, {"Whales": 0, "UT Bot line": None}); assert "(1 of 2):** Whales." in r and "MISSING: UT Bot line" in r and "| Blend (unchanged) | 2 | 50% |" in r and "skipped**: 1, and Blend made $-49.60" in r, r; print("✅ the results page compares the two, and counts what skipping saved")
+# cash-out rules tried beside the real bet: each takes the first real bid that meets it, and the bet itself is not sold
+os.environ["COCKPIT_PAPER"] = tempfile.mktemp()  # importing paper_blend pointed this at the bot's real folder
+E, T, chart, go = rig()
+for s in range(1, 140): go(s, 47200)
+o = E.paper["blend"]["open"]; assert o["ask"] == 59 and o["exits"] == {}; go(141, 47200, 70); assert o["exits"] == {"Sell at +10¢": 69}, o["exits"]
+go(142, 47200, 35); go(143, 47200, 95); assert o["exits"] == {"Sell at +10¢": 69, "Cut at -20¢": 34, "Sell at +20¢ or cut at -20¢": 34, "Sell at +20¢": 94, "Sell at +30¢": 94}, o["exits"]
+assert E.paper["blend"]["open"] is o and M.Engine.load_paper()["blend"]["open"]["exits"] == o["exits"]
+done = dict(o, result="won", pnl=33.0, official=True); t = "\n".join(B.exits([done]))
+assert "| Hold to the end (what Blend does) | 1 | 100% | $+33.00 |" in t and f"| Cut at -20¢ | 1 | 0% | ${E.sold_pnl(o, 34):+,.2f} |" in t and f"| Sell at +10¢ | 1 | 100% | ${E.sold_pnl(o, 69):+,.2f} |" in t, t
+print("✅ cash-out rules are scored on the same bets without changing them")
 
 print("all checks passed")
