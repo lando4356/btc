@@ -90,6 +90,7 @@ def feed(g, bars, share=1.0):
 assert set(g.votes(now, 47000, 47000).values()) == {None}
 feed(g, bars[-30:])
 rows = [[b["t"], b["l"], b["h"], b["o"], b["c"], b["buy"] + b["sell"]] for b in bars][::-1]
+rows = [[bars[-1]["t"] + 60, 47000, 47000, 47000, 47000, 0.0]] + rows  # the live minute, as Coinbase sends it
 g.candles(rows, now); v = g.votes(now, bars[-1]["c"] + 500, 47000); assert list(v) == list(S.NAMES) and v["VWAP 5-min"] == 1 and None not in [v[n] for n in S.NAMES[:5]] and v["Flip learner"] is None, v
 assert g.votes(now, bars[-1]["c"] - 500, 47000)["VWAP 5-min"] == -1 and g.votes(now + 200, 47000, 47000)["VWAP 5-min"] is None
 g = S.Signals(poll=False); g.candles(rows, now); v = g.votes(now, 47000, 47000); assert v["Order flow score"] is None and v["Support / resistance blocks"] is not None, v
@@ -97,10 +98,14 @@ print("✅ fed with trades and candles every signal is on; old candles switch th
 g = S.Signals(poll=False); feed(g, bars[-30:], share=0.5); g.candles(rows, now); assert g.votes(now, 47000, 47000)["Order flow score"] is None
 g = S.Signals(poll=False); feed(g, bars[-30:-1]); g.candles(rows, now); v = g.votes(now, 47000, 47000); assert v["Order flow score"] is None and v["Absorption / divergence"] is None, v
 print("✅ minutes with trades missing (a dropped socket, a sleeping Mac) are not read as whole ones")
+half = [list(r) for r in rows[1:]]; half[0][5] *= 0.4  # no live row yet, and the newest closed candle only half-copied: it must be left out
+g = S.Signals(poll=False); feed(g, bars[-30:]); g.candles(half, now); assert g.zn["c"][-1][0] == bars[-2]["t"], g.zn["c"][-1]
+print("✅ Coinbase's newest, possibly half-copied, candle is left out")
 
 flip = lambda **k: {"at": now * 1000, "flip": {"trusted": True, "bl": 0.1, "base": 0.17, "now": {"dir": -1, "pl": 0.7, "strike": 47000}, **k}}
 g.take_flip(flip(), now); assert g.flip_vote(now, 47000) == -1 and g.flip_vote(now, 47100) == 0 and g.flip_vote(now + 100, 47000) == 0 and g.flip_vote(now + 200, 47000) is None
 g.take_flip(flip(now={"dir": 1, "pl": 0.5, "strike": 47000}), now); assert g.flip_vote(now, 47000) == 0
 g.take_flip(flip(trusted=False, bl=0.181, base=0.173), now); assert g.flip_vote(now, 47000) == 0 and "fails its own test" in g.flip_note
 g.take_flip(flip(), now + 100_000); assert g.flip_vote(now + 100_000, 47000) is None and "has not posted for 28 hours" in g.flip_note, g.flip_note
+g.take_flip(flip(), now + 600); assert "has not posted for 10 minutes" in g.flip_note, g.flip_note
 print("✅ flip learner: counts only when its own test trusts it, on this round, fresh, at 60%+; a stopped learner is said so")
