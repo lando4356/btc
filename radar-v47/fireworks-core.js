@@ -26,6 +26,9 @@
   }
   const backed = (v, side, need) => !need || (!!v && [v.s5, v.s60].every((s) => (side === "YES" ? s : 1 - s) * 100 >= need - 1e-9));
 
+  // no live call? say which way it is heading: volume and Bitcoin's last 30 s must agree. Words only, nothing is bought on it
+  const lean = (v, move, need) => (move > 0 && backed(v, "YES", need) ? "YES" : move < 0 && backed(v, "NO", need) ? "NO" : null);
+
   class Ride {
     constructor(kept = {}) { this.set = { wait: 30, max: 98, hold: false, vol: 60, ...kept.set }; this.scores = kept.scores || {}; this.due = kept.due || []; this.round = kept.round || null; this.fresh(); Object.assign(this, kept.now); }
     fresh() { Object.assign(this, { pair: null, lead: null, green: false, since: 0, call: null, called: 0, own: null, done: false, tips: 0, tap: null }); }
@@ -64,6 +67,6 @@
 
   // Kalshi names a round by its closing time in New York: KXBTC15M-26DEC230930-30
   const nameOf = (close) => { const p = {}; for (const x of new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "2-digit", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(close))) p[x.type] = x.value; return `KXBTC15M-${p.year}${p.month.toUpperCase()}${p.day}${p.hour}${p.minute}-${p.minute}`; };
-  const FW = { Ride, Avg, Tape, backed, past, nameOf, fee, net, usd, other, CONTRACTS, SPAN, STEP, TAP, LAST };
+  const FW = { Ride, Avg, Tape, backed, lean, past, nameOf, fee, net, usd, other, CONTRACTS, SPAN, STEP, TAP, LAST };
   if (typeof module !== "undefined" && module.exports) module.exports = FW; else root.FW = FW;
 })(typeof self !== "undefined" ? self : globalThis);
