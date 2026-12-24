@@ -111,12 +111,12 @@ function paperStats(p) {
   return { balance: n(p.balance), start: n(p.start), bets: n(p.bets), won: n(p.won), pnl: n(p.pnl), feeds: n(p.feeds), errors: n(p.errors), until: n(p.until), open: list(p.open, 3), last: list(p.last, 8),
     before: p.before && typeof p.before === "object" ? { bets: n(p.before.bets), won: n(p.before.won), pnl: n(p.before.pnl) } : null };
 }
-// the chart paper bot (fake money): balance and record of its three rules, open bets with the live bid, last bets
+// the chart paper bot (fake money): balance and record of its four rules, open bets with the live bid, last bets
 function chartStats(c) {
   const n = (x) => (x == null || x === "" || !Number.isFinite(+x) ? null : +x), side = (x) => (x === "YES" || x === "NO" ? x : null);
   const bet = (b) => ({ at: n(b && b.at), side: side(b && b.side), price: n(b && b.price), count: n(b && b.count), bid: n(b && b.bid), sold: n(b && b.sold), pnl: n(b && b.pnl) });
   const list = (a, k) => (Array.isArray(a) ? a : []).slice(0, k).map(bet);
-  return { until: n(c.until), accounts: (Array.isArray(c.accounts) ? c.accounts : []).slice(0, 3).map((a) => ({ key: a && (a.key === "lines" || a.key === "ut" || a.key === "atr") ? a.key : null,
+  return { until: n(c.until), accounts: (Array.isArray(c.accounts) ? c.accounts : []).slice(0, 4).map((a) => ({ key: a && ["lines", "ut", "atr", "hollow"].includes(a.key) ? a.key : null,
     balance: n(a && a.balance), bets: n(a && a.bets), won: n(a && a.won), pnl: n(a && a.pnl), open: list(a && a.open, 2), last: list(a && a.last, 5) })) };
 }
 // his UNIFIED bot (Dec 21): what it prints each second (spot, perp, spread, 30 s CVD, ProbUP, its locked STATE) + its flips

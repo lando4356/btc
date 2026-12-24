@@ -3,7 +3,8 @@
 //   lines = the chart's newest BUY / SELL call with its TP / SL boxes: hold that side, sell when price touches the TP or SL line
 //   ut    = his UT Bot line on 1-MINUTE candles, the chart he watches: hold UP while the close is above it, DOWN while below; a flip sells and buys the other side
 //   atr   = the same, but cashed out once BTC has moved one ATR (14, 1-minute) the call's way (his rule, "atr value been 100 percent right"), then it waits for the next call
-// Three separate $500 accounts, $10 a bet at Kalshi's real order-book price plus the taker fee; sold at the real bid, else Kalshi's result.
+//   hollow = the UT side again, cashed the moment the forming 1-minute candle turns the other color (his "hollow candle"), 30 s cooldown, then it bets again
+// Four separate $500 accounts, $10 a bet at Kalshi's real order-book price plus the taker fee; sold at the real bid, else Kalshi's result.
 // Buys only 32-78c with a spread of 4c or less, not in a round's first minute or last 45 s (the /takeoff practice trade's guards).
 // Runs nonstop in .github/workflows/chart-bot.yml. State and every bet: bot/chart-paper/. NOT PROVEN.
 import { readFileSync, writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
@@ -13,7 +14,8 @@ import { utBot } from '../radar-v47/pro-mine.js';
 import { zoneCalls } from '../radar-v47/zones-core.js';
 
 export const TF = 300, HISTORY = 1200, BET = 10, START = 500, MIN_PX = 32, MAX_PX = 78, MAX_SPREAD = 4;
-export const NAMES = { lines: 'TP / SL lines', ut: 'UT Bot line (1m)', atr: 'UT 1m, cash out at 1 ATR' };
+export const NAMES = { lines: 'TP / SL lines', ut: 'UT Bot line (1m)', atr: 'UT 1m, cash out at 1 ATR', hollow: 'UT 1m, cash on a hollow candle, 30 s cooldown' };
+export const COOLDOWN = 30;
 export const fee = (count, cents) => Math.ceil(0.07 * count * (cents / 100) * (1 - cents / 100) * 100 - 1e-9) / 100;
 const money = x => Math.round(x * 100) / 100;
 
@@ -35,9 +37,10 @@ export function atr(bars, n = 14) {
 
 // what each account should be holding right now: { side: 'YES' | 'NO' | null, why }. A touched TP / SL call is finished (state.dead).
 // bars = 5-minute candles (TP / SL lines); utBars = 1-minute candles (UT line), null when they are stale: those two accounts are then left alone
-export function wants(state, bars, px, utBars = bars) {
+// forming = { time, open } of the 1-minute candle being drawn now, null if not known yet
+export function wants(state, bars, px, utBars = bars, forming = null) {
   const out = { lines: { side: null, why: 'no open call' } };
-  if (utBars) out.ut = out.atr = { side: null, why: 'no line yet' };
+  if (utBars) out.ut = out.atr = out.hollow = { side: null, why: 'no line yet' };
   if (!bars.length) return out;
   const { calls } = zoneCalls(bars.map(b => [b.time, b.open, b.high, b.low, b.close])), c = calls[calls.length - 1];
   if (c) {
@@ -53,6 +56,8 @@ export function wants(state, bars, px, utBars = bars) {
     if (line != null && close !== line) {
       const side = close > line ? 'YES' : 'NO', why = `price ${close > line ? 'above' : 'below'} the UT line ${line.toFixed(0)}`, flip = ub.marks[ub.marks.length - 1];
       out.ut = { side, why };
+      // late = the minute before this one isn't in yet, so the side is a candle old: the hollow rule may sell then, not buy
+      out.hollow = { side, why, px, open: forming?.open ?? null, late: !!forming && utBars[utBars.length - 1].time !== forming.time - 60 };
       out.atr = { side, why, px, take: atr(utBars), call: flip ? utBars[flip.i].time : 0 };
     }
   }
@@ -68,18 +73,23 @@ export function step(state, want, round, book, now, log = () => {}) {
     if (!w) continue;
     let held = acct.open.find(t => t.ticker === round.ticker);
     const moved = held?.take && w.px ? (w.px - held.btc) * (held.side === 'YES' ? 1 : -1) >= held.take : false;
-    if (held && (moved || w.side !== held.side)) {
+    // his hollow-candle rule: is the candle being drawn now against this side?
+    const hollow = name === 'hollow', against = side => w.open != null && (side === 'YES' ? w.px < w.open : w.px > w.open);
+    const turned = hollow && held ? against(held.side) : false;
+    if (held && (moved || turned || w.side !== held.side)) {
       const b = bid(held.side);
       if (!b || now >= round.close) continue; // nobody to sell to: keep it, try again next look
       const f = fee(held.count, b);
       if (moved) acct.used = held.call; // cashed out: this call is done
-      Object.assign(held, { sold: b, sellFee: f, sellWhy: moved ? `BTC moved 1 ATR ($${held.take.toFixed(0)}) its way` : w.why, pnl: money(held.count * b / 100 - f - held.cost - held.fee), soldAt: Math.floor(now) });
+      Object.assign(held, { sold: b, sellFee: f, sellWhy: turned ? `the candle turned ${held.side === 'YES' ? 'red' : 'green'}` : moved ? `BTC moved 1 ATR ($${held.take.toFixed(0)}) its way` : w.why, pnl: money(held.count * b / 100 - f - held.cost - held.fee), soldAt: Math.floor(now) });
       held.won = held.pnl > 0;
       acct.balance = money(acct.balance + held.count * b / 100 - f);
       acct.open = acct.open.filter(t => t !== held); acct.done.push(held);
       log({ account: name, kind: 'sold', ...held });
       held = null;
+      if (hollow) acct.free = now + COOLDOWN;
     }
+    if (hollow && (now < (acct.free || 0) || w.open == null || w.late || against(w.side))) continue;
     if (held || !w.side || (w.take && acct.used === w.call) || now - (round.close - 900) < 60 || round.close - now <= 45) continue;
     const a = ask(w.side), b = bid(w.side);
     if (!a || !b || a < MIN_PX || a > MAX_PX || a - b > MAX_SPREAD) continue;
@@ -108,7 +118,7 @@ export function record(acct) {
 
 export function results(state, now) {
   const L = ['# 🤖 Chart bot (fake money)', '', `_Updated ${new Date(now * 1000).toUTCString()}_`, '',
-    'Buys and sells with the chart\'s lines: TP / SL calls on 5-minute candles, the UT Bot line on 1-minute candles. $10 a bet on a fresh $500 for each rule, real Kalshi prices and fees. **Not proven.**', '',
+    'Buys and sells with the chart\'s lines: TP / SL calls on 5-minute candles, the UT Bot line on 1-minute candles (the hollow rule also sells when the candle being drawn turns against it). $10 a bet on a fresh $500 for each rule, real Kalshi prices and fees. **Not proven.**', '',
     '| Rule | Balance | Bets | Won | P&L | P&L per $ bet |', '|---|---|---|---|---|---|'];
   for (const [k, a] of Object.entries(state.accounts)) {
     const r = record(a), staked = a.done.reduce((s, t) => s + t.cost, 0);
@@ -203,7 +213,8 @@ export async function main(dir = join(dirname(dirname(fileURLToPath(import.meta.
         book = bestBids(ob);
         const before = JSON.stringify(state.accounts);
         const fresh1m = utBars.length >= 100 && now < utBars[utBars.length - 1].time + 240;
-        if (px > 0) step(state, wants(state, bars, px, fresh1m ? utBars : null), round, book, Date.now() / 1000, log);
+        const row = minutes.get(Math.floor(Date.now() / 60000) * 60); // the candle being drawn now
+        if (px > 0) step(state, wants(state, bars, px, fresh1m ? utBars : null, row ? { time: row[0], open: +row[3] } : null), round, book, Date.now() / 1000, log);
         if (JSON.stringify(state.accounts) !== before) save();
       }
       if (now - note > 600) {
@@ -226,7 +237,7 @@ export async function main(dir = join(dirname(dirname(fileURLToPath(import.meta.
     // the /pro box: at once on a new bet or sale, every 10 s with an open bet, else every 30 s. Never touches the bets.
     const open = Object.values(state.accounts).some(a => a.open.length), key = JSON.stringify(Object.values(state.accounts).map(a => [a.balance, a.open.length, a.done.length]));
     const wait = failed ? 30 : 0; // the site said no: don't ask it (or GitHub for a new sign-in) every 2 s
-    if (process.env.ACTIONS_ID_TOKEN_REQUEST_URL && now - tried >= wait && (key !== postedKey || now - posted > (open ? 10 : 30))) {
+    if (process.env.ACTIONS_ID_TOKEN_REQUEST_URL && now - tried >= wait && ((key !== postedKey && now - posted > 5) || now - posted > (open ? 10 : 30))) {
       posted = tried = now;
       try {
         if (!token || now - tokenAt > 240) { token = await githubToken(); tokenAt = now; }
