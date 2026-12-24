@@ -16,6 +16,27 @@ assert.equal(macd(Array(60).fill(7)).hist.at(-1), 0);
 near(vwap([{ time: 0, high: 3, low: 1, close: 2, volume: 1 }, { time: 60, high: 6, low: 4, close: 5, volume: 3 }])[1], 4.25);
 near(heikin([{ time: 0, open: 1, high: 4, low: 0, close: 3, volume: 1 }])[0].close, 2);
 
+// his scripts on /pro give the same trail and boxes as the 4 CHARTS box on /takeoff
+{
+  const vm = await import('node:vm'), ctx = {}; vm.createContext(ctx);
+  vm.runInContext((await readFile(new URL('../../radar-v47/takeoff-combo.js', import.meta.url), 'utf8')) + ';globalThis.COMBO = COMBO;', ctx);
+  const { utBot, fvgBlocks, orderBlocks } = await import('../../radar-v47/pro-mine.js');
+  let seed = 7, px = 70000; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const bars = Array.from({ length: 700 }, (_, i) => { const o = px + (rnd() - 0.5) * 30, c = o + (rnd() - 0.5) * (rnd() < 0.08 ? 700 : 120); px = c; return { time: i * 60, open: o, close: c, high: Math.max(o, c) + rnd() * 25, low: Math.min(o, c) - rnd() * 25, volume: 1 }; });
+  const eng = new ctx.COMBO.Engine(), trail = [];
+  for (const b of bars) { eng.close({ t: b.time, o: b.open, h: b.high, l: b.low, c: b.close }); trail.push(eng.a10 == null ? null : eng.trail); }
+  const mine = utBot(bars), box = z => `${z.dir}:${z.lo.toFixed(6)}:${z.hi.toFixed(6)}`;
+  trail.forEach((v, i) => (v == null ? assert.equal(mine.trail[i], null) : near(mine.trail[i], v)));
+  assert.ok(mine.marks.some(m => m.buy) && mine.marks.some(m => !m.buy));
+  let seenF = 0, seenO = 0;
+  for (let n = 100; n <= 700; n += 100) {
+    const e = new ctx.COMBO.Engine(); for (const b of bars.slice(0, n)) e.close({ t: b.time, o: b.open, h: b.high, l: b.low, c: b.close });
+    const f = fvgBlocks(bars.slice(0, n)), o = orderBlocks(bars.slice(0, n)); seenF += f.length; seenO += o.length;
+    assert.deepEqual(f.map(box), Array.from(e.fvg, box)); assert.deepEqual(o.map(box), Array.from(e.ob, box));
+  }
+  assert.ok(seenF && seenO, 'the made-up prices drew no boxes');
+}
+
 // aggr.trade flow math
 const secs = new Map();
 for (const [sec, price, buy] of [[299, 100, 5], [300, 101, 7], [310, 103, 0], [320, 99, 1]]) {

@@ -5,6 +5,7 @@ import { DrawingManager } from '/vendor/drawing-tools.js';
 import { heikin, ema, bollinger, vwap, rsi, macd, pineOutput, addSecond, flow, globalPrice } from '/pro-core.js';
 import { startAggr, VENUES } from '/aggr-feed.js';
 import { LEVELS, zoneCalls, kalshiRound, RCI, rci } from '/zones-core.js';
+import { utBot, fvgBlocks, orderBlocks } from '/pro-mine.js';
 
 const $ = id => document.getElementById(id);
 const CB = 'https://api.exchange.coinbase.com/products/BTC-USD';
@@ -15,7 +16,7 @@ const get = async url => { const r = await fetch(url, { cache: 'no-store', signa
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const money = v => v === null || v === undefined ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const IND = [['aggvol', 'aggr: buy / sell volume', true], ['cvd', 'aggr: CVD (buys minus sells)', true], ['liq', 'aggr: liquidations', true], ['whales', 'aggr: whale orders', true], ['vol', 'Coinbase volume', false], ['kalshi', 'Kalshi strike', true], ['zones', 'Supply / demand zones + TP / SL', true], ['levels', 'Daily sell / target levels', false],
+const IND = [['aggvol', 'aggr: buy / sell volume', true], ['cvd', 'aggr: CVD (buys minus sells)', true], ['liq', 'aggr: liquidations', true], ['whales', 'aggr: whale orders', true], ['vol', 'Coinbase volume', false], ['kalshi', 'Kalshi strike', true], ['zones', 'Supply / demand zones + TP / SL', true], ['utbot', 'My UT Bot Alerts', true], ['fvg', 'My FVG Order Blocks', true], ['obi', 'My Order Block Intelligence', false], ['levels', 'Daily sell / target levels', false],
   ['ema9', 'EMA 9', true], ['ema21', 'EMA 21', true], ['ema50', 'EMA 50', false], ['ema200', 'EMA 200', false], ['vwap', 'VWAP', false], ['bb', 'Bollinger Bands', false],
   ['rsi', 'RSI 14', false], ['macd', 'MACD', false], ['rci', 'RCI Ribbon', false]];
 const on = Object.assign(Object.fromEntries(IND.map(([k, , d]) => [k, d])), load('pro-ind', {}));
@@ -37,7 +38,7 @@ const chart = createChart($('chart'), {
 });
 
 let main = null, markers = null, drawings = null, extras = [], priceLines = [], legendLines = [];
-const overlay = { zones: [], pine: null };
+const overlay = { zones: [], blocks: [], pine: null };
 
 // Everything that is not a series (zones, script boxes / lines / labels / fills, script trades) is painted by this.
 const painter = {
@@ -57,17 +58,24 @@ function paint(target) {
     };
     const text = (t, x, y, color, align = 'left') => { if (x === null || y === null) return; g.font = '600 11px -apple-system,system-ui,sans-serif'; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, x, y); };
     const seg = (x0, y0, x1, y1, color, width = 1, dash = []) => { if ([x0, y0, x1, y1].some(v => v === null)) return; g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); };
-    const named = [];
+    const taken = [];
+    if (overlay.call) {
+      const c = overlay.call, x0 = XI(c.i), x1 = c.res === 'open' ? W : XI(c.done);
+      box(x0, Y(c.entry), x1, Y(c.tp), 'rgba(31,209,160,.18)', '#1fd1a0'); box(x0, Y(c.entry), x1, Y(c.sl), 'rgba(255,77,94,.18)', '#ff4d5e');
+      for (const [t, v, color] of [['TP ', c.tp, '#1fd1a0'], ['SL ', c.sl, '#ff4d5e']]) { const y = Y(v); if (y !== null) { text(t + money(v), W - 4, y, color, 'right'); taken.push(y); } } // at the right edge, off the candles
+    }
+    const named = [...taken];
+    for (const z of overlay.blocks) { // his order-block scripts: faint, behind the candles, named at the right edge so no words sit on the chart
+      const x0 = X(z.t) ?? XI(z.from), c = z.kind === 'FVG' ? (z.dir > 0 ? '41,182,246' : '255,152,0') : (z.dir > 0 ? '126,87,194' : '253,216,53');
+      box(x0, Y(z.hi), W, Y(z.lo), `rgba(${c},.07)`, `rgba(${c},.35)`);
+      const y = Y((z.lo + z.hi) / 2);
+      if (y !== null && !named.some(v => Math.abs(v - y) < 13)) { named.push(y); text(z.kind, W - 4, y, `rgb(${c})`, 'right'); }
+    }
     for (const z of overlay.zones) {
       const x0 = X(z.t) ?? XI(z.from), c = z.dir > 0 ? '31,209,160' : '255,77,94';
       box(x0, Y(z.top), W, Y(z.bot), `rgba(${c},.16)`, `rgba(${c},.7)`, [4, 3]);
       const y = Y((z.top + z.bot) / 2);
       if (y !== null && !named.some(v => Math.abs(v - y) < 13)) { named.push(y); text(z.dir > 0 ? 'DEMAND' : 'SUPPLY', W - 4, y, `rgb(${c})`, 'right'); }
-    }
-    if (overlay.call) {
-      const c = overlay.call, x0 = XI(c.i), x1 = c.res === 'open' ? W : XI(c.done);
-      box(x0, Y(c.entry), x1, Y(c.tp), 'rgba(31,209,160,.18)', '#1fd1a0'); box(x0, Y(c.entry), x1, Y(c.sl), 'rgba(255,77,94,.18)', '#ff4d5e');
-      text('TP ' + money(c.tp), x0 === null ? null : x0 + 3, Y(c.tp), '#1fd1a0'); text('SL ' + money(c.sl), x0 === null ? null : x0 + 3, Y(c.sl), '#ff4d5e');
     }
     const p = overlay.pine;
     if (!p) return;
@@ -131,7 +139,7 @@ function build() {
   drawings?.destroy(); drawings = null;
   for (const s of extras) chart.removeSeries(s);
   if (main) chart.removeSeries(main);
-  extras = []; feeds = []; lives = []; legendLines = []; overlay.zones = []; overlay.call = null; overlay.pine = pine; main = null; built = shape();
+  extras = []; feeds = []; lives = []; legendLines = []; overlay.zones = []; overlay.blocks = []; overlay.call = null; overlay.pine = pine; main = null; built = shape();
   if (!bars.length) { $('legend').innerHTML = ''; return; }
   const add = (kind, opts, paneIndex = 0, feed, live) => { const s = chart.addSeries(kind, opts, paneIndex); extras.push(s); if (feed) feeds.push([s, feed]); if (live) lives.push([s, live]); return s; };
   const label = (name, color, s, pane, fmt = money) => legendLines.push([name, color, s, pane, fmt]);
@@ -158,6 +166,7 @@ function build() {
   };
   for (const [k, n, color] of [['ema9', 9, '#ffb300'], ['ema21', 21, '#2962ff'], ['ema50', 50, '#ab47bc'], ['ema200', 200, '#e0e0e0']])
     if (on[k]) plot(() => ema(closes(), n), color, 'EMA ' + n);
+  if (on.utbot) plot(() => utBot(bars.slice(0, -1)).trail, 'rgba(141,153,174,.55)', 'UT Bot stop'); // closed candles only
   if (on.vwap) plot(() => vwap(bars), '#ff7043', 'VWAP', 0, { lineWidth: 2 });
   if (on.bb) [0, 1, 2].forEach(i => plot(() => bollinger(closes()).map(x => x && x[i]), i === 1 ? '#ff9800' : '#5b8def', i === 1 ? 'BB 20' : ''));
 
@@ -245,7 +254,13 @@ function buildPine(add, label, newPane) {
 // calls, whale orders and script marks on the candles
 function marks() {
   const out = [];
-  overlay.zones = []; overlay.call = null;
+  overlay.zones = []; overlay.blocks = []; overlay.call = null;
+  if (bars.length > 1) { // his own scripts, closed candles only
+    const closed = bars.slice(0, -1), at = (list, kind) => list.map(z => ({ ...z, kind, t: closed[z.from].time }));
+    if (on.fvg) overlay.blocks.push(...at(fvgBlocks(closed), 'FVG'));
+    if (on.obi) overlay.blocks.push(...at(orderBlocks(closed), 'OB'));
+    if (on.utbot) for (const m of utBot(closed).marks.slice(-5)) out.push({ time: closed[m.i].time, position: m.buy ? 'belowBar' : 'aboveBar', color: m.buy ? '#00c853' : '#ff1744', shape: m.buy ? 'arrowUp' : 'arrowDown', size: 0.6 }); // no words: they covered the candles
+  }
   if (on.zones && bars.length > 1) {
     const Z = zoneCalls(bars.slice(0, -1).map(b => [b.time, b.open, b.high, b.low, b.close])); // closed candles only
     const last = bars[bars.length - 1].close;
