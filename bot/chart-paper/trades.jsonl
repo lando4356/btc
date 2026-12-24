@@ -3,3 +3,7 @@
 {"account":"ut","kind":"bought","at":1798127161,"ticker":"KXBTC15M-26DEC241100-00","close":1798128000,"side":"NO","price":60,"count":16,"cost":9.6,"fee":0.27,"why":"price below the UT line 49530"}
 {"account":"ut","kind":"bought","at":1798128061,"ticker":"KXBTC15M-26DEC241115-15","close":1798128900,"side":"NO","price":52,"count":19,"cost":9.88,"fee":0.34,"why":"price below the UT line 49475"}
 {"account":"ut","kind":"settled","at":1798127161,"ticker":"KXBTC15M-26DEC241100-00","close":1798128000,"side":"NO","price":60,"count":16,"cost":9.6,"fee":0.27,"why":"price below the UT line 49530","won":false,"result":"yes","pnl":-9.87}
+{"account":"ut","kind":"sold","at":1798128061,"ticker":"KXBTC15M-26DEC241115-15","close":1798128900,"side":"NO","price":52,"count":19,"cost":9.88,"fee":0.34,"why":"price below the UT line 49475","sold":1,"sellFee":0.02,"sellWhy":"price above the UT line 49405","pnl":-10.05,"soldAt":1798128610,"won":false}
+{"account":"ut","kind":"bought","at":1798128960,"ticker":"KXBTC15M-26DEC241130-30","close":1798129800,"side":"YES","price":51,"count":19,"cost":9.69,"fee":0.34,"why":"price above the UT line 49457"}
+{"account":"ut","kind":"bought","at":1798129860,"ticker":"KXBTC15M-26DEC241145-45","close":1798130700,"side":"YES","price":67,"count":14,"cost":9.38,"fee":0.22,"why":"price above the UT line 49555"}
+{"account":"ut","kind":"settled","at":1798128960,"ticker":"KXBTC15M-26DEC241130-30","close":1798129800,"side":"YES","price":51,"count":19,"cost":9.69,"fee":0.34,"why":"price above the UT line 49457","won":false,"result":"no","pnl":-10.03}
