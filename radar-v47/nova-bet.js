@@ -3,9 +3,11 @@
 // It is never sent anywhere: each request is signed here (timestamp + method + path, RSA-PSS SHA-256 or Ed25519, as Kalshi
 // requires) and the site (/nova/kalshi) only passes the signed request on, because Kalshi refuses calls made straight
 // from a web page. Every order asks for a confirm first and is immediate-or-cancel: it fills now at the limit or better,
-// or not at all. Uses `market` and N() from nova-app.js.
+// or not at all. Used by /nova and /takeoff.
 (() => {
   const $b = (id) => document.getElementById(id);
+  // On /nova the round comes from nova-app.js (`market`, N()). Another page (TAKEOFF) hands it over in window.betHost.
+  const mk = () => (window.betHost ? window.betHost.market : market), nowS = () => (window.betHost ? Date.now() / 1000 : N());
   const BASE = "/trade-api/v2";
   const SLIP = 0.01; // how much worse than the shown price an order may fill
   const enc = new TextEncoder();
@@ -56,29 +58,29 @@
     lastBal = Date.now(); show();
   }
   async function refreshPos() {
-    if (!market.ticker) { pos = null; show(); return; }
-    const t = market.ticker, j = await kreq("GET", `/portfolio/positions?ticker=${encodeURIComponent(t)}&count_filter=position`);
+    if (!mk().ticker) { pos = null; show(); return; }
+    const t = mk().ticker, j = await kreq("GET", `/portfolio/positions?ticker=${encodeURIComponent(t)}&count_filter=position`);
     const p = (j.market_positions || []).find((x) => x.ticker === t), n = p ? Number(p.position_fp ?? p.position) : 0;
     pos = { ticker: t, n, cost: p ? Number(p.market_exposure_dollars ?? (p.market_exposure || 0) / 100) : 0 };
     lastPos = Date.now(); show();
   }
   function show() {
     $b("betCash").textContent = cash == null ? "—" : cents(cash);
-    if (!pos || pos.ticker !== market.ticker || !pos.n) $b("betPos").textContent = "none this round";
+    if (!pos || pos.ticker !== mk().ticker || !pos.n) $b("betPos").textContent = "none this round";
     else $b("betPos").textContent = `${Math.abs(pos.n)} ${pos.n > 0 ? "UP" : "DOWN"} · cost ${cents(pos.cost)}`;
-    const up = market.odds && market.odds.up, dn = market.odds && market.odds.down;
+    const up = mk().odds && mk().odds.up, dn = mk().odds && mk().odds.down;
     $b("betUp").textContent = up && up.ask ? `BUY UP ${Math.round(up.ask * 100)}¢` : "BUY UP";
     $b("betDown").textContent = dn && dn.ask ? `BUY DOWN ${Math.round(dn.ask * 100)}¢` : "BUY DOWN";
-    $b("betSell").disabled = !(pos && pos.ticker === market.ticker && pos.n);
+    $b("betSell").disabled = !(pos && pos.ticker === mk().ticker && pos.n);
   }
   const say = (t, color = "") => { const m = $b("betMsg"); m.textContent = t; m.style.color = color; };
   const qty = () => Math.max(1, Math.min(2000, Math.floor(Number($b("betQty").value) || 0)));
   const fee = (n, p) => Math.ceil(0.07 * n * p * (1 - p) * 100 - 1e-9) / 100; // Kalshi taker fee, rounded up to the cent
   const r2 = (x) => Math.round(x * 100) / 100;
   const uuid = () => crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
-  const left = () => { const s = Math.max(0, Math.floor((market.end || 0) - N())); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  const left = () => { const s = Math.max(0, Math.floor((mk().end || 0) - nowS())); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   async function freshMarket() { // the newest Kalshi price before asking to confirm
-    try { const m = await (await fetch("/nova/api/market", { cache: "no-store" })).json(); if (m && m.ticker === market.ticker && m.odds) { market.odds = Object.fromEntries(Object.entries(m.odds).map(([k, q]) => [k, { ...q, at: q.at / 1000 }])); if (m.exchangeIndex != null) market.exchangeIndex = m.exchangeIndex; } } catch {}
+    try { const m = await (await fetch("/nova/api/market", { cache: "no-store" })).json(); if (m && m.ticker === mk().ticker && m.odds) { mk().odds = Object.fromEntries(Object.entries(m.odds).map(([k, q]) => [k, { ...q, at: q.at / 1000 }])); if (m.exchangeIndex != null) mk().exchangeIndex = m.exchangeIndex; } } catch {}
   }
   function confirmSheet(title, lines, okText, okClass) {
     return new Promise((res) => {
@@ -111,13 +113,13 @@
   async function buy(dir) {
     if (busy) return; busy = true;
     try {
-      if (!market.ticker || !(market.end > N())) { say("No Kalshi round open right now.", "#f87171"); return; }
+      if (!mk().ticker || !(mk().end > nowS())) { say("No Kalshi round open right now.", "#f87171"); return; }
       await freshMarket();
-      const q = market.odds && market.odds[dir], n = qty();
+      const q = mk().odds && mk().odds[dir], n = qty();
       if (!q || !q.ask) { say(`No ${dir.toUpperCase()} price to buy at right now.`, "#f87171"); return; }
       const limit = Math.min(0.99, r2(q.ask + SLIP)), most = n * limit, f = fee(n, limit);
       if (cash == null) await refreshBalance().catch(() => {});
-      const shard = market.exchangeIndex, need = most + f, onShard = breakdown && shard != null ? breakdown[shard] || 0 : cash;
+      const shard = mk().exchangeIndex, need = most + f, onShard = breakdown && shard != null ? breakdown[shard] || 0 : cash;
       const move = breakdown && shard != null && onShard < need && cash >= need ? r2(cash - onShard) : 0;
       const lines = [`${n} contracts at ${Math.round(q.ask * 100)}¢, or up to ${Math.round(limit * 100)}¢ if the price just moved. If it moved more, nothing is bought.`,
         `Most it can cost: ${cents(most)} + about ${cents(f)} fee. Pays $${n.toFixed(2)} if BTC finishes ${dir === "up" ? "at or above" : "below"} the price to beat.`,
@@ -127,7 +129,7 @@
       if (!(await confirmSheet(`Buy ${n} ${dir.toUpperCase()}?`, lines, `Confirm: buy ${dir.toUpperCase()}`, dir === "up" ? "bup" : "bdn"))) { say("Cancelled. Nothing bought."); return; }
       say("Sending…");
       if (move) await moveCashTo(shard, need);
-      const body = { ticker: market.ticker, client_order_id: uuid(), side: dir === "up" ? "bid" : "ask", count: String(n), price: (dir === "up" ? limit : r2(1 - limit)).toFixed(2), time_in_force: "immediate_or_cancel", self_trade_prevention_type: "taker_at_cross" };
+      const body = { ticker: mk().ticker, client_order_id: uuid(), side: dir === "up" ? "bid" : "ask", count: String(n), price: (dir === "up" ? limit : r2(1 - limit)).toFixed(2), time_in_force: "immediate_or_cancel", self_trade_prevention_type: "taker_at_cross" };
       const o = await kreq("POST", "/portfolio/events/orders", body), x = fills(o.order || o, dir === "up");
       if (x.n > 0) say(`Bought ${x.n} ${dir.toUpperCase()} at ${x.avg != null ? Math.round(x.avg * 100) + "¢" : "?"}${x.f != null ? ` (fee ${cents(x.f)})` : ""}${x.n < n ? `. The other ${n - x.n} didn't fill.` : "."}`, "#4ade80");
       else say(`Nothing bought: no one was selling ${dir.toUpperCase()} at ${Math.round(limit * 100)}¢ or less anymore.`, "#fbbf24");
@@ -139,15 +141,15 @@
     if (busy) return; busy = true;
     try {
       await refreshPos(); await freshMarket();
-      if (!pos || !pos.n || pos.ticker !== market.ticker) { say("You have nothing in this round to sell.", "#fbbf24"); return; }
-      const yes = pos.n > 0, n = Math.floor(Math.abs(pos.n)), q = market.odds && market.odds[yes ? "up" : "down"];
+      if (!pos || !pos.n || pos.ticker !== mk().ticker) { say("You have nothing in this round to sell.", "#fbbf24"); return; }
+      const yes = pos.n > 0, n = Math.floor(Math.abs(pos.n)), q = mk().odds && mk().odds[yes ? "up" : "down"];
       if (!q || !q.bid) { say(`No one is buying ${yes ? "UP" : "DOWN"} right now.`, "#f87171"); return; }
       const floor = Math.max(0.01, r2(q.bid - SLIP)), f = fee(n, q.bid);
       const lines = [`${n} ${yes ? "UP" : "DOWN"} at ${Math.round(q.bid * 100)}¢, or down to ${Math.round(floor * 100)}¢ if the price just moved. Lower than that, nothing is sold.`,
         `You get about ${cents(n * q.bid)} minus about ${cents(f)} fee (you paid ${cents(pos.cost)}).`, `Round ends in ${left()}.`];
       if (!(await confirmSheet(`Sell ${n} ${yes ? "UP" : "DOWN"}?`, lines, "Confirm: sell", "bsell"))) { say("Cancelled. Nothing sold."); return; }
       say("Sending…");
-      const body = { ticker: market.ticker, client_order_id: uuid(), side: yes ? "ask" : "bid", count: String(n), price: (yes ? floor : r2(1 - floor)).toFixed(2), time_in_force: "immediate_or_cancel", self_trade_prevention_type: "taker_at_cross", reduce_only: true };
+      const body = { ticker: mk().ticker, client_order_id: uuid(), side: yes ? "ask" : "bid", count: String(n), price: (yes ? floor : r2(1 - floor)).toFixed(2), time_in_force: "immediate_or_cancel", self_trade_prevention_type: "taker_at_cross", reduce_only: true };
       const o = await kreq("POST", "/portfolio/events/orders", body), x = fills(o.order || o, yes);
       if (x.n > 0) say(`Sold ${x.n} ${yes ? "UP" : "DOWN"} at ${x.avg != null ? Math.round(x.avg * 100) + "¢" : "?"}${x.f != null ? ` (fee ${cents(x.f)})` : ""}${x.n < n ? `. ${n - x.n} still held.` : "."}`, "#4ade80");
       else say(`Nothing sold: no one was buying at ${Math.round(floor * 100)}¢ or more anymore.`, "#fbbf24");
@@ -180,7 +182,7 @@
 
   async function tick() {
     if (K && !document.hidden && !busy) {
-      if (Date.now() - lastPos > 10000 || (pos && pos.ticker !== market.ticker)) refreshPos().catch((e) => say(e.message, "#f87171"));
+      if (Date.now() - lastPos > 10000 || (pos && pos.ticker !== mk().ticker)) refreshPos().catch((e) => say(e.message, "#f87171"));
       if (Date.now() - lastBal > 30000) refreshBalance().catch(() => {});
     }
     if (K) show();

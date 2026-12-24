@@ -3,12 +3,14 @@
 // (RSA-PSS SHA-256, salt = 32, message = timestamp + method + path without the query string).
 // No real Kalshi call is made and no real key is used: the key here is made fresh for the test.
 // Run: NODE_PATH="$(npm root -g)" node bot/test/nova-bet.check.mjs   (SHOT=/path.png saves phone screenshots)
+// PAGE=takeoff runs the same checks on the copy of the panel on /takeoff (radar-v47/takeoff-bet.js).
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { novaKalshi, checkCall } from "../../worker/nova-bet.js";
+const PAGE = process.env.PAGE || "nova";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), SITE = path.resolve(HERE, "../../radar-v47");
 const file = (f) => fs.readFileSync(path.join(SITE, f), "utf8");
 let fails = 0; const ok = (c, m) => { console.log(`${c ? "✅" : "❌"} ${m}`); if (!c) fails++; };
@@ -49,8 +51,8 @@ const errors = []; page.on("pageerror", (e) => errors.push(e.message));
 await page.addInitScript(() => { window.WebSocket = function () { this.readyState = 1; this.send = () => {}; this.close = () => {}; }; window.Worker = function () { this.postMessage = () => {}; }; });
 await page.route("**/*", async (r) => {
   const u = new URL(r.request().url()), j = (x) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(x) });
-  if (u.host === "t.test" && u.pathname === "/nova") return r.fulfill({ status: 200, contentType: "text/html", body: file("nova.html") });
-  if (u.pathname === "/nova-app.js" || u.pathname === "/nova-bet.js") return r.fulfill({ status: 200, contentType: "text/javascript", body: file(u.pathname.slice(1)) });
+  if (u.host === "t.test" && u.pathname === "/" + PAGE) return r.fulfill({ status: 200, contentType: "text/html", body: file(PAGE + ".html") });
+  if (["/nova-app.js", "/nova-bet.js", "/takeoff-bet.js"].includes(u.pathname)) return r.fulfill({ status: 200, contentType: "text/javascript", body: file(u.pathname.slice(1)) });
   if (u.pathname === "/nova-model.json") return r.fulfill({ status: 200, contentType: "application/json", body: file("nova-model.json") });
   if (u.pathname === "/nova/api/market") { const s = Math.floor(Date.now() / 900000) * 900; return j({ start: s, end: s + 900, ticker: T, eventTicker: "KXBTC15M-26DEC202015", exchangeIndex: 2, strike: 46000.5, at: Date.now(), odds: { up: { bid: 0.73, ask: 0.74, at: Date.now() }, down: { bid: 0.26, ask: 0.27, at: Date.now() } } }); }
   if (u.pathname === "/nova/kalshi") { // the real relay code, with the fake Kalshi behind it
@@ -60,7 +62,7 @@ await page.route("**/*", async (r) => {
   if (u.pathname.startsWith("/nova/api/") || u.pathname === "/model/latest") return j({ rows: [] });
   return r.fulfill({ status: 404, body: "" });
 });
-await page.goto("https://t.test/nova"); // WebCrypto needs a secure page (the real site is https)
+await page.goto("https://t.test/" + PAGE); // WebCrypto needs a secure page (the real site is https)
 await page.waitForTimeout(1500);
 ok(await page.isVisible("#betSetup") && !(await page.isVisible("#betMain")), "no key yet: the one-time setup shows, no bet buttons");
 await page.fill("#betKeyId", KEY_ID); await page.fill("#betKeyText", PEM); await page.click("#betSave");
