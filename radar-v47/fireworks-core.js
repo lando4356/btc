@@ -6,7 +6,7 @@
 // changes, or holds to Kalshi's result. No drawing, no network, and nothing in here can place an order.
 (function (root) {
   "use strict";
-  const CONTRACTS = 2000, SPAN = 900, STEP = 25, TAP = 0.9, LAST = 20; // contracts a bet; seconds in a window; dollars between fireworks; a tap lands on the next look, a second later; no new fake buys in the last 20 s
+  const CONTRACTS = 2000, SPAN = 900, STEP = 25, TAP = 0.9, LAST = 20, AGAINST = 70; // contracts a bet; seconds in a window; dollars between fireworks; a tap lands on the next look, a second later; no new fake buys in the last 20 s
   const fee = (c) => 7 * (c / 100) * (1 - c / 100), net = (paid, now) => now - fee(now) - paid - fee(paid), usd = (c) => (c * CONTRACTS) / 100; // cents a contract after both fees; dollars a bet
   const ask = (q, s) => (s === "YES" ? q.ya : q.na), bid = (q, s) => (s === "YES" ? q.yb : q.nb), other = (s) => (s === "YES" ? "NO" : "YES"), SIDES = ["YES", "NO"];
 
@@ -30,10 +30,10 @@
   const lean = (v, move, need) => (move > 0 && backed(v, "YES", need) ? "YES" : move < 0 && backed(v, "NO", need) ? "NO" : null);
 
   class Ride {
-    constructor(kept = {}) { this.set = { wait: 30, max: 98, hold: false, vol: 60, ...kept.set }; this.scores = kept.scores || {}; this.due = kept.due || []; this.round = kept.round || null; this.fresh(); Object.assign(this, kept.now); }
-    fresh() { Object.assign(this, { pair: null, lead: null, green: false, since: 0, call: null, called: 0, own: null, done: false, tips: 0, tap: null }); }
-    keep() { const { pair, lead, green, since, call, called, own, done, tips } = this; return { set: this.set, scores: this.scores, due: this.due, round: this.round, now: { pair, lead, green, since, call, called, own, done, tips } }; }
-    get key() { const { wait, max, hold, vol } = this.set; return [wait, max, hold ? "h" : "s", ...(vol ? ["v" + vol] : [])].join("|"); } // every setting keeps its own score
+    constructor(kept = {}) { this.set = { wait: 30, max: 98, exit: kept.set?.hold ? "hold" : "top", vol: 60, ...kept.set }; delete this.set.hold; this.scores = kept.scores || {}; this.due = kept.due || []; this.round = kept.round || null; this.fresh(); Object.assign(this, kept.now); }
+    fresh() { Object.assign(this, { pair: null, lead: null, green: false, since: 0, call: null, called: 0, own: null, done: false, out: null, sat: null, tips: 0, tap: null }); }
+    keep() { const { pair, lead, green, since, call, called, own, done, tips, sat } = this; return { set: this.set, scores: this.scores, due: this.due, round: this.round, now: { pair, lead, green, since, call, called, own, done, tips, sat } }; }
+    get key() { const { wait, max, exit, vol } = this.set; return [wait, max, { top: "t", turn: "s", hold: "h" }[exit], ...(vol ? ["v" + vol] : [])].join("|"); } // every setting keeps its own score
     get score() { return this.scores[this.key] || { n: 0, won: 0, made: 0 }; }
     zero() { delete this.scores[this.key]; this.due = this.due.filter((d) => d.key !== this.key); if (this.own && this.own.key === this.key) { this.own = null; this.done = true; } }
     book(key, cents) { const s = (this.scores[key] ||= { n: 0, won: 0, made: 0 }); s.n++; if (cents > 0) s.won++; s.made += usd(cents); }
@@ -56,10 +56,14 @@
       const L = this.lead; if (!L) return ev; const b = p[L], g = b.net >= 0; if (g && !this.green) { this.since = t; b.top = 0; } this.green = g;
       const n = Math.floor(usd(b.net) / STEP); if (g && n > b.top) { b.top = n; ev.push({ k: "gain", side: L, usd: n * STEP }); }
       const ok = g && t - this.since >= this.set.wait && backed(vol, L, this.set.vol); if (ok && this.call !== L) { this.call = L; this.called = t; ev.push({ k: "call", side: L }); }
-      // the fake money, one tap late
-      const me = this.own, a = ask(q, L), sell = !!me && !this.set.hold && ok && me.side !== L, buy = ok && (!me || sell) && left > LAST && !(this.set.hold && this.done) && a >= 2 && a <= this.set.max;
+      // the fake money, one tap late. "top": a green trade is also sold the moment the last 5 seconds of volume turn 70% against it, and that turn is not bought again
+      const hold = this.set.exit === "hold", me = this.own, a = ask(q, L);
+      if (me && this.set.exit === "top" && this.out == null && vol && net(me.paid, bid(q, me.side)) > 0 && backed({ s5: vol.s5, s60: vol.s5 }, other(me.side), AGAINST)) this.out = t + TAP;
+      const sold = () => { const now = bid(q, me.side), c = net(me.paid, now); this.book(me.key, c); this.own = null; this.out = null; ev.push({ k: "sold", side: me.side, now, usd: usd(c) }); };
+      if (me && this.out != null && t >= this.out) { sold(); this.sat = this.since; this.tap = null; return ev; }
+      const sell = !!me && !hold && ok && me.side !== L, buy = ok && (!me || sell) && left > LAST && !(hold && this.done) && this.since !== this.sat && a >= 2 && a <= this.set.max;
       if (!sell && !buy) this.tap = null; else if (this.tap == null) this.tap = t + TAP;
-      else if (t >= this.tap) { this.tap = null; if (sell) { const now = bid(q, me.side), c = net(me.paid, now); this.book(me.key, c); this.own = null; ev.push({ k: "sold", side: me.side, now, usd: usd(c) }); } if (buy) { this.own = { side: L, paid: a, t, key: this.key }; this.done = true; ev.push({ k: "own", side: L, paid: a }); } }
+      else if (t >= this.tap) { this.tap = null; if (sell) sold(); if (buy) { this.own = { side: L, paid: a, t, key: this.key }; this.done = true; ev.push({ k: "own", side: L, paid: a }); } }
       if (this.own) this.own.net = net(this.own.paid, bid(q, this.own.side)); return ev;
     }
     total() { return this.score.made + (this.own && this.own.key === this.key ? usd(this.own.net ?? 0) : 0); }
