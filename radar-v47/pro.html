@@ -19,10 +19,12 @@
   .sep{width:1px;height:18px;background:var(--line);margin:0 4px;flex:none}
   #ticker{display:flex;gap:10px;align-items:baseline;padding:5px 10px;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;flex:none;scrollbar-width:none}
   #ticker b.px{font-size:18px}.up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--dim)}.gold{color:var(--gold)}
+  #flow{display:flex;gap:10px;padding:3px 10px;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;flex:none;scrollbar-width:none;font-size:12px}
+  .tr{display:grid;grid-template-columns:1fr 3em 5em 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
   #mid{flex:1;display:flex;min-height:0}
   #tools{width:42px;flex:none;border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;padding:4px 0;gap:2px}
   #tools button{width:36px;height:34px;padding:0;font-size:17px;flex:none}
-  #wrap{flex:1;position:relative;min-width:0;min-height:0}
+  #wrap{flex:1;position:relative;isolation:isolate;min-width:0;min-height:0}
   #chart{position:absolute;inset:0}
   #legend{position:absolute;left:8px;top:6px;right:64px;z-index:3;pointer-events:none;font-size:10px;line-height:1.5;text-shadow:0 0 3px #000,0 0 3px #000}
   #pineTables{position:absolute;right:64px;top:6px;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
@@ -48,11 +50,13 @@
   <span id="tfs"></span><span class="sep"></span>
   <select id="type"><option value="candles">Candles</option><option value="hollow">Hollow</option><option value="heikin">Heikin Ashi</option><option value="line">Line</option><option value="area">Area</option></select>
   <button id="indBtn">ƒ Indicators</button>
+  <button id="tapeBtn">🐋 Whales</button>
   <button id="codeBtn">&lt;/&gt; Pine code</button>
   <button id="goLive">⇥ Latest</button>
   <button id="shot">📷</button>
 </div>
 <div id="ticker">Loading…</div>
+<div id="flow">AGGR …</div>
 <div id="mid">
   <div id="tools"></div>
   <div id="wrap"><div id="chart"></div><div id="legend"></div><div id="pineTables"></div></div>
@@ -61,6 +65,12 @@
 <div class="sheet" id="indSheet">
   <h3>Indicators <button data-close>Done</button></h3>
   <div id="indList"></div>
+</div>
+
+<div class="sheet" id="tapeSheet">
+  <h3>Big orders, all exchanges <button data-close>Close</button></h3>
+  <div class="row"><select id="whaleMin"><option value="100000">$100k and up</option><option value="250000">$250k and up</option><option value="500000">$500k and up</option><option value="1000000">$1M and up</option></select></div>
+  <div id="tape"></div>
 </div>
 
 <div class="sheet" id="codeSheet">

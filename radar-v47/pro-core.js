@@ -108,3 +108,40 @@ export function pineOutput(r) {
     exit: t.status === 'open' ? null : t.exit_price, exitTime: t.status === 'open' ? null : t.exit_time / 1000, profit: t.status === 'open' ? null : t.profit }));
   return out;
 }
+
+// ---- aggr.trade flow ----
+// One record per second: o h l c = the global spot price (null until a spot trade), buy / sell = $ traded, liqLong /
+// liqShort = $ liquidated. flow() rolls them into the chart's buckets; full = the page watched that whole bucket (no hole
+// longer than 30 s), so its price can stand in for the exchange candle.
+export function addSecond(secs, sec) {
+  let x = secs.get(sec);
+  if (!x) secs.set(sec, x = { o: null, h: null, l: null, c: null, buy: 0, sell: 0, liqLong: 0, liqShort: 0 });
+  return x;
+}
+export function flow(secs, span, now) {
+  const out = new Map();
+  let prev = null;
+  for (const sec of [...secs.keys()].sort((a, b) => a - b)) {
+    const x = secs.get(sec), t = Math.floor(sec / span) * span;
+    let b = out.get(t);
+    if (!b) out.set(t, b = { time: t, open: null, high: null, low: null, close: null, buy: 0, sell: 0, liqLong: 0, liqShort: 0, full: prev !== null && prev < t && sec - prev <= 30, last: sec });
+    else if (sec - b.last > 30) b.full = false;
+    b.last = prev = sec;
+    b.buy += x.buy; b.sell += x.sell; b.liqLong += x.liqLong; b.liqShort += x.liqShort;
+    if (x.c !== null) {
+      if (b.open === null) { b.open = x.o; b.high = x.h; b.low = x.l; }
+      b.high = Math.max(b.high, x.h); b.low = Math.min(b.low, x.l); b.close = x.c;
+    }
+  }
+  for (const b of out.values()) if (Math.min(b.time + span, now) - b.last > 30) b.full = false;
+  return out;
+}
+// global price: the mean of the venues that traded in the last 10 s, ones 0.3% away from the middle left out
+export function globalPrice(last, now) {
+  const xs = [];
+  for (const v of Object.values(last)) if (now - v.at < 10000) xs.push(v.p);
+  if (!xs.length) return null;
+  xs.sort((a, b) => a - b);
+  const med = xs[xs.length >> 1], ok = xs.filter(x => Math.abs(x / med - 1) < 0.003);
+  return ok.reduce((a, b) => a + b, 0) / ok.length;
+}
