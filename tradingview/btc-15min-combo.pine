@@ -1,0 +1,126 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// https://mozilla.org/MPL/2.0/
+//
+// Built from four open-source TradingView scripts. Credit to their authors:
+//   SuperTrend                  by KivancOzbilgic
+//   UT Bot Alerts               by QuantNomad (from Yo_adriiiiaan; idea by HPotter)
+//   Squeeze Momentum            by LazyBear
+//   WaveTrend Oscillator        by LazyBear
+//
+// CALL = BTC is clearly above (or below) the round's opening price AND all five
+// readings point the same way. One call per 15-minute round, held to the end.
+// Indicators alone did NOT predict rounds in testing; they only confirm the price.
+// Not proven: see tradingview/README.md. Use on a 1-MINUTE BTC chart.
+
+//@version=6
+indicator("BTC 15m Combo (4 in 1)", shorttitle="15m Combo", overlay=true, max_labels_count=500)
+
+minDist = input.float(2.0, "Min distance from price to beat (x ATR)", minval=0.0, step=0.25, tooltip="2 was the only level that came out ahead in testing. Lower = more calls that lose money.")
+firstMin = input.int(2, "First minute that can call", minval=1, maxval=14)
+lastMin = input.int(12, "Last minute that can call", minval=1, maxval=14)
+manualStrike = input.float(0.0, "Kalshi's price to beat (0 = use the round's open)", minval=0.0, tooltip="Applies to every round on the chart, so set it back to 0 afterwards.")
+
+if barstate.islastconfirmedhistory and timeframe.period != "1"
+    runtime.error("Put this on a 1-minute chart.")
+
+// ── SuperTrend (KivancOzbilgic): ATR 10, x3, hl2 ──
+superTrend() =>
+    atr = ta.atr(10)
+    up = hl2 - 3.0 * atr
+    up1 = nz(up[1], up)
+    up := close[1] > up1 ? math.max(up, up1) : up
+    dn = hl2 + 3.0 * atr
+    dn1 = nz(dn[1], dn)
+    dn := close[1] < dn1 ? math.min(dn, dn1) : dn
+    trend = 1
+    trend := nz(trend[1], trend)
+    trend := trend == -1 and close > dn1 ? 1 : trend == 1 and close < up1 ? -1 : trend
+    trend
+
+// ── UT Bot (QuantNomad): key 1, ATR 10 ──
+utBot() =>
+    nLoss = 1.0 * ta.atr(10)
+    stop = 0.0
+    prev = nz(stop[1], 0)
+    stop := close > prev and close[1] > prev ? math.max(prev, close - nLoss) : close < prev and close[1] < prev ? math.min(prev, close + nLoss) : close > prev ? close - nLoss : close + nLoss
+    pos = 0
+    pos := close[1] < prev and close > prev ? 1 : close[1] > prev and close < prev ? -1 : nz(pos[1], 0)
+    pos
+
+// ── Squeeze Momentum (LazyBear): sign of the histogram ──
+squeeze() =>
+    base = math.avg(math.avg(ta.highest(high, 20), ta.lowest(low, 20)), ta.sma(close, 20))
+    math.sign(ta.linreg(close - base, 20, 0))
+
+// ── WaveTrend (LazyBear): 10 / 21, wt1 against wt2 ──
+waveTrend() =>
+    ap = hlc3
+    esa = ta.ema(ap, 10)
+    d = ta.ema(math.abs(ap - esa), 10)
+    ci = d == 0 ? 0.0 : (ap - esa) / (0.015 * d)
+    wt1 = ta.ema(ci, 21)
+    math.sign(wt1 - ta.sma(wt1, 4))
+
+st1 = superTrend()
+ut1 = utBot()
+sq1 = squeeze()
+wt1m = waveTrend()
+
+// 5-minute UT Bot: only taken when the 5-minute candle has closed, so it never repaints.
+ut5raw = request.security(syminfo.tickerid, "5", utBot(), lookahead=barmerge.lookahead_off)
+var int ut5 = 0
+if barstate.isconfirmed and time_close == time_close("5")
+    ut5 := ut5raw
+
+// ── The round ──
+newRound = timeframe.change("15")
+var float strike = na
+var int roundStart = na
+var int call = 0
+var int wins = 0
+var int losses = 0
+if newRound
+    strike := manualStrike > 0 ? manualStrike : open
+    roundStart := time
+    call := 0
+
+atr = ta.atr(14)
+minutesIn = na(roundStart) ? 0 : int((time_close - roundStart) / 60000)
+side = close > strike ? 1 : close < strike ? -1 : 0
+far = math.abs(close - strike) >= minDist * atr
+agree = (st1 == side ? 1 : 0) + (ut1 == side ? 1 : 0) + (ut5 == side ? 1 : 0) + (sq1 == side ? 1 : 0) + (wt1m == side ? 1 : 0)
+
+newCall = barstate.isconfirmed and call == 0 and side != 0 and far and agree == 5 and minutesIn >= firstMin and minutesIn <= lastMin
+if newCall
+    call := side
+    string word = side == 1 ? "BUY UP" : "BUY DOWN"
+    label.new(bar_index, side == 1 ? low : high, word, style=side == 1 ? label.style_label_up : label.style_label_down, color=side == 1 ? color.green : color.red, textcolor=color.white)
+    alert(word + " · BTC " + str.tostring(close, "#") + " vs " + str.tostring(strike, "#") + " · " + str.tostring(15 - minutesIn) + " min left", alert.freq_once_per_bar_close)
+
+// Score each call on this chart's close at the end of the round.
+if barstate.isconfirmed and minutesIn == 15 and call != 0 and close != strike
+    bool won = (close > strike) == (call == 1)
+    wins += won ? 1 : 0
+    losses += won ? 0 : 1
+    label.new(bar_index, call == 1 ? high : low, won ? "✓" : "✗", style=label.style_none, textcolor=won ? color.green : color.red, size=size.large)
+
+plot(strike, "Price to beat", color=color.yellow, style=plot.style_linebr, linewidth=2)
+plot(strike + side * minDist * atr, "Call line", color=color.new(color.gray, 40), style=plot.style_circles)
+
+var table box = table.new(position.top_right, 2, 7, bgcolor=color.new(color.black, 15), border_width=1)
+row(int r, string a, string b, color c) =>
+    table.cell(box, 0, r, a, text_color=color.white, text_size=size.small)
+    table.cell(box, 1, r, b, text_color=c, text_size=size.small)
+tint(int v) =>
+    v > 0 ? color.lime : v < 0 ? color.red : color.gray
+word(int v) =>
+    v > 0 ? "UP" : v < 0 ? "DOWN" : "-"
+if barstate.islast
+    row(0, "Call", call == 0 ? "WAIT" : "BUY " + word(call), tint(call))
+    row(1, "Price vs beat", str.tostring(close - strike, "+#;-#"), tint(side))
+    row(2, "Far enough", far ? "yes" : "no", far ? color.lime : color.gray)
+    row(3, "UT Bot 1m / 5m", word(ut1) + " / " + word(ut5), tint(ut1 == ut5 ? ut1 : 0))
+    row(4, "SuperTrend / Squeeze", word(st1) + " / " + word(int(sq1)), tint(st1 == sq1 ? st1 : 0))
+    row(5, "WaveTrend", word(int(wt1m)), tint(int(wt1m)))
+    int n = wins + losses
+    row(6, "Calls on chart", n == 0 ? "none" : str.tostring(wins) + "/" + str.tostring(n) + " (" + str.tostring(100.0 * wins / n, "#") + "%)", color.white)

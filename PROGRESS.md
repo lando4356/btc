@@ -101,6 +101,8 @@ Find out honestly whether any strategy beats Kalshi's BTC 15-minute markets afte
   86 bets. Older 60% of rounds: 55 bets, TP first 53%, -2.5c a contract (+-4.4). Newer 40%: 31 bets, TP first 32%, -16.6c (+-6.5). Farther limits were no better on the newer rounds. Not a proven edge; built because he asked, fake money only.
 - `takeoff3d-src/build.py` stops on main (the voice line it swaps changed on Dec 22), so /takeoff3d is not in step with /takeoff until that swap is fixed.
 
+- TRADINGVIEW COMBO (`tradingview/btc-15min-combo.pine`, owner Dec 23): SuperTrend, UT Bot, Squeeze, WaveTrend on 1/3/5/15m. Against the price's side of the target every one was right under 45% of the time (Binance, Jun 1 - Dec 23). As a confirm on recorded Kalshi asks: any distance -3c; 2 ATR from the open + all five agreeing +6.5c +-2.9 on 150 buys (price alone at 2 ATR +3.7c). Picked from about 20 settings: not proven.
+
 ## Dead ends (don't retry without new evidence)
 - All-in / 50% bet sizes: one loss wipes the account.
 - Hold every bet to 85c / to settlement: lost to early selling in the page's own data.
