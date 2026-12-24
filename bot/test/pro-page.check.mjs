@@ -97,6 +97,9 @@ await page.waitForFunction(() => /AGGR 2\/33/.test(document.getElementById('flow
 await page.waitForFunction(() => /longs \$[1-9]/.test(document.getElementById('flow').textContent));
 await page.waitForFunction(() => /BUY \$/.test(document.getElementById('legend').textContent) && /CVD/.test(document.getElementById('legend').textContent));
 
+// no camera button (owner, Dec 24 2026: "take it off my chart right away"): it opened the phone's share sheet over the chart
+assert.equal(await page.locator('.bar button', { hasText: '📷' }).count(), 0, 'the camera button is back');
+
 // drawn at 40 frames a second
 await page.waitForTimeout(2500);
 const rate = await page.evaluate(() => window.PRO.fps);

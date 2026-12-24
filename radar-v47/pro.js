@@ -674,11 +674,6 @@ $('whaleMin').onchange = e => { whaleMin = Number(e.target.value); keep('pro-wha
 $('codeBtn').onclick = () => sheet('codeSheet');
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => sheet(null);
 $('goLive').onclick = () => chart.timeScale().scrollToRealTime();
-$('shot').onclick = () => chart.takeScreenshot(true).toBlob(async blob => {
-  const file = new File([blob], 'btc-chart.png', { type: 'image/png' });
-  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { /* closed */ } return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
-});
 
 $('code').value = load('pro-code', EXAMPLES['Example: EMA cross']);
 pineCode = load('pro-live', null);

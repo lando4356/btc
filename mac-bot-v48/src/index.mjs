@@ -6,11 +6,13 @@
 import { managedSocket } from "./ws.mjs";
 import { median } from "./util.mjs";
 import { volFrom } from "./features.mjs";
+import { createCoinbaseTape } from "./coinbase.mjs";
 
 export function createIndex({ enabled = {}, staleMs = 3000, outlierPct = 0.15, minFeeds = 2, log = () => {}, socket = managedSocket } = {}) {
   // `socket` = managedSocket (Node, src/ws.mjs) or managedSocketCF (Cloudflare, src/ws-cf.mjs): same interface
   const ex = {};            // name -> { bid, ask, bidQty, askQty, t, msgs, exchTs }
   const trades = [];        // { t, qty, buy } (taker side), all exchanges
+  const coinbase = createCoinbaseTape({ log }), forced = []; // Coinbase's volume without holes; forced = { t, usd, long } OKX liquidations
   const perp = [];          // { t, p } OKX BTC-USDT perpetual
   const series = new Map(); // second -> index value
   const sockets = {};
@@ -32,7 +34,8 @@ export function createIndex({ enabled = {}, staleMs = 3000, outlierPct = 0.15, m
       // Fall back to "ticker_batch" (same fields, one update per second) instead of running with no Coinbase price.
       if (d.type === "error" && /subscription limit/i.test(d.reason || "")) ws.send({ type: "subscribe", product_ids: ["BTC-USD"], channels: ["ticker_batch", "matches", "heartbeat"] });
       else if (d.type === "ticker") setTop("coinbase", +d.best_bid, +d.best_ask, +d.best_bid_size, +d.best_ask_size, Date.parse(d.time));
-      else if (d.type === "match") addTrade(+d.size, d.side === "sell"); }, // match side = maker side; maker sold => taker bought
+      else if (d.type === "heartbeat") coinbase.head(+d.last_trade_id);
+      else if (d.type === "match") { addTrade(+d.size, d.side === "sell"); coinbase.add(+d.trade_id, Date.parse(d.time), +d.size, d.side === "sell"); } }, // match side = maker side; maker sold => taker bought
   });
   if (on("kraken")) sockets.kraken = socket({
     name: "kraken", url: "wss://ws.kraken.com/v2", staleMs: 20000,
@@ -66,8 +69,10 @@ export function createIndex({ enabled = {}, staleMs = 3000, outlierPct = 0.15, m
   });
   if (on("okxPerp")) sockets.okxPerp = socket({
     name: "okxPerp", url: "wss://ws.okx.com/ws/v5/public", staleMs: 30000, pingMs: true,
-    onOpen: (ws) => ws.send({ op: "subscribe", args: [{ channel: "tickers", instId: "BTC-USDT-SWAP" }] }),
-    onMessage: (m) => { if (m === "pong") return; const d = JSON.parse(m); const x = d.data?.[0]; if (x?.last) { perp.push({ t: Date.now(), p: +x.last }); if (perp.length > 20000) perp.splice(0, 5000); } },
+    onOpen: (ws) => ws.send({ op: "subscribe", args: [{ channel: "tickers", instId: "BTC-USDT-SWAP" }, { channel: "liquidation-orders", instType: "SWAP" }] }),
+    onMessage: (m) => { if (m === "pong") return; const d = JSON.parse(m); const x = d.data?.[0];
+      if (d.arg?.channel === "liquidation-orders") { for (const o of d.data || []) if (o.instId === "BTC-USDT-SWAP") for (const l of o.details || []) forced.push({ t: Date.now(), usd: l.sz * 0.01 * l.bkPx, long: l.posSide === "long" || (l.posSide === "net" && l.side === "sell") }); while (forced.length > 5000) forced.shift(); }
+      else if (x?.last) { perp.push({ t: Date.now(), p: +x.last }); if (perp.length > 20000) perp.splice(0, 5000); } },
   });
 
   function fresh(now = Date.now()) { return Object.entries(ex).filter(([n, e]) => n !== "okxPerp" && now - e.t < staleMs); }
@@ -83,7 +88,7 @@ export function createIndex({ enabled = {}, staleMs = 3000, outlierPct = 0.15, m
     const now = Date.now(), sec = Math.floor(now / 1000), v = value(now);
     if (v != null) series.set(sec, v);
     if (series.size > 8000) { const cut = sec - 7200; for (const k of series.keys()) { if (k < cut) series.delete(k); else break; } }
-    api.onSecond && api.onSecond(sec, v);
+    if (on("coinbase")) coinbase.tick(); api.onSecond && api.onSecond(sec, v);
     samplerTimer = setTimeout(tick, 1000 - (Date.now() % 1000) + 2);
   }
   samplerTimer = setTimeout(tick, 1000 - (Date.now() % 1000) + 2);
@@ -112,6 +117,7 @@ export function createIndex({ enabled = {}, staleMs = 3000, outlierPct = 0.15, m
     let b = 0, s = 0; for (let i = trades.length - 1; i >= 0 && trades[i].t > now - ms; i--) { if (trades[i].buy) b += trades[i].qty; else s += trades[i].qty; }
     return b + s > 0 ? (b - s) / (b + s) : 0;
   }
+  const liquidated = (ms, now = Date.now()) => { let L = 0, S = 0; for (const x of forced) if (x.t > now - ms) x.long ? (L += x.usd) : (S += x.usd); return [Math.round(L), Math.round(S)]; }; // dollars: longs sold out, shorts bought back
   function bookImb(now = Date.now()) {
     let b = 0, a = 0; for (const [, e] of fresh(now)) { const px = (e.bid + e.ask) / 2; b += e.bidQty * px; a += e.askQty * px; }
     return b + a > 0 ? (b - a) / (b + a) : 0;
@@ -125,7 +131,7 @@ export function createIndex({ enabled = {}, staleMs = 3000, outlierPct = 0.15, m
     for (const [n, s] of Object.entries(sockets)) { const e = ex[n]; out[n] = { connected: s.connected, ageMs: n === "okxPerp" ? (perp.length ? now - perp[perp.length - 1].t : null) : e ? now - e.t : null, mid: e ? +((e.bid + e.ask) / 2).toFixed(2) : null, msgs: s.msgs, reconnects: s.reconnects, lastError: s.lastError, lagMs: e?.lagMs ?? null }; }
     return out;
   }
-  const api = { ex, series, value, at, avg, vol, flow, bookImb, perpMove, status, backfill, fresh, onUpdate: null, onSecond: null,
+  const api = { coinbase, liquidated, ex, series, value, at, avg, vol, flow, bookImb, perpMove, status, backfill, fresh, onUpdate: null, onSecond: null,
     stop: () => { clearTimeout(samplerTimer); Object.values(sockets).forEach((s) => s.stop()); } };
   return api;
 }
