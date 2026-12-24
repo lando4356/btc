@@ -20,8 +20,9 @@
 
   // is real money behind the side? Coinbase takers: `vol` % of the coins traded over BOTH the last 5 and the last 60 seconds went its way (buys for YES, sells for NO)
   class Tape {
-    constructor() { this.v = []; this.from = null; }
-    add(t, size, buy) { if (this.from == null) this.from = t; this.v.push([t, size, buy]); while (this.v[0][0] <= t - 60) this.v.shift(); }
+    constructor() { this.v = []; this.from = this.id = null; }
+    seed(old) { const v = old.filter(([t, , , id]) => this.id == null || id < this.id).sort((a, b) => a[0] - b[0]).map((x) => x.slice(0, 3)); if (!v.length) return; this.v = [...v, ...this.v]; this.from = Math.min(v[0][0], this.from ?? Infinity); } // Coinbase's last trades [t, size, buy, id]: the minute before the page opened
+    add(t, size, buy, id) { if (this.id == null && id) this.id = id; if (this.from == null) this.from = t; this.v.push([t, size, buy]); while (this.v[0][0] <= t - 60) this.v.shift(); }
     read(t) { if (this.from == null || t - this.from < 60) return null; const share = (sec) => { let b = 0, n = 0; for (const [at, size, buy] of this.v) if (at > t - sec) { n += size; if (buy) b += size; } return n ? b / n : 0.5; }; return { s5: share(5), s60: share(60) }; } // the buys' share, 0 to 1
   }
   const backed = (v, side, need) => !need || (!!v && [v.s5, v.s60].every((s) => (side === "YES" ? s : 1 - s) * 100 >= need - 1e-9));
