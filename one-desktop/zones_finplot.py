@@ -210,6 +210,7 @@ def main():
     fplt.candle_bull_color, fplt.candle_bull_body_color = "#00e6a8", "#000000"
     fplt.candle_bear_color = fplt.candle_bear_body_color = "#ff5252"
     fplt.y_label_width = 95
+    fplt.right_margin_candles = 22  # empty space on the right so the price tags never cover the newest candles
     ax, axk = fplt.create_plot("ZONES · BTC 5m · Kalshi", rows=2, init_zoom_periods=120, maximize=True)
     try:
         lay = ax.vb.win.ci.layout
