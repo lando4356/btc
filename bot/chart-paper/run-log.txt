@@ -1,23 +1,15 @@
-alive: KXBTC15M-26DEC251715-15 YES bid 96 NO bid 4 | lines $462.83 · ut $188.07 · atr $278.44 · hollow $8.54
-22:16:01 UT Bot line (1m) bought NO @ 48c x20 | price below the UT line 50107
-22:16:01 UT 1m, cash out at 1 ATR bought NO @ 48c x20 | price below the UT line 50107
-22:17:03 UT Bot line (1m) sold NO @ 36c -3.08 | price above the UT line 50061
-22:17:03 UT Bot line (1m) bought YES @ 64c x15 | price above the UT line 50061
-22:17:03 UT 1m, cash out at 1 ATR sold NO @ 36c -3.08 | price above the UT line 50061
-22:17:03 UT 1m, cash out at 1 ATR bought YES @ 64c x15 | price above the UT line 50061
-alive: KXBTC15M-26DEC251730-30 YES bid 60 NO bid 39 | lines $462.83 · ut $175.14 · atr $265.51 · hollow $8.54
-22:22:03 UT Bot line (1m) sold YES @ 47c -3.07 | price below the UT line 50131
-22:22:03 UT Bot line (1m) bought NO @ 53c x18 | price below the UT line 50131
-22:22:03 UT 1m, cash out at 1 ATR sold YES @ 47c -3.07 | price below the UT line 50131
-22:22:03 UT 1m, cash out at 1 ATR bought NO @ 53c x18 | price below the UT line 50131
-alive: KXBTC15M-26DEC251730-30 YES bid 32 NO bid 67 | lines $462.83 · ut $172.06 · atr $262.43 · hollow $8.54
-22:28:41 UT 1m, cash out at 1 ATR sold NO @ 99c 7.94 | BTC moved 1 ATR ($77) its way
-22:31:01 UT Bot line (1m) bought NO @ 42c x23 | price below the UT line 49843
-22:31:03 UT Bot line (1m) sold NO @ 43c -0.57 | price above the UT line 49768
-22:31:03 UT Bot line (1m) bought YES @ 57c x17 | price above the UT line 49768
-22:31:03 UT 1m, cash out at 1 ATR bought YES @ 57c x17 | price above the UT line 49768
-22:31:03 UT Bot line (1m) settled NO 8.14 | price below the UT line 50131
-22:32:25 UT 1m, cash out at 1 ATR sold YES @ 78c 3.06 | BTC moved 1 ATR ($93) its way
-22:34:03 UT Bot line (1m) sold YES @ 46c -2.47 | price below the UT line 49901
-22:34:03 UT Bot line (1m) bought NO @ 54c x18 | price below the UT line 49901
-22:34:03 UT 1m, cash out at 1 ATR bought NO @ 54c x18 | price below the UT line 49901
+alive: KXBTC15M-26DEC251745-45 YES bid 71 NO bid 28 | lines $462.83 · ut $176.98 · atr $273.25 · hollow $8.54
+22:46:01 UT Bot line (1m) bought NO @ 50c x20 | price below the UT line 49901
+22:46:01 UT 1m, cash out at 1 ATR bought NO @ 50c x20 | price below the UT line 49901
+22:46:05 UT Bot line (1m) settled NO -10.04 | price below the UT line 49901
+22:46:05 UT 1m, cash out at 1 ATR settled NO -10.04 | price below the UT line 49901
+step failed: fetch failed
+alive: KXBTC15M-26DEC251800-00 YES bid 42 NO bid 57 | lines $462.83 · ut $166.63 · atr $262.9 · hollow $8.54
+22:49:17 UT 1m, cash out at 1 ATR sold NO @ 71c 3.56 | BTC moved 1 ATR ($66) its way
+22:53:05 UT Bot line (1m) sold NO @ 55c 0.3 | price above the UT line 49764
+22:53:05 UT Bot line (1m) bought YES @ 45c x22 | price above the UT line 49764
+22:53:05 UT 1m, cash out at 1 ATR bought YES @ 45c x22 | price above the UT line 49764
+alive: KXBTC15M-26DEC251800-00 YES bid 76 NO bid 23 | lines $462.83 · ut $166.99 · atr $266.52 · hollow $8.54
+22:59:43 UT 1m, cash out at 1 ATR sold YES @ 100c 11.71 | BTC moved 1 ATR ($69) its way
+23:01:01 UT Bot line (1m) bought YES @ 66c x15 | price above the UT line 49846
+23:01:05 UT Bot line (1m) settled YES 11.71 | price above the UT line 49764
