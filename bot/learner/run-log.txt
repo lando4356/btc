@@ -1,342 +1,342 @@
-[LEARNER] memory loaded: 34,496 whale answers, 182 rounds learned
-[LEARNER] 18:22:01 New York · live 0/33 · KXBTC15M-26DEC241330-30 8.0 min left · round samples 0 · whale answers 34,496 · rounds 182
-[LEARNER] 18:23:01 New York · live 29/33 · KXBTC15M-26DEC241330-30 7.0 min left · round samples 12 · whale answers 34,496 · rounds 182
-[LEARNER] 18:24:01 New York · live 29/33 · KXBTC15M-26DEC241330-30 6.0 min left · round samples 24 · whale answers 34,508 · rounds 182
-[LEARNER] 18:25:01 New York · live 29/33 · KXBTC15M-26DEC241330-30 5.0 min left · round samples 36 · whale answers 34,520 · rounds 182
-[LEARNER] 18:26:01 New York · live 29/33 · KXBTC15M-26DEC241330-30 4.0 min left · round samples 48 · whale answers 34,532 · rounds 182
-[LEARNER] 18:27:01 New York · live 29/33 · KXBTC15M-26DEC241330-30 3.0 min left · round samples 60 · whale answers 34,544 · rounds 182
-[LEARNER] 18:28:01 New York · live 29/33 · KXBTC15M-26DEC241330-30 2.0 min left · round samples 72 · whale answers 34,556 · rounds 182
-[LEARNER] 18:29:01 New York · live 29/33 · KXBTC15M-26DEC241330-30 1.0 min left · round samples 84 · whale answers 34,568 · rounds 182
-[LEARNER] 18:30:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 15.0 min left · round samples 95 · whale answers 34,580 · rounds 182
-[LEARNER] 18:31:01 New York · live 28/33 · KXBTC15M-26DEC241345-45 14.0 min left · round samples 13 · whale answers 34,592 · rounds 183
-[LEARNER] 18:32:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 13.0 min left · round samples 25 · whale answers 34,604 · rounds 183
-[LEARNER] 18:33:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 12.0 min left · round samples 37 · whale answers 34,616 · rounds 183
-[LEARNER] 18:34:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 11.0 min left · round samples 49 · whale answers 34,628 · rounds 183
-[LEARNER] 18:35:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 10.0 min left · round samples 61 · whale answers 34,640 · rounds 183
-[LEARNER] 18:36:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 9.0 min left · round samples 73 · whale answers 34,652 · rounds 183
-[LEARNER] 18:37:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 8.0 min left · round samples 85 · whale answers 34,664 · rounds 183
-[LEARNER] 18:38:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 7.0 min left · round samples 97 · whale answers 34,676 · rounds 183
-[LEARNER] 18:39:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 6.0 min left · round samples 109 · whale answers 34,688 · rounds 183
-[LEARNER] 18:40:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 5.0 min left · round samples 121 · whale answers 34,700 · rounds 183
-[LEARNER] 18:41:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 4.0 min left · round samples 133 · whale answers 34,712 · rounds 183
-[LEARNER] 18:42:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 3.0 min left · round samples 145 · whale answers 34,724 · rounds 183
-[LEARNER] 18:43:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 2.0 min left · round samples 157 · whale answers 34,736 · rounds 183
-[LEARNER] 18:44:01 New York · live 29/33 · KXBTC15M-26DEC241345-45 1.0 min left · round samples 169 · whale answers 34,748 · rounds 183
-[LEARNER] 18:45:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 15.0 min left · round samples 180 · whale answers 34,760 · rounds 183
-[LEARNER] 18:46:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 14.0 min left · round samples 13 · whale answers 34,772 · rounds 184
-[LEARNER] 18:47:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 13.0 min left · round samples 25 · whale answers 34,784 · rounds 184
-[LEARNER] 18:48:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 12.0 min left · round samples 37 · whale answers 34,796 · rounds 184
-[LEARNER] 18:49:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 11.0 min left · round samples 49 · whale answers 34,808 · rounds 184
-[LEARNER] 18:50:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 10.0 min left · round samples 61 · whale answers 34,820 · rounds 184
-[LEARNER] 18:51:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 9.0 min left · round samples 73 · whale answers 34,832 · rounds 184
-[LEARNER] 18:52:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 8.0 min left · round samples 85 · whale answers 34,844 · rounds 184
-[LEARNER] 18:53:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 7.0 min left · round samples 97 · whale answers 34,856 · rounds 184
-[LEARNER] 18:54:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 6.0 min left · round samples 109 · whale answers 34,868 · rounds 184
-[LEARNER] 18:55:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 5.0 min left · round samples 121 · whale answers 34,880 · rounds 184
-[LEARNER] 18:56:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 4.0 min left · round samples 133 · whale answers 34,892 · rounds 184
-[LEARNER] 18:57:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 3.0 min left · round samples 145 · whale answers 34,904 · rounds 184
-[LEARNER] 18:58:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 2.0 min left · round samples 157 · whale answers 34,916 · rounds 184
-[LEARNER] 18:59:01 New York · live 29/33 · KXBTC15M-26DEC241400-00 1.0 min left · round samples 169 · whale answers 34,928 · rounds 184
-[LEARNER] 19:00:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 15.0 min left · round samples 180 · whale answers 34,940 · rounds 184
-[LEARNER] 19:01:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 14.0 min left · round samples 13 · whale answers 34,952 · rounds 185
-[LEARNER] 19:02:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 13.0 min left · round samples 25 · whale answers 34,964 · rounds 185
-[LEARNER] 19:03:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 12.0 min left · round samples 37 · whale answers 34,976 · rounds 185
-[LEARNER] 19:04:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 11.0 min left · round samples 49 · whale answers 34,988 · rounds 185
-[LEARNER] 19:05:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 10.0 min left · round samples 61 · whale answers 35,000 · rounds 185
-[LEARNER] 19:06:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 9.0 min left · round samples 73 · whale answers 35,012 · rounds 185
-[LEARNER] 19:07:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 8.0 min left · round samples 85 · whale answers 35,024 · rounds 185
-[LEARNER] 19:08:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 7.0 min left · round samples 97 · whale answers 35,036 · rounds 185
-[LEARNER] 19:09:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 6.0 min left · round samples 109 · whale answers 35,048 · rounds 185
-[LEARNER] 19:10:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 5.0 min left · round samples 121 · whale answers 35,060 · rounds 185
-[LEARNER] 19:11:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 4.0 min left · round samples 133 · whale answers 35,072 · rounds 185
-[LEARNER] 19:12:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 3.0 min left · round samples 145 · whale answers 35,084 · rounds 185
-[LEARNER] 19:13:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 2.0 min left · round samples 157 · whale answers 35,096 · rounds 185
-[LEARNER] 19:14:01 New York · live 29/33 · KXBTC15M-26DEC241415-15 1.0 min left · round samples 169 · whale answers 35,108 · rounds 185
-[LEARNER] 19:15:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 15.0 min left · round samples 180 · whale answers 35,120 · rounds 185
-[LEARNER] 19:16:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 14.0 min left · round samples 13 · whale answers 35,132 · rounds 186
-[LEARNER] 19:17:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 13.0 min left · round samples 25 · whale answers 35,144 · rounds 186
-[LEARNER] 19:18:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 12.0 min left · round samples 37 · whale answers 35,156 · rounds 186
-[LEARNER] 19:19:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 11.0 min left · round samples 49 · whale answers 35,168 · rounds 186
-[LEARNER] 19:20:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 10.0 min left · round samples 61 · whale answers 35,180 · rounds 186
-[LEARNER] 19:21:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 9.0 min left · round samples 73 · whale answers 35,192 · rounds 186
-[LEARNER] 19:22:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 8.0 min left · round samples 85 · whale answers 35,204 · rounds 186
-[LEARNER] 19:23:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 7.0 min left · round samples 97 · whale answers 35,216 · rounds 186
-[LEARNER] 19:24:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 6.0 min left · round samples 109 · whale answers 35,228 · rounds 186
-[LEARNER] 19:25:01 New York · live 28/33 · KXBTC15M-26DEC241430-30 5.0 min left · round samples 121 · whale answers 35,240 · rounds 186
-[LEARNER] 19:26:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 4.0 min left · round samples 133 · whale answers 35,252 · rounds 186
-[LEARNER] 19:27:01 New York · live 28/33 · KXBTC15M-26DEC241430-30 3.0 min left · round samples 145 · whale answers 35,264 · rounds 186
-[LEARNER] 19:28:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 2.0 min left · round samples 157 · whale answers 35,276 · rounds 186
-[LEARNER] 19:29:01 New York · live 29/33 · KXBTC15M-26DEC241430-30 1.0 min left · round samples 169 · whale answers 35,288 · rounds 186
-[LEARNER] 19:30:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 15.0 min left · round samples 180 · whale answers 35,300 · rounds 186
-[LEARNER] 19:31:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 14.0 min left · round samples 13 · whale answers 35,312 · rounds 187
-[LEARNER] 19:32:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 13.0 min left · round samples 25 · whale answers 35,324 · rounds 187
-[LEARNER] 19:33:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 12.0 min left · round samples 37 · whale answers 35,336 · rounds 187
-[LEARNER] 19:34:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 11.0 min left · round samples 49 · whale answers 35,348 · rounds 187
-[LEARNER] 19:35:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 10.0 min left · round samples 61 · whale answers 35,360 · rounds 187
-[LEARNER] 19:36:01 New York · live 28/33 · KXBTC15M-26DEC241445-45 9.0 min left · round samples 73 · whale answers 35,372 · rounds 187
-[LEARNER] 19:37:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 8.0 min left · round samples 85 · whale answers 35,384 · rounds 187
-[LEARNER] 19:38:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 7.0 min left · round samples 97 · whale answers 35,396 · rounds 187
-[LEARNER] 19:39:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 6.0 min left · round samples 109 · whale answers 35,408 · rounds 187
-[LEARNER] 19:40:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 5.0 min left · round samples 121 · whale answers 35,420 · rounds 187
-[LEARNER] 19:41:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 4.0 min left · round samples 133 · whale answers 35,432 · rounds 187
-[LEARNER] 19:42:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 3.0 min left · round samples 145 · whale answers 35,444 · rounds 187
-[LEARNER] 19:43:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 2.0 min left · round samples 157 · whale answers 35,456 · rounds 187
-[LEARNER] 19:44:01 New York · live 29/33 · KXBTC15M-26DEC241445-45 1.0 min left · round samples 169 · whale answers 35,468 · rounds 187
-[LEARNER] 19:45:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 15.0 min left · round samples 180 · whale answers 35,480 · rounds 187
-[LEARNER] 19:46:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 14.0 min left · round samples 13 · whale answers 35,492 · rounds 188
-[LEARNER] 19:47:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 13.0 min left · round samples 25 · whale answers 35,504 · rounds 188
-[LEARNER] 19:48:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 12.0 min left · round samples 37 · whale answers 35,516 · rounds 188
-[LEARNER] 19:49:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 11.0 min left · round samples 49 · whale answers 35,528 · rounds 188
-[LEARNER] 19:50:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 10.0 min left · round samples 61 · whale answers 35,540 · rounds 188
-[LEARNER] 19:51:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 9.0 min left · round samples 73 · whale answers 35,552 · rounds 188
-[LEARNER] 19:52:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 8.0 min left · round samples 85 · whale answers 35,564 · rounds 188
-[LEARNER] 19:53:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 7.0 min left · round samples 97 · whale answers 35,576 · rounds 188
-[LEARNER] 19:54:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 6.0 min left · round samples 109 · whale answers 35,588 · rounds 188
-[LEARNER] 19:55:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 5.0 min left · round samples 121 · whale answers 35,600 · rounds 188
-[LEARNER] 19:56:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 4.0 min left · round samples 133 · whale answers 35,612 · rounds 188
-[LEARNER] 19:57:01 New York · live 28/33 · KXBTC15M-26DEC241500-00 3.0 min left · round samples 145 · whale answers 35,624 · rounds 188
-[LEARNER] 19:58:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 2.0 min left · round samples 157 · whale answers 35,636 · rounds 188
-[LEARNER] 19:59:01 New York · live 29/33 · KXBTC15M-26DEC241500-00 1.0 min left · round samples 169 · whale answers 35,648 · rounds 188
-[LEARNER] 20:00:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 15.0 min left · round samples 180 · whale answers 35,660 · rounds 188
-[LEARNER] 20:01:01 New York · live 28/33 · KXBTC15M-26DEC241515-15 14.0 min left · round samples 13 · whale answers 35,672 · rounds 189
-[LEARNER] 20:02:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 13.0 min left · round samples 25 · whale answers 35,684 · rounds 189
-[LEARNER] 20:03:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 12.0 min left · round samples 37 · whale answers 35,696 · rounds 189
-[LEARNER] 20:04:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 11.0 min left · round samples 49 · whale answers 35,708 · rounds 189
-[LEARNER] 20:05:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 10.0 min left · round samples 61 · whale answers 35,720 · rounds 189
-[LEARNER] 20:06:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 9.0 min left · round samples 73 · whale answers 35,732 · rounds 189
-[LEARNER] 20:07:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 8.0 min left · round samples 85 · whale answers 35,744 · rounds 189
-[LEARNER] 20:08:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 7.0 min left · round samples 97 · whale answers 35,756 · rounds 189
-[LEARNER] 20:09:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 6.0 min left · round samples 109 · whale answers 35,768 · rounds 189
-[LEARNER] 20:10:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 5.0 min left · round samples 121 · whale answers 35,780 · rounds 189
-[LEARNER] 20:11:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 4.0 min left · round samples 133 · whale answers 35,792 · rounds 189
-[LEARNER] 20:12:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 3.0 min left · round samples 145 · whale answers 35,804 · rounds 189
-[LEARNER] 20:13:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 2.0 min left · round samples 157 · whale answers 35,816 · rounds 189
-[LEARNER] 20:14:01 New York · live 29/33 · KXBTC15M-26DEC241515-15 1.0 min left · round samples 169 · whale answers 35,828 · rounds 189
-[LEARNER] 20:15:01 New York · live 28/33 · KXBTC15M-26DEC241530-30 15.0 min left · round samples 180 · whale answers 35,840 · rounds 189
-[LEARNER] 20:16:01 New York · live 29/33 · KXBTC15M-26DEC241530-30 14.0 min left · round samples 13 · whale answers 35,852 · rounds 190
-[LEARNER] 20:17:01 New York · live 29/33 · KXBTC15M-26DEC241530-30 13.0 min left · round samples 25 · whale answers 35,864 · rounds 190
-[LEARNER] 20:18:01 New York · live 29/33 · KXBTC15M-26DEC241530-30 12.0 min left · round samples 37 · whale answers 35,876 · rounds 190
-[LEARNER] 20:19:01 New York · live 29/33 · KXBTC15M-26DEC241530-30 11.0 min left · round samples 49 · whale answers 35,888 · rounds 190
-[LEARNER] 20:20:01 New York · live 29/33 · KXBTC15M-26DEC241530-30 10.0 min left · round samples 61 · whale answers 35,900 · rounds 190
-[LEARNER] 20:21:01 New York · live 29/33 · KXBTC15M-26DEC241530-30 9.0 min left · round samples 73 · whale answers 35,912 · rounds 190
-[LEARNER] 20:22:01 New York · live 29/33 · KXBTC15M-26DEC241530-30 8.0 min left · round samples 85 · whale answers 35,924 · rounds 190
-[LEARNER] 20:23:01 New York · live 29/33 · KXBTC15M-26DEC241530-30 7.0 min left · round samples 97 · whale answers 35,936 · rounds 190
-[LEARNER] 20:24:01 New York · live 29/33 · KXBTC15M-26DEC241530-30 6.0 min left · round samples 109 · whale answers 35,948 · rounds 190
-[LEARNER] 20:25:01 New York · live 29/33 · KXBTC15M-26DEC241530-30 5.0 min left · round samples 121 · whale answers 35,960 · rounds 190
-[LEARNER] 20:26:01 New York · live 28/33 · KXBTC15M-26DEC241530-30 4.0 min left · round samples 133 · whale answers 35,972 · rounds 190
-[LEARNER] 20:27:01 New York · live 29/33 · KXBTC15M-26DEC241530-30 3.0 min left · round samples 145 · whale answers 35,984 · rounds 190
-[LEARNER] 20:28:01 New York · live 28/33 · KXBTC15M-26DEC241530-30 2.0 min left · round samples 157 · whale answers 35,996 · rounds 190
-[LEARNER] 20:29:01 New York · live 29/33 · KXBTC15M-26DEC241530-30 1.0 min left · round samples 169 · whale answers 36,008 · rounds 190
-[LEARNER] 20:30:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 15.0 min left · round samples 180 · whale answers 36,020 · rounds 190
-[LEARNER] 20:31:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 14.0 min left · round samples 13 · whale answers 36,032 · rounds 191
-[LEARNER] 20:32:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 13.0 min left · round samples 25 · whale answers 36,044 · rounds 191
-[LEARNER] 20:33:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 12.0 min left · round samples 37 · whale answers 36,056 · rounds 191
-[LEARNER] 20:34:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 11.0 min left · round samples 49 · whale answers 36,068 · rounds 191
-[LEARNER] 20:35:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 10.0 min left · round samples 61 · whale answers 36,080 · rounds 191
-[LEARNER] 20:36:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 9.0 min left · round samples 73 · whale answers 36,092 · rounds 191
-[LEARNER] 20:37:01 New York · live 28/33 · KXBTC15M-26DEC241545-45 8.0 min left · round samples 85 · whale answers 36,104 · rounds 191
-[LEARNER] 20:38:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 7.0 min left · round samples 97 · whale answers 36,116 · rounds 191
-[LEARNER] 20:39:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 6.0 min left · round samples 109 · whale answers 36,128 · rounds 191
-[LEARNER] 20:40:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 5.0 min left · round samples 121 · whale answers 36,140 · rounds 191
-[LEARNER] 20:41:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 4.0 min left · round samples 133 · whale answers 36,152 · rounds 191
-[LEARNER] 20:42:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 3.0 min left · round samples 145 · whale answers 36,164 · rounds 191
-[LEARNER] 20:43:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 2.0 min left · round samples 157 · whale answers 36,176 · rounds 191
-[LEARNER] 20:44:01 New York · live 29/33 · KXBTC15M-26DEC241545-45 1.0 min left · round samples 169 · whale answers 36,188 · rounds 191
-[LEARNER] 20:45:01 New York · live 29/33 · KXBTC15M-26DEC241600-00 15.0 min left · round samples 180 · whale answers 36,200 · rounds 191
-[LEARNER] 20:46:01 New York · live 29/33 · KXBTC15M-26DEC241600-00 14.0 min left · round samples 13 · whale answers 36,212 · rounds 192
-[LEARNER] 20:47:01 New York · live 28/33 · KXBTC15M-26DEC241600-00 13.0 min left · round samples 25 · whale answers 36,224 · rounds 192
-[LEARNER] 20:48:01 New York · live 28/33 · KXBTC15M-26DEC241600-00 12.0 min left · round samples 37 · whale answers 36,236 · rounds 192
-[LEARNER] 20:49:01 New York · live 29/33 · KXBTC15M-26DEC241600-00 11.0 min left · round samples 49 · whale answers 36,248 · rounds 192
-[LEARNER] 20:50:01 New York · live 27/33 · KXBTC15M-26DEC241600-00 10.0 min left · round samples 61 · whale answers 36,260 · rounds 192
-[LEARNER] 20:51:01 New York · live 28/33 · KXBTC15M-26DEC241600-00 9.0 min left · round samples 73 · whale answers 36,272 · rounds 192
-[LEARNER] 20:52:02 New York · live 27/33 · KXBTC15M-26DEC241600-00 8.0 min left · round samples 85 · whale answers 36,284 · rounds 192
-[LEARNER] 20:53:02 New York · live 29/33 · KXBTC15M-26DEC241600-00 7.0 min left · round samples 97 · whale answers 36,296 · rounds 192
-[LEARNER] 20:54:02 New York · live 29/33 · KXBTC15M-26DEC241600-00 6.0 min left · round samples 109 · whale answers 36,308 · rounds 192
-[LEARNER] 20:55:02 New York · live 29/33 · KXBTC15M-26DEC241600-00 5.0 min left · round samples 121 · whale answers 36,320 · rounds 192
-[LEARNER] 20:56:02 New York · live 29/33 · KXBTC15M-26DEC241600-00 4.0 min left · round samples 133 · whale answers 36,332 · rounds 192
-[LEARNER] 20:57:02 New York · live 29/33 · KXBTC15M-26DEC241600-00 3.0 min left · round samples 145 · whale answers 36,344 · rounds 192
-[LEARNER] 20:58:02 New York · live 29/33 · KXBTC15M-26DEC241600-00 2.0 min left · round samples 157 · whale answers 36,356 · rounds 192
-[LEARNER] 20:59:02 New York · live 29/33 · KXBTC15M-26DEC241600-00 1.0 min left · round samples 169 · whale answers 36,368 · rounds 192
-[LEARNER] 21:00:02 After hours · live 29/33 · KXBTC15M-26DEC241615-15 15.0 min left · round samples 180 · whale answers 36,380 · rounds 192
-[LEARNER] 21:01:02 After hours · live 29/33 · KXBTC15M-26DEC241615-15 14.0 min left · round samples 13 · whale answers 36,392 · rounds 193
-[LEARNER] 21:02:02 After hours · live 28/33 · KXBTC15M-26DEC241615-15 13.0 min left · round samples 25 · whale answers 36,404 · rounds 193
-[LEARNER] 21:03:02 After hours · live 29/33 · KXBTC15M-26DEC241615-15 12.0 min left · round samples 37 · whale answers 36,416 · rounds 193
-[LEARNER] 21:04:02 After hours · live 28/33 · KXBTC15M-26DEC241615-15 11.0 min left · round samples 49 · whale answers 36,428 · rounds 193
-[LEARNER] 21:05:02 After hours · live 29/33 · KXBTC15M-26DEC241615-15 10.0 min left · round samples 61 · whale answers 36,440 · rounds 193
-[LEARNER] 21:06:02 After hours · live 28/33 · KXBTC15M-26DEC241615-15 9.0 min left · round samples 73 · whale answers 36,452 · rounds 193
-[LEARNER] 21:07:02 After hours · live 29/33 · KXBTC15M-26DEC241615-15 8.0 min left · round samples 85 · whale answers 36,464 · rounds 193
-[LEARNER] 21:08:02 After hours · live 28/33 · KXBTC15M-26DEC241615-15 7.0 min left · round samples 97 · whale answers 36,476 · rounds 193
-[LEARNER] 21:09:02 After hours · live 28/33 · KXBTC15M-26DEC241615-15 6.0 min left · round samples 109 · whale answers 36,488 · rounds 193
-[LEARNER] 21:10:02 After hours · live 29/33 · KXBTC15M-26DEC241615-15 5.0 min left · round samples 121 · whale answers 36,500 · rounds 193
-[LEARNER] 21:11:02 After hours · live 27/33 · KXBTC15M-26DEC241615-15 4.0 min left · round samples 133 · whale answers 36,512 · rounds 193
-[LEARNER] 21:12:02 After hours · live 27/33 · KXBTC15M-26DEC241615-15 3.0 min left · round samples 145 · whale answers 36,524 · rounds 193
-[LEARNER] 21:13:02 After hours · live 29/33 · KXBTC15M-26DEC241615-15 2.0 min left · round samples 157 · whale answers 36,536 · rounds 193
-[LEARNER] 21:14:02 After hours · live 29/33 · KXBTC15M-26DEC241615-15 1.0 min left · round samples 169 · whale answers 36,548 · rounds 193
-[LEARNER] 21:15:02 After hours · live 28/33 · KXBTC15M-26DEC241630-30 15.0 min left · round samples 180 · whale answers 36,560 · rounds 193
-[LEARNER] 21:16:02 After hours · live 29/33 · KXBTC15M-26DEC241630-30 14.0 min left · round samples 13 · whale answers 36,572 · rounds 194
-[LEARNER] 21:17:02 After hours · live 29/33 · KXBTC15M-26DEC241630-30 13.0 min left · round samples 25 · whale answers 36,584 · rounds 194
-[LEARNER] 21:18:02 After hours · live 29/33 · KXBTC15M-26DEC241630-30 12.0 min left · round samples 37 · whale answers 36,596 · rounds 194
-[LEARNER] 21:19:02 After hours · live 27/33 · KXBTC15M-26DEC241630-30 11.0 min left · round samples 49 · whale answers 36,608 · rounds 194
-[LEARNER] 21:20:02 After hours · live 28/33 · KXBTC15M-26DEC241630-30 10.0 min left · round samples 61 · whale answers 36,620 · rounds 194
-[LEARNER] 21:21:02 After hours · live 29/33 · KXBTC15M-26DEC241630-30 9.0 min left · round samples 73 · whale answers 36,632 · rounds 194
-[LEARNER] 21:22:02 After hours · live 29/33 · KXBTC15M-26DEC241630-30 8.0 min left · round samples 85 · whale answers 36,644 · rounds 194
-[LEARNER] 21:23:02 After hours · live 29/33 · KXBTC15M-26DEC241630-30 7.0 min left · round samples 97 · whale answers 36,656 · rounds 194
-[LEARNER] 21:24:02 After hours · live 28/33 · KXBTC15M-26DEC241630-30 6.0 min left · round samples 109 · whale answers 36,668 · rounds 194
-[LEARNER] 21:25:02 After hours · live 29/33 · KXBTC15M-26DEC241630-30 5.0 min left · round samples 121 · whale answers 36,680 · rounds 194
-[LEARNER] 21:26:02 After hours · live 28/33 · KXBTC15M-26DEC241630-30 4.0 min left · round samples 133 · whale answers 36,692 · rounds 194
-[LEARNER] 21:27:02 After hours · live 29/33 · KXBTC15M-26DEC241630-30 3.0 min left · round samples 145 · whale answers 36,704 · rounds 194
-[LEARNER] 21:28:02 After hours · live 29/33 · KXBTC15M-26DEC241630-30 2.0 min left · round samples 157 · whale answers 36,716 · rounds 194
-[LEARNER] 21:29:02 After hours · live 29/33 · KXBTC15M-26DEC241630-30 1.0 min left · round samples 169 · whale answers 36,728 · rounds 194
-[LEARNER] 21:30:02 After hours · live 29/33 · KXBTC15M-26DEC241645-45 15.0 min left · round samples 180 · whale answers 36,740 · rounds 194
-[LEARNER] 21:31:02 After hours · live 29/33 · KXBTC15M-26DEC241645-45 14.0 min left · round samples 13 · whale answers 36,752 · rounds 195
-[LEARNER] 21:32:02 After hours · live 29/33 · KXBTC15M-26DEC241645-45 13.0 min left · round samples 25 · whale answers 36,764 · rounds 195
-[LEARNER] 21:33:02 After hours · live 29/33 · KXBTC15M-26DEC241645-45 12.0 min left · round samples 37 · whale answers 36,776 · rounds 195
-[LEARNER] 21:34:02 After hours · live 29/33 · KXBTC15M-26DEC241645-45 11.0 min left · round samples 49 · whale answers 36,788 · rounds 195
-[LEARNER] 21:35:02 After hours · live 28/33 · KXBTC15M-26DEC241645-45 10.0 min left · round samples 61 · whale answers 36,800 · rounds 195
-[LEARNER] 21:36:02 After hours · live 29/33 · KXBTC15M-26DEC241645-45 9.0 min left · round samples 73 · whale answers 36,812 · rounds 195
-[LEARNER] 21:37:02 After hours · live 28/33 · KXBTC15M-26DEC241645-45 8.0 min left · round samples 85 · whale answers 36,824 · rounds 195
-[LEARNER] 21:38:02 After hours · live 27/33 · KXBTC15M-26DEC241645-45 7.0 min left · round samples 97 · whale answers 36,836 · rounds 195
-[LEARNER] 21:39:02 After hours · live 29/33 · KXBTC15M-26DEC241645-45 6.0 min left · round samples 109 · whale answers 36,848 · rounds 195
-[LEARNER] 21:40:02 After hours · live 29/33 · KXBTC15M-26DEC241645-45 5.0 min left · round samples 121 · whale answers 36,860 · rounds 195
-[LEARNER] 21:41:02 After hours · live 28/33 · KXBTC15M-26DEC241645-45 4.0 min left · round samples 133 · whale answers 36,872 · rounds 195
-[LEARNER] 21:42:02 After hours · live 28/33 · KXBTC15M-26DEC241645-45 3.0 min left · round samples 145 · whale answers 36,884 · rounds 195
-[LEARNER] 21:43:02 After hours · live 23/33 · KXBTC15M-26DEC241645-45 2.0 min left · round samples 157 · whale answers 36,896 · rounds 195
-[LEARNER] 21:44:02 After hours · live 26/33 · KXBTC15M-26DEC241645-45 1.0 min left · round samples 169 · whale answers 36,908 · rounds 195
-[LEARNER] 21:45:02 After hours · live 28/33 · KXBTC15M-26DEC241700-00 15.0 min left · round samples 180 · whale answers 36,920 · rounds 195
-[LEARNER] 21:46:02 After hours · live 27/33 · KXBTC15M-26DEC241700-00 14.0 min left · round samples 13 · whale answers 36,932 · rounds 196
-[LEARNER] 21:47:02 After hours · live 28/33 · KXBTC15M-26DEC241700-00 13.0 min left · round samples 25 · whale answers 36,944 · rounds 196
-[LEARNER] 21:48:02 After hours · live 29/33 · KXBTC15M-26DEC241700-00 12.0 min left · round samples 37 · whale answers 36,956 · rounds 196
-[LEARNER] 21:49:02 After hours · live 27/33 · KXBTC15M-26DEC241700-00 11.0 min left · round samples 49 · whale answers 36,968 · rounds 196
-[LEARNER] 21:50:02 After hours · live 28/33 · KXBTC15M-26DEC241700-00 10.0 min left · round samples 61 · whale answers 36,980 · rounds 196
-[LEARNER] 21:51:02 After hours · live 29/33 · KXBTC15M-26DEC241700-00 9.0 min left · round samples 73 · whale answers 36,992 · rounds 196
-[LEARNER] 21:52:02 After hours · live 29/33 · KXBTC15M-26DEC241700-00 8.0 min left · round samples 85 · whale answers 37,004 · rounds 196
-[LEARNER] 21:53:02 After hours · live 28/33 · KXBTC15M-26DEC241700-00 7.0 min left · round samples 97 · whale answers 37,016 · rounds 196
-[LEARNER] 21:54:02 After hours · live 28/33 · KXBTC15M-26DEC241700-00 6.0 min left · round samples 109 · whale answers 37,028 · rounds 196
-[LEARNER] 21:55:02 After hours · live 29/33 · KXBTC15M-26DEC241700-00 5.0 min left · round samples 121 · whale answers 37,040 · rounds 196
-[LEARNER] 21:56:02 After hours · live 28/33 · KXBTC15M-26DEC241700-00 4.0 min left · round samples 133 · whale answers 37,052 · rounds 196
-[LEARNER] 21:57:02 After hours · live 28/33 · KXBTC15M-26DEC241700-00 3.0 min left · round samples 145 · whale answers 37,064 · rounds 196
-[LEARNER] 21:58:02 After hours · live 29/33 · KXBTC15M-26DEC241700-00 2.0 min left · round samples 157 · whale answers 37,076 · rounds 196
-[LEARNER] 21:59:02 After hours · live 28/33 · KXBTC15M-26DEC241700-00 1.0 min left · round samples 169 · whale answers 37,088 · rounds 196
-[LEARNER] 22:00:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 15.0 min left · round samples 180 · whale answers 37,100 · rounds 196
-[LEARNER] 22:01:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 14.0 min left · round samples 13 · whale answers 37,112 · rounds 197
-[LEARNER] 22:02:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 13.0 min left · round samples 25 · whale answers 37,124 · rounds 197
-[LEARNER] 22:03:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 12.0 min left · round samples 37 · whale answers 37,136 · rounds 197
-[LEARNER] 22:04:02 After hours · live 28/33 · KXBTC15M-26DEC241715-15 11.0 min left · round samples 49 · whale answers 37,148 · rounds 197
-[LEARNER] 22:05:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 10.0 min left · round samples 61 · whale answers 37,160 · rounds 197
-[LEARNER] 22:06:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 9.0 min left · round samples 73 · whale answers 37,172 · rounds 197
-[LEARNER] 22:07:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 8.0 min left · round samples 85 · whale answers 37,184 · rounds 197
-[LEARNER] 22:08:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 7.0 min left · round samples 97 · whale answers 37,196 · rounds 197
-[LEARNER] 22:09:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 6.0 min left · round samples 109 · whale answers 37,208 · rounds 197
-[LEARNER] 22:10:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 5.0 min left · round samples 121 · whale answers 37,220 · rounds 197
-[LEARNER] 22:11:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 4.0 min left · round samples 133 · whale answers 37,232 · rounds 197
-[LEARNER] 22:12:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 3.0 min left · round samples 145 · whale answers 37,244 · rounds 197
-[LEARNER] 22:13:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 2.0 min left · round samples 157 · whale answers 37,256 · rounds 197
-[LEARNER] 22:14:02 After hours · live 29/33 · KXBTC15M-26DEC241715-15 1.0 min left · round samples 169 · whale answers 37,268 · rounds 197
-[LEARNER] 22:15:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 15.0 min left · round samples 180 · whale answers 37,280 · rounds 197
-[LEARNER] 22:16:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 14.0 min left · round samples 13 · whale answers 37,292 · rounds 198
-[LEARNER] 22:17:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 13.0 min left · round samples 25 · whale answers 37,304 · rounds 198
-[LEARNER] 22:18:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 12.0 min left · round samples 37 · whale answers 37,316 · rounds 198
-[LEARNER] 22:19:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 11.0 min left · round samples 49 · whale answers 37,328 · rounds 198
-[LEARNER] 22:20:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 10.0 min left · round samples 61 · whale answers 37,340 · rounds 198
-[LEARNER] 22:21:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 9.0 min left · round samples 73 · whale answers 37,352 · rounds 198
-[LEARNER] 22:22:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 8.0 min left · round samples 85 · whale answers 37,364 · rounds 198
-[LEARNER] 22:23:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 7.0 min left · round samples 97 · whale answers 37,376 · rounds 198
-[LEARNER] 22:24:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 6.0 min left · round samples 109 · whale answers 37,388 · rounds 198
-[LEARNER] 22:25:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 5.0 min left · round samples 121 · whale answers 37,400 · rounds 198
-[LEARNER] 22:26:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 4.0 min left · round samples 133 · whale answers 37,412 · rounds 198
-[LEARNER] 22:27:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 3.0 min left · round samples 145 · whale answers 37,424 · rounds 198
-[LEARNER] 22:28:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 2.0 min left · round samples 157 · whale answers 37,436 · rounds 198
-[LEARNER] 22:29:02 After hours · live 29/33 · KXBTC15M-26DEC241730-30 1.0 min left · round samples 169 · whale answers 37,448 · rounds 198
-[LEARNER] 22:30:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 15.0 min left · round samples 180 · whale answers 37,460 · rounds 198
-[LEARNER] 22:31:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 14.0 min left · round samples 13 · whale answers 37,472 · rounds 199
-[LEARNER] 22:32:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 13.0 min left · round samples 25 · whale answers 37,484 · rounds 199
-[LEARNER] 22:33:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 12.0 min left · round samples 37 · whale answers 37,496 · rounds 199
-[LEARNER] 22:34:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 11.0 min left · round samples 49 · whale answers 37,508 · rounds 199
-[LEARNER] 22:35:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 10.0 min left · round samples 61 · whale answers 37,520 · rounds 199
-[LEARNER] 22:36:02 After hours · live 28/33 · KXBTC15M-26DEC241745-45 9.0 min left · round samples 73 · whale answers 37,532 · rounds 199
-[LEARNER] 22:37:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 8.0 min left · round samples 85 · whale answers 37,544 · rounds 199
-[LEARNER] 22:38:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 7.0 min left · round samples 97 · whale answers 37,556 · rounds 199
-[LEARNER] 22:39:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 6.0 min left · round samples 109 · whale answers 37,568 · rounds 199
-[LEARNER] 22:40:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 5.0 min left · round samples 121 · whale answers 37,580 · rounds 199
-[LEARNER] 22:41:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 4.0 min left · round samples 133 · whale answers 37,592 · rounds 199
-[LEARNER] 22:42:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 3.0 min left · round samples 145 · whale answers 37,604 · rounds 199
-[LEARNER] 22:43:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 2.0 min left · round samples 157 · whale answers 37,616 · rounds 199
-[LEARNER] 22:44:02 After hours · live 29/33 · KXBTC15M-26DEC241745-45 1.0 min left · round samples 169 · whale answers 37,628 · rounds 199
-[LEARNER] 22:45:02 After hours · live 29/33 · KXBTC15M-26DEC241800-00 15.0 min left · round samples 180 · whale answers 37,640 · rounds 199
-[LEARNER] 22:46:02 After hours · live 29/33 · KXBTC15M-26DEC241800-00 14.0 min left · round samples 13 · whale answers 37,652 · rounds 200
-[LEARNER] 22:47:02 After hours · live 29/33 · KXBTC15M-26DEC241800-00 13.0 min left · round samples 25 · whale answers 37,664 · rounds 200
-[LEARNER] 22:48:02 After hours · live 28/33 · KXBTC15M-26DEC241800-00 12.0 min left · round samples 37 · whale answers 37,676 · rounds 200
-[LEARNER] 22:49:02 After hours · live 27/33 · KXBTC15M-26DEC241800-00 11.0 min left · round samples 49 · whale answers 37,688 · rounds 200
-[LEARNER] 22:50:02 After hours · live 29/33 · KXBTC15M-26DEC241800-00 10.0 min left · round samples 61 · whale answers 37,700 · rounds 200
-[LEARNER] 22:51:02 After hours · live 29/33 · KXBTC15M-26DEC241800-00 9.0 min left · round samples 73 · whale answers 37,712 · rounds 200
-[LEARNER] 22:52:02 After hours · live 29/33 · KXBTC15M-26DEC241800-00 8.0 min left · round samples 85 · whale answers 37,724 · rounds 200
-[LEARNER] 22:53:02 After hours · live 28/33 · KXBTC15M-26DEC241800-00 7.0 min left · round samples 97 · whale answers 37,736 · rounds 200
-[LEARNER] 22:54:02 After hours · live 29/33 · KXBTC15M-26DEC241800-00 6.0 min left · round samples 109 · whale answers 37,748 · rounds 200
-[LEARNER] 22:55:02 After hours · live 29/33 · KXBTC15M-26DEC241800-00 5.0 min left · round samples 121 · whale answers 37,760 · rounds 200
-[LEARNER] 22:56:02 After hours · live 29/33 · KXBTC15M-26DEC241800-00 4.0 min left · round samples 133 · whale answers 37,772 · rounds 200
-[LEARNER] 22:57:02 After hours · live 29/33 · KXBTC15M-26DEC241800-00 3.0 min left · round samples 145 · whale answers 37,784 · rounds 200
-[LEARNER] 22:58:02 After hours · live 29/33 · KXBTC15M-26DEC241800-00 2.0 min left · round samples 157 · whale answers 37,796 · rounds 200
-[LEARNER] 22:59:02 After hours · live 28/33 · KXBTC15M-26DEC241800-00 1.0 min left · round samples 169 · whale answers 37,808 · rounds 200
-[LEARNER] 23:00:02 After hours · live 29/33 · KXBTC15M-26DEC241815-15 15.0 min left · round samples 180 · whale answers 37,820 · rounds 200
-[LEARNER] 23:01:02 After hours · live 29/33 · KXBTC15M-26DEC241815-15 14.0 min left · round samples 13 · whale answers 37,832 · rounds 201
-[LEARNER] 23:02:02 After hours · live 29/33 · KXBTC15M-26DEC241815-15 13.0 min left · round samples 25 · whale answers 37,844 · rounds 201
-[LEARNER] 23:03:02 After hours · live 29/33 · KXBTC15M-26DEC241815-15 12.0 min left · round samples 37 · whale answers 37,856 · rounds 201
-[LEARNER] 23:04:02 After hours · live 29/33 · KXBTC15M-26DEC241815-15 11.0 min left · round samples 49 · whale answers 37,868 · rounds 201
-[LEARNER] 23:05:03 After hours · live 29/33 · KXBTC15M-26DEC241815-15 9.9 min left · round samples 61 · whale answers 37,880 · rounds 201
-[LEARNER] 23:06:03 After hours · live 29/33 · KXBTC15M-26DEC241815-15 8.9 min left · round samples 73 · whale answers 37,892 · rounds 201
-[LEARNER] 23:07:03 After hours · live 29/33 · KXBTC15M-26DEC241815-15 7.9 min left · round samples 85 · whale answers 37,904 · rounds 201
-[LEARNER] 23:08:03 After hours · live 29/33 · KXBTC15M-26DEC241815-15 6.9 min left · round samples 97 · whale answers 37,916 · rounds 201
-[LEARNER] 23:09:03 After hours · live 29/33 · KXBTC15M-26DEC241815-15 5.9 min left · round samples 109 · whale answers 37,928 · rounds 201
-[LEARNER] 23:10:03 After hours · live 28/33 · KXBTC15M-26DEC241815-15 4.9 min left · round samples 121 · whale answers 37,940 · rounds 201
-[LEARNER] 23:11:03 After hours · live 29/33 · KXBTC15M-26DEC241815-15 3.9 min left · round samples 133 · whale answers 37,952 · rounds 201
-[LEARNER] 23:12:03 After hours · live 29/33 · KXBTC15M-26DEC241815-15 2.9 min left · round samples 145 · whale answers 37,964 · rounds 201
-[LEARNER] 23:13:03 After hours · live 29/33 · KXBTC15M-26DEC241815-15 1.9 min left · round samples 157 · whale answers 37,976 · rounds 201
-[LEARNER] 23:14:03 After hours · live 28/33 · KXBTC15M-26DEC241815-15 0.9 min left · round samples 169 · whale answers 37,988 · rounds 201
-[LEARNER] 23:15:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 14.9 min left · round samples 180 · whale answers 38,000 · rounds 201
-[LEARNER] 23:16:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 13.9 min left · round samples 13 · whale answers 38,012 · rounds 202
-[LEARNER] 23:17:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 12.9 min left · round samples 25 · whale answers 38,024 · rounds 202
-[LEARNER] 23:18:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 11.9 min left · round samples 37 · whale answers 38,036 · rounds 202
-[LEARNER] 23:19:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 10.9 min left · round samples 49 · whale answers 38,048 · rounds 202
-[LEARNER] 23:20:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 9.9 min left · round samples 61 · whale answers 38,060 · rounds 202
-[LEARNER] 23:21:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 8.9 min left · round samples 73 · whale answers 38,072 · rounds 202
-[LEARNER] 23:22:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 7.9 min left · round samples 85 · whale answers 38,084 · rounds 202
-[LEARNER] 23:23:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 6.9 min left · round samples 97 · whale answers 38,096 · rounds 202
-[LEARNER] 23:24:03 After hours · live 27/33 · KXBTC15M-26DEC241830-30 5.9 min left · round samples 109 · whale answers 38,108 · rounds 202
-[LEARNER] 23:25:03 After hours · live 28/33 · KXBTC15M-26DEC241830-30 4.9 min left · round samples 121 · whale answers 38,120 · rounds 202
-[LEARNER] 23:26:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 3.9 min left · round samples 133 · whale answers 38,132 · rounds 202
-[LEARNER] 23:27:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 2.9 min left · round samples 145 · whale answers 38,144 · rounds 202
-[LEARNER] 23:28:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 1.9 min left · round samples 157 · whale answers 38,156 · rounds 202
-[LEARNER] 23:29:03 After hours · live 29/33 · KXBTC15M-26DEC241830-30 0.9 min left · round samples 169 · whale answers 38,168 · rounds 202
-[LEARNER] 23:30:03 After hours · live 29/33 · KXBTC15M-26DEC241845-45 14.9 min left · round samples 180 · whale answers 38,180 · rounds 202
-[LEARNER] 23:31:03 After hours · live 29/33 · KXBTC15M-26DEC241845-45 13.9 min left · round samples 13 · whale answers 38,192 · rounds 203
-[LEARNER] 23:32:03 After hours · live 29/33 · KXBTC15M-26DEC241845-45 12.9 min left · round samples 25 · whale answers 38,204 · rounds 203
-[LEARNER] 23:33:03 After hours · live 29/33 · KXBTC15M-26DEC241845-45 11.9 min left · round samples 37 · whale answers 38,216 · rounds 203
-[LEARNER] 23:34:03 After hours · live 28/33 · KXBTC15M-26DEC241845-45 10.9 min left · round samples 49 · whale answers 38,228 · rounds 203
-[LEARNER] 23:35:03 After hours · live 29/33 · KXBTC15M-26DEC241845-45 9.9 min left · round samples 61 · whale answers 38,240 · rounds 203
-[LEARNER] 23:36:03 After hours · live 29/33 · KXBTC15M-26DEC241845-45 8.9 min left · round samples 73 · whale answers 38,252 · rounds 203
-[LEARNER] 23:37:03 After hours · live 29/33 · KXBTC15M-26DEC241845-45 7.9 min left · round samples 85 · whale answers 38,264 · rounds 203
-[LEARNER] 23:38:03 After hours · live 28/33 · KXBTC15M-26DEC241845-45 6.9 min left · round samples 97 · whale answers 38,276 · rounds 203
-[LEARNER] 23:39:03 After hours · live 29/33 · KXBTC15M-26DEC241845-45 5.9 min left · round samples 109 · whale answers 38,288 · rounds 203
-[LEARNER] 23:40:03 After hours · live 28/33 · KXBTC15M-26DEC241845-45 4.9 min left · round samples 121 · whale answers 38,300 · rounds 203
-[LEARNER] 23:41:03 After hours · live 29/33 · KXBTC15M-26DEC241845-45 3.9 min left · round samples 133 · whale answers 38,312 · rounds 203
-[LEARNER] 23:42:03 After hours · live 29/33 · KXBTC15M-26DEC241845-45 2.9 min left · round samples 145 · whale answers 38,324 · rounds 203
-[LEARNER] 23:43:03 After hours · live 29/33 · KXBTC15M-26DEC241845-45 1.9 min left · round samples 157 · whale answers 38,336 · rounds 203
-[LEARNER] 23:44:03 After hours · live 29/33 · KXBTC15M-26DEC241845-45 0.9 min left · round samples 169 · whale answers 38,348 · rounds 203
-[LEARNER] 23:45:03 After hours · live 29/33 · KXBTC15M-26DEC241900-00 14.9 min left · round samples 180 · whale answers 38,360 · rounds 203
-[LEARNER] 23:46:03 After hours · live 28/33 · KXBTC15M-26DEC241900-00 13.9 min left · round samples 13 · whale answers 38,372 · rounds 204
-[LEARNER] 23:47:03 After hours · live 29/33 · KXBTC15M-26DEC241900-00 12.9 min left · round samples 25 · whale answers 38,384 · rounds 204
-[LEARNER] 23:48:03 After hours · live 28/33 · KXBTC15M-26DEC241900-00 11.9 min left · round samples 37 · whale answers 38,396 · rounds 204
-[LEARNER] 23:49:03 After hours · live 29/33 · KXBTC15M-26DEC241900-00 10.9 min left · round samples 49 · whale answers 38,408 · rounds 204
-[LEARNER] 23:50:03 After hours · live 29/33 · KXBTC15M-26DEC241900-00 9.9 min left · round samples 61 · whale answers 38,420 · rounds 204
-[LEARNER] 23:51:03 After hours · live 29/33 · KXBTC15M-26DEC241900-00 8.9 min left · round samples 73 · whale answers 38,432 · rounds 204
-[LEARNER] 23:52:03 After hours · live 29/33 · KXBTC15M-26DEC241900-00 7.9 min left · round samples 85 · whale answers 38,444 · rounds 204
-[LEARNER] 23:53:03 After hours · live 27/33 · KXBTC15M-26DEC241900-00 6.9 min left · round samples 97 · whale answers 38,456 · rounds 204
-[LEARNER] 23:54:03 After hours · live 29/33 · KXBTC15M-26DEC241900-00 5.9 min left · round samples 109 · whale answers 38,468 · rounds 204
-[LEARNER] 23:55:03 After hours · live 29/33 · KXBTC15M-26DEC241900-00 4.9 min left · round samples 121 · whale answers 38,480 · rounds 204
-[LEARNER] 23:56:03 After hours · live 27/33 · KXBTC15M-26DEC241900-00 3.9 min left · round samples 133 · whale answers 38,492 · rounds 204
-[LEARNER] 23:57:03 After hours · live 29/33 · KXBTC15M-26DEC241900-00 2.9 min left · round samples 145 · whale answers 38,504 · rounds 204
-[LEARNER] 23:58:03 After hours · live 28/33 · KXBTC15M-26DEC241900-00 1.9 min left · round samples 157 · whale answers 38,516 · rounds 204
-[LEARNER] 23:59:03 After hours · live 26/33 · KXBTC15M-26DEC241900-00 0.9 min left · round samples 169 · whale answers 38,528 · rounds 204
-[LEARNER] 00:00:03 Asia · live 29/33 · KXBTC15M-26DEC241915-15 14.9 min left · round samples 180 · whale answers 38,540 · rounds 204
-[LEARNER] 00:01:03 Asia · live 29/33 · KXBTC15M-26DEC241915-15 13.9 min left · round samples 13 · whale answers 38,552 · rounds 205
-[LEARNER] done: 38,563 whale answers, 205 rounds learned
+[LEARNER] memory loaded: 38,563 whale answers, 205 rounds learned
+[LEARNER] 00:02:51 Asia · live 1/33 · KXBTC15M-26DEC241915-15 12.1 min left · round samples 0 · whale answers 38,563 · rounds 205
+[LEARNER] 00:03:51 Asia · live 28/33 · KXBTC15M-26DEC241915-15 11.1 min left · round samples 12 · whale answers 38,563 · rounds 205
+[LEARNER] 00:04:51 Asia · live 29/33 · KXBTC15M-26DEC241915-15 10.1 min left · round samples 24 · whale answers 38,575 · rounds 205
+[LEARNER] 00:05:51 Asia · live 29/33 · KXBTC15M-26DEC241915-15 9.1 min left · round samples 36 · whale answers 38,587 · rounds 205
+[LEARNER] 00:06:51 Asia · live 29/33 · KXBTC15M-26DEC241915-15 8.1 min left · round samples 48 · whale answers 38,599 · rounds 205
+[LEARNER] 00:07:51 Asia · live 28/33 · KXBTC15M-26DEC241915-15 7.1 min left · round samples 60 · whale answers 38,611 · rounds 205
+[LEARNER] 00:08:51 Asia · live 29/33 · KXBTC15M-26DEC241915-15 6.1 min left · round samples 72 · whale answers 38,623 · rounds 205
+[LEARNER] 00:09:51 Asia · live 29/33 · KXBTC15M-26DEC241915-15 5.1 min left · round samples 84 · whale answers 38,635 · rounds 205
+[LEARNER] 00:10:51 Asia · live 29/33 · KXBTC15M-26DEC241915-15 4.1 min left · round samples 96 · whale answers 38,647 · rounds 205
+[LEARNER] 00:11:51 Asia · live 29/33 · KXBTC15M-26DEC241915-15 3.1 min left · round samples 108 · whale answers 38,659 · rounds 205
+[LEARNER] 00:12:51 Asia · live 28/33 · KXBTC15M-26DEC241915-15 2.1 min left · round samples 120 · whale answers 38,671 · rounds 205
+[LEARNER] 00:13:51 Asia · live 28/33 · KXBTC15M-26DEC241915-15 1.1 min left · round samples 132 · whale answers 38,683 · rounds 205
+[LEARNER] 00:14:51 Asia · live 29/33 · KXBTC15M-26DEC241915-15 0.1 min left · round samples 144 · whale answers 38,695 · rounds 205
+[LEARNER] 00:15:51 Asia · live 29/33 · KXBTC15M-26DEC241930-30 14.1 min left · round samples 11 · whale answers 38,707 · rounds 206
+[LEARNER] 00:16:51 Asia · live 28/33 · KXBTC15M-26DEC241930-30 13.1 min left · round samples 23 · whale answers 38,719 · rounds 206
+[LEARNER] 00:17:51 Asia · live 27/33 · KXBTC15M-26DEC241930-30 12.1 min left · round samples 35 · whale answers 38,731 · rounds 206
+[LEARNER] 00:18:51 Asia · live 29/33 · KXBTC15M-26DEC241930-30 11.1 min left · round samples 47 · whale answers 38,743 · rounds 206
+[LEARNER] 00:19:51 Asia · live 29/33 · KXBTC15M-26DEC241930-30 10.1 min left · round samples 59 · whale answers 38,755 · rounds 206
+[LEARNER] 00:20:51 Asia · live 29/33 · KXBTC15M-26DEC241930-30 9.1 min left · round samples 71 · whale answers 38,767 · rounds 206
+[LEARNER] 00:21:51 Asia · live 28/33 · KXBTC15M-26DEC241930-30 8.1 min left · round samples 83 · whale answers 38,779 · rounds 206
+[LEARNER] 00:22:51 Asia · live 29/33 · KXBTC15M-26DEC241930-30 7.1 min left · round samples 95 · whale answers 38,791 · rounds 206
+[LEARNER] 00:23:51 Asia · live 28/33 · KXBTC15M-26DEC241930-30 6.1 min left · round samples 107 · whale answers 38,803 · rounds 206
+[LEARNER] 00:24:51 Asia · live 28/33 · KXBTC15M-26DEC241930-30 5.1 min left · round samples 119 · whale answers 38,815 · rounds 206
+[LEARNER] 00:25:51 Asia · live 27/33 · KXBTC15M-26DEC241930-30 4.1 min left · round samples 131 · whale answers 38,827 · rounds 206
+[LEARNER] 00:26:51 Asia · live 28/33 · KXBTC15M-26DEC241930-30 3.1 min left · round samples 143 · whale answers 38,839 · rounds 206
+[LEARNER] 00:27:51 Asia · live 28/33 · KXBTC15M-26DEC241930-30 2.1 min left · round samples 155 · whale answers 38,851 · rounds 206
+[LEARNER] 00:28:51 Asia · live 27/33 · KXBTC15M-26DEC241930-30 1.1 min left · round samples 167 · whale answers 38,863 · rounds 206
+[LEARNER] 00:29:51 Asia · live 28/33 · KXBTC15M-26DEC241930-30 0.1 min left · round samples 179 · whale answers 38,875 · rounds 206
+[LEARNER] 00:30:51 Asia · live 29/33 · KXBTC15M-26DEC241945-45 14.1 min left · round samples 11 · whale answers 38,887 · rounds 207
+[LEARNER] 00:31:51 Asia · live 28/33 · KXBTC15M-26DEC241945-45 13.1 min left · round samples 23 · whale answers 38,899 · rounds 207
+[LEARNER] 00:32:51 Asia · live 29/33 · KXBTC15M-26DEC241945-45 12.1 min left · round samples 35 · whale answers 38,911 · rounds 207
+[LEARNER] 00:33:51 Asia · live 29/33 · KXBTC15M-26DEC241945-45 11.1 min left · round samples 47 · whale answers 38,923 · rounds 207
+[LEARNER] 00:34:51 Asia · live 28/33 · KXBTC15M-26DEC241945-45 10.1 min left · round samples 59 · whale answers 38,935 · rounds 207
+[LEARNER] 00:35:51 Asia · live 28/33 · KXBTC15M-26DEC241945-45 9.1 min left · round samples 71 · whale answers 38,947 · rounds 207
+[LEARNER] 00:36:51 Asia · live 28/33 · KXBTC15M-26DEC241945-45 8.1 min left · round samples 83 · whale answers 38,959 · rounds 207
+[LEARNER] 00:37:51 Asia · live 29/33 · KXBTC15M-26DEC241945-45 7.1 min left · round samples 95 · whale answers 38,971 · rounds 207
+[LEARNER] 00:38:51 Asia · live 29/33 · KXBTC15M-26DEC241945-45 6.1 min left · round samples 107 · whale answers 38,983 · rounds 207
+[LEARNER] 00:39:51 Asia · live 29/33 · KXBTC15M-26DEC241945-45 5.1 min left · round samples 119 · whale answers 38,995 · rounds 207
+[LEARNER] 00:40:51 Asia · live 29/33 · KXBTC15M-26DEC241945-45 4.1 min left · round samples 131 · whale answers 39,007 · rounds 207
+[LEARNER] 00:41:51 Asia · live 29/33 · KXBTC15M-26DEC241945-45 3.1 min left · round samples 143 · whale answers 39,019 · rounds 207
+[LEARNER] 00:42:51 Asia · live 29/33 · KXBTC15M-26DEC241945-45 2.1 min left · round samples 155 · whale answers 39,031 · rounds 207
+[LEARNER] 00:43:51 Asia · live 29/33 · KXBTC15M-26DEC241945-45 1.1 min left · round samples 167 · whale answers 39,043 · rounds 207
+[LEARNER] 00:44:51 Asia · live 26/33 · KXBTC15M-26DEC241945-45 0.1 min left · round samples 179 · whale answers 39,055 · rounds 207
+[LEARNER] 00:45:51 Asia · live 28/33 · KXBTC15M-26DEC242000-00 14.1 min left · round samples 11 · whale answers 39,067 · rounds 208
+[LEARNER] 00:46:51 Asia · live 29/33 · KXBTC15M-26DEC242000-00 13.1 min left · round samples 23 · whale answers 39,079 · rounds 208
+[LEARNER] 00:47:51 Asia · live 29/33 · KXBTC15M-26DEC242000-00 12.1 min left · round samples 35 · whale answers 39,091 · rounds 208
+[LEARNER] 00:48:51 Asia · live 29/33 · KXBTC15M-26DEC242000-00 11.1 min left · round samples 47 · whale answers 39,103 · rounds 208
+[LEARNER] 00:49:51 Asia · live 27/33 · KXBTC15M-26DEC242000-00 10.1 min left · round samples 59 · whale answers 39,115 · rounds 208
+[LEARNER] 00:50:51 Asia · live 29/33 · KXBTC15M-26DEC242000-00 9.1 min left · round samples 71 · whale answers 39,127 · rounds 208
+[LEARNER] 00:51:51 Asia · live 29/33 · KXBTC15M-26DEC242000-00 8.1 min left · round samples 83 · whale answers 39,139 · rounds 208
+[LEARNER] 00:52:51 Asia · live 27/33 · KXBTC15M-26DEC242000-00 7.1 min left · round samples 95 · whale answers 39,151 · rounds 208
+[LEARNER] 00:53:51 Asia · live 28/33 · KXBTC15M-26DEC242000-00 6.1 min left · round samples 107 · whale answers 39,163 · rounds 208
+[LEARNER] 00:54:51 Asia · live 29/33 · KXBTC15M-26DEC242000-00 5.1 min left · round samples 119 · whale answers 39,175 · rounds 208
+[LEARNER] 00:55:51 Asia · live 29/33 · KXBTC15M-26DEC242000-00 4.1 min left · round samples 131 · whale answers 39,187 · rounds 208
+[LEARNER] 00:56:51 Asia · live 29/33 · KXBTC15M-26DEC242000-00 3.1 min left · round samples 143 · whale answers 39,199 · rounds 208
+[LEARNER] 00:57:51 Asia · live 28/33 · KXBTC15M-26DEC242000-00 2.1 min left · round samples 155 · whale answers 39,211 · rounds 208
+[LEARNER] 00:58:51 Asia · live 28/33 · KXBTC15M-26DEC242000-00 1.1 min left · round samples 167 · whale answers 39,223 · rounds 208
+[LEARNER] 00:59:51 Asia · live 29/33 · KXBTC15M-26DEC242000-00 0.1 min left · round samples 179 · whale answers 39,235 · rounds 208
+[LEARNER] 01:00:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 14.1 min left · round samples 10 · whale answers 39,247 · rounds 209
+[LEARNER] 01:01:51 Asia · live 28/33 · KXBTC15M-26DEC242015-15 13.1 min left · round samples 22 · whale answers 39,259 · rounds 209
+[LEARNER] 01:02:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 12.1 min left · round samples 34 · whale answers 39,271 · rounds 209
+[LEARNER] 01:03:51 Asia · live 28/33 · KXBTC15M-26DEC242015-15 11.1 min left · round samples 46 · whale answers 39,283 · rounds 209
+[LEARNER] 01:04:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 10.1 min left · round samples 58 · whale answers 39,295 · rounds 209
+[LEARNER] 01:05:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 9.1 min left · round samples 70 · whale answers 39,307 · rounds 209
+[LEARNER] 01:06:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 8.1 min left · round samples 82 · whale answers 39,319 · rounds 209
+[LEARNER] 01:07:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 7.1 min left · round samples 94 · whale answers 39,331 · rounds 209
+[LEARNER] 01:08:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 6.1 min left · round samples 106 · whale answers 39,343 · rounds 209
+[LEARNER] 01:09:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 5.1 min left · round samples 118 · whale answers 39,355 · rounds 209
+[LEARNER] 01:10:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 4.1 min left · round samples 130 · whale answers 39,367 · rounds 209
+[LEARNER] 01:11:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 3.1 min left · round samples 142 · whale answers 39,379 · rounds 209
+[LEARNER] 01:12:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 2.1 min left · round samples 154 · whale answers 39,391 · rounds 209
+[LEARNER] 01:13:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 1.1 min left · round samples 166 · whale answers 39,403 · rounds 209
+[LEARNER] 01:14:51 Asia · live 29/33 · KXBTC15M-26DEC242015-15 0.1 min left · round samples 178 · whale answers 39,415 · rounds 209
+[LEARNER] 01:15:51 Asia · live 28/33 · KXBTC15M-26DEC242030-30 14.1 min left · round samples 10 · whale answers 39,427 · rounds 210
+[LEARNER] 01:16:51 Asia · live 28/33 · KXBTC15M-26DEC242030-30 13.1 min left · round samples 22 · whale answers 39,439 · rounds 210
+[LEARNER] 01:17:51 Asia · live 29/33 · KXBTC15M-26DEC242030-30 12.1 min left · round samples 34 · whale answers 39,451 · rounds 210
+[LEARNER] 01:18:51 Asia · live 29/33 · KXBTC15M-26DEC242030-30 11.1 min left · round samples 46 · whale answers 39,463 · rounds 210
+[LEARNER] 01:19:51 Asia · live 28/33 · KXBTC15M-26DEC242030-30 10.1 min left · round samples 58 · whale answers 39,475 · rounds 210
+[LEARNER] 01:20:51 Asia · live 28/33 · KXBTC15M-26DEC242030-30 9.1 min left · round samples 70 · whale answers 39,487 · rounds 210
+[LEARNER] 01:21:51 Asia · live 29/33 · KXBTC15M-26DEC242030-30 8.1 min left · round samples 82 · whale answers 39,499 · rounds 210
+[LEARNER] 01:22:51 Asia · live 29/33 · KXBTC15M-26DEC242030-30 7.1 min left · round samples 94 · whale answers 39,511 · rounds 210
+[LEARNER] 01:23:51 Asia · live 29/33 · KXBTC15M-26DEC242030-30 6.1 min left · round samples 106 · whale answers 39,523 · rounds 210
+[LEARNER] 01:24:51 Asia · live 28/33 · KXBTC15M-26DEC242030-30 5.1 min left · round samples 118 · whale answers 39,535 · rounds 210
+[LEARNER] 01:25:51 Asia · live 29/33 · KXBTC15M-26DEC242030-30 4.1 min left · round samples 130 · whale answers 39,547 · rounds 210
+[LEARNER] 01:26:51 Asia · live 29/33 · KXBTC15M-26DEC242030-30 3.1 min left · round samples 142 · whale answers 39,559 · rounds 210
+[LEARNER] 01:27:51 Asia · live 29/33 · KXBTC15M-26DEC242030-30 2.1 min left · round samples 154 · whale answers 39,571 · rounds 210
+[LEARNER] 01:28:51 Asia · live 29/33 · KXBTC15M-26DEC242030-30 1.1 min left · round samples 166 · whale answers 39,583 · rounds 210
+[LEARNER] 01:29:51 Asia · live 26/33 · KXBTC15M-26DEC242030-30 0.1 min left · round samples 178 · whale answers 39,595 · rounds 210
+[LEARNER] 01:30:51 Asia · live 28/33 · KXBTC15M-26DEC242045-45 14.1 min left · round samples 11 · whale answers 39,607 · rounds 211
+[LEARNER] 01:31:51 Asia · live 28/33 · KXBTC15M-26DEC242045-45 13.1 min left · round samples 23 · whale answers 39,619 · rounds 211
+[LEARNER] 01:32:51 Asia · live 28/33 · KXBTC15M-26DEC242045-45 12.1 min left · round samples 35 · whale answers 39,631 · rounds 211
+[LEARNER] 01:33:51 Asia · live 29/33 · KXBTC15M-26DEC242045-45 11.1 min left · round samples 47 · whale answers 39,643 · rounds 211
+[LEARNER] 01:34:51 Asia · live 28/33 · KXBTC15M-26DEC242045-45 10.1 min left · round samples 59 · whale answers 39,655 · rounds 211
+[LEARNER] 01:35:51 Asia · live 28/33 · KXBTC15M-26DEC242045-45 9.1 min left · round samples 71 · whale answers 39,667 · rounds 211
+[LEARNER] 01:36:52 Asia · live 28/33 · KXBTC15M-26DEC242045-45 8.1 min left · round samples 83 · whale answers 39,679 · rounds 211
+[LEARNER] 01:37:52 Asia · live 28/33 · KXBTC15M-26DEC242045-45 7.1 min left · round samples 95 · whale answers 39,691 · rounds 211
+[LEARNER] 01:38:52 Asia · live 28/33 · KXBTC15M-26DEC242045-45 6.1 min left · round samples 107 · whale answers 39,703 · rounds 211
+[LEARNER] 01:39:52 Asia · live 28/33 · KXBTC15M-26DEC242045-45 5.1 min left · round samples 119 · whale answers 39,715 · rounds 211
+[LEARNER] 01:40:52 Asia · live 27/33 · KXBTC15M-26DEC242045-45 4.1 min left · round samples 131 · whale answers 39,727 · rounds 211
+[LEARNER] 01:41:52 Asia · live 28/33 · KXBTC15M-26DEC242045-45 3.1 min left · round samples 143 · whale answers 39,739 · rounds 211
+[LEARNER] 01:42:52 Asia · live 28/33 · KXBTC15M-26DEC242045-45 2.1 min left · round samples 155 · whale answers 39,751 · rounds 211
+[LEARNER] 01:43:52 Asia · live 28/33 · KXBTC15M-26DEC242045-45 1.1 min left · round samples 167 · whale answers 39,763 · rounds 211
+[LEARNER] 01:44:52 Asia · live 28/33 · KXBTC15M-26DEC242045-45 0.1 min left · round samples 179 · whale answers 39,775 · rounds 211
+[LEARNER] 01:45:52 Asia · live 28/33 · KXBTC15M-26DEC242100-00 14.1 min left · round samples 11 · whale answers 39,787 · rounds 212
+[LEARNER] 01:46:52 Asia · live 29/33 · KXBTC15M-26DEC242100-00 13.1 min left · round samples 23 · whale answers 39,799 · rounds 212
+[LEARNER] 01:47:52 Asia · live 26/33 · KXBTC15M-26DEC242100-00 12.1 min left · round samples 35 · whale answers 39,811 · rounds 212
+[LEARNER] 01:48:52 Asia · live 29/33 · KXBTC15M-26DEC242100-00 11.1 min left · round samples 47 · whale answers 39,823 · rounds 212
+[LEARNER] 01:49:52 Asia · live 28/33 · KXBTC15M-26DEC242100-00 10.1 min left · round samples 59 · whale answers 39,835 · rounds 212
+[LEARNER] 01:50:52 Asia · live 29/33 · KXBTC15M-26DEC242100-00 9.1 min left · round samples 71 · whale answers 39,847 · rounds 212
+[LEARNER] 01:51:52 Asia · live 28/33 · KXBTC15M-26DEC242100-00 8.1 min left · round samples 83 · whale answers 39,859 · rounds 212
+[LEARNER] 01:52:52 Asia · live 28/33 · KXBTC15M-26DEC242100-00 7.1 min left · round samples 95 · whale answers 39,871 · rounds 212
+[LEARNER] 01:53:52 Asia · live 29/33 · KXBTC15M-26DEC242100-00 6.1 min left · round samples 107 · whale answers 39,883 · rounds 212
+[LEARNER] 01:54:52 Asia · live 29/33 · KXBTC15M-26DEC242100-00 5.1 min left · round samples 119 · whale answers 39,895 · rounds 212
+[LEARNER] 01:55:52 Asia · live 29/33 · KXBTC15M-26DEC242100-00 4.1 min left · round samples 131 · whale answers 39,907 · rounds 212
+[LEARNER] 01:56:52 Asia · live 29/33 · KXBTC15M-26DEC242100-00 3.1 min left · round samples 143 · whale answers 39,919 · rounds 212
+[LEARNER] 01:57:52 Asia · live 28/33 · KXBTC15M-26DEC242100-00 2.1 min left · round samples 155 · whale answers 39,931 · rounds 212
+[LEARNER] 01:58:52 Asia · live 29/33 · KXBTC15M-26DEC242100-00 1.1 min left · round samples 167 · whale answers 39,943 · rounds 212
+[LEARNER] 01:59:52 Asia · live 28/33 · KXBTC15M-26DEC242100-00 0.1 min left · round samples 179 · whale answers 39,955 · rounds 212
+[LEARNER] 02:00:52 Asia · live 28/33 · KXBTC15M-26DEC242115-15 14.1 min left · round samples 11 · whale answers 39,967 · rounds 213
+[LEARNER] 02:01:52 Asia · live 29/33 · KXBTC15M-26DEC242115-15 13.1 min left · round samples 23 · whale answers 39,979 · rounds 213
+[LEARNER] 02:02:52 Asia · live 29/33 · KXBTC15M-26DEC242115-15 12.1 min left · round samples 35 · whale answers 39,991 · rounds 213
+[LEARNER] 02:03:52 Asia · live 29/33 · KXBTC15M-26DEC242115-15 11.1 min left · round samples 47 · whale answers 40,003 · rounds 213
+[LEARNER] 02:04:52 Asia · live 28/33 · KXBTC15M-26DEC242115-15 10.1 min left · round samples 59 · whale answers 40,015 · rounds 213
+[LEARNER] 02:05:52 Asia · live 28/33 · KXBTC15M-26DEC242115-15 9.1 min left · round samples 71 · whale answers 40,027 · rounds 213
+[LEARNER] 02:06:52 Asia · live 29/33 · KXBTC15M-26DEC242115-15 8.1 min left · round samples 83 · whale answers 40,039 · rounds 213
+[LEARNER] 02:07:52 Asia · live 28/33 · KXBTC15M-26DEC242115-15 7.1 min left · round samples 95 · whale answers 40,051 · rounds 213
+[LEARNER] 02:08:52 Asia · live 29/33 · KXBTC15M-26DEC242115-15 6.1 min left · round samples 107 · whale answers 40,063 · rounds 213
+[LEARNER] 02:09:52 Asia · live 29/33 · KXBTC15M-26DEC242115-15 5.1 min left · round samples 119 · whale answers 40,075 · rounds 213
+[LEARNER] 02:10:52 Asia · live 29/33 · KXBTC15M-26DEC242115-15 4.1 min left · round samples 131 · whale answers 40,087 · rounds 213
+[LEARNER] 02:11:52 Asia · live 29/33 · KXBTC15M-26DEC242115-15 3.1 min left · round samples 143 · whale answers 40,099 · rounds 213
+[LEARNER] 02:12:52 Asia · live 29/33 · KXBTC15M-26DEC242115-15 2.1 min left · round samples 155 · whale answers 40,111 · rounds 213
+[LEARNER] 02:13:52 Asia · live 29/33 · KXBTC15M-26DEC242115-15 1.1 min left · round samples 167 · whale answers 40,123 · rounds 213
+[LEARNER] 02:14:52 Asia · live 29/33 · KXBTC15M-26DEC242115-15 0.1 min left · round samples 179 · whale answers 40,135 · rounds 213
+[LEARNER] 02:15:52 Asia · live 27/33 · KXBTC15M-26DEC242130-30 14.1 min left · round samples 11 · whale answers 40,147 · rounds 214
+[LEARNER] 02:16:52 Asia · live 29/33 · KXBTC15M-26DEC242130-30 13.1 min left · round samples 23 · whale answers 40,159 · rounds 214
+[LEARNER] 02:17:52 Asia · live 28/33 · KXBTC15M-26DEC242130-30 12.1 min left · round samples 35 · whale answers 40,171 · rounds 214
+[LEARNER] 02:18:52 Asia · live 28/33 · KXBTC15M-26DEC242130-30 11.1 min left · round samples 47 · whale answers 40,183 · rounds 214
+[LEARNER] 02:19:52 Asia · live 29/33 · KXBTC15M-26DEC242130-30 10.1 min left · round samples 59 · whale answers 40,195 · rounds 214
+[LEARNER] 02:20:52 Asia · live 28/33 · KXBTC15M-26DEC242130-30 9.1 min left · round samples 71 · whale answers 40,207 · rounds 214
+[LEARNER] 02:21:52 Asia · live 29/33 · KXBTC15M-26DEC242130-30 8.1 min left · round samples 83 · whale answers 40,219 · rounds 214
+[LEARNER] 02:22:52 Asia · live 27/33 · KXBTC15M-26DEC242130-30 7.1 min left · round samples 95 · whale answers 40,231 · rounds 214
+[LEARNER] 02:23:52 Asia · live 28/33 · KXBTC15M-26DEC242130-30 6.1 min left · round samples 107 · whale answers 40,243 · rounds 214
+[LEARNER] 02:24:52 Asia · live 29/33 · KXBTC15M-26DEC242130-30 5.1 min left · round samples 119 · whale answers 40,255 · rounds 214
+[LEARNER] 02:25:52 Asia · live 28/33 · KXBTC15M-26DEC242130-30 4.1 min left · round samples 131 · whale answers 40,267 · rounds 214
+[LEARNER] 02:26:52 Asia · live 29/33 · KXBTC15M-26DEC242130-30 3.1 min left · round samples 143 · whale answers 40,279 · rounds 214
+[LEARNER] 02:27:52 Asia · live 28/33 · KXBTC15M-26DEC242130-30 2.1 min left · round samples 155 · whale answers 40,291 · rounds 214
+[LEARNER] 02:28:52 Asia · live 28/33 · KXBTC15M-26DEC242130-30 1.1 min left · round samples 167 · whale answers 40,303 · rounds 214
+[LEARNER] 02:29:52 Asia · live 28/33 · KXBTC15M-26DEC242130-30 0.1 min left · round samples 179 · whale answers 40,315 · rounds 214
+[LEARNER] 02:30:52 Asia · live 28/33 · KXBTC15M-26DEC242145-45 14.1 min left · round samples 11 · whale answers 40,327 · rounds 215
+[LEARNER] 02:31:52 Asia · live 27/33 · KXBTC15M-26DEC242145-45 13.1 min left · round samples 23 · whale answers 40,339 · rounds 215
+[LEARNER] 02:32:52 Asia · live 29/33 · KXBTC15M-26DEC242145-45 12.1 min left · round samples 35 · whale answers 40,351 · rounds 215
+[LEARNER] 02:33:52 Asia · live 27/33 · KXBTC15M-26DEC242145-45 11.1 min left · round samples 47 · whale answers 40,363 · rounds 215
+[LEARNER] 02:34:52 Asia · live 28/33 · KXBTC15M-26DEC242145-45 10.1 min left · round samples 59 · whale answers 40,375 · rounds 215
+[LEARNER] 02:35:52 Asia · live 29/33 · KXBTC15M-26DEC242145-45 9.1 min left · round samples 71 · whale answers 40,387 · rounds 215
+[LEARNER] 02:36:52 Asia · live 29/33 · KXBTC15M-26DEC242145-45 8.1 min left · round samples 83 · whale answers 40,399 · rounds 215
+[LEARNER] 02:37:52 Asia · live 28/33 · KXBTC15M-26DEC242145-45 7.1 min left · round samples 95 · whale answers 40,411 · rounds 215
+[LEARNER] 02:38:52 Asia · live 29/33 · KXBTC15M-26DEC242145-45 6.1 min left · round samples 107 · whale answers 40,423 · rounds 215
+[LEARNER] 02:39:52 Asia · live 28/33 · KXBTC15M-26DEC242145-45 5.1 min left · round samples 119 · whale answers 40,435 · rounds 215
+[LEARNER] 02:40:52 Asia · live 28/33 · KXBTC15M-26DEC242145-45 4.1 min left · round samples 131 · whale answers 40,447 · rounds 215
+[LEARNER] 02:41:52 Asia · live 27/33 · KXBTC15M-26DEC242145-45 3.1 min left · round samples 143 · whale answers 40,459 · rounds 215
+[LEARNER] 02:42:52 Asia · live 27/33 · KXBTC15M-26DEC242145-45 2.1 min left · round samples 155 · whale answers 40,471 · rounds 215
+[LEARNER] 02:43:52 Asia · live 29/33 · KXBTC15M-26DEC242145-45 1.1 min left · round samples 167 · whale answers 40,483 · rounds 215
+[LEARNER] 02:44:52 Asia · live 29/33 · KXBTC15M-26DEC242145-45 0.1 min left · round samples 179 · whale answers 40,495 · rounds 215
+[LEARNER] 02:45:52 Asia · live 29/33 · KXBTC15M-26DEC242200-00 14.1 min left · round samples 11 · whale answers 40,507 · rounds 216
+[LEARNER] 02:46:52 Asia · live 29/33 · KXBTC15M-26DEC242200-00 13.1 min left · round samples 23 · whale answers 40,519 · rounds 216
+[LEARNER] 02:47:52 Asia · live 29/33 · KXBTC15M-26DEC242200-00 12.1 min left · round samples 35 · whale answers 40,531 · rounds 216
+[LEARNER] 02:48:52 Asia · live 29/33 · KXBTC15M-26DEC242200-00 11.1 min left · round samples 47 · whale answers 40,543 · rounds 216
+[LEARNER] 02:49:52 Asia · live 28/33 · KXBTC15M-26DEC242200-00 10.1 min left · round samples 59 · whale answers 40,555 · rounds 216
+[LEARNER] 02:50:52 Asia · live 28/33 · KXBTC15M-26DEC242200-00 9.1 min left · round samples 71 · whale answers 40,567 · rounds 216
+[LEARNER] 02:51:52 Asia · live 29/33 · KXBTC15M-26DEC242200-00 8.1 min left · round samples 83 · whale answers 40,579 · rounds 216
+[LEARNER] 02:52:52 Asia · live 29/33 · KXBTC15M-26DEC242200-00 7.1 min left · round samples 95 · whale answers 40,591 · rounds 216
+[LEARNER] 02:53:52 Asia · live 27/33 · KXBTC15M-26DEC242200-00 6.1 min left · round samples 107 · whale answers 40,603 · rounds 216
+[LEARNER] 02:54:52 Asia · live 26/33 · KXBTC15M-26DEC242200-00 5.1 min left · round samples 119 · whale answers 40,615 · rounds 216
+[LEARNER] 02:55:52 Asia · live 28/33 · KXBTC15M-26DEC242200-00 4.1 min left · round samples 131 · whale answers 40,627 · rounds 216
+[LEARNER] 02:56:52 Asia · live 29/33 · KXBTC15M-26DEC242200-00 3.1 min left · round samples 143 · whale answers 40,639 · rounds 216
+[LEARNER] 02:57:52 Asia · live 27/33 · KXBTC15M-26DEC242200-00 2.1 min left · round samples 155 · whale answers 40,651 · rounds 216
+[LEARNER] 02:58:52 Asia · live 26/33 · KXBTC15M-26DEC242200-00 1.1 min left · round samples 167 · whale answers 40,663 · rounds 216
+[LEARNER] 02:59:52 Asia · live 28/33 · KXBTC15M-26DEC242200-00 0.1 min left · round samples 179 · whale answers 40,675 · rounds 216
+[LEARNER] 03:00:52 Asia · live 29/33 · KXBTC15M-26DEC242215-15 14.1 min left · round samples 11 · whale answers 40,687 · rounds 217
+[LEARNER] 03:01:52 Asia · live 29/33 · KXBTC15M-26DEC242215-15 13.1 min left · round samples 23 · whale answers 40,699 · rounds 217
+[LEARNER] 03:02:52 Asia · live 28/33 · KXBTC15M-26DEC242215-15 12.1 min left · round samples 35 · whale answers 40,711 · rounds 217
+[LEARNER] 03:03:52 Asia · live 29/33 · KXBTC15M-26DEC242215-15 11.1 min left · round samples 47 · whale answers 40,723 · rounds 217
+[LEARNER] 03:04:52 Asia · live 29/33 · KXBTC15M-26DEC242215-15 10.1 min left · round samples 59 · whale answers 40,735 · rounds 217
+[LEARNER] 03:05:52 Asia · live 28/33 · KXBTC15M-26DEC242215-15 9.1 min left · round samples 71 · whale answers 40,747 · rounds 217
+[LEARNER] 03:06:52 Asia · live 29/33 · KXBTC15M-26DEC242215-15 8.1 min left · round samples 83 · whale answers 40,759 · rounds 217
+[LEARNER] 03:07:52 Asia · live 28/33 · KXBTC15M-26DEC242215-15 7.1 min left · round samples 95 · whale answers 40,771 · rounds 217
+[LEARNER] 03:08:52 Asia · live 28/33 · KXBTC15M-26DEC242215-15 6.1 min left · round samples 107 · whale answers 40,783 · rounds 217
+[LEARNER] 03:09:52 Asia · live 28/33 · KXBTC15M-26DEC242215-15 5.1 min left · round samples 119 · whale answers 40,795 · rounds 217
+[LEARNER] 03:10:52 Asia · live 29/33 · KXBTC15M-26DEC242215-15 4.1 min left · round samples 131 · whale answers 40,807 · rounds 217
+[LEARNER] 03:11:52 Asia · live 29/33 · KXBTC15M-26DEC242215-15 3.1 min left · round samples 143 · whale answers 40,819 · rounds 217
+[LEARNER] 03:12:52 Asia · live 28/33 · KXBTC15M-26DEC242215-15 2.1 min left · round samples 155 · whale answers 40,831 · rounds 217
+[LEARNER] 03:13:52 Asia · live 29/33 · KXBTC15M-26DEC242215-15 1.1 min left · round samples 167 · whale answers 40,843 · rounds 217
+[LEARNER] 03:14:52 Asia · live 29/33 · KXBTC15M-26DEC242215-15 0.1 min left · round samples 179 · whale answers 40,855 · rounds 217
+[LEARNER] 03:15:52 Asia · live 29/33 · KXBTC15M-26DEC242230-30 14.1 min left · round samples 10 · whale answers 40,867 · rounds 218
+[LEARNER] 03:16:52 Asia · live 28/33 · KXBTC15M-26DEC242230-30 13.1 min left · round samples 22 · whale answers 40,879 · rounds 218
+[LEARNER] 03:17:52 Asia · live 28/33 · KXBTC15M-26DEC242230-30 12.1 min left · round samples 34 · whale answers 40,891 · rounds 218
+[LEARNER] 03:18:52 Asia · live 28/33 · KXBTC15M-26DEC242230-30 11.1 min left · round samples 46 · whale answers 40,903 · rounds 218
+[LEARNER] 03:19:52 Asia · live 29/33 · KXBTC15M-26DEC242230-30 10.1 min left · round samples 58 · whale answers 40,915 · rounds 218
+[LEARNER] 03:20:52 Asia · live 28/33 · KXBTC15M-26DEC242230-30 9.1 min left · round samples 70 · whale answers 40,927 · rounds 218
+[LEARNER] 03:21:52 Asia · live 28/33 · KXBTC15M-26DEC242230-30 8.1 min left · round samples 82 · whale answers 40,939 · rounds 218
+[LEARNER] 03:22:52 Asia · live 27/33 · KXBTC15M-26DEC242230-30 7.1 min left · round samples 94 · whale answers 40,951 · rounds 218
+[LEARNER] 03:23:52 Asia · live 29/33 · KXBTC15M-26DEC242230-30 6.1 min left · round samples 106 · whale answers 40,963 · rounds 218
+[LEARNER] 03:24:53 Asia · live 29/33 · KXBTC15M-26DEC242230-30 5.1 min left · round samples 118 · whale answers 40,975 · rounds 218
+[LEARNER] 03:25:53 Asia · live 28/33 · KXBTC15M-26DEC242230-30 4.1 min left · round samples 130 · whale answers 40,987 · rounds 218
+[LEARNER] 03:26:53 Asia · live 29/33 · KXBTC15M-26DEC242230-30 3.1 min left · round samples 142 · whale answers 40,999 · rounds 218
+[LEARNER] 03:27:53 Asia · live 29/33 · KXBTC15M-26DEC242230-30 2.1 min left · round samples 154 · whale answers 41,011 · rounds 218
+[LEARNER] 03:28:53 Asia · live 29/33 · KXBTC15M-26DEC242230-30 1.1 min left · round samples 166 · whale answers 41,023 · rounds 218
+[LEARNER] 03:29:53 Asia · live 28/33 · KXBTC15M-26DEC242230-30 0.1 min left · round samples 178 · whale answers 41,035 · rounds 218
+[LEARNER] 03:30:53 Asia · live 29/33 · KXBTC15M-26DEC242245-45 14.1 min left · round samples 11 · whale answers 41,047 · rounds 219
+[LEARNER] 03:31:53 Asia · live 27/33 · KXBTC15M-26DEC242245-45 13.1 min left · round samples 23 · whale answers 41,059 · rounds 219
+[LEARNER] 03:32:53 Asia · live 28/33 · KXBTC15M-26DEC242245-45 12.1 min left · round samples 35 · whale answers 41,071 · rounds 219
+[LEARNER] 03:33:53 Asia · live 28/33 · KXBTC15M-26DEC242245-45 11.1 min left · round samples 47 · whale answers 41,083 · rounds 219
+[LEARNER] 03:34:53 Asia · live 29/33 · KXBTC15M-26DEC242245-45 10.1 min left · round samples 59 · whale answers 41,095 · rounds 219
+[LEARNER] 03:35:53 Asia · live 28/33 · KXBTC15M-26DEC242245-45 9.1 min left · round samples 71 · whale answers 41,107 · rounds 219
+[LEARNER] 03:36:53 Asia · live 28/33 · KXBTC15M-26DEC242245-45 8.1 min left · round samples 83 · whale answers 41,119 · rounds 219
+[LEARNER] 03:37:53 Asia · live 28/33 · KXBTC15M-26DEC242245-45 7.1 min left · round samples 95 · whale answers 41,131 · rounds 219
+[LEARNER] 03:38:53 Asia · live 29/33 · KXBTC15M-26DEC242245-45 6.1 min left · round samples 107 · whale answers 41,143 · rounds 219
+[LEARNER] 03:39:53 Asia · live 26/33 · KXBTC15M-26DEC242245-45 5.1 min left · round samples 119 · whale answers 41,155 · rounds 219
+[LEARNER] 03:40:53 Asia · live 29/33 · KXBTC15M-26DEC242245-45 4.1 min left · round samples 131 · whale answers 41,167 · rounds 219
+[LEARNER] 03:41:53 Asia · live 29/33 · KXBTC15M-26DEC242245-45 3.1 min left · round samples 143 · whale answers 41,179 · rounds 219
+[LEARNER] 03:42:53 Asia · live 29/33 · KXBTC15M-26DEC242245-45 2.1 min left · round samples 155 · whale answers 41,191 · rounds 219
+[LEARNER] 03:43:53 Asia · live 29/33 · KXBTC15M-26DEC242245-45 1.1 min left · round samples 167 · whale answers 41,203 · rounds 219
+[LEARNER] 03:44:53 Asia · live 28/33 · KXBTC15M-26DEC242245-45 0.1 min left · round samples 179 · whale answers 41,215 · rounds 219
+[LEARNER] 03:45:53 Asia · live 23/33 · KXBTC15M-26DEC242300-00 14.1 min left · round samples 11 · whale answers 41,227 · rounds 220
+[LEARNER] 03:46:53 Asia · live 28/33 · KXBTC15M-26DEC242300-00 13.1 min left · round samples 23 · whale answers 41,239 · rounds 220
+[LEARNER] 03:47:53 Asia · live 28/33 · KXBTC15M-26DEC242300-00 12.1 min left · round samples 35 · whale answers 41,251 · rounds 220
+[LEARNER] 03:48:53 Asia · live 27/33 · KXBTC15M-26DEC242300-00 11.1 min left · round samples 47 · whale answers 41,263 · rounds 220
+[LEARNER] 03:49:53 Asia · live 27/33 · KXBTC15M-26DEC242300-00 10.1 min left · round samples 59 · whale answers 41,275 · rounds 220
+[LEARNER] 03:50:53 Asia · live 27/33 · KXBTC15M-26DEC242300-00 9.1 min left · round samples 71 · whale answers 41,287 · rounds 220
+[LEARNER] 03:51:53 Asia · live 28/33 · KXBTC15M-26DEC242300-00 8.1 min left · round samples 83 · whale answers 41,299 · rounds 220
+[LEARNER] 03:52:53 Asia · live 28/33 · KXBTC15M-26DEC242300-00 7.1 min left · round samples 95 · whale answers 41,311 · rounds 220
+[LEARNER] 03:53:53 Asia · live 28/33 · KXBTC15M-26DEC242300-00 6.1 min left · round samples 107 · whale answers 41,323 · rounds 220
+[LEARNER] 03:54:53 Asia · live 28/33 · KXBTC15M-26DEC242300-00 5.1 min left · round samples 119 · whale answers 41,335 · rounds 220
+[LEARNER] 03:55:53 Asia · live 29/33 · KXBTC15M-26DEC242300-00 4.1 min left · round samples 131 · whale answers 41,347 · rounds 220
+[LEARNER] 03:56:53 Asia · live 28/33 · KXBTC15M-26DEC242300-00 3.1 min left · round samples 143 · whale answers 41,359 · rounds 220
+[LEARNER] 03:57:53 Asia · live 27/33 · KXBTC15M-26DEC242300-00 2.1 min left · round samples 155 · whale answers 41,371 · rounds 220
+[LEARNER] 03:58:53 Asia · live 27/33 · KXBTC15M-26DEC242300-00 1.1 min left · round samples 167 · whale answers 41,383 · rounds 220
+[LEARNER] 03:59:53 Asia · live 27/33 · KXBTC15M-26DEC242300-00 0.1 min left · round samples 179 · whale answers 41,395 · rounds 220
+[LEARNER] 04:00:53 Asia · live 28/33 · KXBTC15M-26DEC242315-15 14.1 min left · round samples 11 · whale answers 41,407 · rounds 221
+[LEARNER] 04:01:53 Asia · live 28/33 · KXBTC15M-26DEC242315-15 13.1 min left · round samples 23 · whale answers 41,419 · rounds 221
+[LEARNER] 04:02:53 Asia · live 29/33 · KXBTC15M-26DEC242315-15 12.1 min left · round samples 35 · whale answers 41,431 · rounds 221
+[LEARNER] 04:03:53 Asia · live 29/33 · KXBTC15M-26DEC242315-15 11.1 min left · round samples 47 · whale answers 41,443 · rounds 221
+[LEARNER] 04:04:53 Asia · live 28/33 · KXBTC15M-26DEC242315-15 10.1 min left · round samples 59 · whale answers 41,455 · rounds 221
+[LEARNER] 04:05:53 Asia · live 27/33 · KXBTC15M-26DEC242315-15 9.1 min left · round samples 71 · whale answers 41,467 · rounds 221
+[LEARNER] 04:06:53 Asia · live 29/33 · KXBTC15M-26DEC242315-15 8.1 min left · round samples 83 · whale answers 41,479 · rounds 221
+[LEARNER] 04:07:53 Asia · live 28/33 · KXBTC15M-26DEC242315-15 7.1 min left · round samples 95 · whale answers 41,491 · rounds 221
+[LEARNER] 04:08:53 Asia · live 28/33 · KXBTC15M-26DEC242315-15 6.1 min left · round samples 107 · whale answers 41,503 · rounds 221
+[LEARNER] 04:09:53 Asia · live 28/33 · KXBTC15M-26DEC242315-15 5.1 min left · round samples 119 · whale answers 41,515 · rounds 221
+[LEARNER] 04:10:53 Asia · live 29/33 · KXBTC15M-26DEC242315-15 4.1 min left · round samples 131 · whale answers 41,527 · rounds 221
+[LEARNER] 04:11:53 Asia · live 29/33 · KXBTC15M-26DEC242315-15 3.1 min left · round samples 143 · whale answers 41,539 · rounds 221
+[LEARNER] 04:12:53 Asia · live 29/33 · KXBTC15M-26DEC242315-15 2.1 min left · round samples 155 · whale answers 41,551 · rounds 221
+[LEARNER] 04:13:53 Asia · live 29/33 · KXBTC15M-26DEC242315-15 1.1 min left · round samples 167 · whale answers 41,563 · rounds 221
+[LEARNER] 04:14:53 Asia · live 29/33 · KXBTC15M-26DEC242315-15 0.1 min left · round samples 179 · whale answers 41,575 · rounds 221
+[LEARNER] 04:15:53 Asia · live 27/33 · KXBTC15M-26DEC242330-30 14.1 min left · round samples 11 · whale answers 41,587 · rounds 222
+[LEARNER] 04:16:53 Asia · live 28/33 · KXBTC15M-26DEC242330-30 13.1 min left · round samples 23 · whale answers 41,599 · rounds 222
+[LEARNER] 04:17:53 Asia · live 29/33 · KXBTC15M-26DEC242330-30 12.1 min left · round samples 35 · whale answers 41,611 · rounds 222
+[LEARNER] 04:18:53 Asia · live 28/33 · KXBTC15M-26DEC242330-30 11.1 min left · round samples 47 · whale answers 41,623 · rounds 222
+[LEARNER] 04:19:53 Asia · live 28/33 · KXBTC15M-26DEC242330-30 10.1 min left · round samples 59 · whale answers 41,635 · rounds 222
+[LEARNER] 04:20:53 Asia · live 29/33 · KXBTC15M-26DEC242330-30 9.1 min left · round samples 71 · whale answers 41,647 · rounds 222
+[LEARNER] 04:21:53 Asia · live 29/33 · KXBTC15M-26DEC242330-30 8.1 min left · round samples 83 · whale answers 41,659 · rounds 222
+[LEARNER] 04:22:53 Asia · live 29/33 · KXBTC15M-26DEC242330-30 7.1 min left · round samples 95 · whale answers 41,671 · rounds 222
+[LEARNER] 04:23:53 Asia · live 27/33 · KXBTC15M-26DEC242330-30 6.1 min left · round samples 107 · whale answers 41,683 · rounds 222
+[LEARNER] 04:24:53 Asia · live 29/33 · KXBTC15M-26DEC242330-30 5.1 min left · round samples 119 · whale answers 41,695 · rounds 222
+[LEARNER] 04:25:53 Asia · live 29/33 · KXBTC15M-26DEC242330-30 4.1 min left · round samples 131 · whale answers 41,707 · rounds 222
+[LEARNER] 04:26:53 Asia · live 26/33 · KXBTC15M-26DEC242330-30 3.1 min left · round samples 143 · whale answers 41,719 · rounds 222
+[LEARNER] 04:27:53 Asia · live 28/33 · KXBTC15M-26DEC242330-30 2.1 min left · round samples 155 · whale answers 41,731 · rounds 222
+[LEARNER] 04:28:53 Asia · live 27/33 · KXBTC15M-26DEC242330-30 1.1 min left · round samples 167 · whale answers 41,743 · rounds 222
+[LEARNER] 04:29:53 Asia · live 28/33 · KXBTC15M-26DEC242330-30 0.1 min left · round samples 179 · whale answers 41,755 · rounds 222
+[LEARNER] 04:30:53 Asia · live 29/33 · KXBTC15M-26DEC242345-45 14.1 min left · round samples 11 · whale answers 41,767 · rounds 223
+[LEARNER] 04:31:53 Asia · live 28/33 · KXBTC15M-26DEC242345-45 13.1 min left · round samples 23 · whale answers 41,779 · rounds 223
+[LEARNER] 04:32:53 Asia · live 25/33 · KXBTC15M-26DEC242345-45 12.1 min left · round samples 35 · whale answers 41,791 · rounds 223
+[LEARNER] 04:33:53 Asia · live 29/33 · KXBTC15M-26DEC242345-45 11.1 min left · round samples 47 · whale answers 41,803 · rounds 223
+[LEARNER] 04:34:53 Asia · live 29/33 · KXBTC15M-26DEC242345-45 10.1 min left · round samples 59 · whale answers 41,815 · rounds 223
+[LEARNER] 04:35:53 Asia · live 27/33 · KXBTC15M-26DEC242345-45 9.1 min left · round samples 71 · whale answers 41,827 · rounds 223
+[LEARNER] 04:36:53 Asia · live 29/33 · KXBTC15M-26DEC242345-45 8.1 min left · round samples 83 · whale answers 41,839 · rounds 223
+[LEARNER] 04:37:53 Asia · live 27/33 · KXBTC15M-26DEC242345-45 7.1 min left · round samples 95 · whale answers 41,851 · rounds 223
+[LEARNER] 04:38:53 Asia · live 27/33 · KXBTC15M-26DEC242345-45 6.1 min left · round samples 107 · whale answers 41,863 · rounds 223
+[LEARNER] 04:39:53 Asia · live 28/33 · KXBTC15M-26DEC242345-45 5.1 min left · round samples 119 · whale answers 41,875 · rounds 223
+[LEARNER] 04:40:53 Asia · live 26/33 · KXBTC15M-26DEC242345-45 4.1 min left · round samples 131 · whale answers 41,887 · rounds 223
+[LEARNER] 04:41:53 Asia · live 29/33 · KXBTC15M-26DEC242345-45 3.1 min left · round samples 143 · whale answers 41,899 · rounds 223
+[LEARNER] 04:42:53 Asia · live 29/33 · KXBTC15M-26DEC242345-45 2.1 min left · round samples 155 · whale answers 41,911 · rounds 223
+[LEARNER] 04:43:53 Asia · live 29/33 · KXBTC15M-26DEC242345-45 1.1 min left · round samples 167 · whale answers 41,923 · rounds 223
+[LEARNER] 04:44:53 Asia · live 27/33 · KXBTC15M-26DEC242345-45 0.1 min left · round samples 179 · whale answers 41,935 · rounds 223
+[LEARNER] 04:45:53 Asia · live 28/33 · KXBTC15M-26DEC250000-00 14.1 min left · round samples 11 · whale answers 41,947 · rounds 224
+[LEARNER] 04:46:53 Asia · live 27/33 · KXBTC15M-26DEC250000-00 13.1 min left · round samples 23 · whale answers 41,959 · rounds 224
+[LEARNER] 04:47:53 Asia · live 28/33 · KXBTC15M-26DEC250000-00 12.1 min left · round samples 35 · whale answers 41,971 · rounds 224
+[LEARNER] 04:48:53 Asia · live 29/33 · KXBTC15M-26DEC250000-00 11.1 min left · round samples 47 · whale answers 41,983 · rounds 224
+[LEARNER] 04:49:53 Asia · live 29/33 · KXBTC15M-26DEC250000-00 10.1 min left · round samples 59 · whale answers 41,995 · rounds 224
+[LEARNER] 04:50:53 Asia · live 28/33 · KXBTC15M-26DEC250000-00 9.1 min left · round samples 71 · whale answers 42,007 · rounds 224
+[LEARNER] 04:51:53 Asia · live 22/33 · KXBTC15M-26DEC250000-00 8.1 min left · round samples 83 · whale answers 42,019 · rounds 224
+[LEARNER] 04:52:53 Asia · live 28/33 · KXBTC15M-26DEC250000-00 7.1 min left · round samples 95 · whale answers 42,031 · rounds 224
+[LEARNER] 04:53:53 Asia · live 28/33 · KXBTC15M-26DEC250000-00 6.1 min left · round samples 107 · whale answers 42,043 · rounds 224
+[LEARNER] 04:54:53 Asia · live 28/33 · KXBTC15M-26DEC250000-00 5.1 min left · round samples 119 · whale answers 42,055 · rounds 224
+[LEARNER] 04:55:53 Asia · live 27/33 · KXBTC15M-26DEC250000-00 4.1 min left · round samples 131 · whale answers 42,067 · rounds 224
+[LEARNER] 04:56:53 Asia · live 29/33 · KXBTC15M-26DEC250000-00 3.1 min left · round samples 143 · whale answers 42,079 · rounds 224
+[LEARNER] 04:57:53 Asia · live 27/33 · KXBTC15M-26DEC250000-00 2.1 min left · round samples 155 · whale answers 42,091 · rounds 224
+[LEARNER] 04:58:53 Asia · live 29/33 · KXBTC15M-26DEC250000-00 1.1 min left · round samples 167 · whale answers 42,103 · rounds 224
+[LEARNER] 04:59:53 Asia · live 27/33 · KXBTC15M-26DEC250000-00 0.1 min left · round samples 179 · whale answers 42,115 · rounds 224
+[LEARNER] 05:00:53 Asia · live 28/33 · KXBTC15M-26DEC250015-15 14.1 min left · round samples 11 · whale answers 42,127 · rounds 225
+[LEARNER] 05:01:53 Asia · live 28/33 · KXBTC15M-26DEC250015-15 13.1 min left · round samples 23 · whale answers 42,139 · rounds 225
+[LEARNER] 05:02:53 Asia · live 28/33 · KXBTC15M-26DEC250015-15 12.1 min left · round samples 35 · whale answers 42,151 · rounds 225
+[LEARNER] 05:03:53 Asia · live 28/33 · KXBTC15M-26DEC250015-15 11.1 min left · round samples 47 · whale answers 42,163 · rounds 225
+[LEARNER] 05:04:53 Asia · live 29/33 · KXBTC15M-26DEC250015-15 10.1 min left · round samples 59 · whale answers 42,175 · rounds 225
+[LEARNER] 05:05:53 Asia · live 26/33 · KXBTC15M-26DEC250015-15 9.1 min left · round samples 71 · whale answers 42,187 · rounds 225
+[LEARNER] 05:06:53 Asia · live 29/33 · KXBTC15M-26DEC250015-15 8.1 min left · round samples 83 · whale answers 42,199 · rounds 225
+[LEARNER] 05:07:54 Asia · live 28/33 · KXBTC15M-26DEC250015-15 7.1 min left · round samples 95 · whale answers 42,211 · rounds 225
+[LEARNER] 05:08:54 Asia · live 29/33 · KXBTC15M-26DEC250015-15 6.1 min left · round samples 107 · whale answers 42,223 · rounds 225
+[LEARNER] 05:09:54 Asia · live 28/33 · KXBTC15M-26DEC250015-15 5.1 min left · round samples 119 · whale answers 42,235 · rounds 225
+[LEARNER] 05:10:54 Asia · live 29/33 · KXBTC15M-26DEC250015-15 4.1 min left · round samples 131 · whale answers 42,247 · rounds 225
+[LEARNER] 05:11:54 Asia · live 28/33 · KXBTC15M-26DEC250015-15 3.1 min left · round samples 143 · whale answers 42,259 · rounds 225
+[LEARNER] 05:12:54 Asia · live 29/33 · KXBTC15M-26DEC250015-15 2.1 min left · round samples 155 · whale answers 42,271 · rounds 225
+[LEARNER] 05:13:54 Asia · live 26/33 · KXBTC15M-26DEC250015-15 1.1 min left · round samples 167 · whale answers 42,283 · rounds 225
+[LEARNER] 05:14:54 Asia · live 27/33 · KXBTC15M-26DEC250015-15 0.1 min left · round samples 179 · whale answers 42,295 · rounds 225
+[LEARNER] 05:15:54 Asia · live 28/33 · KXBTC15M-26DEC250030-30 14.1 min left · round samples 11 · whale answers 42,307 · rounds 226
+[LEARNER] 05:16:54 Asia · live 29/33 · KXBTC15M-26DEC250030-30 13.1 min left · round samples 23 · whale answers 42,319 · rounds 226
+[LEARNER] 05:17:54 Asia · live 29/33 · KXBTC15M-26DEC250030-30 12.1 min left · round samples 35 · whale answers 42,331 · rounds 226
+[LEARNER] 05:18:54 Asia · live 29/33 · KXBTC15M-26DEC250030-30 11.1 min left · round samples 47 · whale answers 42,343 · rounds 226
+[LEARNER] 05:19:54 Asia · live 29/33 · KXBTC15M-26DEC250030-30 10.1 min left · round samples 59 · whale answers 42,355 · rounds 226
+[LEARNER] 05:20:54 Asia · live 28/33 · KXBTC15M-26DEC250030-30 9.1 min left · round samples 71 · whale answers 42,367 · rounds 226
+[LEARNER] 05:21:54 Asia · live 29/33 · KXBTC15M-26DEC250030-30 8.1 min left · round samples 83 · whale answers 42,379 · rounds 226
+[LEARNER] 05:22:54 Asia · live 29/33 · KXBTC15M-26DEC250030-30 7.1 min left · round samples 95 · whale answers 42,391 · rounds 226
+[LEARNER] 05:23:54 Asia · live 28/33 · KXBTC15M-26DEC250030-30 6.1 min left · round samples 107 · whale answers 42,403 · rounds 226
+[LEARNER] 05:24:54 Asia · live 27/33 · KXBTC15M-26DEC250030-30 5.1 min left · round samples 119 · whale answers 42,415 · rounds 226
+[LEARNER] 05:25:54 Asia · live 28/33 · KXBTC15M-26DEC250030-30 4.1 min left · round samples 131 · whale answers 42,427 · rounds 226
+[LEARNER] 05:26:54 Asia · live 28/33 · KXBTC15M-26DEC250030-30 3.1 min left · round samples 143 · whale answers 42,439 · rounds 226
+[LEARNER] 05:27:54 Asia · live 29/33 · KXBTC15M-26DEC250030-30 2.1 min left · round samples 155 · whale answers 42,451 · rounds 226
+[LEARNER] 05:28:54 Asia · live 28/33 · KXBTC15M-26DEC250030-30 1.1 min left · round samples 167 · whale answers 42,463 · rounds 226
+[LEARNER] 05:29:54 Asia · live 29/33 · KXBTC15M-26DEC250030-30 0.1 min left · round samples 179 · whale answers 42,475 · rounds 226
+[LEARNER] 05:30:54 Asia · live 29/33 · KXBTC15M-26DEC250045-45 14.1 min left · round samples 11 · whale answers 42,487 · rounds 227
+[LEARNER] 05:31:54 Asia · live 29/33 · KXBTC15M-26DEC250045-45 13.1 min left · round samples 23 · whale answers 42,499 · rounds 227
+[LEARNER] 05:32:54 Asia · live 27/33 · KXBTC15M-26DEC250045-45 12.1 min left · round samples 35 · whale answers 42,511 · rounds 227
+[LEARNER] 05:33:54 Asia · live 29/33 · KXBTC15M-26DEC250045-45 11.1 min left · round samples 47 · whale answers 42,523 · rounds 227
+[LEARNER] 05:34:54 Asia · live 29/33 · KXBTC15M-26DEC250045-45 10.1 min left · round samples 59 · whale answers 42,535 · rounds 227
+[LEARNER] 05:35:54 Asia · live 29/33 · KXBTC15M-26DEC250045-45 9.1 min left · round samples 71 · whale answers 42,547 · rounds 227
+[LEARNER] 05:36:54 Asia · live 28/33 · KXBTC15M-26DEC250045-45 8.1 min left · round samples 83 · whale answers 42,559 · rounds 227
+[LEARNER] 05:37:54 Asia · live 28/33 · KXBTC15M-26DEC250045-45 7.1 min left · round samples 95 · whale answers 42,571 · rounds 227
+[LEARNER] 05:38:54 Asia · live 29/33 · KXBTC15M-26DEC250045-45 6.1 min left · round samples 107 · whale answers 42,583 · rounds 227
+[LEARNER] 05:39:54 Asia · live 27/33 · KXBTC15M-26DEC250045-45 5.1 min left · round samples 119 · whale answers 42,595 · rounds 227
+[LEARNER] 05:40:54 Asia · live 29/33 · KXBTC15M-26DEC250045-45 4.1 min left · round samples 131 · whale answers 42,607 · rounds 227
+[LEARNER] 05:41:54 Asia · live 27/33 · KXBTC15M-26DEC250045-45 3.1 min left · round samples 143 · whale answers 42,619 · rounds 227
+[LEARNER] done: 42,630 whale answers, 227 rounds learned
