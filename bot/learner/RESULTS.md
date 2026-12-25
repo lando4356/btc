@@ -4,7 +4,7 @@ Owner, Dec 21 2026: "Make a ai engine learner its only job is to learn then we w
 
 It makes **no calls and no bets**. Every prediction below was scored **before** it learned the answer.
 
-Updated 2026-12-25 11:23 UTC. Whale answers learned: **46,697**. Kalshi rounds learned: **250** (since 2026-12-22 01:20 UTC).
+Updated 2026-12-25 17:04 UTC. Whale answers learned: **50,764**. Kalshi rounds learned: **273** (since 2026-12-22 01:20 UTC).
 
 ## 1. Whale head: up or down 60 s from now
 
@@ -12,21 +12,21 @@ Brier: lower is better (a coin flip = 0.2500).
 
 | | right | Brier | answers |
 |---|---|---|---|
-| AI forest | 72.1% | 0.1949 | 46,697 |
-| AI linear | 67.3% | 0.2108 | 46,697 |
-| equation | 67.8% | 0.2072 | 46,697 |
-| keeps going | 49.7% | 0.2606 | 46,553 |
-| coin flip | 49.1% | 0.2500 | 46,697 |
+| AI forest | 72.0% | 0.1952 | 50,764 |
+| AI linear | 67.1% | 0.2115 | 50,764 |
+| equation | 67.8% | 0.2076 | 50,764 |
+| keeps going | 49.6% | 0.2608 | 50,608 |
+| coin flip | 49.2% | 0.2500 | 50,764 |
 
 By net whale volume in the last minute (AI forest, right %):
 
 | whale $ | AI forest | keeps going | answers |
 |---|---|---|---|
-| no whale | 68.0% | 50.2% | 1,283 |
-| $100-250k | 69.1% | 49.2% | 2,009 |
-| $250-500k | 70.7% | 49.4% | 3,152 |
-| $500k-1M | 71.0% | 49.9% | 5,271 |
-| $1M+ | 72.7% | 49.7% | 34,982 |
+| no whale | 67.5% | 50.0% | 1,365 |
+| $100-250k | 69.1% | 49.3% | 2,136 |
+| $250-500k | 70.6% | 49.4% | 3,399 |
+| $500k-1M | 70.8% | 49.7% | 5,674 |
+| $1M+ | 72.6% | 49.6% | 38,190 |
 
 ### Stay or turn: what the next minute did after net whale volume
 
@@ -34,41 +34,41 @@ WITH = whales pushed the way the price already went in the last minute; AGAINST 
 
 | net whale $ (last minute) | WITH: kept going | AGAINST: turned | |
 |---|---|---|---|
-| $100-250k | 48% of 1093 | 50% of 901 | |
-| $250-500k | 49% of 1788 | 51% of 1350 | |
-| $500k-1M | 51% of 3161 | 51% of 2078 | |
-| $1M+ | 49% of 27489 | 48% of 7423 | |
+| $100-250k | 49% of 1153 | 50% of 967 | |
+| $250-500k | 49% of 1932 | 50% of 1450 | |
+| $500k-1M | 50% of 3408 | 52% of 2230 | |
+| $1M+ | 49% of 29992 | 49% of 8127 | |
 
 ## 2. The equation (whale volume + liquidations → direction)
 
 **P(UP in 60 s) = 1 / (1 + e^−z)**
 
-**z = +0.435 − 0.775·WB + 0.483·WS − 1.344·LB + 1.610·LS − 0.908·M + 0.083·F**
+**z = +0.177 − 0.467·WB + 0.399·WS − 1.419·LB + 1.737·LS − 0.640·M + 0.169·F**
 
 WB / WS = ln(1 + whale buys / sells in the last minute ÷ $100k) · LB / LS = ln(1 + shorts / longs liquidated in the last minute ÷ $100k) (shorts liquidated = forced buys, longs = forced sells) · M = the last minute's move in volatility units · F = how far the price moved for the whale volume (near 0 or the wrong way = absorbed / false info). The numbers update as it learns.
 
-Its calls (UP at 60%+, DOWN at 40% or less): right **73.4%** of 32,911
+Its calls (UP at 60%+, DOWN at 40% or less): right **73.2%** of 35,861
 
 What the equation says right now (flat last minute):
 
 | if in the last minute… | UP chance |
 |---|---|
-| $500k of whale buys | 28% |
-| $500k of whale sells | 79% |
-| $500k of shorts liquidated | 12% |
-| $500k of longs liquidated | 97% |
-| $500k whale buys + $500k shorts liquidated | 3% |
-| $500k whale buys into $500k of longs liquidated | 87% |
+| $500k of whale buys | 34% |
+| $500k of whale sells | 71% |
+| $500k of shorts liquidated | 9% |
+| $500k of longs liquidated | 96% |
+| $500k whale buys + $500k shorts liquidated | 4% |
+| $500k whale buys into $500k of longs liquidated | 92% |
 | $1M whale sells + $1M longs liquidated | 100% |
 
 ### Heavy liquidations: did the next minute go the forced way?
 
 | net liquidations (last minute) | shorts liquidated → went UP | longs liquidated → went DOWN |
 |---|---|---|
-| $100-250k | 39% of 579 | 47% of 537 |
-| $250-500k | 52% of 353 | 55% of 273 |
-| $500k-1M | 45% of 315 | 26% of 47 |
-| $1M+ | 52% of 180 | 5% of 21 |
+| $100-250k | 39% of 598 | 46% of 622 |
+| $250-500k | 51% of 363 | 55% of 325 |
+| $500k-1M | 45% of 315 | 20% of 60 |
+| $1M+ | 52% of 180 | 12% of 32 |
 
 ### Time of day: one equation per trading session (New York clock)
 
@@ -77,47 +77,47 @@ Asia 7 PM–3 AM · London 3–8 AM · New York 8 AM–4 PM · After hours 4–7
 | session | answers | AI forest | equation (all hours) | equation (this session) | this session's calls | chart should use |
 |---|---|---|---|---|---|---|
 | Asia | 16,913 | 72.7% | 66.6% | 66.6% | 72% of 11,647 | all hours |
-| London | 13,163 | 71.3% | 66.9% | 67.0% | 72% of 9,159 | this session's |
-| New York | 12,302 | 71.9% | 69.3% | 69.0% | 74% of 8,918 | all hours |
+| London | 14,308 | 71.1% | 66.8% | 66.8% | 72% of 10,009 | this session's |
+| New York | 15,224 | 71.8% | 69.2% | 68.7% | 74% of 11,028 | all hours |
 | After hours | 4,319 | 72.8% | 71.3% | 71.9% | 78% of 3,248 | this session's |
 
 - **Asia**: z = +0.116 − 0.878·WB + 0.199·WS − 0.749·LB + 1.027·LS − 0.824·M − 0.078·F
-- **London**: z = +0.575 − 0.769·WB + 0.455·WS − 0.655·LB + 0.255·LS − 1.100·M + 0.092·F
-- **New York**: z = +0.143 − 0.497·WB + 0.239·WS − 0.944·LB + 0.741·LS − 0.935·M − 0.074·F
+- **London**: z = +0.376 − 0.762·WB − 0.122·WS − 0.662·LB + 0.262·LS − 0.733·M + 0.349·F
+- **New York**: z = +0.015 − 0.439·WB + 0.408·WS − 1.027·LB + 0.965·LS − 0.717·M + 0.168·F
 - **After hours**: z = -0.081 − 0.615·WB − 0.099·WS − 0.634·LB + 0.254·LS − 0.885·M − 0.064·F
 
 ## 3. Round head: will BTC finish over Kalshi's strike (YES)
 
 | | right | Brier | samples |
 |---|---|---|---|
-| AI forest | 53.8% | 0.4064 | 43,734 |
-| AI linear | 70.1% | 0.2284 | 43,734 |
-| math only | 79.8% | 0.1378 | 43,734 |
-| Kalshi price | 78.6% | 0.1444 | 40,754 |
+| AI forest | 53.2% | 0.4074 | 47,736 |
+| AI linear | 70.2% | 0.2285 | 47,736 |
+| math only | 79.7% | 0.1388 | 47,736 |
+| Kalshi price | 78.5% | 0.1449 | 44,518 |
 
 | time left | AI forest | math only | Kalshi price |
 |---|---|---|---|
-| 10-15 min left | 54.1% | 67.1% | 67.3% |
-| 5-10 min left | 53.8% | 80.0% | 80.0% |
-| 1-5 min left | 53.5% | 90.7% | 90.3% |
-| last minute | 54.0% | 97.7% | 95.5% |
+| 10-15 min left | 53.4% | 67.0% | 67.1% |
+| 5-10 min left | 53.2% | 80.0% | 80.1% |
+| 1-5 min left | 53.0% | 90.6% | 90.2% |
+| last minute | 53.5% | 97.9% | 96.0% |
 
 Last rounds (chances of YES with 5 min left):
 
 | round | result | AI forest | math | Kalshi |
 |---|---|---|---|---|
-| KXBTC15M-26DEC250615-15 | NO | 0.50 | 0.00 | 0.01 |
-| KXBTC15M-26DEC250600-00 | NO | 1.00 | 0.29 | 0.21 |
-| KXBTC15M-26DEC250545-45 | YES | 1.00 | 0.88 | 0.91 |
-| KXBTC15M-26DEC250530-30 | YES | 1.00 | 0.57 | 0.57 |
-| KXBTC15M-26DEC250515-15 | YES | 1.00 | 0.31 | 0.18 |
-| KXBTC15M-26DEC250500-00 | YES | 0.30 | 0.33 | 0.23 |
-| KXBTC15M-26DEC250445-45 | YES | 1.00 | 0.86 | 0.88 |
-| KXBTC15M-26DEC250430-30 | YES | 0.50 | 0.78 | 0.81 |
-| KXBTC15M-26DEC250415-15 | NO | 1.00 | 0.06 | 0.03 |
-| KXBTC15M-26DEC250400-00 | YES | 1.00 | 0.95 | 0.97 |
-| KXBTC15M-26DEC250345-45 | YES | 1.00 | 0.59 | 0.66 |
-| KXBTC15M-26DEC250330-30 | YES | 0.00 | 0.37 | 0.29 |
+| KXBTC15M-26DEC251200-00 | YES | 0.10 | 0.85 | 0.83 |
+| KXBTC15M-26DEC251145-45 | NO | 0.00 | 0.37 | 0.42 |
+| KXBTC15M-26DEC251130-30 | NO | 0.11 | 0.46 | 0.51 |
+| KXBTC15M-26DEC251115-15 | NO | 0.72 | 0.08 | 0.07 |
+| KXBTC15M-26DEC251100-00 | YES | 0.00 | 0.91 | 0.93 |
+| KXBTC15M-26DEC251045-45 | NO | 1.00 | 0.44 | 0.46 |
+| KXBTC15M-26DEC251030-30 | YES | 0.50 | 0.93 | 0.96 |
+| KXBTC15M-26DEC251015-15 | NO | 0.50 | 0.06 | 0.08 |
+| KXBTC15M-26DEC251000-00 | NO | 0.50 | 0.61 | 0.62 |
+| KXBTC15M-26DEC250945-45 | NO | 0.50 | 0.12 | 0.12 |
+| KXBTC15M-26DEC250930-30 | NO | 1.00 | 0.01 | 0.01 |
+| KXBTC15M-26DEC250915-15 | YES | 1.00 | 0.81 | 0.86 |
 
 ## Ready for a chart?
 
