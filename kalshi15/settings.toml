@@ -1,0 +1,15 @@
+# Settings for the Kalshi 15-minute BTC chart. Change a number, save, and restart it.
+
+# Contracts bought in each paper trade. One contract costs what the card says and pays $1 if it wins. Nothing here places real orders.
+paper_contracts = 10
+
+# Pop up a Mac notification when the chart calls LONG or SHORT.
+mac_notifications = true
+
+# Let a phone on the same Wi-Fi open the chart. The address is at the bottom of the chart page and ends in a secret, so don't share it.
+phone_view = true
+
+# The tested rule. Changing these means the test results in README.md no longer describe the calls you get.
+min_edge = 0.015   # expected profit needed per $1 contract, after the fee (0.015 = 1.5 cents)
+first_minute = 1   # earliest and latest minute of the window to call in (1 to 14)
+last_minute = 12

@@ -1,0 +1,75 @@
+# KALSHI15 (FAKE money, no Kalshi login): the owner's Mac bot (kalshi15/bot.py, unchanged), nonstop on GitHub, live on /kalshi15.
+# Owner, Dec 25 2026: "Launch the new bot on GitHub that the one on my Mac been making", "Make it to where anyone can see".
+# Each run lasts ~5h30m, saves to bot/kalshi15/ after 20 minutes and then every 30, then starts the next one.
+name: Kalshi15 bot
+
+on:
+  schedule:
+    - cron: "49 */6 * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: [kalshi15/**, .github/workflows/kalshi15.yml] # starts itself when it first lands
+
+permissions:
+  contents: write
+  actions: write    # lets a finished run start the next one
+  id-token: write   # signs its posts to the public page (no password stored)
+
+concurrency:
+  group: kalshi15
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      TZ: America/Chicago
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start from the latest saved results
+        run: git pull -q --ff-only origin "${{ github.ref_name }}" || true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r kalshi15/requirements.txt
+      - name: Check the bot
+        run: python bot/test/kalshi15.check.py
+      - name: Run the bot, saving every 30 minutes
+        env:
+          RUN_SECS: "19800"
+          OUT_DIR: ${{ runner.temp }}/kalshi15
+        run: |
+          git config user.name "kalshi15-bot"
+          git config user.email "kalshi15-bot@users.noreply.github.com"
+          mkdir -p bot/kalshi15 "$OUT_DIR"
+          cp bot/kalshi15/* "$OUT_DIR"/ 2>/dev/null || true
+          save() {
+            for f in predictions.csv paper_trades.csv open.json; do [ ! -f "$OUT_DIR/$f" ] || cp "$OUT_DIR/$f" bot/kalshi15/; done
+            python kalshi15/cloud.py --results > bot/kalshi15/RESULTS.md
+            git add bot/kalshi15
+            git commit -qm "Kalshi15 results $(date -u +%Y-%m-%dT%H:%MZ)" || return 0
+            for i in 1 2 3; do git pull --rebase --autostash -X theirs -q && git push -q && return 0; git rebase --abort 2>/dev/null || true; sleep 5; done
+            echo "::warning::results not saved yet, will try again"
+          }
+          python -u kalshi15/cloud.py &
+          bot=$!
+          last=$((SECONDS - 600))   # the first save after 20 minutes
+          while kill -0 $bot 2>/dev/null; do
+            sleep 20
+            if [ $((SECONDS - last)) -ge 1800 ]; then save; last=$SECONDS; fi
+          done
+          ok=0; wait $bot || ok=$?
+          save
+          git push -q   # fails the run if anything is still unsaved
+          exit $ok
+      # GitHub's cron is often hours late or skipped, so each run starts the next one. Not after a cancel; slowly after a failure.
+      - name: Start the next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ job.status }}
+        run: |
+          [ "$STATUS" = success ] || sleep 600
+          gh workflow run kalshi15.yml --ref "${{ github.ref_name }}" -R "${{ github.repository }}"

@@ -220,6 +220,14 @@ r = await call("/model/post?name=unified", { method: "POST", auth: await token({
   ok(a.status === 200 && b.status === 403 && c.status === 403 && d.status === 403, "only the paper bot's workflow posts the paper box, and only that box");
   const l = (await call("/model/latest?name=paper")).j.latest.paper;
   ok(l.balance === 511.99 && l.open[0].bid === 55 && !/[<>]/.test(l.open[0].why) && l.last[0].sold === 69 && !("secret" in l), "the page reads the paper bot's balance, open bet and last bets"); }
+// KALSHI15 (Dec 25): posts only its own page
+{ const K15 = "lando4356/btc/.github/workflows/kalshi15.yml@refs/heads/main", CHART = "lando4356/btc/.github/workflows/chart-bot.yml@refs/heads/main";
+  const body = { at: NOW, ok: true, kalshi15: { price: 50000, close: 5, note: "<b>", secret: 1, trades: 1, won: 1, pnl: 3.2, call: { side: "YES", price: 0.4, minute: 3 }, last: [{ time: "2026-12-25 12:00:00", side: "YES", paid: 0.4, contracts: 10, result: "yes", pnl: 3.2 }] } };
+  const post = async (name, wf) => (await call("/model/post?name=" + name, { method: "POST", body, auth: await token({ job_workflow_ref: wf }) })).status;
+  ok((await post("kalshi15", K15)) === 200, "the Kalshi15 workflow posts its page");
+  ok((await post("kalshi15", CHART)) === 403 && (await post("kalshi15", WORKFLOW)) === 403 && (await post("chart", K15)) === 403 && (await post("", K15)) === 403 && (await post("paper", K15)) === 403, "and nothing else, and no other workflow posts it");
+  const k = (await call("/model/latest?name=kalshi15")).j.latest.kalshi15;
+  ok(k.call.side === "YES" && k.last[0].pnl === 3.2 && k.note === "b" && !("secret" in k), "the page reads it, cleaned"); }
 // the chart paper bot (Dec 24): posts only its own box
 { const CHART = "lando4356/btc/.github/workflows/chart-bot.yml@refs/heads/main";
   const body = { at: NOW, ok: true, chartBot: { until: 5, accounts: [{ key: "lines", balance: 512.5, bets: 2, won: 1, pnl: 12.5, secret: 1, open: [{ at: 1, side: "YES", price: 45, count: 22, bid: 52 }], last: [{ at: 1, side: "<x>", price: 40, sold: 60, pnl: 3 }] }] } };
