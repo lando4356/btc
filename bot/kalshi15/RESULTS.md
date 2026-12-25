@@ -3,10 +3,10 @@
 **Not proven:** see `kalshi15/README.md`. Live page: https://btc.landomando-2020.workers.dev/kalshi15
 
 ```
-7 finished windows, 96 minute-by-minute predictions
-Right side:  quantum 62.5%   Kalshi's odds 60.4%   both weighed 61.5%
-Brier score (lower is better):  quantum 0.2155   Kalshi's odds 0.2177   both weighed 0.2179
-Paper trades: 4, won 75.0%, net $-0.56 on $30.56 spent, fees included
-Average per $1 contract: -1.4c, likely between -46.3c and +43.5c
+9 finished windows, 123 minute-by-minute predictions
+Right side:  quantum 67.5%   Kalshi's odds 65.9%   both weighed 66.7%
+Brier score (lower is better):  quantum 0.1916   Kalshi's odds 0.1951   both weighed 0.1940
+Paper trades: 5, won 80.0%, net $+2.10 on $37.90 spent, fees included
+Average per $1 contract: +4.2c, likely between -32.2c and +40.7c
 Under about 3,000 trades (three months) this is mostly luck, good or bad.
 ```
