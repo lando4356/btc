@@ -1,0 +1,4 @@
+numpy
+httpx==0.28.1
+websockets==17.1
+certifi

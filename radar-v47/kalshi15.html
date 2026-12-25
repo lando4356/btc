@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalshi15: live BTC 15-minute calls (paper only)</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0b0e13;color:#e8ecf2;font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:18px;margin:0}h2{font-size:16px;margin:28px 0 8px}
+.dim{color:#9aa6b6}.small{font-size:14px}
+#card{margin:16px 0;padding:20px;border-radius:14px;background:#151a22}
+#word{font-size:56px;font-weight:800;line-height:1.1}
+.up{color:#3ddc97}.down{color:#ff7a7a}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:0}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}dt{color:#9aa6b6}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid #232a35;white-space:nowrap}th{color:#9aa6b6;font-weight:500}
+.warn{border:1px solid #6b5a24;background:#1d1a10;border-radius:10px;padding:12px 14px;font-size:14px}
+</style></head><body><main>
+<h1>Kalshi15: BTC up or down, every 15 minutes</h1>
+<div class="dim small">Runs on GitHub with fake money. It can't place orders.</div>
+<div id="card" aria-live="polite"><div id="word">…</div><div id="why" class="dim">Loading</div></div>
+<dl>
+<dt>Time left</dt><dd id="left">–</dd><dt>BTC now</dt><dd id="price">–</dd><dt>Kalshi target</dt><dd id="strike">–</dd>
+<dt>Bot's chance of UP</dt><dd id="q">–</dd><dt>Kalshi's price for UP</dt><dd id="k">–</dd>
+</dl>
+<h2>Paper record</h2><div id="rec">–</div>
+<div class="wrap"><table><thead><tr><th>Time (Central)</th><th>Bought</th><th>Paid</th><th>Closed</th><th>Result</th></tr></thead><tbody id="last"></tbody></table></div>
+<p class="warn"><b>Not proven to make money.</b> In its big test it averaged +0.9¢ per $1 contract after fees, with a likely range from −0.1¢ to +1.9¢, so it could be luck. This is an experiment, not financial advice.</p>
+</main><script>
+const $ = (id) => document.getElementById(id), usd = (x) => x == null ? "–" : "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (x) => (x < 0 ? "−$" : "+$") + Math.abs(x).toFixed(2), pct = (x) => x == null ? "–" : Math.round(x * 100) + "%", cents = (x) => +(x * 100).toFixed(1) + "¢";
+let got = null, skew = 0;
+function draw() {
+  const now = Date.now() + skew, d = got && got.kalshi15, old = !d || now - got.postedAt > 30000, left = d && d.close ? d.close - now / 1000 : 0, live = !old && left > 0;
+  let word = "NO CALL", cls = "", why = !got ? "The bot hasn't started posting yet" : old ? "The bot is offline or restarting. Last heard " + new Date(got.postedAt).toLocaleString() : d.note || "Waiting for the next window";
+  if (live && d.call) {
+    const c = d.call, up = c.side === "YES"; word = up ? "LONG" : "SHORT"; cls = up ? "up" : "down";
+    why = `Buy ${c.side}, called at ${cents(c.price)} in minute ${c.minute}. ` + (c.paid != null ? `Paper trade: ${c.contracts} at ${cents(c.paid)}.` : c.result === "missed" ? "Missed: no usable price in time." : "Paper trade not filled yet.");
+  } else if (live && !d.note) { word = "WAIT"; why = "Neither side is cheap enough right now"; }
+  $("word").textContent = word; $("word").className = cls; $("why").textContent = why;
+  $("left").textContent = live ? Math.floor(left / 60) + ":" + String(Math.floor(left % 60)).padStart(2, "0") : "–";
+  $("price").textContent = usd(live ? d.price : null); $("strike").textContent = usd(live ? d.strike : null);
+  $("q").textContent = pct(live ? d.quantum : null); $("k").textContent = live && d.bid != null && d.ask != null ? `${cents(d.bid)} to ${cents(d.ask)}` : "–";
+}
+function record() {
+  const d = got && got.kalshi15; if (!d) return;
+  $("rec").textContent = d.trades ? `${d.trades} trades, ${d.won} won, ${money(d.pnl)} after fees` : "No finished trades yet";
+  $("last").replaceChildren(...d.last.map((r) => { const tr = document.createElement("tr");
+    for (const [t, c] of [[r.time.slice(5, 16)], [r.side], [`${r.contracts} at ${cents(r.paid)}`], [r.result.toUpperCase()], [money(r.pnl), r.pnl < 0 ? "down" : "up"]]) { const td = document.createElement("td"); td.textContent = t; if (c) td.className = c; tr.append(td); }
+    return tr; }));
+}
+async function load() {
+  try { const j = await (await fetch("/model/latest?name=kalshi15", { cache: "no-store", signal: AbortSignal.timeout(10000) })).json(); got = j.latest; skew = j.now - Date.now(); record(); } catch {}
+  setTimeout(load, document.hidden ? 30000 : 5000);
+}
+load(); setInterval(draw, 1000);
+</script></body></html>

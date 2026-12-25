@@ -16,6 +16,8 @@ export const PAPER_WORKFLOW = "lando4356/btc/.github/workflows/paper-bot.yml@ref
 export const CHART_WORKFLOW = "lando4356/btc/.github/workflows/chart-bot.yml@refs/heads/main";
 // the Blend bot runs the flip learner too (Dec 24, model-runner is off): it may post the flip brain and nothing else
 export const BLEND_WORKFLOW = "lando4356/btc/.github/workflows/blend-bot.yml@refs/heads/main";
+// KALSHI15 (fake money, owner Dec 25): the bot from his Mac; it may post its own page (/kalshi15) and nothing else
+export const KALSHI15_WORKFLOW = "lando4356/btc/.github/workflows/kalshi15.yml@refs/heads/main";
 const CODE_KEYS = { "": "model-code", ensemble: "ensemble-code", scan: "scan-code", pre: "pre-code", apex: "apex-code", unified: "unified-code" };
 // who may download each model's code: the phone page's runner gets its three (the model, the scan bot, the Pre-Kalshi engine), the paper bot its own
 const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], scan: [WORKFLOW], pre: [WORKFLOW], apex: [WORKFLOW, PAPER_WORKFLOW], unified: [WORKFLOW] }; // unified: his UnifiedBTCBot (Dec 21); apex: the page's runner + the paper bot (V2, owner Dec 18)
@@ -23,7 +25,7 @@ const CODE_WHO = { "": [WORKFLOW, PAPER_WORKFLOW], ensemble: [PAPER_WORKFLOW], s
 // pre = box 3, the Kalshi KXBTC15M Scalp Engine (since Dec 17; was the Pre-Kalshi engine, the slot kept its name)
 // apex = box 4, the owner's Apex Engine (kalshi_apex_countdown.py, since Dec 18): its 4-model numbers and its buy countdown
 // flip = the radar page's flip learner, learning nonstop on GitHub every second (flip/learner.mjs, owner Dec 20 2026); display only
-const LATEST_KEYS = { "": "model-latest", scan: "scan-latest", pre: "pre-latest", apex: "apex-latest", flip: "flip-latest", unified: "unified-latest", paper: "paper-latest", chart: "chart-latest" }; // paper = the paper bot (fake money), live on /takeoff (owner Dec 22: "put it on a bot I can see")
+const LATEST_KEYS = { "": "model-latest", scan: "scan-latest", pre: "pre-latest", apex: "apex-latest", flip: "flip-latest", unified: "unified-latest", paper: "paper-latest", chart: "chart-latest", kalshi15: "kalshi15-latest" }; // paper = the paper bot (fake money), live on /takeoff (owner Dec 22: "put it on a bot I can see")
 const LATEST = "model-latest", ASK = "model-ask", MAX_ASKS = 150, MAX_ASKS_D1 = 2000, CODE = "model-code";
 let D1READY = false;
 async function db(env) {
@@ -102,6 +104,7 @@ function clean(b) {
     unified: b.unified && typeof b.unified === "object" ? unifiedStats(b.unified) : null,
     paper: b.paper && typeof b.paper === "object" ? paperStats(b.paper) : null,
     chartBot: b.chartBot && typeof b.chartBot === "object" ? chartStats(b.chartBot) : null,
+    ...(b.kalshi15 && typeof b.kalshi15 === "object" ? { kalshi15: kalshi15Stats(b.kalshi15) } : {}),
   };
 }
 // the paper bot (fake money): its balance, record, open bets with the live bid, and last bets
@@ -112,6 +115,15 @@ function paperStats(p) {
   const list = (a, k) => (Array.isArray(a) ? a : []).slice(0, k).map(bet);
   return { balance: n(p.balance), start: n(p.start), bets: n(p.bets), won: n(p.won), pnl: n(p.pnl), feeds: n(p.feeds), errors: n(p.errors), until: n(p.until), open: list(p.open, 3), last: list(p.last, 8),
     before: p.before && typeof p.before === "object" ? { bets: n(p.before.bets), won: n(p.before.won), pnl: n(p.before.pnl) } : null };
+}
+// KALSHI15 (fake money): the window now, its call, its record and last trades
+function kalshi15Stats(k) {
+  const n = (x) => (x == null || x === "" || !Number.isFinite(+x) ? null : +x), t = (x, l) => String(x == null ? "" : x).replace(/[<>&"]/g, "").slice(0, l);
+  const side = (x) => (x === "YES" || x === "NO" ? x : null), res = (x) => (["yes", "no", "missed"].includes(x) ? x : null), c = k.call;
+  return { until: n(k.until), note: t(k.note, 120), price: n(k.price), ticker: t(k.ticker, 40), close: n(k.close), strike: n(k.strike), bid: n(k.bid), ask: n(k.ask), quantum: n(k.quantum), weighed: n(k.weighed),
+    call: c && typeof c === "object" && side(c.side) ? { t: n(c.t), side: c.side, price: n(c.price), paid: n(c.paid), contracts: n(c.contracts), minute: n(c.minute), result: res(c.result) } : null,
+    trades: n(k.trades) || 0, won: n(k.won) || 0, pnl: n(k.pnl) || 0,
+    last: (Array.isArray(k.last) ? k.last : []).slice(0, 10).filter((r) => r && side(r.side)).map((r) => ({ time: t(r.time, 19), side: r.side, paid: n(r.paid), contracts: n(r.contracts), result: res(r.result) || "", pnl: n(r.pnl) || 0 })) };
 }
 // the chart paper bot (fake money): balance and record of its four rules, open bets with the live bid, last bets
 function chartStats(c) {
@@ -179,7 +191,7 @@ let MEMO = { at: 0, data: null };
 export async function modelRoute(request, env, url, J, opts = {}) {
   const p = url.pathname, kv = env.BUCKO_KV, now = Date.now();
   if (p === "/model/post" && request.method === "POST") { // the paper bot's workflow may post only its own box, the other runner only the others
-    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), { ...opts, workflows: { paper: [PAPER_WORKFLOW], chart: [CHART_WORKFLOW], flip: [WORKFLOW, BLEND_WORKFLOW] }[url.searchParams.get("name")] || [WORKFLOW] }); }
+    try { await verifyGithubToken((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), { ...opts, workflows: { paper: [PAPER_WORKFLOW], chart: [CHART_WORKFLOW], kalshi15: [KALSHI15_WORKFLOW], flip: [WORKFLOW, BLEND_WORKFLOW] }[url.searchParams.get("name")] || [WORKFLOW] }); }
     catch (e) { return J({ error: "not allowed: " + e.message }, 403); }
     let b; try { b = await request.json(); } catch { return J({ error: "bad json" }, 400); }
     const lkey = LATEST_KEYS[url.searchParams.get("name") || ""];
