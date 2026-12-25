@@ -1,46 +1,37 @@
-alive: KXBTC15M-26DEC242015-15 YES bid 83 NO bid 16 | lines $504.1 · ut $351.3 · atr $429.63 · hollow $349.39
-01:03:02 UT 1m, cash on a hollow candle, 30 s cooldown sold YES @ 78c 0.43 | the candle turned red
-01:05:05 UT Bot line (1m) sold YES @ 65c -1 | price below the UT line 49398
-01:05:05 UT Bot line (1m) bought NO @ 35c x28 | price below the UT line 49398
-01:05:05 UT 1m, cash out at 1 ATR bought NO @ 35c x28 | price below the UT line 49398
-01:05:05 UT 1m, cash on a hollow candle, 30 s cooldown bought NO @ 35c x28 | price below the UT line 49398
-01:05:29 UT 1m, cash on a hollow candle, 30 s cooldown sold NO @ 24c -3.89 | the candle turned green
-01:06:13 UT 1m, cash on a hollow candle, 30 s cooldown bought NO @ 32c x31 | price below the UT line 49398
-01:06:33 UT 1m, cash out at 1 ATR sold NO @ 50c 3.26 | BTC moved 1 ATR ($41) its way
-01:07:19 UT 1m, cash on a hollow candle, 30 s cooldown sold NO @ 35c -0.05 | the candle turned green
-01:09:05 UT Bot line (1m) sold NO @ 8c -8.16 | price above the UT line 49368
-alive: KXBTC15M-26DEC242015-15 YES bid 100 NO bid 0 | lines $504.1 · ut $352.01 · atr $432.89 · hollow $355.43
-01:16:01 TP / SL lines bought YES @ 47c x21 | BUY call, TP 49627 SL 48631
-01:16:01 UT Bot line (1m) bought NO @ 54c x18 | price below the UT line 49482
-01:16:01 UT 1m, cash out at 1 ATR bought NO @ 54c x18 | price below the UT line 49482
-01:16:03 TP / SL lines settled YES 4.4 | BUY call, TP 49627 SL 48631
-01:17:05 UT 1m, cash on a hollow candle, 30 s cooldown bought NO @ 47c x21 | price below the UT line 49482
-01:17:07 UT 1m, cash on a hollow candle, 30 s cooldown sold NO @ 45c -1.16 | the candle turned green
-01:17:43 UT 1m, cash on a hollow candle, 30 s cooldown bought NO @ 48c x20 | price below the UT line 49482
-01:18:03 UT 1m, cash on a hollow candle, 30 s cooldown sold NO @ 56c 0.9 | the candle turned green
-01:18:33 UT 1m, cash on a hollow candle, 30 s cooldown bought NO @ 69c x14 | price below the UT line 49482
-01:18:41 UT 1m, cash out at 1 ATR sold NO @ 74c 3.03 | BTC moved 1 ATR ($55) its way
-01:19:03 UT 1m, cash on a hollow candle, 30 s cooldown sold NO @ 75c 0.44 | the candle turned green
-01:20:05 UT 1m, cash on a hollow candle, 30 s cooldown bought NO @ 75c x13 | price below the UT line 49439
-01:21:03 UT 1m, cash on a hollow candle, 30 s cooldown sold NO @ 69c -1.16 | the candle turned green
-01:22:05 UT 1m, cash on a hollow candle, 30 s cooldown bought NO @ 66c x15 | price below the UT line 49430
-01:22:07 UT 1m, cash on a hollow candle, 30 s cooldown sold NO @ 63c -0.94 | the candle turned green
-01:22:53 UT 1m, cash on a hollow candle, 30 s cooldown bought NO @ 70c x14 | price below the UT line 49430
-01:22:59 UT 1m, cash on a hollow candle, 30 s cooldown sold NO @ 65c -1.14 | the candle turned green
-alive: KXBTC15M-26DEC242030-30 YES bid 32 NO bid 67 | lines $507.86 · ut $341.97 · atr $435.92 · hollow $352.37
-01:23:29 UT 1m, cash on a hollow candle, 30 s cooldown bought NO @ 78c x12 | price below the UT line 49430
-01:24:11 UT 1m, cash on a hollow candle, 30 s cooldown sold NO @ 77c -0.42 | the candle turned green
-01:25:11 UT 1m, cash on a hollow candle, 30 s cooldown bought NO @ 78c x12 | price below the UT line 49430
-01:25:13 UT 1m, cash on a hollow candle, 30 s cooldown sold NO @ 79c -0.17 | the candle turned green
-01:31:01 TP / SL lines bought YES @ 56c x17 | BUY call, TP 49627 SL 48631
-01:31:01 UT Bot line (1m) bought NO @ 45c x22 | price below the UT line 49307
-01:31:05 TP / SL lines settled YES -10.24 | BUY call, TP 49627 SL 48631
-01:31:05 UT Bot line (1m) settled NO 7.96 | price below the UT line 49482
-01:31:25 UT 1m, cash on a hollow candle, 30 s cooldown bought NO @ 47c x21 | price below the UT line 49307
-01:31:33 UT 1m, cash on a hollow candle, 30 s cooldown sold NO @ 43c -1.58 | the candle turned green
-01:32:05 UT Bot line (1m) sold NO @ 37c -2.51 | price above the UT line 49278
-01:32:05 UT Bot line (1m) bought YES @ 63c x15 | price above the UT line 49278
-01:32:05 UT 1m, cash out at 1 ATR bought YES @ 63c x15 | price above the UT line 49278
-01:32:05 UT 1m, cash on a hollow candle, 30 s cooldown bought YES @ 63c x15 | price above the UT line 49278
-01:32:23 UT 1m, cash on a hollow candle, 30 s cooldown sold YES @ 58c -1.26 | the candle turned red
-01:32:53 UT 1m, cash on a hollow candle, 30 s cooldown bought YES @ 64c x15 | price above the UT line 49278
+01:33:03 UT 1m, cash on a hollow candle, 30 s cooldown sold YES @ 63c -0.65 | the candle turned red
+alive: KXBTC15M-26DEC242045-45 YES bid 63 NO bid 36 | lines $498.04 · ut $347.76 · atr $426.22 · hollow $348.29
+01:34:03 UT 1m, cash on a hollow candle, 30 s cooldown bought YES @ 69c x14 | price above the UT line 49288
+01:35:49 UT 1m, cash on a hollow candle, 30 s cooldown sold YES @ 69c -0.42 | the candle turned red
+01:36:19 UT 1m, cash on a hollow candle, 30 s cooldown bought YES @ 75c x13 | price above the UT line 49295
+01:37:27 UT 1m, cash out at 1 ATR sold YES @ 89c 3.54 | BTC moved 1 ATR ($47) its way
+01:38:05 UT 1m, cash on a hollow candle, 30 s cooldown sold YES @ 88c 1.41 | the candle turned red
+alive: KXBTC15M-26DEC242045-45 YES bid 100 NO bid 0 | lines $498.04 · ut $347.76 · atr $439.46 · hollow $349.28
+01:46:01 TP / SL lines bought YES @ 59c x16 | BUY call, TP 49627 SL 48631
+01:46:01 UT Bot line (1m) bought YES @ 59c x16 | price above the UT line 49389
+01:46:03 UT 1m, cash on a hollow candle, 30 s cooldown bought YES @ 62c x16 | price above the UT line 49400
+01:46:05 TP / SL lines settled YES 7.18 | BUY call, TP 49627 SL 48631
+01:46:05 UT Bot line (1m) settled YES 5.3 | price above the UT line 49278
+01:46:51 UT 1m, cash on a hollow candle, 30 s cooldown sold YES @ 52c -2.15 | the candle turned red
+01:47:33 UT 1m, cash on a hollow candle, 30 s cooldown bought YES @ 62c x16 | price above the UT line 49404
+01:48:05 UT 1m, cash on a hollow candle, 30 s cooldown sold YES @ 64c -0.21 | the candle turned red
+01:48:39 UT 1m, cash on a hollow candle, 30 s cooldown bought YES @ 64c x15 | price above the UT line 49415
+01:48:41 UT 1m, cash on a hollow candle, 30 s cooldown sold YES @ 64c -0.5 | the candle turned red
+01:49:11 UT 1m, cash on a hollow candle, 30 s cooldown bought YES @ 62c x16 | price above the UT line 49415
+01:49:21 UT 1m, cash on a hollow candle, 30 s cooldown sold YES @ 57c -1.35 | the candle turned red
+01:49:53 UT 1m, cash on a hollow candle, 30 s cooldown bought YES @ 68c x14 | price above the UT line 49415
+01:50:07 UT 1m, cash on a hollow candle, 30 s cooldown sold YES @ 67c -0.58 | the candle turned red
+alive: KXBTC15M-26DEC242100-00 YES bid 94 NO bid 6 | lines $505.32 · ut $353.04 · atr $439.46 · hollow $344.49
+01:54:03 UT Bot line (1m) sold YES @ 89c 4.41 | price below the UT line 49535
+02:01:01 TP / SL lines bought YES @ 53c x18 | BUY call, TP 49627 SL 48631
+02:01:01 UT Bot line (1m) bought YES @ 53c x18 | price above the UT line 49481
+02:01:01 UT 1m, cash out at 1 ATR bought YES @ 53c x18 | price above the UT line 49481
+02:01:03 UT 1m, cash on a hollow candle, 30 s cooldown bought YES @ 53c x18 | price above the UT line 49508
+02:01:05 UT 1m, cash on a hollow candle, 30 s cooldown sold YES @ 52c -0.82 | the candle turned red
+02:01:05 TP / SL lines settled YES 6.28 | BUY call, TP 49627 SL 48631
+02:02:03 UT Bot line (1m) sold YES @ 34c -4.03 | price below the UT line 49540
+02:02:03 UT Bot line (1m) bought NO @ 66c x15 | price below the UT line 49540
+02:02:03 UT 1m, cash out at 1 ATR sold YES @ 34c -4.03 | price below the UT line 49540
+02:02:03 UT 1m, cash out at 1 ATR bought NO @ 66c x15 | price below the UT line 49540
+02:02:03 UT 1m, cash on a hollow candle, 30 s cooldown bought NO @ 66c x15 | price below the UT line 49540
+02:02:33 UT 1m, cash on a hollow candle, 30 s cooldown sold NO @ 56c -2 | the candle turned green
+02:03:01 UT 1m, cash out at 1 ATR sold NO @ 77c 1.22 | BTC moved 1 ATR ($42) its way
