@@ -1,17 +1,17 @@
 {
  "accounts": {
   "lines": {
-   "balance": 452.23,
+   "balance": 449.72,
    "open": [
     {
-     "at": 1798284661,
-     "ticker": "KXBTC15M-26DEC260645-45",
-     "close": 1798285500,
+     "at": 1798286461,
+     "ticker": "KXBTC15M-26DEC260715-15",
+     "close": 1798287300,
      "side": "YES",
-     "price": 61,
-     "count": 16,
-     "cost": 9.76,
-     "fee": 0.27,
+     "price": 43,
+     "count": 23,
+     "cost": 9.89,
+     "fee": 0.4,
      "why": "BUY call, TP 49835 SL 49031"
     }
    ],
@@ -1111,14 +1111,9 @@
      "won": false,
      "result": "no",
      "pnl": -10.15
-    }
-   ]
-  },
-  "ut": {
-   "balance": 102.26,
-   "open": [
+    },
     {
-     "at": 1798285145,
+     "at": 1798284661,
      "ticker": "KXBTC15M-26DEC260645-45",
      "close": 1798285500,
      "side": "YES",
@@ -1126,7 +1121,40 @@
      "count": 16,
      "cost": 9.76,
      "fee": 0.27,
-     "why": "price above the UT line 49209"
+     "why": "BUY call, TP 49835 SL 49031",
+     "won": false,
+     "result": "no",
+     "pnl": -10.03
+    },
+    {
+     "at": 1798285561,
+     "ticker": "KXBTC15M-26DEC260700-00",
+     "close": 1798286400,
+     "side": "YES",
+     "price": 55,
+     "count": 18,
+     "cost": 9.9,
+     "fee": 0.32,
+     "why": "BUY call, TP 49835 SL 49031",
+     "won": true,
+     "result": "yes",
+     "pnl": 7.78
+    }
+   ]
+  },
+  "ut": {
+   "balance": 81.78,
+   "open": [
+    {
+     "at": 1798286885,
+     "ticker": "KXBTC15M-26DEC260715-15",
+     "close": 1798287300,
+     "side": "NO",
+     "price": 35,
+     "count": 28,
+     "cost": 9.8,
+     "fee": 0.45,
+     "why": "price below the UT line 49292"
     }
    ],
    "done": [
@@ -8059,12 +8087,7 @@
      "pnl": -3.32,
      "soldAt": 1798285145,
      "won": false
-    }
-   ]
-  },
-  "atr": {
-   "balance": 174,
-   "open": [
+    },
     {
      "at": 1798285145,
      "ticker": "KXBTC15M-26DEC260645-45",
@@ -8075,9 +8098,144 @@
      "cost": 9.76,
      "fee": 0.27,
      "why": "price above the UT line 49209",
-     "btc": 49239.78,
-     "take": 31.253704362443123,
-     "call": 1798285080
+     "sold": 29,
+     "sellFee": 0.24,
+     "sellWhy": "price below the UT line 49235",
+     "pnl": -5.63,
+     "soldAt": 1798285325,
+     "won": false
+    },
+    {
+     "at": 1798285325,
+     "ticker": "KXBTC15M-26DEC260645-45",
+     "close": 1798285500,
+     "side": "NO",
+     "price": 71,
+     "count": 14,
+     "cost": 9.94,
+     "fee": 0.21,
+     "why": "price below the UT line 49235",
+     "won": true,
+     "result": "no",
+     "pnl": 3.85
+    },
+    {
+     "at": 1798285561,
+     "ticker": "KXBTC15M-26DEC260700-00",
+     "close": 1798286400,
+     "side": "NO",
+     "price": 46,
+     "count": 21,
+     "cost": 9.66,
+     "fee": 0.37,
+     "why": "price below the UT line 49230",
+     "sold": 26,
+     "sellFee": 0.29,
+     "sellWhy": "price above the UT line 49234",
+     "pnl": -4.86,
+     "soldAt": 1798285625,
+     "won": false
+    },
+    {
+     "at": 1798285625,
+     "ticker": "KXBTC15M-26DEC260700-00",
+     "close": 1798286400,
+     "side": "YES",
+     "price": 74,
+     "count": 13,
+     "cost": 9.62,
+     "fee": 0.18,
+     "why": "price above the UT line 49234",
+     "sold": 62,
+     "sellFee": 0.22,
+     "sellWhy": "price below the UT line 49256",
+     "pnl": -1.96,
+     "soldAt": 1798285865,
+     "won": false
+    },
+    {
+     "at": 1798286461,
+     "ticker": "KXBTC15M-26DEC260715-15",
+     "close": 1798287300,
+     "side": "YES",
+     "price": 43,
+     "count": 23,
+     "cost": 9.89,
+     "fee": 0.4,
+     "why": "price above the UT line 49231",
+     "sold": 38,
+     "sellFee": 0.38,
+     "sellWhy": "price below the UT line 49242",
+     "pnl": -1.93,
+     "soldAt": 1798286465,
+     "won": false
+    },
+    {
+     "at": 1798285865,
+     "ticker": "KXBTC15M-26DEC260700-00",
+     "close": 1798286400,
+     "side": "NO",
+     "price": 38,
+     "count": 26,
+     "cost": 9.88,
+     "fee": 0.43,
+     "why": "price below the UT line 49256",
+     "won": false,
+     "result": "yes",
+     "pnl": -10.31
+    },
+    {
+     "at": 1798286465,
+     "ticker": "KXBTC15M-26DEC260715-15",
+     "close": 1798287300,
+     "side": "NO",
+     "price": 62,
+     "count": 16,
+     "cost": 9.92,
+     "fee": 0.27,
+     "why": "price below the UT line 49242",
+     "sold": 52,
+     "sellFee": 0.28,
+     "sellWhy": "price above the UT line 49214",
+     "pnl": -2.15,
+     "soldAt": 1798286645,
+     "won": false
+    },
+    {
+     "at": 1798286645,
+     "ticker": "KXBTC15M-26DEC260715-15",
+     "close": 1798287300,
+     "side": "YES",
+     "price": 48,
+     "count": 20,
+     "cost": 9.6,
+     "fee": 0.35,
+     "why": "price above the UT line 49214",
+     "sold": 65,
+     "sellFee": 0.32,
+     "sellWhy": "price below the UT line 49292",
+     "pnl": 2.73,
+     "soldAt": 1798286885,
+     "won": true
+    }
+   ]
+  },
+  "atr": {
+   "balance": 151.49,
+   "open": [
+    {
+     "at": 1798286885,
+     "ticker": "KXBTC15M-26DEC260715-15",
+     "close": 1798287300,
+     "side": "NO",
+     "price": 35,
+     "count": 28,
+     "cost": 9.8,
+     "fee": 0.45,
+     "why": "price below the UT line 49292",
+     "btc": 49266.75,
+     "take": 24.034394473876517,
+     "call": 1798286820
     }
    ],
    "done": [
@@ -15389,9 +15547,163 @@
      "pnl": -3.32,
      "soldAt": 1798285145,
      "won": false
+    },
+    {
+     "at": 1798285145,
+     "ticker": "KXBTC15M-26DEC260645-45",
+     "close": 1798285500,
+     "side": "YES",
+     "price": 61,
+     "count": 16,
+     "cost": 9.76,
+     "fee": 0.27,
+     "why": "price above the UT line 49209",
+     "btc": 49239.78,
+     "take": 31.253704362443123,
+     "call": 1798285080,
+     "sold": 29,
+     "sellFee": 0.24,
+     "sellWhy": "price below the UT line 49235",
+     "pnl": -5.63,
+     "soldAt": 1798285325,
+     "won": false
+    },
+    {
+     "at": 1798285325,
+     "ticker": "KXBTC15M-26DEC260645-45",
+     "close": 1798285500,
+     "side": "NO",
+     "price": 71,
+     "count": 14,
+     "cost": 9.94,
+     "fee": 0.21,
+     "why": "price below the UT line 49235",
+     "btc": 49208.78,
+     "take": 27.925877729082664,
+     "call": 1798285260,
+     "won": true,
+     "result": "no",
+     "pnl": 3.85
+    },
+    {
+     "at": 1798285561,
+     "ticker": "KXBTC15M-26DEC260700-00",
+     "close": 1798286400,
+     "side": "NO",
+     "price": 46,
+     "count": 21,
+     "cost": 9.66,
+     "fee": 0.37,
+     "why": "price below the UT line 49230",
+     "btc": 49216.96,
+     "take": 24.465872218149293,
+     "call": 1798285260,
+     "sold": 26,
+     "sellFee": 0.29,
+     "sellWhy": "price above the UT line 49234",
+     "pnl": -4.86,
+     "soldAt": 1798285625,
+     "won": false
+    },
+    {
+     "at": 1798285625,
+     "ticker": "KXBTC15M-26DEC260700-00",
+     "close": 1798286400,
+     "side": "YES",
+     "price": 74,
+     "count": 13,
+     "cost": 9.62,
+     "fee": 0.18,
+     "why": "price above the UT line 49234",
+     "btc": 49260.93,
+     "take": 25.868022474170647,
+     "call": 1798285560,
+     "sold": 62,
+     "sellFee": 0.22,
+     "sellWhy": "price below the UT line 49256",
+     "pnl": -1.96,
+     "soldAt": 1798285865,
+     "won": false
+    },
+    {
+     "at": 1798286461,
+     "ticker": "KXBTC15M-26DEC260715-15",
+     "close": 1798287300,
+     "side": "YES",
+     "price": 43,
+     "count": 23,
+     "cost": 9.89,
+     "fee": 0.4,
+     "why": "price above the UT line 49231",
+     "btc": 49223.85,
+     "take": 20.430897688271283,
+     "call": 1798286280,
+     "sold": 38,
+     "sellFee": 0.38,
+     "sellWhy": "price below the UT line 49242",
+     "pnl": -1.93,
+     "soldAt": 1798286465,
+     "won": false
+    },
+    {
+     "at": 1798285865,
+     "ticker": "KXBTC15M-26DEC260700-00",
+     "close": 1798286400,
+     "side": "NO",
+     "price": 38,
+     "count": 26,
+     "cost": 9.88,
+     "fee": 0.43,
+     "why": "price below the UT line 49256",
+     "btc": 49233.47,
+     "take": 24.414692052611137,
+     "call": 1798285800,
+     "won": false,
+     "result": "yes",
+     "pnl": -10.31
+    },
+    {
+     "at": 1798286465,
+     "ticker": "KXBTC15M-26DEC260715-15",
+     "close": 1798287300,
+     "side": "NO",
+     "price": 62,
+     "count": 16,
+     "cost": 9.92,
+     "fee": 0.27,
+     "why": "price below the UT line 49242",
+     "btc": 49224.9,
+     "take": 20.25940499625182,
+     "call": 1798286400,
+     "sold": 52,
+     "sellFee": 0.28,
+     "sellWhy": "price above the UT line 49214",
+     "pnl": -2.15,
+     "soldAt": 1798286645,
+     "won": false
+    },
+    {
+     "at": 1798286645,
+     "ticker": "KXBTC15M-26DEC260715-15",
+     "close": 1798287300,
+     "side": "YES",
+     "price": 48,
+     "count": 20,
+     "cost": 9.6,
+     "fee": 0.35,
+     "why": "price above the UT line 49214",
+     "btc": 49235.01,
+     "take": 21.216119815750822,
+     "call": 1798286580,
+     "sold": 55,
+     "sellFee": 0.35,
+     "sellWhy": "BTC moved 1 ATR ($21) its way",
+     "pnl": 0.7,
+     "soldAt": 1798286673,
+     "won": true
     }
    ],
-   "used": 1798283640
+   "used": 1798286580
   },
   "hollow": {
    "balance": 8.54,
