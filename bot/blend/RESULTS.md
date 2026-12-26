@@ -1,17 +1,17 @@
 # Blend bot (fake money)
 
-_Updated Sat, 26 Dec 2026 10:58 UTC_
+_Updated Sat, 26 Dec 2026 11:28 UTC_
 
 The cockpit's Blend, running nonstop. $50 a round, Kalshi's order-book price and fee, held to the end. **Not proven** until 100+ bets are ahead in both halves.
 
 **Indicators on at the last update (14 of 14):** All-exchange volume, Whales, Liquidations, TAKEOFF, Futures lead, Order book, UT Bot line, Chart trend, Order flow score, Absorption / divergence, Support / resistance blocks, Supply / demand call, VWAP 5-min, Flip learner.
 
-Flip learner: connected, but it fails its own test right now, so it counts for nothing until it passes (error 0.097, needs under 0.067).
+Flip learner: trusted by its own test, it counts.
 
 | Bot | Bets | Won | Needs to break even | Fake P&L | First half | Second half |
 |---|---|---|---|---|---|---|
-| Blend (unchanged) | 158 | 72% | 68% | $+472.09 | $+292.23 | $+179.86 |
-| Blend + everything | 145 | 72% | 68% | $+441.13 | $+340.62 | $+100.51 |
+| Blend (unchanged) | 160 | 72% | 68% | $+445.57 | $+315.59 | $+129.98 |
+| Blend + everything | 147 | 72% | 68% | $+414.61 | $+344.72 | $+69.89 |
 
 Rounds Blend bet that **Blend + everything skipped**: 13, and Blend made $+30.96 on them. If that number is below zero, adding everything is helping.
 
@@ -19,17 +19,21 @@ Rounds Blend bet that **Blend + everything skipped**: 13, and Blend made $+30.96
 
 | Way | Bets | Ended ahead | Fake P&L | First half | Second half |
 |---|---|---|---|---|---|
-| Hold to the end (what Blend does) | 158 | 72% | $+472.09 | $+292.23 | $+179.86 |
-| Sell at +10¢ | 158 | 90% | $-76.82 | $-205.04 | $+128.22 |
-| Sell at +20¢ | 158 | 82% | $+166.24 | $-23.25 | $+189.49 |
-| Sell at +30¢ | 158 | 74% | $+163.92 | $+40.22 | $+123.70 |
-| Cut at -20¢ | 158 | 43% | $-179.20 | $-163.51 | $-15.69 |
-| Sell at +20¢ or cut at -20¢ | 158 | 54% | $-347.43 | $-281.11 | $-66.32 |
+| Hold to the end (what Blend does) | 160 | 72% | $+445.57 | $+315.59 | $+129.98 |
+| Sell at +10¢ | 160 | 90% | $-63.63 | $-200.66 | $+137.03 |
+| Sell at +20¢ | 160 | 82% | $+193.27 | $-7.92 | $+201.19 |
+| Sell at +30¢ | 160 | 74% | $+133.90 | $+60.37 | $+73.53 |
+| Cut at -20¢ | 160 | 43% | $-183.36 | $-182.49 | $-0.87 |
+| Sell at +20¢ or cut at -20¢ | 160 | 54% | $-320.40 | $-300.09 | $-20.31 |
 
 ## Last 20 bets
 
 | When (UTC) | Bot | Side | Paid | Result | P&L |
 |---|---|---|---|---|---|
+| Dec 26 11:05 | Blend (unchanged) | YES | 56¢ | lost | $-49.88 |
+| Dec 26 11:05 | Blend + everything | YES | 56¢ | lost | $-49.88 |
+| Dec 26 10:48 | Blend (unchanged) | YES | 66¢ | won | $+23.36 |
+| Dec 26 10:48 | Blend + everything | YES | 66¢ | won | $+23.36 |
 | Dec 26 10:32 | Blend (unchanged) | YES | 60¢ | won | $+30.40 |
 | Dec 26 10:32 | Blend + everything | YES | 60¢ | won | $+30.40 |
 | Dec 26 10:17 | Blend (unchanged) | YES | 69¢ | won | $+20.30 |
@@ -46,7 +50,3 @@ Rounds Blend bet that **Blend + everything skipped**: 13, and Blend made $+30.96
 | Dec 26 09:03 | Blend + everything | NO | 57¢ | lost | $-49.56 |
 | Dec 26 08:33 | Blend (unchanged) | NO | 60¢ | won | $+30.40 |
 | Dec 26 08:33 | Blend + everything | NO | 60¢ | won | $+30.40 |
-| Dec 26 08:17 | Blend (unchanged) | NO | 60¢ | won | $+30.40 |
-| Dec 26 08:17 | Blend + everything | NO | 60¢ | won | $+30.40 |
-| Dec 26 08:03 | Blend (unchanged) | NO | 63¢ | lost | $-49.40 |
-| Dec 26 08:03 | Blend + everything | NO | 63¢ | lost | $-49.40 |
