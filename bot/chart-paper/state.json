@@ -1,8 +1,20 @@
 {
  "accounts": {
   "lines": {
-   "balance": 482.78,
-   "open": [],
+   "balance": 472.41,
+   "open": [
+    {
+     "at": 1798282869,
+     "ticker": "KXBTC15M-26DEC260615-15",
+     "close": 1798283700,
+     "side": "YES",
+     "price": 33,
+     "count": 30,
+     "cost": 9.9,
+     "fee": 0.47,
+     "why": "BUY call, TP 49835 SL 49031"
+    }
+   ],
    "done": [
     {
      "at": 1798151460,
@@ -1075,8 +1087,20 @@
    ]
   },
   "ut": {
-   "balance": 119.32,
-   "open": [],
+   "balance": 108.99,
+   "open": [
+    {
+     "at": 1798283163,
+     "ticker": "KXBTC15M-26DEC260615-15",
+     "close": 1798283700,
+     "side": "YES",
+     "price": 61,
+     "count": 16,
+     "cost": 9.76,
+     "fee": 0.27,
+     "why": "price above the UT line 49328"
+    }
+   ],
    "done": [
     {
      "at": 1798126293,
@@ -7880,12 +7904,75 @@
      "pnl": 7.86,
      "soldAt": 1798281245,
      "won": true
+    },
+    {
+     "at": 1798281961,
+     "ticker": "KXBTC15M-26DEC260600-00",
+     "close": 1798282800,
+     "side": "NO",
+     "price": 37,
+     "count": 27,
+     "cost": 9.99,
+     "fee": 0.45,
+     "why": "price below the UT line 49011",
+     "sold": 37,
+     "sellFee": 0.45,
+     "sellWhy": "price above the UT line 48992",
+     "pnl": -0.9,
+     "soldAt": 1798281963,
+     "won": false
+    },
+    {
+     "at": 1798281963,
+     "ticker": "KXBTC15M-26DEC260600-00",
+     "close": 1798282800,
+     "side": "YES",
+     "price": 63,
+     "count": 15,
+     "cost": 9.45,
+     "fee": 0.25,
+     "why": "price above the UT line 48992",
+     "won": true,
+     "result": "yes",
+     "pnl": 5.3
+    },
+    {
+     "at": 1798282863,
+     "ticker": "KXBTC15M-26DEC260615-15",
+     "close": 1798283700,
+     "side": "NO",
+     "price": 72,
+     "count": 13,
+     "cost": 9.36,
+     "fee": 0.19,
+     "why": "price below the UT line 49347",
+     "sold": 39,
+     "sellFee": 0.22,
+     "sellWhy": "price above the UT line 49328",
+     "pnl": -4.7,
+     "soldAt": 1798283163,
+     "won": false
     }
    ]
   },
   "atr": {
-   "balance": 201.26,
-   "open": [],
+   "balance": 187.44,
+   "open": [
+    {
+     "at": 1798283163,
+     "ticker": "KXBTC15M-26DEC260615-15",
+     "close": 1798283700,
+     "side": "YES",
+     "price": 61,
+     "count": 16,
+     "cost": 9.76,
+     "fee": 0.27,
+     "why": "price above the UT line 49328",
+     "btc": 49393.14,
+     "take": 58.168750524809376,
+     "call": 1798283100
+    }
+   ],
    "done": [
     {
      "at": 1798135309,
@@ -15058,9 +15145,69 @@
      "pnl": 5.45,
      "soldAt": 1798281137,
      "won": true
+    },
+    {
+     "at": 1798281961,
+     "ticker": "KXBTC15M-26DEC260600-00",
+     "close": 1798282800,
+     "side": "NO",
+     "price": 37,
+     "count": 27,
+     "cost": 9.99,
+     "fee": 0.45,
+     "why": "price below the UT line 49011",
+     "btc": 49021.77,
+     "take": 31.79988901793386,
+     "call": 1798281180,
+     "sold": 37,
+     "sellFee": 0.45,
+     "sellWhy": "price above the UT line 48992",
+     "pnl": -0.9,
+     "soldAt": 1798281963,
+     "won": false
+    },
+    {
+     "at": 1798281963,
+     "ticker": "KXBTC15M-26DEC260600-00",
+     "close": 1798282800,
+     "side": "YES",
+     "price": 63,
+     "count": 15,
+     "cost": 9.45,
+     "fee": 0.25,
+     "why": "price above the UT line 48992",
+     "btc": 49021.77,
+     "take": 31.527039803040704,
+     "call": 1798281900,
+     "sold": 78,
+     "sellFee": 0.19,
+     "sellWhy": "BTC moved 1 ATR ($32) its way",
+     "pnl": 1.81,
+     "soldAt": 1798282153,
+     "won": true
+    },
+    {
+     "at": 1798282863,
+     "ticker": "KXBTC15M-26DEC260615-15",
+     "close": 1798283700,
+     "side": "NO",
+     "price": 72,
+     "count": 13,
+     "cost": 9.36,
+     "fee": 0.19,
+     "why": "price below the UT line 49347",
+     "btc": 49289.16,
+     "take": 60.46524599783578,
+     "call": 1798282800,
+     "sold": 39,
+     "sellFee": 0.22,
+     "sellWhy": "price above the UT line 49328",
+     "pnl": -4.7,
+     "soldAt": 1798283163,
+     "won": false
     }
    ],
-   "used": 1798280880
+   "used": 1798281900
   },
   "hollow": {
    "balance": 8.54,
