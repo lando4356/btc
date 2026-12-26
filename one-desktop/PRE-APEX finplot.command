@@ -11,6 +11,6 @@ if [ ! -x "$V/bin/python" ]; then
 fi
 "$V/bin/python" -c "import rich, websockets" 2>/dev/null || "$V/bin/pip" install -q rich websockets || { echo "Install failed"; read; exit 1; }
 for f in one_finplot.py pre_apex_chart.py pre_apex_finplot.py; do
-  curl -fsSL "https://raw.githubusercontent.com/lando4356/btc/main/one-desktop/$f" -o "$V/$f.new" && mv "$V/$f.new" "$V/$f"
+  curl -fsSL "https://raw.githubusercontent.com/lando4356/btc/main/one-desktop/$f?nocache=$(date +%s)" -o "$V/$f.new" && mv "$V/$f.new" "$V/$f"
 done
 cd "$V" && exec "$V/bin/python" "$V/pre_apex_finplot.py"
