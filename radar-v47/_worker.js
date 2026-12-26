@@ -19,6 +19,7 @@ import { fee as pmFee } from "./engine-model.js";
 import { whaleReport, fetchWindowTrades, readCondition, WHALE_DEFAULTS } from "../worker/whales.js";
 import { allBooks } from "../worker/books.js";
 import { modelRoute } from "../worker/model.js";
+import { cockpitRoute } from "../worker/cockpit.js"; // /cockpit: the owner's Cockpit screen for everyone, fake money, read only
 import { whopGate } from "../worker/whop-auth.js";
 import { novaKalshi } from "../worker/nova-bet.js"; // /nova/kalshi: passes the owner phone's signed Kalshi bets on (no key here)
 import { novaApi } from "../worker/nova-api.js"; // /nova (NOVA15 page): its Kalshi / Coinbase / Bybit data routes
@@ -301,6 +302,7 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname.startsWith("/auth/") || url.pathname === "/model" || url.pathname.startsWith("/model") || url.pathname === "/one" || url.pathname === "/one.html" || url.pathname === "/takeoff" || url.pathname === "/takeoff.html" || url.pathname === "/engines" || url.pathname === "/engines.html" || url.pathname === "/takeoff3d" || url.pathname === "/takeoff3d.html" || url.pathname === "/whale" || url.pathname === "/whale.html" || url.pathname === "/oracle" || url.pathname === "/oracle.html" || url.pathname === "/btc15" || url.pathname === "/btc15.html" || url.pathname === "/nova" || url.pathname === "/nova.html" || url.pathname === "/unified" || url.pathname === "/unified.html" || url.pathname === "/candle5" || url.pathname === "/candle5.html") { const g = await whopGate(request, env, url); if (g) return g; }
+      if (url.pathname.startsWith("/cockpit/")) return await cockpitRoute(request, env, url, J);
       if (url.pathname === "/kalshi/live") return kalshiLive(request, url);
       if (url.pathname === "/kalshi/ws") return await kalshiPush(request, env, url);
       if (url.pathname === "/nova/kalshi") return await novaKalshi(request, env);
