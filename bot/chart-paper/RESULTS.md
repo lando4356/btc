@@ -1,14 +1,14 @@
 # 🤖 Chart bot (fake money)
 
-_Updated Sat, 26 Dec 2026 07:09:45 GMT_
+_Updated Sat, 26 Dec 2026 07:39:47 GMT_
 
 Buys and sells with the chart's lines: TP / SL calls on 5-minute candles, the UT Bot line on 1-minute candles (the hollow rule also sells when the candle being drawn turns against it). $10 a bet on a fresh $500 for each rule, real Kalshi prices and fees. **Not proven.**
 
 | Rule | Balance | Bets | Won | P&L | P&L per $ bet |
 |---|---|---|---|---|---|
 | TP / SL lines | $482.78 | 75 | 40 (53%) | $-17.22 | -2.4% |
-| UT Bot line (1m) | $103.68 | 382 | 129 (34%) | $-386.45 | -10.4% |
-| UT 1m, cash out at 1 ATR | $201.87 | 330 | 153 (46%) | $-288.26 | -9.0% |
+| UT Bot line (1m) | $92.50 | 388 | 131 (34%) | $-397.28 | -10.5% |
+| UT 1m, cash out at 1 ATR | $206.81 | 337 | 156 (46%) | $-293.19 | -8.9% |
 | UT 1m, cash on a hollow candle, 30 s cooldown | $8.54 ⚠ out of money, no more bets | 567 | 105 (19%) | $-491.46 | -8.9% |
 
 ## TP / SL lines
@@ -35,7 +35,13 @@ Buys and sells with the chart's lines: TP / SL calls on 5-minute candles, the UT
 
 | When (UTC) | Side | Paid | Result | P&L | Why |
 |---|---|---|---|---|---|
-| 12-26 07:04 | DOWN | 60¢ | open |  | price below the UT line 48936 |
+| 12-26 07:38 | UP | 55¢ | open |  | price above the UT line 48962 |
+| 12-26 07:35 | DOWN | 39¢ | sold @ 45¢ (price above the UT line 48962) | $0.64 | price below the UT line 49016 |
+| 12-26 07:31 | UP | 67¢ | sold @ 61¢ (price below the UT line 49016) | $-1.30 | price above the UT line 48989 |
+| 12-26 07:31 | DOWN | 34¢ | sold @ 33¢ (price above the UT line 48989) | $-1.20 | price below the UT line 49001 |
+| 12-26 07:19 | UP | 61¢ | sold @ 79¢ (price below the UT line 49002) | $2.42 | price above the UT line 48961 |
+| 12-26 07:16 | DOWN | 54¢ | sold @ 39¢ (price above the UT line 48961) | $-3.32 | price below the UT line 48985 |
+| 12-26 07:04 | DOWN | 60¢ | sold @ 12¢ (price above the UT line 48966) | $-8.07 | price below the UT line 48936 |
 | 12-26 07:01 | UP | 58¢ | sold @ 40¢ (price below the UT line 48936) | $-3.64 | price above the UT line 48911 |
 | 12-26 06:59 | UP | 32¢ | won | $20.60 | price above the UT line 48893 |
 | 12-26 06:57 | DOWN | 78¢ | sold @ 68¢ (price above the UT line 48893) | $-1.54 | price below the UT line 48908 |
@@ -45,18 +51,18 @@ Buys and sells with the chart's lines: TP / SL calls on 5-minute candles, the UT
 | 12-26 06:31 | DOWN | 66¢ | sold @ 47¢ (price above the UT line 48912) | $-3.36 | price below the UT line 48926 |
 | 12-26 06:24 | DOWN | 44¢ | lost | $-10.06 | price below the UT line 48944 |
 | 12-26 06:17 | UP | 63¢ | sold @ 56¢ (price below the UT line 48944) | $-1.56 | price above the UT line 48892 |
-| 12-26 06:16 | DOWN | 49¢ | sold @ 37¢ (price above the UT line 48892) | $-3.08 | price below the UT line 48918 |
-| 12-26 06:11 | UP | 63¢ | sold @ 10¢ (price below the UT line 48957) | $-8.30 | price above the UT line 48941 |
-| 12-26 06:04 | DOWN | 51¢ | sold @ 37¢ (price above the UT line 48941) | $-3.32 | price below the UT line 48984 |
-| 12-26 06:01 | UP | 63¢ | sold @ 49¢ (price below the UT line 48984) | $-2.62 | price above the UT line 48945 |
-| 12-26 05:51 | DOWN | 33¢ | sold @ 96¢ (price above the UT line 48936) | $18.34 | price below the UT line 49025 |
-| 12-26 05:46 | UP | 52¢ | sold @ 74¢ (price below the UT line 49025) | $3.58 | price above the UT line 48949 |
 
 ## UT 1m, cash out at 1 ATR
 
 | When (UTC) | Side | Paid | Result | P&L | Why |
 |---|---|---|---|---|---|
-| 12-26 07:04 | DOWN | 60¢ | open |  | price below the UT line 48936 |
+| 12-26 07:38 | UP | 55¢ | sold @ 76¢ (BTC moved 1 ATR ($21) its way) | $3.23 | price above the UT line 48962 |
+| 12-26 07:35 | DOWN | 39¢ | sold @ 51¢ (BTC moved 1 ATR ($20) its way) | $2.14 | price below the UT line 49016 |
+| 12-26 07:31 | UP | 67¢ | sold @ 61¢ (price below the UT line 49016) | $-1.30 | price above the UT line 48989 |
+| 12-26 07:31 | DOWN | 34¢ | sold @ 33¢ (price above the UT line 48989) | $-1.20 | price below the UT line 49001 |
+| 12-26 07:19 | UP | 61¢ | sold @ 86¢ (BTC moved 1 ATR ($23) its way) | $3.59 | price above the UT line 48961 |
+| 12-26 07:16 | DOWN | 54¢ | sold @ 39¢ (price above the UT line 48961) | $-3.32 | price below the UT line 48985 |
+| 12-26 07:04 | DOWN | 60¢ | sold @ 12¢ (price above the UT line 48966) | $-8.07 | price below the UT line 48936 |
 | 12-26 07:01 | UP | 58¢ | sold @ 40¢ (price below the UT line 48936) | $-3.64 | price above the UT line 48911 |
 | 12-26 06:59 | UP | 32¢ | won | $20.60 | price above the UT line 48893 |
 | 12-26 06:57 | DOWN | 78¢ | sold @ 68¢ (price above the UT line 48893) | $-1.54 | price below the UT line 48908 |
@@ -65,13 +71,6 @@ Buys and sells with the chart's lines: TP / SL calls on 5-minute candles, the UT
 | 12-26 06:33 | UP | 53¢ | sold @ 81¢ (BTC moved 1 ATR ($23) its way) | $4.52 | price above the UT line 48912 |
 | 12-26 06:31 | DOWN | 66¢ | sold @ 47¢ (price above the UT line 48912) | $-3.36 | price below the UT line 48926 |
 | 12-26 06:24 | DOWN | 44¢ | lost | $-10.06 | price below the UT line 48944 |
-| 12-26 06:17 | UP | 63¢ | sold @ 74¢ (BTC moved 1 ATR ($27) its way) | $1.19 | price above the UT line 48892 |
-| 12-26 06:16 | DOWN | 49¢ | sold @ 37¢ (price above the UT line 48892) | $-3.08 | price below the UT line 48918 |
-| 12-26 06:11 | UP | 63¢ | sold @ 10¢ (price below the UT line 48957) | $-8.30 | price above the UT line 48941 |
-| 12-26 06:04 | DOWN | 51¢ | sold @ 67¢ (BTC moved 1 ATR ($25) its way) | $2.40 | price below the UT line 48984 |
-| 12-26 06:01 | UP | 63¢ | sold @ 49¢ (price below the UT line 48984) | $-2.62 | price above the UT line 48945 |
-| 12-26 05:51 | DOWN | 33¢ | sold @ 51¢ (BTC moved 1 ATR ($21) its way) | $4.40 | price below the UT line 49025 |
-| 12-26 05:46 | UP | 52¢ | sold @ 62¢ (BTC moved 1 ATR ($23) its way) | $1.24 | price above the UT line 48949 |
 
 ## UT 1m, cash on a hollow candle, 30 s cooldown
 
