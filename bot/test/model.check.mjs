@@ -1,6 +1,7 @@
 // Checks worker/model.js: only GitHub-signed posts from our model-runner workflow are accepted, the page reads the latest
 // call, Run now asks are rate-limited and capped. GitHub's signing key is faked with a key made here.
 // Run: node bot/test/model.check.mjs
+import { cockpitRoute, COCKPIT_WORKFLOW } from "../../worker/cockpit.js";
 import { verifyGithubToken, modelRoute, ISSUER, AUDIENCE, WORKFLOW } from "../../worker/model.js";
 
 let fails = 0;
@@ -228,6 +229,13 @@ r = await call("/model/post?name=unified", { method: "POST", auth: await token({
   ok((await post("kalshi15", CHART)) === 403 && (await post("kalshi15", WORKFLOW)) === 403 && (await post("chart", K15)) === 403 && (await post("", K15)) === 403 && (await post("paper", K15)) === 403, "and nothing else, and no other workflow posts it");
   const k = (await call("/model/latest?name=kalshi15")).j.latest.kalshi15;
   ok(k.call.side === "YES" && k.last[0].pnl === 3.2 && k.note === "b" && !("secret" in k), "the page reads it, cleaned"); }
+// the public Cockpit (Dec 26): only its own workflow posts, everyone reads, no tags get through, nothing else is accepted
+{ const go = async (name, method = "GET", wf, body) => { const u = "https://x/cockpit/" + name, r = await cockpitRoute(new Request(u, { method, body, headers: wf ? { Authorization: "Bearer " + (await token({ job_workflow_ref: wf })) } : {} }), { BUCKO_KV: kv }, new URL(u), J, { fetchFn, now: NOW }); return { s: r.status, j: await r.json() }; };
+  ok((await go("now")).j.data === undefined, "before the first post the page gets an empty answer, not an error");
+  const b = JSON.stringify({ spot: 5, why: "<img src=x>" });
+  ok((await go("now", "POST", WORKFLOW, b)).s === 403 && (await go("now", "POST", null, b)).s === 403 && (await go("now", "POST", "lando4356/btc/.github/workflows/kalshi15.yml@refs/heads/main", b)).s === 403, "strangers and other workflows can't post the Cockpit");
+  ok((await go("now", "POST", COCKPIT_WORKFLOW, b)).s === 200 && (await go("now", "POST", COCKPIT_WORKFLOW, "x".repeat(400001))).s === 413 && (await go("cash-out", "POST", COCKPIT_WORKFLOW, b)).s === 404, "the Cockpit workflow can, within a size, and there is no other command");
+  const g = (await go("now")).j; ok(g.data.spot === 5 && g.data.why === "img src=x" && g.postedAt > 0 && g.at >= g.postedAt, "everyone can read it, without tags"); }
 // the chart paper bot (Dec 24): posts only its own box
 { const CHART = "lando4356/btc/.github/workflows/chart-bot.yml@refs/heads/main";
   const body = { at: NOW, ok: true, chartBot: { until: 5, accounts: [{ key: "lines", balance: 512.5, bets: 2, won: 1, pnl: 12.5, secret: 1, open: [{ at: 1, side: "YES", price: 45, count: 22, bid: 52 }], last: [{ at: 1, side: "<x>", price: 40, sold: 60, pnl: 3 }] }] } };

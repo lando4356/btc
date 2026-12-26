@@ -33,12 +33,12 @@ async function db(env) {
   if (!D1READY) { await d.prepare("CREATE TABLE IF NOT EXISTS model_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)").run(); D1READY = true; }
   return d;
 }
-async function sget(env, k, fast) {
+export async function sget(env, k, fast) {
   const d = await db(env);
   if (d) { const r = await d.prepare("SELECT v FROM model_kv WHERE k = ?").bind(k).first(); return r ? JSON.parse(r.v) : null; }
   return env.BUCKO_KV.get(k, fast ? { type: "json", cacheTtl: 30 } : "json");
 }
-async function sput(env, k, v) {
+export async function sput(env, k, v) {
   const d = await db(env);
   if (d) { await d.prepare("INSERT INTO model_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(k, JSON.stringify(v)).run(); return; }
   await env.BUCKO_KV.put(k, JSON.stringify(v));
