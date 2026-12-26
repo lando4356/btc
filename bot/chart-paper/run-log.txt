@@ -1,22 +1,26 @@
-alive: KXBTC15M-26DEC251815-15 YES bid 93 NO bid 7 | lines $462.83 · ut $178.85 · atr $288.52 · hollow $8.54
-23:13:03 UT Bot line (1m) sold YES @ 97c 4.37 | price below the UT line 50024
-23:16:01 UT Bot line (1m) bought NO @ 54c x18 | price below the UT line 50024
-23:16:01 UT 1m, cash out at 1 ATR bought NO @ 54c x18 | price below the UT line 50024
-23:17:27 UT 1m, cash out at 1 ATR sold NO @ 72c 2.66 | BTC moved 1 ATR ($51) its way
-alive: KXBTC15M-26DEC251830-30 YES bid 26 NO bid 73 | lines $462.83 · ut $183.32 · atr $291.18 · hollow $8.54
-alive: KXBTC15M-26DEC251830-30 YES bid 1 NO bid 99 | lines $462.83 · ut $183.32 · atr $291.18 · hollow $8.54
-23:28:03 UT Bot line (1m) sold NO @ 100c 7.96 | price above the UT line 49834
-23:31:01 UT Bot line (1m) bought YES @ 54c x18 | price above the UT line 49834
-23:31:01 UT 1m, cash out at 1 ATR bought YES @ 54c x18 | price above the UT line 49834
-23:32:03 UT Bot line (1m) sold YES @ 53c -0.82 | price below the UT line 49843
-23:32:03 UT Bot line (1m) bought NO @ 47c x21 | price below the UT line 49843
-23:32:03 UT 1m, cash out at 1 ATR sold YES @ 53c -0.82 | price below the UT line 49843
-23:32:03 UT 1m, cash out at 1 ATR bought NO @ 47c x21 | price below the UT line 49843
-23:33:03 UT Bot line (1m) sold NO @ 25c -5.27 | price above the UT line 49843
-23:33:03 UT Bot line (1m) bought YES @ 75c x13 | price above the UT line 49843
-23:33:03 UT 1m, cash out at 1 ATR sold NO @ 25c -5.27 | price above the UT line 49843
-23:33:03 UT 1m, cash out at 1 ATR bought YES @ 75c x13 | price above the UT line 49843
-23:37:03 UT Bot line (1m) sold YES @ 54c -3.14 | price below the UT line 49898
-23:37:03 UT Bot line (1m) bought NO @ 46c x21 | price below the UT line 49898
-23:37:03 UT 1m, cash out at 1 ATR sold YES @ 54c -3.14 | price below the UT line 49898
-23:37:03 UT 1m, cash out at 1 ATR bought NO @ 46c x21 | price below the UT line 49898
+alive: KXBTC15M-26DEC251845-45 YES bid 57 NO bid 42 | lines $462.83 · ut $182.06 · atr $271.92 · hollow $8.54
+23:42:06 UT Bot line (1m) sold NO @ 2c -9.64 | price above the UT line 49888
+23:42:06 UT 1m, cash out at 1 ATR sold NO @ 2c -9.64 | price above the UT line 49888
+step failed: fetch failed
+23:46:00 UT Bot line (1m) bought YES @ 48c x20 | price above the UT line 49913
+23:46:00 UT 1m, cash out at 1 ATR bought YES @ 48c x20 | price above the UT line 49913
+23:46:52 UT 1m, cash out at 1 ATR sold YES @ 64c 2.52 | BTC moved 1 ATR ($37) its way
+alive: KXBTC15M-26DEC251900-00 YES bid 54 NO bid 45 | lines $462.83 · ut $172.5 · atr $274.83 · hollow $8.54
+23:49:02 UT Bot line (1m) sold YES @ 38c -2.68 | price below the UT line 49937
+23:49:02 UT Bot line (1m) bought NO @ 62c x16 | price below the UT line 49937
+23:49:02 UT 1m, cash out at 1 ATR bought NO @ 62c x16 | price below the UT line 49937
+23:51:02 UT Bot line (1m) sold NO @ 49c -2.63 | price above the UT line 49902
+23:51:02 UT Bot line (1m) bought YES @ 51c x19 | price above the UT line 49902
+23:51:02 UT 1m, cash out at 1 ATR sold NO @ 49c -2.63 | price above the UT line 49902
+23:51:02 UT 1m, cash out at 1 ATR bought YES @ 51c x19 | price above the UT line 49902
+23:52:02 UT Bot line (1m) sold YES @ 28c -4.98 | price below the UT line 49933
+23:52:02 UT Bot line (1m) bought NO @ 72c x13 | price below the UT line 49933
+23:52:02 UT 1m, cash out at 1 ATR sold YES @ 28c -4.98 | price below the UT line 49933
+23:52:02 UT 1m, cash out at 1 ATR bought NO @ 72c x13 | price below the UT line 49933
+23:57:16 UT 1m, cash out at 1 ATR sold NO @ 98c 3.17 | BTC moved 1 ATR ($38) its way
+alive: KXBTC15M-26DEC251900-00 YES bid 2 NO bid 98 | lines $462.83 · ut $162.61 · atr $270.39 · hollow $8.54
+00:01:00 UT Bot line (1m) bought NO @ 43c x23 | price below the UT line 49885
+00:01:10 UT Bot line (1m) settled NO 3.45 | price below the UT line 49933
+00:07:02 UT Bot line (1m) sold NO @ 55c 1.96 | price above the UT line 49815
+00:07:02 UT Bot line (1m) bought YES @ 45c x22 | price above the UT line 49815
+00:07:02 UT 1m, cash out at 1 ATR bought YES @ 45c x22 | price above the UT line 49815
